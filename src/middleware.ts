@@ -73,7 +73,8 @@ function isAdminRoute(pathname: string) {
 }
 
 function isProtectedApi(pathname: string) {
-  return pathname.startsWith('/api/geo-ai/')
+  return pathname.startsWith('/api/curriculum/')
+    || pathname.startsWith('/api/geo-ai/')
     || pathname.startsWith('/api/geogebra/')
     || pathname.startsWith('/api/teacher/')
     || pathname.startsWith('/api/student/')
@@ -89,6 +90,8 @@ function isPreviewReadRoute(request: Request, pathname: string) {
     || pathname === '/api/geo-ai/shapes/showcase'
     || pathname.startsWith('/api/geo-ai/shapes/')
     || pathname === '/api/geo-ai/examples'
+    || pathname === '/api/curriculum/lessons'
+    || pathname.startsWith('/api/curriculum/lessons/')
     || pathname === '/api/dashboard'
 }
 

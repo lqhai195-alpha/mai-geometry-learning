@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { LearningDashboardData } from '@/modules/classroom/domain/models'
+import type { CoreLessonSummary } from '@/modules/curriculum/domain/lesson'
 
 type ClassroomOption = { id: string; name: string }
 
@@ -17,6 +18,7 @@ function formatShapeKey(value: string): string {
 
 export function LearningDashboard() {
   const [dashboard, setDashboard] = useState<LearningDashboardData | null>(null)
+  const [lessons, setLessons] = useState<CoreLessonSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [classroomName, setClassroomName] = useState('')
@@ -33,10 +35,15 @@ export function LearningDashboard() {
     setLoading(true)
     setError(null)
     try {
-      const response = await fetch('/api/dashboard', { cache: 'no-store' })
-      const data = await response.json()
+      const [response, curriculumResponse] = await Promise.all([
+        fetch('/api/dashboard', { cache: 'no-store' }),
+        fetch('/api/curriculum/lessons', { cache: 'no-store' }),
+      ])
+      const [data, curriculumData] = await Promise.all([response.json(), curriculumResponse.json()])
       if (!response.ok) throw new Error(data.error ?? 'Không tải được tổng quan học tập.')
+      if (!curriculumResponse.ok) throw new Error(curriculumData.error ?? 'Không tải được thư viện bài học.')
       setDashboard(data.dashboard)
+      setLessons(curriculumData.lessons ?? [])
       setSelectedClassroomId((current) => current || data.dashboard.classrooms[0]?.id || '')
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Không tải được tổng quan học tập.')
@@ -123,7 +130,7 @@ export function LearningDashboard() {
               : 'Bài cần làm, tiến độ và phần cần ôn được đặt ngay ở đầu — không phải tìm trong một thư viện dài.'}
           </p>
         </div>
-        <a className="dashboard-primary-action" href="/?learn=1">
+        <a className="dashboard-primary-action" href="/learn">
           <span>{isTeacher ? 'Mở phòng học 3D' : 'Tiếp tục bài học'}</span><b aria-hidden="true">↗</b>
         </a>
       </section>
@@ -153,7 +160,7 @@ export function LearningDashboard() {
                   <h3>{assignment.title}</h3>
                   <span>{assignment.instructions || 'Học lý thuyết, thao tác với mô hình và làm bài kiểm tra.'}</span>
                 </div>
-                <div className="assignment-meta"><span>{assignment.completed ? 'Đã hoàn thành' : `Hạn ${formatDueAt(assignment.dueAt)}`}</span><a href={`/${assignment.shapeKey}${assignment.id.startsWith('preview-') ? '' : `?assignment=${assignment.id}`}`}>Mở bài</a></div>
+                <div className="assignment-meta"><span>{assignment.completed ? 'Đã hoàn thành' : `Hạn ${formatDueAt(assignment.dueAt)}`}</span><a href={`/learn/${assignment.shapeKey}${assignment.id.startsWith('preview-') ? '' : `?assignment=${assignment.id}`}`}>Mở bài</a></div>
               </article>
             ))}
           </div>
@@ -177,7 +184,7 @@ export function LearningDashboard() {
                 <>
                   <form onSubmit={createClassroom} className="dashboard-form"><label>Tạo lớp mới<input value={classroomName} onChange={(event) => setClassroomName(event.target.value)} placeholder="Ví dụ: Hình học 8A" required minLength={2} /></label><button disabled={saving}>Tạo lớp</button></form>
                   <form onSubmit={addStudent} className="dashboard-form"><label>Thêm học sinh<select value={selectedClassroomId} onChange={(event) => setSelectedClassroomId(event.target.value)} required><option value="">Chọn lớp</option>{classroomOptions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select><input type="email" value={studentEmail} onChange={(event) => setStudentEmail(event.target.value)} placeholder="Email học sinh" required /></label><button disabled={saving || !selectedClassroomId}>Thêm vào lớp</button></form>
-                  <form onSubmit={createAssignment} className="dashboard-form assignment-form"><label>Giao bài<input value={assignmentTitle} onChange={(event) => setAssignmentTitle(event.target.value)} placeholder="Tên bài học" required minLength={3} /><input value={assignmentShape} onChange={(event) => setAssignmentShape(event.target.value)} placeholder="shape key, ví dụ cube" required /><textarea value={assignmentInstructions} onChange={(event) => setAssignmentInstructions(event.target.value)} placeholder="Hướng dẫn ngắn" rows={2} /><input type="datetime-local" value={assignmentDueAt} onChange={(event) => setAssignmentDueAt(event.target.value)} /></label><button disabled={saving || !selectedClassroomId}>Giao bài</button></form>
+                  <form onSubmit={createAssignment} className="dashboard-form assignment-form"><label>Giao bài<input value={assignmentTitle} onChange={(event) => setAssignmentTitle(event.target.value)} placeholder="Tên bài học" required minLength={3} /><select value={assignmentShape} onChange={(event) => setAssignmentShape(event.target.value)} required>{lessons.map((lesson) => <option key={lesson.key} value={lesson.key}>{lesson.title}</option>)}</select><textarea value={assignmentInstructions} onChange={(event) => setAssignmentInstructions(event.target.value)} placeholder="Hướng dẫn ngắn" rows={2} /><input type="datetime-local" value={assignmentDueAt} onChange={(event) => setAssignmentDueAt(event.target.value)} /></label><button disabled={saving || !selectedClassroomId || lessons.length === 0}>Giao bài</button></form>
                   {message && <p className="dashboard-form-message">{message}</p>}
                 </>
               )}

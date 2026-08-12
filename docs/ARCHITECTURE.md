@@ -45,11 +45,26 @@ Domain không import React, Next.js, Drizzle hoặc external provider SDK. Infra
 
 ## Migration strategy
 
+Code kế thừa là **nguồn di chuyển**, không phải kiến trúc đích. Không module mới nào được import trực tiếp shape seed, component studio lớn hoặc API cũ, ngoại trừ infrastructure adapter được chỉ định rõ.
+
+```text
+new page / API
+      |
+      v
+curriculum application
+      |
+      v
+clean curriculum domain <--- legacy curriculum adapter ---> legacy data/engine
+```
+
+Vertical slice đầu tiên chỉ gồm 8 ứng viên bài học: hình hộp chữ nhật, lập phương, lăng trụ tam giác, chóp tam giác, chóp tứ giác, trụ, nón và cầu. Trạng thái nội dung luôn là `needs-pedagogy-review` cho đến khi giáo viên duyệt.
+
 1. Đưa logic có rủi ro cao sang module trước: assessment grading và session security.
-2. Giữ API/UI tương thích trong lúc di chuyển để tránh rewrite lớn.
-3. Thêm test domain cho từng quy tắc trước khi xóa code cũ.
-4. Thiết kế migration dữ liệu classroom/question version trước khi mở pilot.
-5. Tách component lớn sau khi critical behavior đã có regression test.
+2. Đọc code/dữ liệu cũ qua anti-corruption adapter; không để schema cũ lan vào UI/API mới.
+3. Giữ công cụ 3D cũ chạy độc lập trong giai đoạn so sánh, nhưng coi viewer là thành phần có thể thay thế.
+4. Thêm test domain/contract trước khi chuyển thêm nội dung hoặc xóa code cũ.
+5. Thiết kế migration dữ liệu classroom/question version trước khi mở pilot.
+6. Chỉ retire code cũ sau khi vertical slice mới đạt đủ kiểm thử, review sư phạm và có đường rollback.
 
 ## Release boundaries
 
