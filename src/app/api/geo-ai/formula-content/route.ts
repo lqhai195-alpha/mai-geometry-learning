@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { chatCompletionsUrl } from '@/lib/chatCompletionsUrl'
+import { isCurriculumShape } from '@/lib/geo-ai/data/curriculum'
 import { z } from 'zod'
 
 export const runtime = 'nodejs'
@@ -17,12 +18,10 @@ const SHAPE_NAMES: Record<string, string> = {
   rectangular_prism: 'Hình hộp chữ nhật',
   triangular_prism: 'Lăng trụ tam giác',
   square_pyramid: 'Hình chóp tứ giác đều',
-  triangular_pyramid: 'Hình chóp tam giác (tứ diện)',
-  tetrahedron: 'Tứ diện đều',
-  general_pyramid: 'Hình chóp tổng quát',
+  triangular_pyramid: 'Hình chóp tam giác đều',
 }
 
-const SYSTEM_PROMPT = `Bạn là giáo viên Toán hình học không gian lớp 12 Việt Nam, giảng dạy theo chuẩn SGK.
+const SYSTEM_PROMPT = `Bạn là giáo viên Toán THCS Việt Nam, biên soạn nội dung Hình học Khối 7–9 theo tài liệu nội bộ đã duyệt.
 
 Trả về JSON hợp lệ (không có text ngoài JSON):
 {
@@ -61,6 +60,8 @@ Trả về JSON hợp lệ (không có text ngoài JSON):
 
 Quy tắc bắt buộc:
 - Tiếng Việt chuẩn, tự nhiên như giáo viên giảng bài
+- Chỉ dùng kiến thức phù hợp Khối 7–9; không thêm định lý hoặc nội dung THPT
+- Nếu dữ liệu đầu vào không đủ để kết luận, nêu rõ phần cần giáo viên kiểm tra thay vì tự bịa
 - LaTeX: dùng \\frac{}{}, \\pi, \\sqrt{}, ^{}, _{} đúng cú pháp KaTeX, KHÔNG dùng \\displaystyle
 - practiceSteps: viết như giáo viên hướng dẫn từng bước, có số liệu cụ thể
 - Chính xác toán học tuyệt đối`
@@ -81,7 +82,7 @@ async function callDeepSeek(shape: string, shapeName: string, params?: Record<st
     : ''
 
   const userMessage = `Tạo nội dung học tập chi tiết cho: ${shapeName} (shape key: ${shape}). ${paramStr}
-Đảm bảo nội dung phù hợp chương trình Toán 12, chính xác và đủ chiều sâu.`
+Đảm bảo nội dung phù hợp chương trình Hình học Khối 7–9, chính xác, dễ hiểu và không vượt phạm vi.`
 
   const res = await fetch(chatCompletionsUrl(baseUrl), {
     method: 'POST',
@@ -125,6 +126,9 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   const { shape, params } = parsed.data
+  if (!isCurriculumShape(shape)) {
+    return NextResponse.json({ error: 'Shape is outside the Grade 7-9 curriculum' }, { status: 404 })
+  }
   const shapeName = SHAPE_NAMES[shape] ?? shape
 
   try {

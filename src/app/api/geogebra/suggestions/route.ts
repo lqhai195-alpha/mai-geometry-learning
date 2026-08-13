@@ -20,7 +20,7 @@ Yêu cầu câu hỏi:
 - PHẢI dùng tên đối tượng cụ thể trong bài (ví dụ: "AB", "tam giác ABC", "đường tròn O") — KHÔNG hỏi chung chung
 - Mỗi câu hỏi một kiểu: (1) tính toán, (2) tính chất/quan hệ, (3) định nghĩa/ý nghĩa, (4) chứng minh hoặc "tại sao"
 - Ngắn gọn, tự nhiên như học sinh thực sự hỏi (dưới 12 từ)
-- Phù hợp trình độ lớp 6–9
+- Phù hợp trình độ lớp 7–9
 
 Trả về JSON hợp lệ (không có markdown):
 {"questions": ["câu 1", "câu 2", "câu 3", "câu 4"]}`;

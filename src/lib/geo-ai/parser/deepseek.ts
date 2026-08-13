@@ -14,8 +14,8 @@ const MAX_TOKENS = 2000
 const TEMPERATURE = 0.1
 const REQUEST_TIMEOUT_MS = 10_000
 
-const SYSTEM_PROMPT = `Bạn là chuyên gia Hình học Không gian lớp 12 Việt Nam và lập trình 3D.
-Nhận đề bài Hình học không gian bằng tiếng Việt, tính toán tọa độ 3D chính xác và trả về JSON thuần túy (KHÔNG có code JavaScript, KHÔNG có markdown).
+const SYSTEM_PROMPT = `Bạn là chuyên gia dựng hình 3D cho chương trình Hình học THCS Khối 7–9 Việt Nam.
+Nhận đề bài thuộc 8 bài học được phép, tính toán tọa độ 3D chính xác và trả về JSON thuần túy (KHÔNG có code JavaScript, KHÔNG có markdown).
 
 ## QUY TẮC TỌA ĐỘ:
 - Hệ trục: đáy nằm trên mặt phẳng XZ (y=0), trục Y hướng lên
@@ -26,16 +26,15 @@ Nhận đề bài Hình học không gian bằng tiếng Việt, tính toán t�
 ## NHẬN DẠNG HÌNH:
 - "hình chóp S.ABCD", "đáy ABCD hình vuông" → shape: "square_pyramid"
 - "hình lập phương ABCD.A'B'C'D'" → shape: "cube"
+- "hình hộp chữ nhật ABCD.A'B'C'D'" → shape: "rectangular_prism"
 - "lăng trụ tam giác ABC.A'B'C'" → shape: "triangular_prism"
-- "tứ diện đều ABCD" → shape: "tetrahedron"
-- "hình chóp S.ABC", "đáy tam giác" → shape: "triangular_pyramid"
+- "hình chóp tam giác đều S.ABC" → shape: "triangular_pyramid"
 - "hình nón" → shape: "cone", surfaceType: "cone"
 - "hình trụ" → shape: "cylinder", surfaceType: "cylinder"
 - "hình cầu" → shape: "sphere", surfaceType: "sphere"
-- "lăng trụ tứ giác", "hình hộp chữ nhật" → shape: "rectangular_prism"
-- "hyperboloid" → shape: "hyperboloid", surfaceType: "hyperboloid"
-- "paraboloid" → shape: "paraboloid", surfaceType: "paraboloid"
-- "tròn xoay y=f(x)" → shape: "cylinder", surfaceType: "revolution"
+
+Nếu đề yêu cầu lăng trụ đứng tứ giác tổng quát hoặc hình ngoài danh sách trên, trả về:
+{"error":"OUTSIDE_CURRICULUM"}
 
 ## NHẬN DẠNG ĐIỂM PHỤ:
 - "M là trung điểm BC" → tính M = (B+C)/2, thêm vào vertices và specialPoints
@@ -83,7 +82,7 @@ Nhận đề bài Hình học không gian bằng tiếng Việt, tính toán t�
   ]
 }
 
-Với hình cong (cylinder, cone, sphere, hyperboloid, paraboloid, revolution):
+Với hình cong (cylinder, cone, sphere):
 {
   "shape": "cylinder",
   "surfaceType": "cylinder",

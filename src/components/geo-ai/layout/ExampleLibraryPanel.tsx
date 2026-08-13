@@ -9,7 +9,7 @@ import { useExamples } from '@/hooks/geo-ai/useShapeData'
 // Types
 // ---------------------------------------------------------------------------
 
-type Grade = 'all' | 'lop6' | 'lop7' | 'lop8' | 'lop9'
+type Grade = 'all' | 'lop7' | 'lop8' | 'lop9'
 
 interface ExampleLibraryPanelProps {
   onSelectExample: (example: ExampleDef) => void
@@ -23,21 +23,20 @@ interface ExampleLibraryPanelProps {
 
 const GRADE_TABS: { key: Grade; label: string }[] = [
   { key: 'all', label: 'Tất cả' },
-  { key: 'lop6', label: 'Lớp 6' },
   { key: 'lop7', label: 'Lớp 7' },
   { key: 'lop8', label: 'Lớp 8' },
   { key: 'lop9', label: 'Lớp 9' },
 ]
 
 const GRADE_BADGE: Record<ExampleDef['grade'], string> = {
-  lop6: 'bg-orange-50 text-orange-700 border border-orange-200',
+  lop6: 'hidden',
   lop7: 'bg-amber-50 text-amber-700 border border-amber-200',
   lop8: 'bg-sky-50 text-sky-700 border border-sky-200',
   lop9: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
 }
 
 const GRADE_LABEL: Record<ExampleDef['grade'], string> = {
-  lop6: 'Lớp 6',
+  lop6: 'Ngoài phạm vi',
   lop7: 'Lớp 7',
   lop8: 'Lớp 8',
   lop9: 'Lớp 9',

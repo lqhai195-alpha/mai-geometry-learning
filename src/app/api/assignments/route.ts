@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { db } from '@/db/client'
 import { assignments, classrooms } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
+import { isCoreLessonKey } from '@/modules/curriculum/domain/lesson'
 
 export const runtime = 'nodejs'
 
@@ -30,6 +31,9 @@ export async function POST(request: Request) {
   if (!auth.ok) return NextResponse.json({ error: 'Chỉ giáo viên được giao bài.' }, { status: auth.status })
   const parsed = schema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: 'Thông tin bài giao không hợp lệ.' }, { status: 400 })
+  if (!isCoreLessonKey(parsed.data.shapeKey)) {
+    return NextResponse.json({ error: 'Bài học không thuộc chương trình Khối 7–9.' }, { status: 400 })
+  }
   const [ownedClassroom] = await db.select({ id: classrooms.id }).from(classrooms)
     .where(and(eq(classrooms.id, parsed.data.classroomId), eq(classrooms.teacherId, auth.session.id))).limit(1)
   if (!ownedClassroom) return NextResponse.json({ error: 'Không tìm thấy lớp thuộc tài khoản này.' }, { status: 404 })

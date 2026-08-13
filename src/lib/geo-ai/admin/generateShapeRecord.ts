@@ -11,6 +11,7 @@ import type { ShapeRecord } from '@/db/shapeRecord'
 import type { ExampleDef, ShapeData, ShapeLevel, ShapeType } from '@/lib/geo-ai/data/types'
 import type { GeometryModel } from '@/types/geo-ai'
 import { chatCompletionsUrl } from '@/lib/chatCompletionsUrl'
+import { isCurriculumShape } from '@/lib/geo-ai/data/curriculum'
 
 export interface GenerateInput {
   prompt: string
@@ -29,8 +30,8 @@ const CONTENT_SYSTEM_PROMPT =
   'Trả về JSON THUẦN TÚY duy nhất — không markdown, không giải thích, không code block.'
 
 const LEVEL_CONTEXT: Record<ShapeLevel, string> = {
-  cap2: 'Đối tượng: học sinh THCS (lớp 6–9). Ngôn ngữ đơn giản, trực quan.',
-  cap3: 'Đối tượng: học sinh THPT (lớp 10–12). Có thể dùng thuật ngữ hình học không gian.',
+  cap2: 'Đối tượng: học sinh THCS (lớp 7–9). Ngôn ngữ đơn giản, trực quan.',
+  cap3: 'Ngoài phạm vi sản phẩm hiện tại. Chỉ dùng làm dữ liệu legacy và không xuất bản cho học sinh.',
 }
 
 function buildContentPrompt(shape: ShapeData, problem: string): string {
@@ -117,6 +118,9 @@ export async function generateShapeRecord(input: GenerateInput): Promise<Generat
   // 1. Geometry from the existing resolve pipeline (parse → build).
   const model = await resolveGeometry(prompt)
   const shapeKey = input.shapeKey?.trim() || model.spec.shape
+  if (!isCurriculumShape(shapeKey)) {
+    throw new Error(`Hình "${shapeKey}" nằm ngoài chương trình Khối 7–9 đang triển khai`)
+  }
 
   // 2. Baseline metadata from Turso (defaults for non-AI fields).
   const existingRecord = await getShapeRecord(shapeKey)
@@ -127,7 +131,7 @@ export async function generateShapeRecord(input: GenerateInput): Promise<Generat
 
   const level: ShapeLevel =
     baseline?.level ??
-    (input.grade === 'lop6' || input.grade === 'lop7' || input.grade === 'lop8' ? 'cap2' : 'cap3')
+    'cap2'
 
   // 3. Suggested questions via LLM (graceful fallback to baseline).
   let usedAI = false

@@ -71,8 +71,8 @@ const SECTIONS = [
 ]
 
 const LEVEL_LABEL: Record<string, { text: string; color: string }> = {
-  cap2: { text: 'Cấp 2 (Lớp 8–9)',   color: 'text-sky-700 bg-sky-50 border border-sky-200' },
-  cap3: { text: 'Cấp 3 (Lớp 10–11)', color: 'text-violet-700 bg-violet-50 border border-violet-200' },
+  cap2: { text: 'THCS (Khối 7–9)', color: 'text-sky-700 bg-sky-50 border border-sky-200' },
+  cap3: { text: 'Ngoài phạm vi', color: 'text-slate-700 bg-slate-50 border border-slate-200' },
 }
 
 // ---------------------------------------------------------------------------

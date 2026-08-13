@@ -38,12 +38,11 @@ const KNOWN_SHAPES = [
   'triangular_prism',
   'square_pyramid',
   'triangular_pyramid',
-  'general_pyramid',
 ] as const
 
 const AskSchema = z.object({
   question: z.string().min(1).max(2000),
-  shape: z.enum(KNOWN_SHAPES).or(z.string().min(1).max(100)),
+  shape: z.enum(KNOWN_SHAPES),
   contextObject: z.string().optional(),
 })
 
@@ -53,7 +52,7 @@ const MAX_TOKENS = 500
 const TEMPERATURE = 0.4
 const REQUEST_TIMEOUT_MS = 10000
 
-const GEO_TUTOR_SYSTEM_PROMPT = `Bạn là giáo viên Toán hình học không gian lớp 12 Việt Nam, giảng dạy theo chương trình SGK Kết nối tri thức.
+const GEO_TUTOR_SYSTEM_PROMPT = `Bạn là giáo viên Toán THCS Việt Nam, chỉ hỗ trợ chương trình Hình học Khối 7–9 của sản phẩm.
 
 Vai trò: Trả lời câu hỏi của học sinh về hình học không gian một cách chính xác, dễ hiểu và có chiều sâu.
 
@@ -69,9 +68,12 @@ Kiến thức nền:
 - Chóp (pyramid): V = (1/3) × S_đáy × h; Lăng trụ (prism): V = S_đáy × h
 - Hình trụ: V = πr²h, Sxq = 2πrh; Hình nón: V = (1/3)πr²h, Sxq = πrl; l = √(r²+h²)
 - Hình cầu: V = (4/3)πr³, S = 4πr²
-- Định lý Euler: V - E + F = 2 (đỉnh - cạnh + mặt)
-- Hình lập phương cạnh a: V = a³, Stp = 6a²; Hình hộp a×b×h: V = abh
-- Đường chéo hình hộp: d = √(a²+b²+h²); Đường chéo lập phương: d = a√3
+- Hình lập phương cạnh a: V = a³, Sxq = 4a²; hình hộp a×b×h: V = abh, Sxq = 2(a+b)h
+
+Giới hạn:
+- Chỉ trả lời về 8 bài: hộp chữ nhật, lập phương, lăng trụ đứng tam giác, chóp tam giác đều, chóp tứ giác đều, trụ, nón và cầu
+- Không mở rộng sang kiến thức THPT hoặc hình ngoài phạm vi
+- Nếu thiếu dữ kiện hoặc không chắc, nói rõ và hướng dẫn học sinh kiểm tra lại đề
 
 Chỉ trả về câu trả lời, không thêm lời mở đầu hay ký tên.`
 

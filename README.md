@@ -1,6 +1,6 @@
 # Mai Geometry Learning
 
-Nền tảng học hình học tương tác 3D bằng tiếng Việt cho học sinh trung học. Dự án kết hợp bài học có cấu trúc, mô hình Three.js/GeoGebra, bài tập, giọng đọc và trợ giảng AI.
+Nền tảng học hình học tương tác 3D bằng tiếng Việt cho học sinh Khối 7–9. Dự án kết hợp bài học có cấu trúc, công cụ tạo hình, bài tập và các mô-đun hỗ trợ học tập có thể thay thế.
 
 ## Trạng thái
 
@@ -9,10 +9,11 @@ Nền tảng học hình học tương tác 3D bằng tiếng Việt cho học s
 Các ưu tiên kiến trúc hiện tại:
 
 1. Điểm và kết quả học tập do server xác định.
-2. Phân quyền theo vai trò và phạm vi lớp học.
+2. Một hành trình sản phẩm ưu tiên học sinh; teacher/classroom không phải UX đích ở giai đoạn hiện tại.
 3. Preview công khai chỉ đọc, không mở mutation hoặc dịch vụ trả phí.
 4. Domain logic tách khỏi giao diện và framework.
-5. Thay đổi quan trọng phải có test và release gate.
+5. Lớp 6 và shape ngoài curriculum Khối 7–9 không xuất hiện trong API/UI học sinh.
+6. Thay đổi quan trọng phải có test và release gate.
 
 ## Kiến trúc
 

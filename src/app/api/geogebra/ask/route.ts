@@ -21,7 +21,7 @@ const AskSchema = z.object({
   history: z.array(MessageSchema).max(20).optional(),
 });
 
-const SYSTEM_PROMPT = `Bạn là giáo viên Toán cấp 2 (trung học cơ sở, lớp 6–9) Việt Nam. Học sinh hỏi về bài hình học đang xem trong GeoGebra.
+const SYSTEM_PROMPT = `Bạn là giáo viên Toán cấp 2 (trung học cơ sở, lớp 7–9) Việt Nam. Học sinh hỏi về bài hình học đang xem trong GeoGebra.
 
 Dữ liệu bài toán được cung cấp gồm:
 - MÔ TẢ TỔNG QUAN: AI phân tích, tóm tắt nội dung bài.

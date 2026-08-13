@@ -42,7 +42,7 @@ function emptyRecord(): ShapeRecord {
 
 type Banner = { kind: 'ok' | 'err'; text: string } | null
 
-const GRADES = ['lop6', 'lop7', 'lop8', 'lop9'] as const
+const GRADES = ['lop7', 'lop8', 'lop9'] as const
 
 export function AdminShapesClient() {
   const [shapes, setShapes] = useState<ShapeSummary[]>([])

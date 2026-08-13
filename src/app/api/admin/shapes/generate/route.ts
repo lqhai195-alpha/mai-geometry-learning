@@ -11,7 +11,7 @@ const GenerateSchema = z.object({
     .string()
     .regex(/^[a-z0-9_]+$/, 'shapeKey chỉ gồm chữ thường, số và dấu gạch dưới')
     .optional(),
-  grade: z.enum(['lop6', 'lop7', 'lop8', 'lop9']).optional(),
+  grade: z.enum(['lop7', 'lop8', 'lop9']).optional(),
 })
 
 /**

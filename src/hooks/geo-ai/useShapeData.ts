@@ -9,15 +9,16 @@ import { loadCatalog, loadShape, refreshVersion, subscribe } from '@/lib/geo-ai/
 import { getShape as fileGetShape, getAllExamples as fileGetAllExamples } from '@/lib/geo-ai/data/index'
 import { shapeDataFromRecord } from '@/db/shapeRecord'
 import type { ExampleDef, ShapeData } from '@/lib/geo-ai/data/types'
+import { isCurriculumShape, normalizeStudentExamples } from '@/lib/geo-ai/data/curriculum'
 
 /** ShapeData for a key — file bootstrap, then refreshed from Turso. */
 export function useShapeData(shapeKey?: string): ShapeData | undefined {
   const [data, setData] = useState<ShapeData | undefined>(() =>
-    shapeKey ? fileGetShape(shapeKey) : undefined,
+    shapeKey && isCurriculumShape(shapeKey) ? fileGetShape(shapeKey) : undefined,
   )
 
   useEffect(() => {
-    if (!shapeKey) {
+    if (!shapeKey || !isCurriculumShape(shapeKey)) {
       setData(undefined)
       return
     }
@@ -46,7 +47,9 @@ export function useShapeData(shapeKey?: string): ShapeData | undefined {
 
 /** All examples — file bootstrap, then refreshed from Turso. */
 export function useExamples(): ExampleDef[] {
-  const [examples, setExamples] = useState<ExampleDef[]>(() => fileGetAllExamples())
+  const [examples, setExamples] = useState<ExampleDef[]>(() =>
+    normalizeStudentExamples(fileGetAllExamples()),
+  )
 
   useEffect(() => {
     let alive = true

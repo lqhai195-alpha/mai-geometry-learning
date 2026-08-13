@@ -41,7 +41,7 @@ export interface LessonInput {
 
 // ── System prompt ─────────────────────────────────────────────────────────────
 
-const SYSTEM = `Bạn là giáo viên Toán Hình học Không gian Việt Nam, soạn nội dung bài học chuẩn theo chương trình THCS/THPT.
+const SYSTEM = `Bạn là giáo viên Toán THCS Việt Nam, soạn nội dung Hình học Khối 7–9 theo tài liệu nội bộ đã duyệt.
 
 Quy tắc LaTeX (bắt buộc):
 - Inline, ngắn gọn: V = \\pi r^2 h (không dùng displaystyle hay dfrac)
@@ -50,16 +50,14 @@ Quy tắc LaTeX (bắt buộc):
 - Nếu không có công thức LaTeX thì để latex: ""
 
 Cấp độ:
-- cap2 (Lớp 6-9): ngôn ngữ trực quan, dễ hiểu, công thức cơ bản
-- cap3 (Lớp 10-11): chính xác hình học, tên đầy đủ định lý, công thức đầy đủ hơn
+- cap2 (Lớp 7-9): ngôn ngữ trực quan, dễ hiểu, công thức cơ bản
+- cap3: ngoài phạm vi sản phẩm hiện tại; không sinh nội dung THPT
 
-Định lý quan trọng cần biết cho hình học không gian:
-- Nguyên lý Cavalieri: hai khối có cùng diện tích mọi mặt cắt ngang thì có cùng thể tích
-- Định lý Archimedes: thể tích hình cầu = 2/3 thể tích hình trụ ngoại tiếp
-- Định lý Pythagore: áp dụng để tính đường sinh, đường chéo, đường cao
-- Định lý về diện tích xung quanh lăng trụ/trụ: S_xq = chu vi đáy × chiều cao
-- Định lý về thể tích chóp/nón: V = (1/3) × S_đáy × h (Cavalieri mở rộng)
-- Định lý Euler (đa diện): V - E + F = 2
+Quy tắc kiến thức:
+- Chỉ dùng khái niệm, nhận xét và công thức phù hợp Khối 7–9
+- Ưu tiên giải thích trực quan từ khai triển mặt, xếp khối hoặc thí nghiệm thể tích
+- Không bắt buộc gắn tên định lý nâng cao cho công thức cơ bản
+- Không tự bịa topology, công thức hoặc ví dụ ngoài dữ liệu đầu vào
 
 Trả về JSON THUẦN TÚY, không markdown.`
 
@@ -137,13 +135,8 @@ ${exampleLines || '(chưa có ví dụ)'}
 
 3. theorems: 2-3 định lý { title, description, latex }
    - BẮT BUỘC 2 định lý tối thiểu
-   - title: TÊN CHÍNH THỨC theo nhà toán học hoặc tên khoa học chuẩn:
-     * Hình trụ/nón/chóp/lăng trụ: "Nguyên lý Cavalieri" (thể tích)
-     * Hình cầu: "Định lý Archimedes" (V_cầu = 2/3 V_trụ ngoại tiếp)
-     * Tính đường sinh/chéo/cao: "Định lý Pythagore"
-     * Đa diện (hộp, chóp, lăng trụ): "Định lý Euler" (V-E+F=2)
-     * Diện tích xung quanh lăng trụ: "Định lý diện tích xung quanh lăng trụ"
-     * KHÔNG được viết "Định lý về X" hay "Công thức X" làm tên định lý
+   - title: tên tính chất hoặc định lý đúng chương trình Khối 7–9; chỉ dùng tên riêng khi thực sự cần
+   - Có thể dùng "Tính chất lăng trụ đứng", "Khai triển mặt xung quanh" hoặc "Định lý Pythagore"
    - description: phát biểu 1 câu ngắn, chính xác toán học
    - latex: công thức (để "" nếu định lý phát biểu lời, không có công thức)
    - Phù hợp cấp học: ${level}
@@ -152,7 +145,7 @@ ${exampleLines || '(chưa có ví dụ)'}
    - Ưu tiên: thể tích, diện tích xung quanh, diện tích toàn phần
    - Thêm: chu vi đáy, đường sinh, đường cao, đường chéo (nếu phù hợp)
    - cap2: công thức cơ bản, ký hiệu đơn giản
-   - cap3: ký hiệu chuẩn, có thể thêm công thức nâng cao
+   - cap3: không sinh nội dung; shape phải được chuyển về phạm vi cap2 trước khi xuất bản
    - Phù hợp với cấp học: ${level}
 
 JSON trả về:

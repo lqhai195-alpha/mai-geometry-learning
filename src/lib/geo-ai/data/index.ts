@@ -1,5 +1,6 @@
 import type { ShapeData, ExampleDef, FormulaSet } from './types'
 import shapesDatabase from './shapes-data.seed'
+import { isCurriculumShape, normalizeStudentExamples } from './curriculum'
 
 export type { ShapeData, ExampleDef, FormulaSet }
 
@@ -10,16 +11,19 @@ const demoSeed = process.env.NEXT_PUBLIC_APP_MODE === 'preview'
   ? shapesDatabase as unknown as { shapes: Record<string, ShapeData>; examples: ExampleDef[] }
   : null
 const runtimeShapes = new Map<string, ShapeData>(
-  demoSeed ? Object.entries(demoSeed.shapes) : [],
+  demoSeed ? Object.entries(demoSeed.shapes).filter(([key]) => isCurriculumShape(key)) : [],
 )
-let runtimeExamples: ExampleDef[] | null = demoSeed?.examples ?? null
+let runtimeExamples: ExampleDef[] | null = demoSeed
+  ? normalizeStudentExamples(demoSeed.examples)
+  : null
 
 export function registerShapeData(key: string, data: ShapeData): void {
+  if (!isCurriculumShape(key)) return
   runtimeShapes.set(key, data)
 }
 
 export function registerExamples(examples: ExampleDef[]): void {
-  runtimeExamples = examples
+  runtimeExamples = normalizeStudentExamples(examples)
 }
 
 export function getShape(key: string): ShapeData | undefined {

@@ -1,9 +1,9 @@
 import type { CoreLessonSummary } from '@/modules/curriculum/domain/lesson'
 
 const BAND_LABEL: Record<CoreLessonSummary['band'], string> = {
-  'grade-7': 'Lớp 7',
-  'grade-8': 'Lớp 8',
-  'grade-9': 'Lớp 9',
+  'grade-7': 'Khối 7',
+  'grade-8': 'Khối 8',
+  'grade-9': 'Khối 9',
 }
 
 export function CoreLessonCatalog({ lessons }: { lessons: CoreLessonSummary[] }) {

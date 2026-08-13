@@ -1,9 +1,9 @@
 import type { CoreLesson } from '@/modules/curriculum/domain/lesson'
 
 const BAND_LABEL: Record<CoreLesson['band'], string> = {
-  'grade-7': 'Lớp 7',
-  'grade-8': 'Lớp 8',
-  'grade-9': 'Lớp 9',
+  'grade-7': 'Khối 7',
+  'grade-8': 'Khối 8',
+  'grade-9': 'Khối 9',
 }
 
 function formatMetric(value: number | undefined): string {

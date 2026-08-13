@@ -3,6 +3,7 @@ import { shapesRepository } from '@/db/repositories/shapesRepository'
 import shapesDatabase from '@/lib/geo-ai/data/shapes-data.seed'
 import type { ShapeData } from '@/lib/geo-ai/data/types'
 import { isPublicPreview } from '@/core/config/appMode'
+import { CURRICULUM_SHAPE_KEYS, isCurriculumShape } from '@/lib/geo-ai/data/curriculum'
 
 export const runtime = 'nodejs'
 
@@ -13,12 +14,7 @@ export const runtime = 'nodejs'
 export async function GET(): Promise<Response> {
   if (isPublicPreview()) {
     const seed = shapesDatabase as unknown as { shapes: Record<string, ShapeData> }
-    const order = [
-      'cube', 'cylinder', 'cone',
-      'sphere', 'square_pyramid', 'rectangular_prism',
-      'triangular_prism', 'triangular_pyramid', 'tetrahedron',
-    ]
-    const shapes = order.flatMap((shapeKey) => {
+    const shapes = CURRICULUM_SHAPE_KEYS.flatMap((shapeKey) => {
       const shape = seed.shapes[shapeKey]
       return shape
         ? [{ shapeKey, nameVi: shape.nameVi, params: shape.fallbackSpec.params ?? {} }]
@@ -29,7 +25,7 @@ export async function GET(): Promise<Response> {
 
   try {
     const shapes = await shapesRepository.findShowcase()
-    return NextResponse.json({ shapes })
+    return NextResponse.json({ shapes: shapes.filter((shape) => isCurriculumShape(shape.shapeKey)) })
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     console.error('[api/geo-ai/shapes/showcase] failed:', error)

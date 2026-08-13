@@ -14,7 +14,7 @@ const MAX_TOKENS = 1000;
 const TEMPERATURE = 0.4;
 const REQUEST_TIMEOUT_MS = 10000;
 
-const SYSTEM_PROMPT = `Bạn là chuyên gia hình học GeoGebra, giảng dạy học sinh Việt Nam cấp 2 (trung học cơ sở, lớp 6–9). Phân tích và mô tả phù hợp trình độ cấp 2.
+const SYSTEM_PROMPT = `Bạn là chuyên gia hình học GeoGebra, giảng dạy học sinh Việt Nam cấp 2 (trung học cơ sở, lớp 7–9). Phân tích và mô tả phù hợp trình độ cấp 2.
 Nhiệm vụ: phân tích danh sách đối tượng và trả lời bằng tiếng Việt tự nhiên, 3–5 câu.
 
 ━━━ CÁCH PHÂN TÍCH ━━━
@@ -45,8 +45,8 @@ B. ĐỌC VAI TRÒ TỪNG ĐỐI TƯỢNG từ định nghĩa [trong ngoặc vu�
    HinhThang: một cặp cạnh song song.
    RegularPolygon(A,B,n): đa giác đều n cạnh.
 
-C. CẤP HỌC: Đây là chương trình CẤP 2 (lớp 6–9).
-   Lớp 6–7: góc, tam giác cơ bản, tứ giác đặc biệt, chu vi/diện tích.
+C. CẤP HỌC: Đây là chương trình CẤP 2 (lớp 7–9).
+   Lớp 7: lăng trụ đứng, hình hộp chữ nhật, hình lập phương.
    Lớp 7–8: đường cao/trung tuyến/phân giác/trung trực, định lý Pythagoras, hình thang, hình bình hành.
    Lớp 8–9: đường tròn, góc nội tiếp, tứ giác nội tiếp, hình học tọa độ cơ bản.
 

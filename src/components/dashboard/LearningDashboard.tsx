@@ -13,7 +13,17 @@ function formatDueAt(value: number | null): string {
 }
 
 function formatShapeKey(value: string): string {
-  return value.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
+  const names: Record<string, string> = {
+    rectangular_prism: 'Hình hộp chữ nhật',
+    cube: 'Hình lập phương',
+    triangular_prism: 'Lăng trụ đứng tam giác',
+    triangular_pyramid: 'Chóp tam giác đều',
+    square_pyramid: 'Chóp tứ giác đều',
+    cylinder: 'Hình trụ',
+    cone: 'Hình nón',
+    sphere: 'Hình cầu',
+  }
+  return names[value] ?? value.replaceAll('_', ' ')
 }
 
 export function LearningDashboard() {
@@ -116,13 +126,13 @@ export function LearningDashboard() {
 
   const isTeacher = dashboard.role === 'teacher'
   const isPreview = dashboard.role === 'preview'
-  const headline = isTeacher ? 'Tổ chức lớp học từ một điểm nhìn.' : isPreview ? 'Một buổi học tốt bắt đầu bằng việc biết nên làm gì tiếp.' : `Chào ${dashboard.name}, mình học tiếp nhé.`
+  const headline = isTeacher ? 'Tổ chức lớp học từ một điểm nhìn.' : `Chào ${dashboard.name}, mình học tiếp nhé.`
 
   return (
     <main id="main-content" className="dashboard-shell">
       <section className="dashboard-hero">
         <div className="dashboard-hero-copy">
-          <p className="dashboard-kicker">{isPreview ? 'Bản xem thử · dữ liệu minh họa' : isTeacher ? 'Không gian giáo viên' : 'Không gian học sinh'}</p>
+          <p className="dashboard-kicker">{isTeacher ? 'Không gian giáo viên' : isPreview ? 'Không gian học sinh · dữ liệu minh họa' : 'Không gian học sinh'}</p>
           <h1>{headline}</h1>
           <p>
             {isTeacher
@@ -177,24 +187,20 @@ export function LearningDashboard() {
             ))}
           </section>
 
-          {(isTeacher || isPreview) && (
+          {isTeacher && (
             <section className="dashboard-workbench">
               <div className="dashboard-section-heading"><div><p>Thiết lập nhanh</p><h2>Vận hành lớp</h2></div></div>
-              {isPreview ? <p className="preview-notice">Các form bị khóa trong preview. Production sẽ ghi vào database riêng.</p> : (
-                <>
-                  <form onSubmit={createClassroom} className="dashboard-form"><label>Tạo lớp mới<input value={classroomName} onChange={(event) => setClassroomName(event.target.value)} placeholder="Ví dụ: Hình học 8A" required minLength={2} /></label><button disabled={saving}>Tạo lớp</button></form>
-                  <form onSubmit={addStudent} className="dashboard-form"><label>Thêm học sinh<select value={selectedClassroomId} onChange={(event) => setSelectedClassroomId(event.target.value)} required><option value="">Chọn lớp</option>{classroomOptions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select><input type="email" value={studentEmail} onChange={(event) => setStudentEmail(event.target.value)} placeholder="Email học sinh" required /></label><button disabled={saving || !selectedClassroomId}>Thêm vào lớp</button></form>
-                  <form onSubmit={createAssignment} className="dashboard-form assignment-form"><label>Giao bài<input value={assignmentTitle} onChange={(event) => setAssignmentTitle(event.target.value)} placeholder="Tên bài học" required minLength={3} /><select value={assignmentShape} onChange={(event) => setAssignmentShape(event.target.value)} required>{lessons.map((lesson) => <option key={lesson.key} value={lesson.key}>{lesson.title}</option>)}</select><textarea value={assignmentInstructions} onChange={(event) => setAssignmentInstructions(event.target.value)} placeholder="Hướng dẫn ngắn" rows={2} /><input type="datetime-local" value={assignmentDueAt} onChange={(event) => setAssignmentDueAt(event.target.value)} /></label><button disabled={saving || !selectedClassroomId || lessons.length === 0}>Giao bài</button></form>
-                  {message && <p className="dashboard-form-message">{message}</p>}
-                </>
-              )}
+              <form onSubmit={createClassroom} className="dashboard-form"><label>Tạo lớp mới<input value={classroomName} onChange={(event) => setClassroomName(event.target.value)} placeholder="Ví dụ: Hình học 8A" required minLength={2} /></label><button disabled={saving}>Tạo lớp</button></form>
+              <form onSubmit={addStudent} className="dashboard-form"><label>Thêm học sinh<select value={selectedClassroomId} onChange={(event) => setSelectedClassroomId(event.target.value)} required><option value="">Chọn lớp</option>{classroomOptions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select><input type="email" value={studentEmail} onChange={(event) => setStudentEmail(event.target.value)} placeholder="Email học sinh" required /></label><button disabled={saving || !selectedClassroomId}>Thêm vào lớp</button></form>
+              <form onSubmit={createAssignment} className="dashboard-form assignment-form"><label>Giao bài<input value={assignmentTitle} onChange={(event) => setAssignmentTitle(event.target.value)} placeholder="Tên bài học" required minLength={3} /><select value={assignmentShape} onChange={(event) => setAssignmentShape(event.target.value)} required>{lessons.map((lesson) => <option key={lesson.key} value={lesson.key}>{lesson.title}</option>)}</select><textarea value={assignmentInstructions} onChange={(event) => setAssignmentInstructions(event.target.value)} placeholder="Hướng dẫn ngắn" rows={2} /><input type="datetime-local" value={assignmentDueAt} onChange={(event) => setAssignmentDueAt(event.target.value)} /></label><button disabled={saving || !selectedClassroomId || lessons.length === 0}>Giao bài</button></form>
+              {message && <p className="dashboard-form-message">{message}</p>}
             </section>
           )}
         </aside>
       </div>
 
       <section className="dashboard-activity">
-        <div className="dashboard-section-heading"><div><p>Dữ liệu gần nhất</p><h2>{isTeacher || isPreview ? 'Hoạt động của học sinh' : 'Lịch sử làm bài'}</h2></div></div>
+        <div className="dashboard-section-heading"><div><p>Dữ liệu gần nhất</p><h2>{isTeacher ? 'Hoạt động của học sinh' : 'Lịch sử làm bài'}</h2></div></div>
         {dashboard.submissions.length === 0 ? <div className="dashboard-empty compact">Chưa có kết quả.</div> : (
           <div className="activity-table" role="table">
             {dashboard.submissions.slice(0, 8).map((submission) => (

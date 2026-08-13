@@ -4,40 +4,39 @@ export function getPreviewDashboard(): LearningDashboardData {
   const now = Math.floor(Date.now() / 1000)
   return {
     role: 'preview',
-    name: 'Bản xem thử',
+    name: 'Minh Anh',
     stats: [
-      { label: 'Bài học 3D', value: '34', note: 'Khối và mô hình trong thư viện' },
-      { label: 'Ví dụ có hướng dẫn', value: '58', note: 'Theo lớp 6 đến lớp 9' },
-      { label: 'Luồng lớp học', value: 'MVP', note: 'Dữ liệu minh họa, không phải học sinh thật' },
+      { label: 'Bài học 3D', value: '8', note: 'Đã chuẩn hóa theo tài liệu Khối 7–9' },
+      { label: 'Khối đang học', value: '7–9', note: 'Một lộ trình xuyên suốt theo tài liệu mới' },
+      { label: 'Bài đã hoàn thành', value: '1/3', note: 'Dữ liệu minh họa cho bản xem thử' },
     ],
     classrooms: [
-      { id: 'preview-class', name: 'Hình học 8A', studentCount: 28, assignmentCount: 3, averagePercent: 76 },
-      { id: 'preview-class-2', name: 'Ôn tập cuối kỳ', studentCount: 19, assignmentCount: 2, averagePercent: 82 },
+      { id: 'preview-class', name: 'Lộ trình Hình học 7–9', studentCount: 1, assignmentCount: 2, averagePercent: 80 },
     ],
     assignments: [
       {
-        id: 'preview-assignment-1', classroomId: 'preview-class', classroomName: 'Hình học 8A',
-        title: 'Nhận biết hình lăng trụ', shapeKey: 'triangular_prism',
+        id: 'preview-assignment-1', classroomId: 'preview-class', classroomName: 'Khối 7',
+        title: 'Khám phá hình lăng trụ đứng tam giác', shapeKey: 'triangular_prism',
         instructions: 'Quan sát mô hình, đọc lý thuyết rồi hoàn thành bài luyện tập.',
         dueAt: now + 60 * 60 * 30, status: 'published', completed: false,
       },
       {
-        id: 'preview-assignment-2', classroomId: 'preview-class', classroomName: 'Hình học 8A',
-        title: 'Thể tích hình chóp', shapeKey: 'square_pyramid',
+        id: 'preview-assignment-2', classroomId: 'preview-class', classroomName: 'Khối 8',
+        title: 'Tính thể tích hình chóp tứ giác đều', shapeKey: 'square_pyramid',
         instructions: 'Thực hiện thí nghiệm ảo trước khi làm bài.',
         dueAt: now + 60 * 60 * 78, status: 'published', completed: false,
       },
       {
-        id: 'preview-assignment-3', classroomId: 'preview-class-2', classroomName: 'Ôn tập cuối kỳ',
-        title: 'Diện tích hình trụ', shapeKey: 'cylinder',
+        id: 'preview-assignment-3', classroomId: 'preview-class', classroomName: 'Khối 9',
+        title: 'Ôn diện tích xung quanh hình trụ', shapeKey: 'cylinder',
         instructions: 'Ôn lại công thức và kiểm tra phần kiến thức còn yếu.',
         dueAt: now - 60 * 60 * 18, status: 'published', completed: true,
       },
     ],
     submissions: [
-      { id: 'preview-result-1', studentName: 'Nguyễn Minh Anh', shapeKey: 'cube', score: 8, total: 10, createdAt: now - 3_600 },
-      { id: 'preview-result-2', studentName: 'Trần Gia Huy', shapeKey: 'cylinder', score: 7, total: 10, createdAt: now - 7_200 },
-      { id: 'preview-result-3', studentName: 'Lê Khánh Linh', shapeKey: 'square_pyramid', score: 9, total: 10, createdAt: now - 12_000 },
+      { id: 'preview-result-1', shapeKey: 'cylinder', score: 8, total: 10, createdAt: now - 3_600 },
+      { id: 'preview-result-2', shapeKey: 'cube', score: 7, total: 10, createdAt: now - 7_200 },
+      { id: 'preview-result-3', shapeKey: 'rectangular_prism', score: 9, total: 10, createdAt: now - 12_000 },
     ],
   }
 }

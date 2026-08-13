@@ -59,12 +59,17 @@ clean curriculum domain <--- legacy curriculum adapter ---> legacy data/engine
 
 Vertical slice đầu tiên chỉ gồm 8 ứng viên bài học: hình hộp chữ nhật, lập phương, lăng trụ tam giác, chóp tam giác, chóp tứ giác, trụ, nón và cầu. Trạng thái nội dung luôn là `needs-pedagogy-review` cho đến khi giáo viên duyệt.
 
+Phạm vi sản phẩm hiện tại chỉ là **Khối 7–9** và chỉ có một hành trình sản phẩm dành cho học sinh. Classroom/teacher code cũ được giữ để tham khảo và migration dữ liệu nhưng không phải UX đích đang phát triển. Dữ liệu Lớp 6 được giữ trong legacy source để rollback, song bị loại khỏi API, cache và bộ lọc dành cho học sinh.
+
+Tài liệu giáo viên cung cấp xác nhận 9 chủ đề: 4 chủ đề Khối 7, 2 chủ đề Khối 8 và 3 chủ đề Khối 9. Chủ đề “lăng trụ đứng tứ giác” đang là curriculum gap vì engine hiện chỉ hỗ trợ trường hợp đáy chữ nhật; không được giả vờ coi hai khái niệm là hoàn toàn giống nhau.
+
 1. Đưa logic có rủi ro cao sang module trước: assessment grading và session security.
 2. Đọc code/dữ liệu cũ qua anti-corruption adapter; không để schema cũ lan vào UI/API mới.
 3. Giữ công cụ 3D cũ chạy độc lập trong giai đoạn so sánh, nhưng coi viewer là thành phần có thể thay thế.
 4. Thêm test domain/contract trước khi chuyển thêm nội dung hoặc xóa code cũ.
 5. Thiết kế migration dữ liệu classroom/question version trước khi mở pilot.
 6. Chỉ retire code cũ sau khi vertical slice mới đạt đủ kiểm thử, review sư phạm và có đường rollback.
+7. Chỉ bắt đầu kiến trúc UI/UX mới toàn diện sau khi curriculum, learning state và assessment contract ổn định; công cụ dựng hình được đánh giá lại theo contract thay vì giữ nguyên component cũ.
 
 ## Release boundaries
 

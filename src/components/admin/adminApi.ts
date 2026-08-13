@@ -108,7 +108,7 @@ export async function setCurriculumDefaults(): Promise<{ version: number; visibl
 export async function generateFromProblem(input: {
   prompt: string
   shapeKey?: string
-  grade?: 'lop6' | 'lop7' | 'lop8' | 'lop9'
+  grade?: 'lop7' | 'lop8' | 'lop9'
 }): Promise<GenerateResponse> {
   return jsonOrThrow(
     await fetch('/api/admin/shapes/generate', {

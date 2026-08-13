@@ -15,7 +15,7 @@ const EXERCISES_PER_DIFFICULTY = 3;
 const DIFFICULTY_CONFIG = {
   basic: {
     label: 'căn bản',
-    instruction: 'Mức lớp 6–7: nhận biết hình, áp dụng trực tiếp 1 định nghĩa/tính chất đơn giản. Bài giải 2–3 bước.',
+    instruction: 'Mức lớp 7: nhận biết hình, áp dụng trực tiếp 1 định nghĩa/tính chất đơn giản. Bài giải 2–3 bước.',
   },
   medium: {
     label: 'trung bình',
@@ -49,7 +49,7 @@ export interface ExercisesResponse {
 
 type ExerciseDifficulty = Exercise['difficulty'];
 
-const SYSTEM_PROMPT = `Bạn là giáo viên Toán cấp 2 (THCS, lớp 6–9) Việt Nam. Sinh bài tập hình học và lời giải chi tiết đúng chương trình cấp 2.
+const SYSTEM_PROMPT = `Bạn là giáo viên Toán cấp 2 (THCS, lớp 7–9) Việt Nam. Sinh bài tập hình học và lời giải chi tiết đúng chương trình cấp 2.
 
 ━━━ CHƯƠNG TRÌNH CẤP 2 — ĐƯỢC PHÉP ━━━
 
@@ -122,7 +122,7 @@ Quy tắc "expr":
 }
 
 ━━━ YÊU CẦU KHÁC ━━━
-- Câu hỏi ngôn ngữ đơn giản, phù hợp lớp 6–9, KHÔNG nêu đáp án
+- Câu hỏi ngôn ngữ đơn giản, phù hợp lớp 7–9, KHÔNG nêu đáp án
 - Chỉ hỏi về bài toán được cung cấp
 - Tối đa 6 bước mỗi lời giải, "text" tối đa 15 từ
 

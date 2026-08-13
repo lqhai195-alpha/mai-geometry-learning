@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { GEOMETRY_EXAMPLES } from '@/lib/geo-ai/examples/examplesData'
+import { normalizeStudentExamples } from '@/lib/geo-ai/data/curriculum'
 
 export const runtime = 'nodejs'
 
@@ -25,7 +26,7 @@ export async function GET(): Promise<NextResponse> {
     // DB unavailable — all examples report hasGeometry: false
   }
 
-  const examples = GEOMETRY_EXAMPLES.map((ex) => ({
+  const examples = normalizeStudentExamples(GEOMETRY_EXAMPLES).map((ex) => ({
     id: ex.id,
     title: ex.title,
     description: ex.description,
@@ -62,7 +63,7 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   const { id } = parsed.data
 
-  const example = GEOMETRY_EXAMPLES.find((ex) => ex.id === id)
+  const example = normalizeStudentExamples(GEOMETRY_EXAMPLES).find((ex) => ex.id === id)
   if (!example) {
     return NextResponse.json({ error: `Unknown example id: ${id}` }, { status: 404 })
   }
