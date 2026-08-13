@@ -1,81 +1,74 @@
 import { NextResponse } from 'next/server'
-import { z } from 'zod'
 import { db } from '@/db/client'
-import { assignments, classroomStudents, learningUsers, studentSubmissions } from '@/db/schema'
+import { assessmentSessions, learningUsers, studentSubmissions } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { sendParentNotification } from '@/services/notification'
 import { and, desc, eq } from 'drizzle-orm'
 import { gradeAssessment } from '@/modules/assessment/domain/grading'
-import { exerciseSourceSchema, gradedTopicSchema } from '@/modules/assessment/domain/question'
-import { getAssessmentQuestions } from '@/modules/assessment/infrastructure/questionRepository'
+import {
+  assessmentSubmissionSchema,
+  getAssessmentSessionAccess,
+  parseAssessmentSnapshot,
+} from '@/modules/assessment/domain/session'
 
 export const runtime = 'nodejs'
-
-const schema = z.object({
-  shapeKey: z.string().min(1).max(80),
-  source: exerciseSourceSchema,
-  blueprint: z.enum(['standard', 'formula-discovery']).default('standard'),
-  exerciseIds: z.array(z.string().min(1).max(120)).max(20).default([]),
-  assignmentId: z.string().uuid().optional().nullable(),
-  remediationTopic: gradedTopicSchema.optional(),
-  answers: z.record(z.string().min(1).max(120), z.union([
-    z.string().max(2000),
-    z.record(z.string().max(160), z.string().max(160)),
-  ])).refine((answers) => JSON.stringify(answers).length <= 30_000, 'Payload quá lớn.'),
-  selfAssessment: z.string().max(120).optional().nullable(),
-})
 
 export async function POST(request: Request) {
   if (!db) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
   const auth = await requireLearningRole('student')
   if (!auth.ok) return NextResponse.json({ error: 'Chỉ học sinh mới nộp kết quả học tập.' }, { status: auth.status })
 
-  const parsed = schema.safeParse(await request.json().catch(() => null))
+  const parsed = assessmentSubmissionSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: 'Kết quả không hợp lệ.' }, { status: 400 })
   const data = parsed.data
-  if (data.assignmentId) {
-    const [assigned] = await db
-      .select({ id: assignments.id, shapeKey: assignments.shapeKey })
-      .from(assignments)
-      .innerJoin(classroomStudents, eq(assignments.classroomId, classroomStudents.classroomId))
-      .where(and(
-        eq(assignments.id, data.assignmentId),
-        eq(classroomStudents.studentId, auth.session.id),
-        eq(assignments.status, 'published'),
-      ))
-      .limit(1)
-    if (!assigned || assigned.shapeKey !== data.shapeKey) {
-      return NextResponse.json({ error: 'Bài giao không thuộc tài khoản học sinh này.' }, { status: 403 })
-    }
-  }
-  const questions = await getAssessmentQuestions({
-    source: data.source,
-    shapeKey: data.shapeKey,
-    exerciseIds: data.exerciseIds,
-    blueprint: data.blueprint,
+  const [session] = await db.select().from(assessmentSessions)
+    .where(eq(assessmentSessions.id, data.sessionId))
+    .limit(1)
+  if (!session) return NextResponse.json({ error: 'Không tìm thấy phiên làm bài của học sinh.' }, { status: 404 })
+
+  const sessionAccess = getAssessmentSessionAccess({
+    ownerStudentId: session.studentId,
+    requestingStudentId: auth.session.id,
+    status: session.status,
+    expiresAt: session.expiresAt,
+    now: Math.floor(Date.now() / 1000),
   })
-  if (questions.length === 0) {
-    return NextResponse.json({ error: 'Không tìm thấy bộ câu hỏi để chấm.' }, { status: 422 })
+  if (sessionAccess === 'not_found') {
+    return NextResponse.json({ error: 'Không tìm thấy phiên làm bài của học sinh.' }, { status: 404 })
   }
-  const lessonQuestionCount = data.blueprint === 'formula-discovery' ? 3 : 4
-  const expectedCount = data.source === 'lesson_practice'
-    ? lessonQuestionCount + data.exerciseIds.length
-    : data.exerciseIds.length
-  if (questions.length !== expectedCount) {
-    return NextResponse.json({ error: 'Danh sách bài tập không hợp lệ hoặc đã thay đổi.' }, { status: 422 })
+  if (sessionAccess === 'submitted') {
+    const [existing] = await db.select().from(studentSubmissions)
+      .where(eq(studentSubmissions.assessmentSessionId, session.id)).limit(1)
+    return NextResponse.json({
+      error: 'Phiên làm bài này đã được nộp.',
+      submissionId: existing?.id ?? null,
+    }, { status: 409 })
   }
+  if (sessionAccess === 'expired') {
+    await db.update(assessmentSessions).set({ status: 'expired' }).where(eq(assessmentSessions.id, session.id))
+    return NextResponse.json({ error: 'Phiên làm bài đã hết hạn. Hãy bắt đầu lượt mới.' }, { status: 410 })
+  }
+  if (sessionAccess !== 'active') {
+    return NextResponse.json({ error: 'Phiên làm bài không còn hợp lệ.' }, { status: 409 })
+  }
+
+  const snapshot = parseAssessmentSnapshot(session.questionSnapshot)
+  if (!snapshot || snapshot.questions.length === 0) {
+    return NextResponse.json({ error: 'Dữ liệu phiên làm bài bị lỗi.' }, { status: 500 })
+  }
+  const questions = snapshot.questions
 
   const result = gradeAssessment(questions, data.answers)
 
   // Get remediationAttempts count if this is a remediation submission
   let remediationAttempts = 0
-  if (data.source === 'remediation') {
+  if (session.source === 'remediation') {
     const previousAttempts = await db
       .select({ remediationAttempts: studentSubmissions.remediationAttempts })
       .from(studentSubmissions)
       .where(and(
         eq(studentSubmissions.studentId, auth.session.id),
-        eq(studentSubmissions.shapeKey, data.shapeKey),
+        eq(studentSubmissions.shapeKey, session.shapeKey),
         eq(studentSubmissions.source, 'remediation'),
       ))
       .orderBy(desc(studentSubmissions.createdAt))
@@ -85,24 +78,41 @@ export async function POST(request: Request) {
 
   // Insert submission record
   const submissionId = crypto.randomUUID()
-  await db.insert(studentSubmissions).values({
-    id: submissionId,
-    studentId: auth.session.id,
-    shapeKey: data.shapeKey,
-    source: data.source,
-    exerciseId: data.exerciseIds.length === 1 ? data.exerciseIds[0] : null,
-    assignmentId: data.assignmentId || null,
-    score: result.score,
-    total: result.total,
-    weakTopics: JSON.stringify(result.weakTopics),
-    answers: JSON.stringify(data.answers),
-    selfAssessment: data.selfAssessment || null,
-    remediationAttempts,
-    parentNotified: 0, // Will be updated if notification sent
-  })
+  const submittedAt = Math.floor(Date.now() / 1000)
+  try {
+    await db.transaction(async (tx) => {
+      const updated = await tx.update(assessmentSessions)
+        .set({ status: 'submitted', submittedAt })
+        .where(and(eq(assessmentSessions.id, session.id), eq(assessmentSessions.status, 'active')))
+        .returning({ id: assessmentSessions.id })
+      if (updated.length !== 1) throw new Error('ASSESSMENT_SESSION_ALREADY_CLOSED')
+
+      await tx.insert(studentSubmissions).values({
+        id: submissionId,
+        studentId: auth.session.id,
+        shapeKey: session.shapeKey,
+        source: session.source,
+        exerciseId: null,
+        assignmentId: session.assignmentId,
+        assessmentSessionId: session.id,
+        score: result.score,
+        total: result.total,
+        weakTopics: JSON.stringify(result.weakTopics),
+        answers: JSON.stringify(data.answers),
+        selfAssessment: data.selfAssessment || null,
+        remediationAttempts,
+        parentNotified: 0,
+      })
+    })
+  } catch (error) {
+    if (error instanceof Error && error.message === 'ASSESSMENT_SESSION_ALREADY_CLOSED') {
+      return NextResponse.json({ error: 'Phiên làm bài này vừa được nộp ở nơi khác.' }, { status: 409 })
+    }
+    throw error
+  }
 
   // Send parent notification for lesson_practice submissions (not remediation)
-  if (data.source === 'lesson_practice') {
+  if (session.source === 'lesson_practice') {
     try {
       // Fetch student user data with parent contact info
       const [student] = await db
@@ -121,7 +131,7 @@ export async function POST(request: Request) {
           total: result.total,
           scorePercent,
           weakTopics: result.weakTopics,
-          shapeKey: data.shapeKey,
+          shapeKey: session.shapeKey,
           parentEmail: student.parentEmail,
           phoneNumber: student.phoneNumber,
         })

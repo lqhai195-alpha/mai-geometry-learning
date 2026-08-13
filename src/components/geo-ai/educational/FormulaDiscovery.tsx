@@ -7,7 +7,7 @@ import type { GeometrySpec } from '@/types/geo-ai'
 import type { LessonContent, LessonFormula, LessonObject } from '@/lib/geo-ai/data/types'
 import { getShape } from '@/lib/geo-ai/data/index'
 import type { LearningUser } from '@/components/geo-ai/auth/AuthRolePanel'
-import { isEquivalentMathAnswer } from '@/lib/geo-ai/practice/mathAnswer'
+import type { PublicAssessmentQuestion } from '@/modules/assessment/domain/question'
 import {
   exerciseTemplateContent,
   parseExerciseImport as parseImportedExercises,
@@ -90,8 +90,18 @@ type PracticeQuestion = {
   topic: PracticeTopic
   prompt: string
   options?: string[]
-  answer: string
   hint: string
+}
+
+function publicQuestionToPractice(question: PublicAssessmentQuestion): PracticeQuestion {
+  return {
+    id: question.id,
+    type: question.type === 'matching' ? 'choice' : question.type,
+    topic: question.topic === 'custom' || question.topic === 'matching' ? 'formulas' : question.topic,
+    prompt: question.prompt,
+    options: question.options,
+    hint: question.hint ?? 'Xem lại bài học rồi thử lại.',
+  }
 }
 
 const TOPIC_LABELS: Record<PracticeTopic, string> = {
@@ -99,104 +109,6 @@ const TOPIC_LABELS: Record<PracticeTopic, string> = {
   objects: 'Đối tượng hình học',
   formulas: 'Công thức',
   self: 'Tự đánh giá',
-}
-
-function buildPracticeQuestions(shape: GeometrySpec['shape'], lesson: LessonContent): PracticeQuestion[] {
-  const firstRecognition = lesson.recognition[0] ?? 'có các mặt, cạnh và đỉnh đặc trưng'
-  const objectGroups = lesson.objects.filter((group: LessonObject) => group.items.length > 0)
-  const firstObject = objectGroups[0]?.items[0]?.split(' — ')[0]?.trim() ?? 'đỉnh'
-  const firstFormula = lesson.formulas[0]
-  const formulaAnswer = firstFormula?.latex
-    ? firstFormula.latex.replace(/\\/g, '').replace(/[{}]/g, '')
-    : 'công thức đã học'
-
-  const isCube = shape === 'cube'
-  const isRectangularPrism = shape === 'rectangular_prism'
-
-  if (isCube || isRectangularPrism) {
-    return [
-      {
-        id: 'recognition-1',
-        type: 'choice',
-        topic: 'recognition',
-        prompt: isCube
-          ? 'Hình lập phương có đặc điểm nào đúng?'
-          : 'Hình hộp chữ nhật có đặc điểm nào đúng?',
-        options: isCube
-          ? ['6 mặt đều là hình vuông', 'Chỉ có 4 cạnh', 'Không có đỉnh', 'Có đúng 1 mặt']
-          : ['6 mặt đều là hình chữ nhật', 'Chỉ có một mặt đáy', 'Không có cạnh bên', 'Không có đỉnh'],
-        answer: isCube ? '6 mặt đều là hình vuông' : '6 mặt đều là hình chữ nhật',
-        hint: 'Xem lại mục Dấu hiệu nhận biết.',
-      },
-      {
-        id: 'objects-1',
-        type: 'choice',
-        topic: 'objects',
-        prompt: 'Một hình hộp/lập phương có bao nhiêu đỉnh?',
-        options: ['8 đỉnh', '6 đỉnh', '12 đỉnh', '4 đỉnh'],
-        answer: '8 đỉnh',
-        hint: 'Đếm các điểm góc của hình.',
-      },
-      {
-        id: 'formula-1',
-        type: 'blank',
-        topic: 'formulas',
-        prompt: isCube
-          ? 'Điền công thức diện tích toàn phần hình lập phương: Stp = ____'
-          : 'Điền công thức diện tích xung quanh hình hộp chữ nhật: Sxq = ____',
-        answer: isCube ? '6a²' : '2(a+b)h',
-        hint: 'Có thể dùng 6 mặt vuông hoặc trải 4 mặt bên thành hình chữ nhật.',
-      },
-      {
-        id: 'self-1',
-        type: 'choice',
-        topic: 'self',
-        prompt: 'Sau bài học này, em tự đánh giá mức hiểu của mình thế nào?',
-        options: ['Đã hiểu chắc', 'Hiểu nhưng cần luyện thêm', 'Còn lẫn công thức', 'Cần luyện lại từ đầu'],
-        answer: 'Đã hiểu chắc',
-        hint: 'Câu này giúp hệ thống biết em cần luyện thêm mức nào.',
-      },
-    ]
-  }
-
-  return [
-    {
-      id: 'recognition-1',
-      type: 'choice',
-      topic: 'recognition',
-      prompt: 'Dấu hiệu nhận biết nào phù hợp với hình này?',
-      options: [firstRecognition, 'Không có cạnh hoặc mặt nào', 'Luôn là hình phẳng', 'Không có yếu tố đặc trưng'],
-      answer: firstRecognition,
-      hint: 'Xem lại mục Dấu hiệu nhận biết.',
-    },
-    {
-      id: 'objects-1',
-      type: 'blank',
-      topic: 'objects',
-      prompt: 'Điền tên một đối tượng hình học quan trọng của hình này: ____',
-      answer: firstObject,
-      hint: 'Xem lại mục Đối tượng hình học.',
-    },
-    {
-      id: 'formula-1',
-      type: 'blank',
-      topic: 'formulas',
-      prompt: firstFormula
-        ? `Điền công thức cho "${firstFormula.title}": ____`
-        : 'Điền một công thức quan trọng của hình này: ____',
-      answer: formulaAnswer,
-      hint: 'Xem lại mục Công thức.',
-    },
-    {
-      id: 'self-1',
-      type: 'choice',
-      topic: 'self',
-      prompt: 'Em tự đánh giá sau bài học này như thế nào?',
-      options: ['Đã hiểu chắc', 'Hiểu nhưng cần luyện thêm', 'Còn lẫn công thức', 'Cần luyện lại từ đầu'],
-      answer: 'Đã hiểu chắc',
-      hint: 'Câu này không phạt nặng; dùng để gợi ý luyện tiếp.',
-    },
-  ]
 }
 
 type TeacherExercise = {
@@ -741,6 +653,8 @@ export default function FormulaDiscovery({ shape }: FormulaDiscoveryProps) {
   const [saveStatus, setSaveStatus] = useState<string | null>(null)
   const [serverPracticeResult, setServerPracticeResult] = useState<ServerPracticeResult | null>(null)
   const [assignmentId, setAssignmentId] = useState<string | null>(null)
+  const [assessmentSessionId, setAssessmentSessionId] = useState<string | null>(null)
+  const [issuedPracticeQuestions, setIssuedPracticeQuestions] = useState<PracticeQuestion[] | null>(null)
 
   function toggleSection(id: string) {
     setOpenSections((prev) => {
@@ -769,29 +683,53 @@ export default function FormulaDiscovery({ shape }: FormulaDiscoveryProps) {
   const lesson    = shapeData?.lessonContent
   const level     = shapeData?.level
   const levelMeta = level ? LEVEL_LABEL[level] : undefined
-  const practiceQuestions = useMemo(
-    () => shape && lesson ? buildPracticeQuestions(shape, lesson) : [],
-    [shape, lesson],
-  )
+  const practiceQuestions = useMemo(() => {
+    if (user?.role !== 'student' || !issuedPracticeQuestions) return []
+    return [...issuedPracticeQuestions, {
+      id: 'self-1',
+      type: 'choice' as const,
+      topic: 'self' as const,
+      prompt: 'Sau bài học này, em tự đánh giá mức hiểu của mình thế nào?',
+      options: ['Đã hiểu chắc', 'Hiểu nhưng cần luyện thêm', 'Còn lẫn công thức', 'Cần luyện lại từ đầu'],
+      hint: 'Câu này giúp hệ thống gợi ý mức luyện tiếp.',
+    }]
+  }, [user?.role, issuedPracticeQuestions])
 
-  const practiceResults = useMemo(() => {
-    const checked = practiceQuestions.map((question) => {
-      const answer = practiceAnswers[question.id] ?? ''
-      const isSelfAssessment = question.topic === 'self'
-      const correct = isSelfAssessment
-        ? answer === 'Đã hiểu chắc'
-        : isEquivalentMathAnswer(answer, question.answer)
-      return { question, answer, correct, isSelfAssessment }
+  useEffect(() => {
+    if (!shape || user?.role !== 'student') {
+      setAssessmentSessionId(null)
+      setIssuedPracticeQuestions(null)
+      return
+    }
+    let cancelled = false
+    setAssessmentSessionId(null)
+    setIssuedPracticeQuestions(null)
+    setSaveStatus('Đang chuẩn bị bộ câu hỏi an toàn...')
+    fetch('/api/student/assessment-sessions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        shapeKey: shape,
+        source: 'lesson_practice',
+        blueprint: 'formula-discovery',
+        assignmentId,
+      }),
     })
-    const graded = checked.filter((item) => !item.isSelfAssessment)
-    const correctCount = graded.filter((item) => item.correct).length
-    const weakTopics = Array.from(new Set(
-      graded
-        .filter((item) => !item.correct)
-        .map((item) => item.question.topic),
-    ))
-    return { checked, graded, correctCount, weakTopics }
-  }, [practiceAnswers, practiceQuestions])
+      .then(async (res) => ({ ok: res.ok, data: await res.json().catch(() => ({})) }))
+      .then(({ ok, data }) => {
+        if (cancelled) return
+        if (!ok) throw new Error(data.error || 'Không tạo được phiên làm bài.')
+        setAssessmentSessionId(data.session.id)
+        setIssuedPracticeQuestions((data.session.questions as PublicAssessmentQuestion[]).map(publicQuestionToPractice))
+        setSaveStatus(null)
+      })
+      .catch((error) => {
+        if (cancelled) return
+        setIssuedPracticeQuestions([])
+        setSaveStatus(error instanceof Error ? error.message : 'Không tạo được phiên làm bài.')
+      })
+    return () => { cancelled = true }
+  }, [shape, user?.role, assignmentId])
 
   function updatePracticeAnswer(id: string, value: string) {
     setPracticeAnswers((prev) => ({ ...prev, [id]: value }))
@@ -809,15 +747,16 @@ export default function FormulaDiscovery({ shape }: FormulaDiscoveryProps) {
       setSaveStatus(user?.role === 'teacher' || user?.role === 'admin' ? 'Giáo viên/Admin xem kết quả, không lưu bài làm.' : 'Đăng nhập Student để lưu kết quả.')
       return
     }
+    if (!assessmentSessionId) {
+      setSaveStatus('Phiên làm bài chưa sẵn sàng. Hãy thử lại sau ít giây.')
+      return
+    }
 
     const res = await fetch('/api/student/submissions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        shapeKey: shape,
-        source: 'lesson_practice',
-        blueprint: 'formula-discovery',
-        assignmentId,
+        sessionId: assessmentSessionId,
         answers: practiceAnswers,
         selfAssessment: practiceAnswers['self-1'],
       }),
@@ -961,10 +900,6 @@ export default function FormulaDiscovery({ shape }: FormulaDiscoveryProps) {
 
     if (id === 'practice') {
       const allAnswered = practiceQuestions.every((question) => practiceAnswers[question.id]?.trim())
-      const scorePercent = practiceResults.graded.length > 0
-        ? Math.round((practiceResults.correctCount / practiceResults.graded.length) * 100)
-        : 0
-
       return (
         <div className="space-y-3">
           <div className="rounded-xl border border-slate-200 bg-white p-3">
@@ -976,12 +911,11 @@ export default function FormulaDiscovery({ shape }: FormulaDiscoveryProps) {
 
           {practiceQuestions.map((question, index) => {
             const value = practiceAnswers[question.id] ?? ''
-            const localResult = practiceResults.checked.find((item) => item.question.id === question.id)
             const serverFeedback = serverPracticeResult?.feedback.find((item) => item.questionId === question.id)
-            const result = localResult
-              ? { ...localResult, correct: serverFeedback?.correct ?? localResult.correct }
-              : undefined
-            const expectedAnswer = serverFeedback?.expectedAnswer ?? question.answer
+            const result = question.topic === 'self'
+              ? { correct: value === 'Đã hiểu chắc' }
+              : serverFeedback
+            const expectedAnswer = serverFeedback?.expectedAnswer
             return (
               <div key={question.id} className="rounded-xl border border-slate-200 bg-white p-3">
                 <div className="flex items-start justify-between gap-2">
@@ -1079,12 +1013,12 @@ export default function FormulaDiscovery({ shape }: FormulaDiscoveryProps) {
             </p>
           )}
 
-          {practiceSubmitted && (
+          {practiceSubmitted && serverPracticeResult && (
             <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3">
               <p className="text-sm font-semibold text-slate-900">
-                Kết quả: {serverPracticeResult?.score ?? practiceResults.correctCount}/{serverPracticeResult?.total ?? practiceResults.graded.length} câu kiến thức đúng ({serverPracticeResult ? Math.round((serverPracticeResult.score / serverPracticeResult.total) * 100) : scorePercent}%)
+                Kết quả: {serverPracticeResult.score}/{serverPracticeResult.total} câu kiến thức đúng ({Math.round((serverPracticeResult.score / serverPracticeResult.total) * 100)}%)
               </p>
-              {(serverPracticeResult?.weakTopics ?? practiceResults.weakTopics).length === 0 ? (
+              {serverPracticeResult.weakTopics.length === 0 ? (
                 <p className="mt-1 text-xs leading-relaxed text-emerald-800">
                   Tốt lắm. Em đã nắm chắc bài này, có thể chuyển sang bài nâng cao.
                 </p>
@@ -1094,7 +1028,7 @@ export default function FormulaDiscovery({ shape }: FormulaDiscoveryProps) {
                     Các phần cần luyện thêm:
                   </p>
                   <div className="flex flex-wrap gap-1.5">
-                    {(serverPracticeResult?.weakTopics ?? practiceResults.weakTopics).map((topic) => (
+                    {serverPracticeResult.weakTopics.map((topic) => (
                       <button
                         key={topic}
                         type="button"

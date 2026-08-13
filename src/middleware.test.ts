@@ -28,4 +28,16 @@ describe('preview curriculum access', () => {
     expect(response.status).toBe(403)
     await expect(response.json()).resolves.toEqual({ error: 'Tính năng này bị tắt trong bản xem thử.' })
   })
+
+  it('blocks assessment sessions and submissions in the public preview', async () => {
+    const start = await middleware(new Request('http://localhost/api/student/assessment-sessions', {
+      method: 'POST',
+    }))
+    const submit = await middleware(new Request('http://localhost/api/student/submissions', {
+      method: 'POST',
+    }))
+
+    expect(start.status).toBe(403)
+    expect(submit.status).toBe(403)
+  })
 })

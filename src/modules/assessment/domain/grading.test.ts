@@ -6,8 +6,8 @@ describe('gradeAssessment', () => {
   it('computes the score and weak topics on the server model', () => {
     const pairs = [{ left: 'V', right: 'Thể tích' }]
     const result = gradeAssessment([
-      { id: 'q1', type: 'choice', topic: 'recognition', answer: '8 đỉnh' },
-      { id: 'q2', type: 'matching', topic: 'matching', answer: matchingAnswerFromPairs(pairs), options: pairs },
+      { id: 'q1', type: 'choice', topic: 'recognition', prompt: 'Có bao nhiêu đỉnh?', answer: '8 đỉnh' },
+      { id: 'q2', type: 'matching', topic: 'matching', prompt: 'Ghép cặp', answer: matchingAnswerFromPairs(pairs), options: pairs },
     ], {
       q1: '6 đỉnh',
       q2: { V: 'Thể tích' },

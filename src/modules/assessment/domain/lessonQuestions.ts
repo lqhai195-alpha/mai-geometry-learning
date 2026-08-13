@@ -27,16 +27,33 @@ export function buildLessonAssessment(
     const questions: AssessmentQuestion[] = [
       {
         id: 'recognition-1', type: 'choice', topic: 'recognition',
+        prompt: isCube ? 'Hình lập phương có đặc điểm nào đúng?' : 'Hình hộp chữ nhật có đặc điểm nào đúng?',
+        options: isCube
+          ? ['6 mặt đều là hình vuông', 'Chỉ có 4 cạnh', 'Không có đỉnh', 'Có đúng 1 mặt']
+          : ['6 mặt đều là hình chữ nhật', 'Chỉ có một mặt đáy', 'Không có cạnh bên', 'Không có đỉnh'],
         answer: isCube ? '6 mặt đều là hình vuông' : '6 mặt đều là hình chữ nhật',
+        hint: 'Xem lại mục Dấu hiệu nhận biết.',
       },
-      { id: 'objects-1', type: 'choice', topic: 'objects', answer: '8 đỉnh' },
+      {
+        id: 'objects-1', type: 'choice', topic: 'objects',
+        prompt: 'Một hình hộp/lập phương có bao nhiêu đỉnh?',
+        options: ['8 đỉnh', '6 đỉnh', '12 đỉnh', '4 đỉnh'],
+        answer: '8 đỉnh',
+        hint: 'Đếm các điểm góc của hình.',
+      },
       {
         id: 'formula-1', type: 'blank', topic: 'formulas',
+        prompt: isCube
+          ? 'Điền công thức diện tích toàn phần hình lập phương: Stp = ____'
+          : 'Điền công thức diện tích xung quanh hình hộp chữ nhật: Sxq = ____',
         answer: isCube ? '6a²' : '2(a+b)h',
+        hint: 'Xem lại mục Công thức.',
       },
       {
-        id: 'matching-1', type: 'matching', topic: 'matching',
+        id: 'matching-1', type: 'matching', topic: 'formulas',
+        prompt: 'Ghép ký hiệu với ý nghĩa đúng',
         options: formulaPairs, answer: matchingAnswerFromPairs(formulaPairs),
+        hint: 'Xem lại mục Công thức.',
       },
     ]
     return blueprint === 'formula-discovery'
@@ -51,12 +68,30 @@ export function buildLessonAssessment(
     { left: 'Công thức', right: 'Biểu thức tính đại lượng' },
   ]
   const questions: AssessmentQuestion[] = [
-    { id: 'recognition-1', type: 'choice', topic: 'recognition', answer: firstRecognition },
-    { id: 'objects-1', type: 'blank', topic: 'objects', answer: firstObject },
-    { id: 'formula-1', type: 'blank', topic: 'formulas', answer: formulaAnswer },
     {
-      id: 'matching-1', type: 'matching', topic: 'matching',
+      id: 'recognition-1', type: 'choice', topic: 'recognition',
+      prompt: 'Dấu hiệu nhận biết nào phù hợp với hình này?',
+      options: [firstRecognition, 'Không có cạnh hoặc mặt nào', 'Luôn là hình phẳng', 'Không có yếu tố đặc trưng'],
+      answer: firstRecognition,
+      hint: 'Xem lại mục Dấu hiệu nhận biết.',
+    },
+    {
+      id: 'objects-1', type: 'blank', topic: 'objects',
+      prompt: 'Điền tên một đối tượng hình học quan trọng của hình này: ____',
+      answer: firstObject,
+      hint: 'Xem lại mục Đối tượng hình học.',
+    },
+    {
+      id: 'formula-1', type: 'blank', topic: 'formulas',
+      prompt: firstFormula ? `Điền công thức cho "${firstFormula.title}": ____` : 'Điền một công thức quan trọng: ____',
+      answer: formulaAnswer,
+      hint: 'Xem lại mục Công thức.',
+    },
+    {
+      id: 'matching-1', type: 'matching', topic: 'objects',
+      prompt: 'Ghép khái niệm với ý nghĩa đúng',
       options: objectPairs, answer: matchingAnswerFromPairs(objectPairs),
+      hint: 'Xem lại mục Đối tượng hình học.',
     },
   ]
   return blueprint === 'formula-discovery'

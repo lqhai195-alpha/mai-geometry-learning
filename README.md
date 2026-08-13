@@ -85,6 +85,7 @@ Không dùng cấu hình preview cho production có tài khoản hoặc dữ li�
 - Client chỉ gửi câu trả lời và ID câu hỏi; không gửi điểm để server tin tưởng.
 - API dành cho học sinh không trả đáp án trước khi nộp.
 - Mỗi submission phải truy về được question version/assessment session.
+- Assessment session hiện đã có vertical slice: server phát snapshot bất biến, DTO không lộ đáp án và submission một lần. Cần chạy migration `0009_assessment_sessions.sql` trước khi bật tài khoản học sinh trên môi trường mới.
 - Dữ liệu trẻ em, liên hệ phụ huynh và notification cần consent, retention và audit log trước production.
 
 ## Ownership

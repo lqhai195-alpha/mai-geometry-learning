@@ -109,6 +109,25 @@ export const teacherExercises = sqliteTable('teacher_exercises', {
   createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
 })
 
+export const assessmentSessions = sqliteTable('assessment_sessions', {
+  id: text('id').primaryKey(),
+  studentId: text('student_id')
+    .notNull()
+    .references(() => learningUsers.id, { onDelete: 'cascade' }),
+  shapeKey: text('shape_key').notNull(),
+  source: text('source').notNull(),
+  blueprint: text('blueprint').notNull().default('standard'),
+  assignmentId: text('assignment_id').references(() => assignments.id, { onDelete: 'set null' }),
+  questionSnapshot: text('question_snapshot').notNull(),
+  status: text('status').notNull().default('active'),
+  expiresAt: integer('expires_at').notNull(),
+  createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
+  submittedAt: integer('submitted_at'),
+}, (table) => [
+  index('assessment_sessions_student_status_idx').on(table.studentId, table.status),
+  index('assessment_sessions_expires_idx').on(table.expiresAt),
+])
+
 export const studentSubmissions = sqliteTable('student_submissions', {
   id: text('id').primaryKey(),
   studentId: text('student_id')
@@ -118,6 +137,9 @@ export const studentSubmissions = sqliteTable('student_submissions', {
   source: text('source').notNull(), // 'lesson_practice' | 'teacher_exercise' | 'remediation'
   exerciseId: text('exercise_id'),
   assignmentId: text('assignment_id').references(() => assignments.id, { onDelete: 'set null' }),
+  // Nullable only for legacy rows created before assessment sessions existed.
+  assessmentSessionId: text('assessment_session_id')
+    .references(() => assessmentSessions.id, { onDelete: 'restrict' }),
   score: integer('score').notNull(),
   total: integer('total').notNull(),
   weakTopics: text('weak_topics').notNull(), // JSON string[]
@@ -127,6 +149,7 @@ export const studentSubmissions = sqliteTable('student_submissions', {
   parentNotified: integer('parent_notified').default(0), // 0 = not sent, 1 = sent
   createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
 }, (table) => [
+  uniqueIndex('student_submissions_assessment_session_unique').on(table.assessmentSessionId),
   index('student_submissions_student_created_idx').on(table.studentId, table.createdAt),
   index('student_submissions_shape_created_idx').on(table.shapeKey, table.createdAt),
 ])
@@ -137,6 +160,7 @@ export type AssignmentRow = typeof assignments.$inferSelect
 export type ExerciseBankRow = typeof exerciseBank.$inferSelect
 export type ExerciseBankInsert = typeof exerciseBank.$inferInsert
 export type TeacherExerciseRow = typeof teacherExercises.$inferSelect
+export type AssessmentSessionRow = typeof assessmentSessions.$inferSelect
 export type StudentSubmissionRow = typeof studentSubmissions.$inferSelect
 
 // ── Shape library (persisted geometry shapes) ──────────────────────────────

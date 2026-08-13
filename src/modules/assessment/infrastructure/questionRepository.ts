@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, desc, eq, notInArray, sql } from 'drizzle-orm'
 import { db } from '@/db/client'
 import { exerciseBank, teacherExercises } from '@/db/schema'
 import { getShapeRecord } from '@/lib/geo-ai/data/serverShapes'
@@ -15,11 +15,12 @@ function parseOptions(value: string | null): AssessmentQuestion['options'] {
   }
 }
 
-export async function getAssessmentQuestions(input: {
+export async function selectQuestionsForSession(input: {
   source: ExerciseSource
   shapeKey: string
-  exerciseIds: string[]
   blueprint: 'standard' | 'formula-discovery'
+  remediationTopic?: GradedTopic
+  excludeQuestionIds?: string[]
 }): Promise<AssessmentQuestion[]> {
   if (input.source === 'lesson_practice') {
     const record = await getShapeRecord(input.shapeKey)
@@ -29,51 +30,52 @@ export async function getAssessmentQuestions(input: {
       record.lessonContent,
       input.blueprint,
     )
-    if (!db || input.exerciseIds.length === 0) return builtIn
+    if (!db) return builtIn
 
-    const allowed = new Set(input.exerciseIds)
-    const rows = await db
-      .select()
-      .from(teacherExercises)
-      .where(eq(teacherExercises.shapeKey, input.shapeKey))
-    const authored = rows.filter((row) => allowed.has(row.id)).map((row): AssessmentQuestion => ({
-      id: `teacher-${row.id}`,
-      type: row.questionType as AssessmentQuestion['type'],
-      topic: (row.topic === 'self' ? 'custom' : row.topic) as GradedTopic,
-      options: parseOptions(row.options),
-      answer: row.answer,
-    }))
-    return [...builtIn, ...authored]
+    return builtIn
   }
 
-  if (!db || input.exerciseIds.length === 0) return []
-
+  if (!db) return []
   if (input.source === 'teacher_exercise') {
     const rows = await db
       .select()
       .from(teacherExercises)
       .where(eq(teacherExercises.shapeKey, input.shapeKey))
-    const allowed = new Set(input.exerciseIds)
-    return rows.filter((row) => allowed.has(row.id)).map((row) => ({
+      .orderBy(desc(teacherExercises.createdAt))
+      .limit(10)
+    return rows.map((row): AssessmentQuestion => ({
       id: `teacher-${row.id}`,
       type: row.questionType as AssessmentQuestion['type'],
       topic: (row.topic === 'self' ? 'custom' : row.topic) as GradedTopic,
+      prompt: row.prompt,
       options: parseOptions(row.options),
       answer: row.answer,
+      hint: 'Xem lại bài học rồi thử lại.',
     }))
   }
 
+  if (!input.remediationTopic) return []
+  const excludedIds = (input.excludeQuestionIds ?? [])
+    .map((id) => id.replace(/^remediation-/, ''))
+    .filter(Boolean)
+  const base = and(
+    eq(exerciseBank.shapeKey, input.shapeKey),
+    eq(exerciseBank.topic, input.remediationTopic),
+  )
   const rows = await db
     .select()
     .from(exerciseBank)
-    .where(and(eq(exerciseBank.shapeKey, input.shapeKey)))
-  const allowed = new Set(input.exerciseIds.map((id) => id.replace(/^remediation-/, '')))
-  return rows.filter((row) => allowed.has(row.id)).map((row) => ({
+    .where(excludedIds.length > 0 ? and(base, notInArray(exerciseBank.id, excludedIds)) : base)
+    .orderBy(sql`RANDOM()`)
+    .limit(5)
+  return rows.map((row): AssessmentQuestion => ({
     id: `remediation-${row.id}`,
     type: row.questionType as AssessmentQuestion['type'],
     topic: row.topic as GradedTopic,
+    prompt: row.prompt,
     options: parseOptions(row.options),
     answer: row.answer,
+    hint: 'Ôn tập lại phần kiến thức này.',
     explanation: row.explanation,
   }))
 }

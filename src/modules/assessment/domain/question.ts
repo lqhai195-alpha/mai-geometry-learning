@@ -14,9 +14,24 @@ export interface AssessmentQuestion {
   id: string
   type: QuestionType
   topic: GradedTopic
+  prompt: string
   answer: string
   options?: string[] | MatchingPair[]
+  hint?: string | null
   explanation?: string | null
+}
+
+export interface PublicAssessmentQuestion {
+  id: string
+  type: QuestionType
+  topic: GradedTopic
+  prompt: string
+  options?: string[]
+  matching?: {
+    left: string[]
+    choices: string[]
+  }
+  hint?: string | null
 }
 
 export interface AssessmentResult {

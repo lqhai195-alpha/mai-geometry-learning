@@ -74,5 +74,30 @@ Tài liệu giáo viên cung cấp xác nhận 9 chủ đề: 4 chủ đề Kh�
 ## Release boundaries
 
 - `preview`: read-only curriculum, không user data, không mutation, không paid provider.
+
+## Assessment session contract
+
+Mỗi lượt đánh giá có một `assessment_sessions` riêng:
+
+1. Student yêu cầu bắt đầu session bằng `shapeKey`, `source`, `blueprint` và assignment/remediation context cần thiết.
+2. Server tự chọn câu hỏi, lưu snapshot đầy đủ bất biến và chỉ trả public DTO không có đáp án.
+3. Với matching, public DTO trả riêng danh sách vế trái và các lựa chọn; không trả cặp đúng.
+4. Submission chỉ nhận `sessionId`, answers và self-assessment; server kiểm owner, trạng thái, hạn dùng rồi chấm snapshot.
+5. Đóng session và ghi submission trong cùng transaction. Unique index ngăn một session tạo hai submission.
+6. Snapshot version 1 bảo đảm lịch sử vẫn chấm/giải thích được sau khi ngân hàng câu hỏi thay đổi.
+
+Legacy submissions trước migration có thể chưa có `assessment_session_id`; các submission mới bắt buộc đi qua session API.
+
+## UI/UX mới và Canvas
+
+UI mới chỉ có một hành trình học sinh. Không kế thừa layout studio cũ.
+
+- `AmbientCanvas`: Canvas 2D trang trí, không semantic, không pointer, reduced-motion/static fallback.
+- `GeometryViewerAdapter`: biên độc lập bao Three.js/R3F hiện tại hoặc renderer khác trong tương lai.
+- `LessonPlayer`: render lesson step contract, không gọi trực tiếp API DB/assessment.
+- `AssessmentPlayer`: chỉ nhận public question DTO; type frontend không có đáp án.
+- UI build toàn diện bắt đầu sau khi progress/resume contract ổn định. Prototype đầu tiên là vertical slice `cube`.
+
+Nghiên cứu chi tiết và quyết định UX được giữ local ngoài Git trong `LOCAL_AUDIT_GEO`.
 - `production`: fail closed khi thiếu auth secret/DB; có monitoring, backup và privacy gate.
 - Không deploy trực tiếp từ một thư mục còn liên kết remote của bên thứ ba.

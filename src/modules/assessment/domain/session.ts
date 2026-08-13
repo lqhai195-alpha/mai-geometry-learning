@@ -1,0 +1,64 @@
+import { z } from 'zod'
+import { exerciseSourceSchema, gradedTopicSchema, type AssessmentQuestion } from './question'
+
+export const assessmentBlueprintSchema = z.enum(['standard', 'formula-discovery'])
+export type AssessmentBlueprint = z.infer<typeof assessmentBlueprintSchema>
+
+export const assessmentSessionStartSchema = z.object({
+  shapeKey: z.string().trim().min(1).max(80),
+  source: exerciseSourceSchema,
+  blueprint: assessmentBlueprintSchema.default('standard'),
+  assignmentId: z.string().uuid().optional().nullable(),
+  remediationTopic: gradedTopicSchema.optional(),
+  excludeQuestionIds: z.array(z.string().min(1).max(120)).max(50).default([]),
+})
+
+export const assessmentSubmissionSchema = z.object({
+  sessionId: z.string().uuid(),
+  answers: z.record(z.string().min(1).max(120), z.union([
+    z.string().max(2000),
+    z.record(z.string().max(160), z.string().max(160)),
+  ])).refine((answers) => JSON.stringify(answers).length <= 30_000, 'Payload quá lớn.'),
+  selfAssessment: z.string().max(120).optional().nullable(),
+})
+
+export type AssessmentSessionSnapshot = {
+  version: 1
+  questions: AssessmentQuestion[]
+}
+
+export function serializeAssessmentSnapshot(questions: AssessmentQuestion[]) {
+  return JSON.stringify({ version: 1, questions } satisfies AssessmentSessionSnapshot)
+}
+
+export function parseAssessmentSnapshot(value: string): AssessmentSessionSnapshot | null {
+  try {
+    const parsed = JSON.parse(value) as Partial<AssessmentSessionSnapshot>
+    if (parsed.version !== 1 || !Array.isArray(parsed.questions)) return null
+    return parsed as AssessmentSessionSnapshot
+  } catch {
+    return null
+  }
+}
+
+export function getAssessmentSessionState(input: {
+  status: string
+  expiresAt: number
+  now: number
+}) {
+  if (input.status === 'submitted') return 'submitted' as const
+  if (input.status !== 'active') return 'invalid' as const
+  if (input.expiresAt <= input.now) return 'expired' as const
+  return 'active' as const
+}
+
+export function getAssessmentSessionAccess(input: {
+  ownerStudentId: string
+  requestingStudentId: string
+  status: string
+  expiresAt: number
+  now: number
+}) {
+  if (input.ownerStudentId !== input.requestingStudentId) return 'not_found' as const
+  return getAssessmentSessionState(input)
+}

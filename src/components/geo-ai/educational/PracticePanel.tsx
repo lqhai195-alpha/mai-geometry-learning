@@ -2,13 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import type { GeometrySpec } from '@/types/geo-ai'
-import type { LessonContent, LessonObject } from '@/lib/geo-ai/data/types'
 import { getShape } from '@/lib/geo-ai/data'
 import type { LearningUser } from '@/components/geo-ai/auth/AuthRolePanel'
-import { isEquivalentMathAnswer } from '@/lib/geo-ai/practice/mathAnswer'
+import type { PublicAssessmentQuestion } from '@/modules/assessment/domain/question'
 import {
-  isMatchingCorrect,
-  matchingAnswerFromPairs,
   parseMatchingAnswer,
   type MatchingPair,
 } from '@/lib/geo-ai/practice/matching'
@@ -16,24 +13,15 @@ import { RemediationPrompt } from './RemediationPrompt'
 import { MathPrompt, MathSpan } from './MathPrompt'
 import { MathInput } from './MathInput'
 
-type Topic = 'recognition' | 'objects' | 'formulas' | 'self'
+type Topic = 'recognition' | 'objects' | 'formulas' | 'matching' | 'custom' | 'self'
 type Question = {
   id: string
   type: 'choice' | 'blank' | 'matching'
   topic: Topic
   prompt: string
   options?: string[] | MatchingPair[]
-  answer: string
+  matching?: PublicAssessmentQuestion['matching']
   hint: string
-}
-
-type TeacherExercise = {
-  id: string
-  title: string
-  questionType: 'choice' | 'blank' | 'matching'
-  prompt: string
-  options?: string[] | MatchingPair[]
-  topic: Topic | 'custom'
 }
 
 type ServerAssessmentResult = {
@@ -52,135 +40,34 @@ const TOPIC_LABELS: Record<Topic, string> = {
   recognition: 'Dấu hiệu nhận biết',
   objects: 'Đối tượng hình học',
   formulas: 'Công thức',
+  matching: 'Ghép cặp',
+  custom: 'Kiến thức tổng hợp',
   self: 'Tự đánh giá',
 }
 
-function buildQuestions(shape: GeometrySpec['shape'], lesson: LessonContent): Question[] {
-  const firstRecognition = lesson.recognition[0] ?? 'có các mặt, cạnh và đỉnh đặc trưng'
-  const objectGroups = lesson.objects.filter((group: LessonObject) => group.items.length > 0)
-  const firstObject = objectGroups[0]?.items[0]?.split(' — ')[0]?.trim() ?? 'đỉnh'
-  const firstFormula = lesson.formulas[0]
-  const formulaAnswer = firstFormula?.latex
-    ? firstFormula.latex.replace(/\\/g, '').replace(/[{}]/g, '')
-    : 'công thức đã học'
-
-  if (shape === 'cube' || shape === 'rectangular_prism') {
-    const isCube = shape === 'cube'
-    const formulaMatchingPairs: MatchingPair[] = [
-      { left: 'Sxq', right: 'Diện tích xung quanh' },
-      { left: 'Stp', right: 'Diện tích toàn phần' },
-      { left: 'Sđáy', right: 'Diện tích đáy' },
-      { left: 'V', right: 'Thể tích' },
-    ]
-    return [
-      {
-        id: 'recognition-1',
-        type: 'choice',
-        topic: 'recognition',
-        prompt: isCube ? 'Hình lập phương có đặc điểm nào đúng?' : 'Hình hộp chữ nhật có đặc điểm nào đúng?',
-        options: isCube
-          ? ['6 mặt đều là hình vuông', 'Chỉ có 4 cạnh', 'Không có đỉnh', 'Có đúng 1 mặt']
-          : ['6 mặt đều là hình chữ nhật', 'Chỉ có một mặt đáy', 'Không có cạnh bên', 'Không có đỉnh'],
-        answer: isCube ? '6 mặt đều là hình vuông' : '6 mặt đều là hình chữ nhật',
-        hint: 'Xem lại mục Dấu hiệu nhận biết.',
-      },
-      {
-        id: 'objects-1',
-        type: 'choice',
-        topic: 'objects',
-        prompt: 'Một hình hộp/lập phương có bao nhiêu đỉnh?',
-        options: ['8 đỉnh', '6 đỉnh', '12 đỉnh', '4 đỉnh'],
-        answer: '8 đỉnh',
-        hint: 'Đếm các điểm góc của hình.',
-      },
-      {
-        id: 'formula-1',
-        type: 'blank',
-        topic: 'formulas',
-        prompt: isCube
-          ? 'Điền công thức diện tích toàn phần hình lập phương: Stp = ____'
-          : 'Điền công thức diện tích xung quanh hình hộp chữ nhật: Sxq = ____',
-        answer: isCube ? '6a²' : '2(a+b)h',
-        hint: 'Xem lại mục Công thức.',
-      },
-      {
-        id: 'matching-1',
-        type: 'matching',
-        topic: 'formulas',
-        prompt: 'Ghép ký hiệu với ý nghĩa đúng',
-        options: formulaMatchingPairs,
-        answer: matchingAnswerFromPairs(formulaMatchingPairs),
-        hint: 'Xem lại mục Công thức.',
-      },
-      {
-        id: 'self-1',
-        type: 'choice',
-        topic: 'self',
-        prompt: 'Sau bài học này, em tự đánh giá mức hiểu của mình thế nào?',
-        options: ['Đã hiểu chắc', 'Hiểu nhưng cần luyện thêm', 'Còn lẫn công thức', 'Cần luyện lại từ đầu'],
-        answer: 'Đã hiểu chắc',
-        hint: 'Dùng để gợi ý luyện tiếp.',
-      },
-    ]
+function publicQuestionToUi(question: PublicAssessmentQuestion): Question {
+  return {
+    ...question,
+    topic: question.topic,
+    options: question.options,
+    matching: question.matching,
+    hint: question.hint ?? 'Xem lại bài học rồi thử lại.',
   }
+}
 
-  const generalMatchingPairs: MatchingPair[] = [
-    { left: 'Đỉnh', right: 'Điểm góc của hình' },
-    { left: 'Cạnh', right: 'Đoạn nối hai đỉnh' },
-    { left: 'Mặt', right: 'Phần phẳng bao quanh hình' },
-    { left: 'Công thức', right: 'Biểu thức tính đại lượng' },
-  ]
-
-  return [
-    {
-      id: 'recognition-1',
-      type: 'choice',
-      topic: 'recognition',
-      prompt: 'Dấu hiệu nhận biết nào phù hợp với hình này?',
-      options: [firstRecognition, 'Không có cạnh hoặc mặt nào', 'Luôn là hình phẳng', 'Không có yếu tố đặc trưng'],
-      answer: firstRecognition,
-      hint: 'Xem lại mục Dấu hiệu nhận biết.',
-    },
-    {
-      id: 'objects-1',
-      type: 'blank',
-      topic: 'objects',
-      prompt: 'Điền tên một đối tượng hình học quan trọng của hình này: ____',
-      answer: firstObject,
-      hint: 'Xem lại mục Đối tượng hình học.',
-    },
-    {
-      id: 'formula-1',
-      type: 'blank',
-      topic: 'formulas',
-      prompt: firstFormula ? `Điền công thức cho "${firstFormula.title}": ____` : 'Điền một công thức quan trọng: ____',
-      answer: formulaAnswer,
-      hint: 'Xem lại mục Công thức.',
-    },
-    {
-      id: 'matching-1',
-      type: 'matching',
-      topic: 'objects',
-      prompt: 'Ghép khái niệm với ý nghĩa đúng',
-      options: generalMatchingPairs,
-      answer: matchingAnswerFromPairs(generalMatchingPairs),
-      hint: 'Xem lại mục Đối tượng hình học.',
-    },
-    {
-      id: 'self-1',
-      type: 'choice',
-      topic: 'self',
-      prompt: 'Em tự đánh giá sau bài học này như thế nào?',
-      options: ['Đã hiểu chắc', 'Hiểu nhưng cần luyện thêm', 'Còn lẫn công thức', 'Cần luyện lại từ đầu'],
-      answer: 'Đã hiểu chắc',
-      hint: 'Dùng để gợi ý luyện tiếp.',
-    },
-  ]
+const SELF_ASSESSMENT: Question = {
+  id: 'self-1',
+  type: 'choice',
+  topic: 'self',
+  prompt: 'Sau bài học này, em tự đánh giá mức hiểu của mình thế nào?',
+  options: ['Đã hiểu chắc', 'Hiểu nhưng cần luyện thêm', 'Còn lẫn công thức', 'Cần luyện lại từ đầu'],
+  hint: 'Dùng để gợi ý luyện tiếp.',
 }
 
 export function PracticePanel({ shape, onClose }: { shape: GeometrySpec['shape']; onClose?: () => void }) {
   const [user, setUser] = useState<LearningUser | null>(null)
-  const [teacherExercises, setTeacherExercises] = useState<TeacherExercise[]>([])
+  const [assessmentSessionId, setAssessmentSessionId] = useState<string | null>(null)
+  const [issuedQuestions, setIssuedQuestions] = useState<Question[] | null>(null)
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [submitted, setSubmitted] = useState(false)
   const [saveStatus, setSaveStatus] = useState<string | null>(null)
@@ -193,21 +80,13 @@ export function PracticePanel({ shape, onClose }: { shape: GeometrySpec['shape']
   // IDs of questions the student has answered correctly (locked)
   const [remediationCorrectIds, setRemediationCorrectIds] = useState<Set<string>>(new Set())
   const [remediationAttempts, setRemediationAttempts] = useState(0)
+  const [remediationSessionId, setRemediationSessionId] = useState<string | null>(null)
   const shapeData = getShape(shape)
   const lesson = shapeData?.lessonContent
   const questions = useMemo<Question[]>(() => {
-    const builtIn = lesson ? buildQuestions(shape, lesson) : []
-    const authored = teacherExercises.map((exercise): Question => ({
-      id: `teacher-${exercise.id}`,
-      type: exercise.questionType,
-      topic: exercise.topic === 'custom' ? 'formulas' : exercise.topic,
-      prompt: exercise.prompt,
-      options: exercise.options,
-      answer: '',
-      hint: 'Xem lại bài học hoặc hỏi giáo viên.',
-    }))
-    return [...builtIn, ...authored]
-  }, [shape, lesson, teacherExercises])
+    if (user?.role !== 'student' || !issuedQuestions) return []
+    return [...issuedQuestions, SELF_ASSESSMENT]
+  }, [user?.role, issuedQuestions])
 
   useEffect(() => {
     setAssignmentId(new URLSearchParams(window.location.search).get('assignment'))
@@ -224,16 +103,50 @@ export function PracticePanel({ shape, onClose }: { shape: GeometrySpec['shape']
   }, [])
 
   useEffect(() => {
-    fetch(`/api/teacher/exercises?shapeKey=${encodeURIComponent(shape)}`, { cache: 'no-store' })
-      .then((res) => res.ok ? res.json() : { exercises: [] })
-      .then((data) => setTeacherExercises(data.exercises ?? []))
-      .catch(() => setTeacherExercises([]))
-  }, [shape])
+    if (user?.role !== 'student') {
+      setAssessmentSessionId(null)
+      setIssuedQuestions(null)
+      return
+    }
+    let cancelled = false
+    setAssessmentSessionId(null)
+    setIssuedQuestions(null)
+    setSaveStatus('Đang chuẩn bị bộ câu hỏi an toàn...')
+    fetch('/api/student/assessment-sessions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        shapeKey: shape,
+        source: 'lesson_practice',
+        blueprint: 'standard',
+        assignmentId,
+      }),
+    })
+      .then(async (res) => ({ ok: res.ok, data: await res.json().catch(() => ({})) }))
+      .then(({ ok, data }) => {
+        if (cancelled) return
+        if (!ok) throw new Error(data.error || 'Không tạo được phiên làm bài.')
+        setAssessmentSessionId(data.session.id)
+        setIssuedQuestions((data.session.questions as PublicAssessmentQuestion[]).map(publicQuestionToUi))
+        setSaveStatus(null)
+      })
+      .catch((error) => {
+        if (cancelled) return
+        setIssuedQuestions([])
+        setSaveStatus(error instanceof Error ? error.message : 'Không tạo được phiên làm bài.')
+      })
+    return () => { cancelled = true }
+  }, [shape, user?.role, assignmentId])
 
   const matchingRightOptions = useMemo(() => {
     const result: Record<string, string[]> = {}
     for (const question of questions) {
-      if (question.type !== 'matching' || !Array.isArray(question.options)) continue
+      if (question.type !== 'matching') continue
+      if (question.matching) {
+        result[question.id] = question.matching.choices
+        continue
+      }
+      if (!Array.isArray(question.options)) continue
       const pairs = question.options as MatchingPair[]
       result[question.id] = [...pairs.map((pair) => pair.right)].sort((a, b) => {
         const seed = question.id.length + question.prompt.length
@@ -243,32 +156,19 @@ export function PracticePanel({ shape, onClose }: { shape: GeometrySpec['shape']
     return result
   }, [questions])
 
-  const results = useMemo(() => {
-    const checked = questions.map((question) => {
-      const answer = answers[question.id] ?? ''
-      const correct = question.type === 'matching' && Array.isArray(question.options)
-        ? isMatchingCorrect(question.options as MatchingPair[], parseMatchingAnswer(answer))
-        : question.topic === 'self'
-        ? answer === 'Đã hiểu chắc'
-        : isEquivalentMathAnswer(answer, question.answer)
-      return { question, answer, correct, self: question.topic === 'self' }
-    })
-    const graded = checked.filter((item) => !item.self)
-    const weakTopics = Array.from(new Set(graded.filter((item) => !item.correct).map((item) => item.question.topic)))
-    return { checked, graded, correctCount: graded.filter((item) => item.correct).length, weakTopics }
-  }, [answers, questions])
-
   if (!lesson) {
     return <div className="p-6 text-sm text-slate-400">Chưa có nội dung bài tập cho hình này.</div>
   }
 
   const allAnswered = questions.every((question) => {
     if (question.type !== 'matching') return answers[question.id]?.trim()
-    if (!Array.isArray(question.options)) return false
     const current = parseMatchingAnswer(answers[question.id])
+    if (question.matching) return question.matching.left.every((left) => current[left]?.trim())
+    if (!Array.isArray(question.options)) return false
     return (question.options as MatchingPair[]).every((pair) => current[pair.left]?.trim())
   })
-  const scorePercent = results.graded.length > 0 ? Math.round((results.correctCount / results.graded.length) * 100) : 0
+  const matchingLeftItems = (question: Question) => question.matching?.left
+    ?? (Array.isArray(question.options) ? (question.options as MatchingPair[]).map((pair) => pair.left) : [])
 
   async function submit() {
     setSubmitted(true)
@@ -278,14 +178,15 @@ export function PracticePanel({ shape, onClose }: { shape: GeometrySpec['shape']
       setSaveStatus(user ? 'Teacher/Admin xem bài, không lưu kết quả.' : 'Đăng nhập Student để lưu kết quả.')
       return
     }
+    if (!assessmentSessionId) {
+      setSaveStatus('Phiên làm bài chưa sẵn sàng. Hãy thử lại sau ít giây.')
+      return
+    }
     const res = await fetch('/api/student/submissions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        shapeKey: shape,
-        source: 'lesson_practice',
-        assignmentId,
-        exerciseIds: teacherExercises.map((exercise) => exercise.id),
+        sessionId: assessmentSessionId,
         answers,
         selfAssessment: answers['self-1'],
       }),
@@ -301,21 +202,20 @@ export function PracticePanel({ shape, onClose }: { shape: GeometrySpec['shape']
 
   async function fetchRemediationExercises(topic: string, excludeIds: string[] = []) {
     try {
-      const excludeParam = excludeIds.length > 0 ? `&exclude=${encodeURIComponent(excludeIds.join(','))}` : ''
-      const res = await fetch(
-        `/api/exercises/remediation?topic=${encodeURIComponent(topic)}&shape=${encodeURIComponent(shape)}&limit=5${excludeParam}`
-      )
+      const res = await fetch('/api/student/assessment-sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          shapeKey: shape,
+          source: 'remediation',
+          remediationTopic: topic,
+          excludeQuestionIds: excludeIds,
+        }),
+      })
       if (res.ok) {
         const data = await res.json()
-        const exercises = data.exercises.map((ex: any): Question => ({
-          id: `remediation-${ex.id}`,
-          type: ex.questionType,
-          topic: ex.topic as Topic,
-          prompt: ex.prompt,
-          options: ex.options,
-          answer: '',
-          hint: 'Ôn tập lại kiến thức đã học.',
-        }))
+        setRemediationSessionId(data.session.id)
+        const exercises = (data.session.questions as PublicAssessmentQuestion[]).map(publicQuestionToUi)
         setRemediationExercises(exercises)
       }
     } catch (error) {
@@ -329,6 +229,7 @@ export function PracticePanel({ shape, onClose }: { shape: GeometrySpec['shape']
     setRemediationSubmitted(false)
     setRemediationCorrectIds(new Set())
     setRemediationAttempts(0)
+    setRemediationSessionId(null)
     await fetchRemediationExercises(topic)
   }
 
@@ -337,25 +238,23 @@ export function PracticePanel({ shape, onClose }: { shape: GeometrySpec['shape']
     const attempt = remediationAttempts + 1
     setRemediationAttempts(attempt)
 
-    if (user?.role === 'student') {
+    if (user?.role === 'student' && remediationSessionId) {
       const res = await fetch('/api/student/submissions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          shapeKey: shape,
-          source: 'remediation',
-          exerciseIds: remediationExercises.map((exercise) => exercise.id.replace(/^remediation-/, '')),
-          remediationTopic,
+          sessionId: remediationSessionId,
           answers: remediationAnswers,
           selfAssessment: null,
         }),
       })
       if (res.ok) {
         const data = await res.json()
-        const newlyCorrect = data.result.feedback
+        const correctIds = data.result.feedback
           .filter((item: { correct: boolean }) => item.correct)
           .map((item: { questionId: string }) => item.questionId)
-        setRemediationCorrectIds((current) => new Set([...current, ...newlyCorrect]))
+        setRemediationCorrectIds(new Set(correctIds))
+        setRemediationSessionId(null)
       }
     }
   }
@@ -367,6 +266,7 @@ export function PracticePanel({ shape, onClose }: { shape: GeometrySpec['shape']
     setRemediationSubmitted(false)
     setRemediationCorrectIds(new Set())
     setRemediationAttempts(0)
+    setRemediationSessionId(null)
   }
 
   function setAnswer(id: string, value: string) {
@@ -383,11 +283,12 @@ export function PracticePanel({ shape, onClose }: { shape: GeometrySpec['shape']
 
   // ── Remediation inline view ───────────────────────────────────────────────
   if (remediationTopic && remediationExercises.length > 0) {
-    const allCorrect = remediationExercises.every((q) => remediationCorrectIds.has(q.id))
+    const allCorrect = remediationSubmitted
+      && remediationExercises.every((q) => remediationCorrectIds.has(q.id))
 
     // Only require answers for questions not yet locked as correct
     const allRemainingAnswered = remediationExercises
-      .filter((q) => !remediationCorrectIds.has(q.id))
+      .filter((q) => !(remediationSubmitted && remediationCorrectIds.has(q.id)))
       .every((q) => remediationAnswers[q.id]?.trim())
 
     return (
@@ -447,14 +348,9 @@ export function PracticePanel({ shape, onClose }: { shape: GeometrySpec['shape']
           {/* Questions */}
           <div className="space-y-3">
             {remediationExercises.map((question, index) => {
-              const isLocked = remediationCorrectIds.has(question.id)
+              const isLocked = remediationSubmitted && remediationCorrectIds.has(question.id)
               const wasSubmitted = remediationSubmitted
               const currentAnswer = remediationAnswers[question.id] || ''
-              const isCorrectNow = wasSubmitted
-                ? (question.type === 'matching' && Array.isArray(question.options)
-                    ? isMatchingCorrect(question.options as MatchingPair[], parseMatchingAnswer(currentAnswer))
-                    : isEquivalentMathAnswer(currentAnswer, question.answer))
-                : false
 
               return (
                 <div
@@ -506,6 +402,36 @@ export function PracticePanel({ shape, onClose }: { shape: GeometrySpec['shape']
                           <MathSpan text={option} />
                         </label>
                       ))}
+                    </div>
+                  )}
+
+                  {question.type === 'matching' && (
+                    <div className="mt-3 space-y-2">
+                      {matchingLeftItems(question).map((left) => {
+                        const current = parseMatchingAnswer(remediationAnswers[question.id])
+                        return (
+                          <div key={left} className="grid gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-[1fr_1.2fr] sm:items-center">
+                            <span className="text-sm font-medium text-slate-800">{left}</span>
+                            <select
+                              value={current[left] ?? ''}
+                              disabled={isLocked}
+                              onChange={(event) => {
+                                if (isLocked) return
+                                setRemediationAnswers((prev) => ({
+                                  ...prev,
+                                  [question.id]: JSON.stringify({ ...current, [left]: event.target.value }),
+                                }))
+                              }}
+                              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-amber-500 disabled:bg-slate-100"
+                            >
+                              <option value="">Chọn đáp án...</option>
+                              {(question.matching?.choices ?? matchingRightOptions[question.id] ?? []).map((right) => (
+                                <option key={right} value={right}>{right}</option>
+                              ))}
+                            </select>
+                          </div>
+                        )
+                      })}
                     </div>
                   )}
 
@@ -562,11 +488,20 @@ export function PracticePanel({ shape, onClose }: { shape: GeometrySpec['shape']
               <>
                 <button
                   type="button"
-                  disabled={!allRemainingAnswered}
-                  onClick={submitRemediation}
+                  disabled={remediationSessionId ? !allRemainingAnswered : remediationAttempts === 0}
+                  onClick={async () => {
+                    if (remediationAttempts > 0 && remediationTopic && !remediationSessionId) {
+                      setRemediationAnswers({})
+                      setRemediationSubmitted(false)
+                      setRemediationCorrectIds(new Set())
+                      await fetchRemediationExercises(remediationTopic)
+                      return
+                    }
+                    await submitRemediation()
+                  }}
                   className="flex-1 rounded-xl bg-amber-500 px-4 py-3 font-semibold text-white hover:bg-amber-600 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
                 >
-                  {remediationAttempts === 0 ? 'Chấm điểm' : 'Nộp lại'}
+                  {remediationAttempts === 0 ? 'Chấm điểm' : remediationSessionId ? 'Chấm lượt mới' : 'Tạo lượt luyện mới'}
                 </button>
                 <button
                   type="button"
@@ -611,12 +546,11 @@ export function PracticePanel({ shape, onClose }: { shape: GeometrySpec['shape']
         <div className="space-y-3">
           {questions.map((question, index) => {
             const value = answers[question.id] ?? ''
-            const localResult = results.checked.find((item) => item.question.id === question.id)
             const serverFeedback = serverResult?.feedback.find((item) => item.questionId === question.id)
-            const result = localResult
-              ? { ...localResult, correct: serverFeedback?.correct ?? localResult.correct }
-              : undefined
-            const expectedAnswer = serverFeedback?.expectedAnswer ?? question.answer
+            const result = question.topic === 'self'
+              ? { correct: value === 'Đã hiểu chắc' }
+              : serverFeedback
+            const expectedAnswer = serverFeedback?.expectedAnswer
             return (
               <div key={question.id} className="rounded-2xl border border-slate-200 bg-white p-4">
                 <div className="flex items-start justify-between gap-2">
@@ -628,16 +562,16 @@ export function PracticePanel({ shape, onClose }: { shape: GeometrySpec['shape']
                   </span>
                 </div>
 
-                {question.type === 'matching' && Array.isArray(question.options) ? (
+                {question.type === 'matching' ? (
                   <div className="mt-3 space-y-2">
-                    {(question.options as MatchingPair[]).map((pair) => {
+                    {matchingLeftItems(question).map((left) => {
                       const current = parseMatchingAnswer(answers[question.id])
                       return (
-                        <div key={pair.left} className="grid gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-[1fr_1.2fr] sm:items-center">
-                          <span className="text-sm font-medium text-slate-800">{pair.left}</span>
+                        <div key={left} className="grid gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-[1fr_1.2fr] sm:items-center">
+                          <span className="text-sm font-medium text-slate-800">{left}</span>
                           <select
-                            value={current[pair.left] ?? ''}
-                            onChange={(event) => setMatchingAnswer(question.id, pair.left, event.target.value)}
+                            value={current[left] ?? ''}
+                            onChange={(event) => setMatchingAnswer(question.id, left, event.target.value)}
                             className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-500"
                           >
                             <option value="">Chọn đáp án...</option>
@@ -675,7 +609,7 @@ export function PracticePanel({ shape, onClose }: { shape: GeometrySpec['shape']
                     {result.correct ? 'Đúng rồi.' : (
                       <>
                         Cần xem lại: {question.hint}
-                        {question.type === 'matching' && Array.isArray(question.options) ? (
+                        {question.type === 'matching' && Array.isArray(question.options) && !question.matching ? (
                           <ul className="mt-1 list-inside list-disc">
                             {(question.options as MatchingPair[]).map((pair) => (
                               <li key={pair.left}>{pair.left} → {pair.right}</li>
@@ -702,23 +636,23 @@ export function PracticePanel({ shape, onClose }: { shape: GeometrySpec['shape']
 
         {saveStatus && <p className="mt-3 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-750 shadow-sm">{saveStatus}</p>}
 
-        {submitted && (
+        {submitted && serverResult && (
           <div className="mt-4 rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4">
-            <p className="font-semibold text-slate-900">Kết quả: {serverResult?.score ?? results.correctCount}/{serverResult?.total ?? results.graded.length} câu kiến thức đúng ({serverResult ? Math.round((serverResult.score / serverResult.total) * 100) : scorePercent}%)</p>
-            {(serverResult?.weakTopics ?? results.weakTopics).length === 0 ? (
+            <p className="font-semibold text-slate-900">Kết quả: {serverResult.score}/{serverResult.total} câu kiến thức đúng ({Math.round((serverResult.score / serverResult.total) * 100)}%)</p>
+            {serverResult.weakTopics.length === 0 ? (
               <p className="mt-1 text-sm text-emerald-800">Tốt lắm. Em đã nắm chắc bài này.</p>
             ) : (
               <p className="mt-1 text-sm text-amber-800">
-                Cần luyện thêm: {(serverResult?.weakTopics ?? results.weakTopics).map((topic) => TOPIC_LABELS[topic] ?? topic).join(', ')}
+                Cần luyện thêm: {serverResult.weakTopics.map((topic) => TOPIC_LABELS[topic] ?? topic).join(', ')}
               </p>
             )}
           </div>
         )}
 
         {/* Remediation Prompt - Show after submission if there are weak topics */}
-        {submitted && (serverResult?.weakTopics ?? results.weakTopics).length > 0 && (
+        {submitted && serverResult && serverResult.weakTopics.length > 0 && (
           <RemediationPrompt
-            weakTopics={serverResult?.weakTopics ?? results.weakTopics}
+            weakTopics={serverResult.weakTopics}
             shapeKey={shape}
             onStartRemediation={startRemediation}
           />
