@@ -1,4 +1,5 @@
 import type { GeometrySpec, GeometryVertex, GeometryEdge, GeometryFace, ShapeMeasurements } from '@/types/geo-ai'
+import { polygonAreaXZ, polygonPerimeter, quadrilateralPrismBasePoints } from '../shapes/quadrilateralPrism'
 
 export function computeMeasurements(
   spec: GeometrySpec,
@@ -69,6 +70,19 @@ export function computeMeasurements(
         lateralArea: 3 * a * h,
         surfaceArea: 2 * baseArea + 3 * a * h,
         height:      h,
+      }
+    }
+    case 'quadrilateral_prism': {
+      const points = quadrilateralPrismBasePoints(spec.params)
+      const baseArea = polygonAreaXZ(points)
+      const perimeter = polygonPerimeter(points)
+      return {
+        volume: baseArea * h,
+        baseArea,
+        perimeter,
+        lateralArea: perimeter * h,
+        surfaceArea: 2 * baseArea + perimeter * h,
+        height: h,
       }
     }
     case 'tetrahedron': {
@@ -156,6 +170,12 @@ export function formulaText(shape: GeometrySpec['shape']): FormulaSet {
         volume:      'V = (√3/4)a²h',
         surfaceArea: 'S = 2 × (√3/4)a² + 3ah',
         lateralArea: 'Sxq = 3ah',
+      }
+    case 'quadrilateral_prism':
+      return {
+        volume: 'V = Sđáy × h',
+        surfaceArea: 'Stp = 2Sđáy + Cđáy × h',
+        lateralArea: 'Sxq = Cđáy × h',
       }
     case 'square_pyramid':
     case 'general_pyramid':

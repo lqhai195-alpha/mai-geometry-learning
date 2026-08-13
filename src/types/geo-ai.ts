@@ -37,7 +37,7 @@ export interface SpecialPoint {
 
 export interface GeometrySpec {
   shape: 'square_pyramid' | 'triangular_pyramid' | 'cube' | 'rectangular_prism' |
-         'triangular_prism' | 'cylinder' | 'cone' | 'tetrahedron' | 'sphere' |
+         'triangular_prism' | 'quadrilateral_prism' | 'cylinder' | 'cone' | 'tetrahedron' | 'sphere' |
          'hyperboloid' | 'paraboloid' | 'general_pyramid' |
          // 2D flat shapes
          'point' | 'segment' | 'line' | 'ray' | 'angle' |
@@ -60,6 +60,8 @@ export interface GeometrySpec {
     a2?: number   // angle in degrees (for angle / sector), default 60
     d1?: number   // first diagonal (rhombus), default 1
     d2?: number   // second diagonal (rhombus), default 1
+    c?: number    // third side / upper base for a general quadrilateral prism
+    d?: number    // base altitude for a general quadrilateral prism
     unit?: string // length unit: 'cm' | 'dm' | 'm' | 'mm' — undefined means abstract
   }
   conditions?: string[]   // e.g. "SA ⊥ đáy", "M là trung điểm BC"
@@ -132,7 +134,7 @@ export interface ExperimentFrame {
 }
 
 export interface VirtualExperiment {
-  type: 'cylinder_volume' | 'cone_volume' | 'sphere_volume' | 'prism_volume' | 'cube_volume' | 'pyramid_volume' | 'triangular_prism_volume'
+  type: 'cylinder_volume' | 'cone_volume' | 'sphere_volume' | 'prism_volume' | 'cube_volume' | 'pyramid_volume' | 'triangular_prism_volume' | 'quadrilateral_prism_volume'
   shapeName: string
   frames: ExperimentFrame[]
   finalFormula: string

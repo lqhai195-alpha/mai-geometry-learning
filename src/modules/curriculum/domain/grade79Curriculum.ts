@@ -79,6 +79,36 @@ export const GRADE_7_9_LESSON_PROFILES = {
       },
     ],
   },
+  quadrilateral_prism: {
+    title: 'Hình lăng trụ đứng tứ giác',
+    shortTitle: 'Lăng trụ đứng tứ giác',
+    band: 'grade-7',
+    description: 'Nhận biết hai đáy tứ giác bằng nhau, các cạnh bên vuông góc với đáy và vận dụng công thức lăng trụ đứng.',
+    sourceDocument: 'KHỐI 7 / HÌNH LĂNG TRỤ ĐỨNG TỨ GIÁC',
+    formulas: [
+      {
+        id: 'lateral-area',
+        label: 'Diện tích xung quanh',
+        description: 'Bằng chu vi đáy nhân chiều cao lăng trụ.',
+        plainText: 'Sxq = Cđáy.h',
+        latex: 'S_{xq} = C_{đáy}h',
+      },
+      {
+        id: 'total-area',
+        label: 'Diện tích toàn phần',
+        description: 'Bằng diện tích xung quanh cộng diện tích hai đáy.',
+        plainText: 'Stp = Sxq + 2Sđáy',
+        latex: 'S_{tp} = S_{xq} + 2S_{đáy}',
+      },
+      {
+        id: 'volume',
+        label: 'Thể tích',
+        description: 'Bằng diện tích đáy nhân chiều cao lăng trụ.',
+        plainText: 'V = Sđáy.h',
+        latex: 'V = S_{đáy}h',
+      },
+    ],
+  },
   triangular_pyramid: {
     title: 'Hình chóp tam giác đều',
     shortTitle: 'Chóp tam giác đều',
@@ -196,11 +226,4 @@ export const GRADE_7_9_LESSON_PROFILES = {
   },
 } as const satisfies Record<string, Grade79LessonProfile>
 
-export const GRADE_7_9_CURRICULUM_GAPS = [
-  {
-    key: 'quadrilateral_prism',
-    band: 'grade-7',
-    title: 'Hình lăng trụ đứng tứ giác',
-    reason: 'Geometry engine hiện chỉ mô hình hóa trường hợp đáy chữ nhật, chưa hỗ trợ tứ giác tổng quát.',
-  },
-] as const
+export const GRADE_7_9_CURRICULUM_GAPS = [] as const

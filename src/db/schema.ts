@@ -94,6 +94,31 @@ export const assignments = sqliteTable('assignments', {
   index('assignments_teacher_created_idx').on(table.teacherId, table.createdAt),
 ])
 
+export const studentLessonProgress = sqliteTable('student_lesson_progress', {
+  id: text('id').primaryKey(),
+  studentId: text('student_id')
+    .notNull()
+    .references(() => learningUsers.id, { onDelete: 'cascade' }),
+  lessonKey: text('lesson_key').notNull(),
+  // SQLite treats NULL values as distinct in unique indexes, so a stable
+  // context key separates self-study from assignment-specific progress.
+  contextKey: text('context_key').notNull(),
+  assignmentId: text('assignment_id').references(() => assignments.id, { onDelete: 'cascade' }),
+  lessonRevision: integer('lesson_revision').notNull(),
+  currentStepId: text('current_step_id').notNull(),
+  completedStepIds: text('completed_step_ids').notNull().default('[]'),
+  status: text('status').notNull().default('in_progress'),
+  percent: integer('percent').notNull().default(0),
+  lastActivityAt: integer('last_activity_at').default(sql`(unixepoch())`).notNull(),
+  completedAt: integer('completed_at'),
+  createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
+  updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
+}, (table) => [
+  uniqueIndex('student_lesson_progress_context_unique').on(table.studentId, table.lessonKey, table.contextKey),
+  index('student_lesson_progress_resume_idx').on(table.studentId, table.lastActivityAt),
+  index('student_lesson_progress_assignment_idx').on(table.assignmentId),
+])
+
 export const teacherExercises = sqliteTable('teacher_exercises', {
   id: text('id').primaryKey(),
   teacherId: text('teacher_id')
@@ -162,6 +187,7 @@ export type ExerciseBankInsert = typeof exerciseBank.$inferInsert
 export type TeacherExerciseRow = typeof teacherExercises.$inferSelect
 export type AssessmentSessionRow = typeof assessmentSessions.$inferSelect
 export type StudentSubmissionRow = typeof studentSubmissions.$inferSelect
+export type StudentLessonProgressRow = typeof studentLessonProgress.$inferSelect
 
 // ── Shape library (persisted geometry shapes) ──────────────────────────────
 // 1 row per library shape + normalized related tables. Source of truth for the

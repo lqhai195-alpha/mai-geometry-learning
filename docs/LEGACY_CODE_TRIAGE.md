@@ -18,7 +18,7 @@ Tài liệu này xác định phần nào của code kế thừa được dùng 
 | Nhóm | Thành phần | Quyết định | Điều kiện trước khi dùng chính thức |
 |---|---|---|---|
 | Reuse | Geometry engine và model/spec thuần TypeScript | Giữ làm computational core tạm thời | Contract test cho từng hình; tách topology sư phạm khỏi mesh render |
-| Reuse | 8 bài học lõi đã có engine: hộp chữ nhật, lập phương, lăng trụ tam giác, chóp tam giác, chóp tứ giác, trụ, nón, cầu | Đưa qua curriculum adapter và tài liệu Khối 7–9 | Giáo viên duyệt thuật ngữ, công thức, ví dụ và cấp lớp |
+| Reuse | 9 bài học lõi: hộp chữ nhật, lập phương, lăng trụ tam giác, lăng trụ tứ giác, chóp tam giác, chóp tứ giác, trụ, nón, cầu | Đưa qua curriculum adapter và tài liệu Khối 7–9 | Giáo viên duyệt thuật ngữ, công thức, ví dụ và cấp lớp |
 | Reuse | Math answer/evaluation utilities | Giữ các hàm thuần đã có test | Không dùng để tin điểm từ client; server phải sở hữu grading |
 | Reuse | Virtual experiments cho thể tích | Giữ nội dung/frame data | Review lời dẫn; viewer mới phải có fallback text và mobile/a11y |
 | Rewrite | Identity, session, account lifecycle và RBAC | Viết theo domain mới | Session revoke, rate limit, CSRF/origin check, role/tenant tests |
@@ -30,7 +30,7 @@ Tài liệu này xác định phần nào của code kế thừa được dùng 
 | Retire later | Luồng Three.js/GeoGebra trùng nhau | Chưa xóa | Chọn một viewer strategy sau pilot và đo hiệu quả học tập |
 | Retire later | Notification/admin/AI pathway cũ | Không nối vào core mới | Có quota, consent, audit, retry/dedup và owner rõ ràng |
 | Quarantine | Lớp 6, 26 shape ngoài allowlist và mọi slug legacy khác | Không đưa vào API/UI học sinh | Chỉ mở lại khi có quyết định phạm vi, content inventory và review sư phạm riêng |
-| Gap | Lăng trụ đứng tứ giác tổng quát của Khối 7 | Chưa gộp vào hình hộp chữ nhật | Thiết kế geometry spec/engine cho đáy tứ giác tổng quát và test công thức `Sxq = Cđáy.h`, `V = Sđáy.h` |
+| Reuse | Lăng trụ đứng tứ giác tổng quát của Khối 7 | Builder riêng, không gộp vào hình hộp chữ nhật | Giáo viên duyệt cách biểu diễn đáy tứ giác và ba ví dụ đầu tiên |
 | Quarantine | Prompt, narration và nội dung AI chưa đánh giá | Không coi là kiến thức chính thức | Evaluation set theo lớp, provenance, report/feedback và human review |
 
 ## Vertical slice đang triển khai
@@ -42,7 +42,7 @@ Tài liệu này xác định phần nào của code kế thừa được dùng 
 curriculum application/domain
               ^
               |
-grade 7-9 profiles + legacyCurriculumAdapter (allowlist 8 bài)
+grade 7-9 profiles + legacyCurriculumAdapter (allowlist 9 bài)
               |
               v
 shape seed + geometry engine + virtual experiments
@@ -63,3 +63,4 @@ Definition of done cho slice này:
 - Sau khi curriculum, progress/resume và assessment ổn định, lập kiến trúc UI/UX mới từ đầu cho một hành trình học sinh.
 - Chỉ giữ công cụ tạo/dựng hình sau khi đánh giá: độ chính xác, mobile, accessibility, performance, khả năng thay viewer và chi phí bảo trì.
 - Three.js/React Three Fiber, GeoGebra và các lựa chọn mới sẽ được so sánh bằng prototype + benchmark, không chọn vì code cũ đã có sẵn.
+- Bắt buộc dùng `grill-with-docs` để khảo sát, phản biện và tư vấn trước; chỉ triển khai UI/UX sau khi chủ dự án chốt kết luận.

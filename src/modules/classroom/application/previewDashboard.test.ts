@@ -6,7 +6,7 @@ describe('getPreviewDashboard', () => {
     const dashboard = getPreviewDashboard()
 
     expect(dashboard.role).toBe('preview')
-    expect(dashboard.stats).toContainEqual(expect.objectContaining({ label: 'Bài học 3D', value: '8' }))
+    expect(dashboard.stats).toContainEqual(expect.objectContaining({ label: 'Bài học 3D', value: '9' }))
     expect(dashboard.stats.map((stat) => `${stat.label} ${stat.note}`).join(' ')).not.toMatch(/lớp 6/i)
     expect(dashboard.classrooms).toHaveLength(1)
     expect(dashboard.assignments.map((assignment) => assignment.shapeKey)).toEqual([
@@ -15,5 +15,6 @@ describe('getPreviewDashboard', () => {
       'cylinder',
     ])
     expect(dashboard.submissions.every((submission) => !submission.studentName)).toBe(true)
+    expect(dashboard.resume?.href).toContain('/learn/triangular_prism?step=')
   })
 })

@@ -6,7 +6,7 @@ export function getPreviewDashboard(): LearningDashboardData {
     role: 'preview',
     name: 'Minh Anh',
     stats: [
-      { label: 'Bài học 3D', value: '8', note: 'Đã chuẩn hóa theo tài liệu Khối 7–9' },
+      { label: 'Bài học 3D', value: '9', note: 'Đã chuẩn hóa theo tài liệu Khối 7–9' },
       { label: 'Khối đang học', value: '7–9', note: 'Một lộ trình xuyên suốt theo tài liệu mới' },
       { label: 'Bài đã hoàn thành', value: '1/3', note: 'Dữ liệu minh họa cho bản xem thử' },
     ],
@@ -38,5 +38,12 @@ export function getPreviewDashboard(): LearningDashboardData {
       { id: 'preview-result-2', shapeKey: 'cube', score: 7, total: 10, createdAt: now - 7_200 },
       { id: 'preview-result-3', shapeKey: 'rectangular_prism', score: 9, total: 10, createdAt: now - 12_000 },
     ],
+    resume: {
+      lessonKey: 'triangular_prism',
+      assignmentId: null,
+      currentStepId: 'triangular_prism:manipulate',
+      percent: 29,
+      href: '/learn/triangular_prism?step=triangular_prism%3Amanipulate',
+    },
   }
 }

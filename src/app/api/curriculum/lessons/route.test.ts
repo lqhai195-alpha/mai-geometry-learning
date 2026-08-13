@@ -8,7 +8,8 @@ describe('curriculum lesson routes', () => {
     const payload = await response.json() as { lessons: Array<{ key: string }> }
 
     expect(response.status).toBe(200)
-    expect(payload.lessons).toHaveLength(8)
+    expect(payload.lessons).toHaveLength(9)
+    expect(payload.lessons.map((lesson) => lesson.key)).toContain('quadrilateral_prism')
     expect(payload.lessons.map((lesson) => lesson.key)).not.toContain('hyperboloid')
   })
 

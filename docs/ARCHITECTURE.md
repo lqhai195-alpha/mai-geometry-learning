@@ -57,11 +57,11 @@ curriculum application
 clean curriculum domain <--- legacy curriculum adapter ---> legacy data/engine
 ```
 
-Vertical slice đầu tiên chỉ gồm 8 ứng viên bài học: hình hộp chữ nhật, lập phương, lăng trụ tam giác, chóp tam giác, chóp tứ giác, trụ, nón và cầu. Trạng thái nội dung luôn là `needs-pedagogy-review` cho đến khi giáo viên duyệt.
+Vertical slice đầu tiên gồm 9 bài học: hình hộp chữ nhật, lập phương, lăng trụ tam giác, lăng trụ đứng tứ giác, chóp tam giác, chóp tứ giác, trụ, nón và cầu. Trạng thái nội dung luôn là `needs-pedagogy-review` cho đến khi giáo viên duyệt.
 
 Phạm vi sản phẩm hiện tại chỉ là **Khối 7–9** và chỉ có một hành trình sản phẩm dành cho học sinh. Classroom/teacher code cũ được giữ để tham khảo và migration dữ liệu nhưng không phải UX đích đang phát triển. Dữ liệu Lớp 6 được giữ trong legacy source để rollback, song bị loại khỏi API, cache và bộ lọc dành cho học sinh.
 
-Tài liệu giáo viên cung cấp xác nhận 9 chủ đề: 4 chủ đề Khối 7, 2 chủ đề Khối 8 và 3 chủ đề Khối 9. Chủ đề “lăng trụ đứng tứ giác” đang là curriculum gap vì engine hiện chỉ hỗ trợ trường hợp đáy chữ nhật; không được giả vờ coi hai khái niệm là hoàn toàn giống nhau.
+Tài liệu giáo viên cung cấp xác nhận 9 chủ đề: 4 chủ đề Khối 7, 2 chủ đề Khối 8 và 3 chủ đề Khối 9. “Lăng trụ đứng tứ giác” có builder riêng với đáy tứ giác lồi, diện tích đáy tính theo đa giác và không bị đánh đồng với hình hộp chữ nhật.
 
 1. Đưa logic có rủi ro cao sang module trước: assessment grading và session security.
 2. Đọc code/dữ liệu cũ qua anti-corruption adapter; không để schema cũ lan vào UI/API mới.
@@ -88,6 +88,12 @@ Mỗi lượt đánh giá có một `assessment_sessions` riêng:
 
 Legacy submissions trước migration có thể chưa có `assessment_session_id`; các submission mới bắt buộc đi qua session API.
 
+## Lesson-step và progress/resume contract
+
+Mỗi `CoreLesson` có `revision` và một chuỗi bước ổn định, độc lập giao diện: `observe → identify → manipulate → predict → verify → explain → practice`. Bước `verify` dùng thí nghiệm của chính bài và chỉ tồn tại khi lesson có experiment.
+
+`student_lesson_progress` lưu riêng tiến độ tự học (`context_key = self`) và bài được giao (`context_key = assignment:<id>`). Server kiểm lesson revision, assignment membership, step ID, thứ tự prefix và chỉ cho phép hoàn thành thêm tối đa một bước trong mỗi lần cập nhật; client không thể nhảy cóc hoặc xóa tiến độ đã lưu. Dashboard chỉ nhận resume DTO/href, không tự suy luận state.
+
 ## UI/UX mới và Canvas
 
 UI mới chỉ có một hành trình học sinh. Không kế thừa layout studio cũ.
@@ -96,7 +102,7 @@ UI mới chỉ có một hành trình học sinh. Không kế thừa layout stud
 - `GeometryViewerAdapter`: biên độc lập bao Three.js/R3F hiện tại hoặc renderer khác trong tương lai.
 - `LessonPlayer`: render lesson step contract, không gọi trực tiếp API DB/assessment.
 - `AssessmentPlayer`: chỉ nhận public question DTO; type frontend không có đáp án.
-- UI build toàn diện bắt đầu sau khi progress/resume contract ổn định. Prototype đầu tiên là vertical slice `cube`.
+- UI build toàn diện bắt đầu sau khi progress/resume contract ổn định. Trước mọi triển khai UI/UX mới, bắt buộc chạy khảo sát/phản biện bằng `grill-with-docs`, trình kết luận và chốt với chủ dự án; nếu công cụ này chưa có trong phiên thì dừng tại gate. Prototype đầu tiên sau khi được duyệt là vertical slice `cube`.
 
 Nghiên cứu chi tiết và quyết định UX được giữ local ngoài Git trong `LOCAL_AUDIT_GEO`.
 - `production`: fail closed khi thiếu auth secret/DB; có monitoring, backup và privacy gate.

@@ -12,7 +12,7 @@ export function CoreLessonCatalog({ lessons }: { lessons: CoreLessonSummary[] })
       <header className="lesson-catalog-hero">
         <div>
           <p className="lesson-eyebrow">Thư viện lõi · bản chọn lọc</p>
-          <h1>Tám bài học đầu tiên cho lõi sản phẩm mới.</h1>
+          <h1>Chín bài học đầu tiên cho lõi sản phẩm mới.</h1>
         </div>
         <p>
           Nội dung tốt từ hệ thống cũ được đưa qua một lớp chuyển đổi riêng. Từng bài vẫn cần

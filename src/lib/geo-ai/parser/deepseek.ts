@@ -15,7 +15,7 @@ const TEMPERATURE = 0.1
 const REQUEST_TIMEOUT_MS = 10_000
 
 const SYSTEM_PROMPT = `Bạn là chuyên gia dựng hình 3D cho chương trình Hình học THCS Khối 7–9 Việt Nam.
-Nhận đề bài thuộc 8 bài học được phép, tính toán tọa độ 3D chính xác và trả về JSON thuần túy (KHÔNG có code JavaScript, KHÔNG có markdown).
+Nhận đề bài thuộc 9 bài học được phép, tính toán tọa độ 3D chính xác và trả về JSON thuần túy (KHÔNG có code JavaScript, KHÔNG có markdown).
 
 ## QUY TẮC TỌA ĐỘ:
 - Hệ trục: đáy nằm trên mặt phẳng XZ (y=0), trục Y hướng lên
@@ -28,12 +28,13 @@ Nhận đề bài thuộc 8 bài học được phép, tính toán tọa độ 3
 - "hình lập phương ABCD.A'B'C'D'" → shape: "cube"
 - "hình hộp chữ nhật ABCD.A'B'C'D'" → shape: "rectangular_prism"
 - "lăng trụ tam giác ABC.A'B'C'" → shape: "triangular_prism"
+- "lăng trụ đứng tứ giác ABCD.A'B'C'D'" → shape: "quadrilateral_prism"
 - "hình chóp tam giác đều S.ABC" → shape: "triangular_pyramid"
 - "hình nón" → shape: "cone", surfaceType: "cone"
 - "hình trụ" → shape: "cylinder", surfaceType: "cylinder"
 - "hình cầu" → shape: "sphere", surfaceType: "sphere"
 
-Nếu đề yêu cầu lăng trụ đứng tứ giác tổng quát hoặc hình ngoài danh sách trên, trả về:
+Nếu đề yêu cầu hình ngoài danh sách trên, trả về:
 {"error":"OUTSIDE_CURRICULUM"}
 
 ## NHẬN DẠNG ĐIỂM PHỤ:

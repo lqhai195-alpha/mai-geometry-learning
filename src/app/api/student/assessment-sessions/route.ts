@@ -1,29 +1,14 @@
 import { NextResponse } from 'next/server'
-import { and, eq } from 'drizzle-orm'
 import { db } from '@/db/client'
-import { assessmentSessions, assignments, classroomStudents } from '@/db/schema'
+import { assessmentSessions } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { isCoreLessonKey } from '@/modules/curriculum/domain/lesson'
+import { studentCanAccessAssignment } from '@/modules/classroom/infrastructure/studentAssignmentAccess'
 import { toPublicQuestions } from '@/modules/assessment/domain/publicQuestion'
 import { assessmentSessionStartSchema, serializeAssessmentSnapshot } from '@/modules/assessment/domain/session'
 import { selectQuestionsForSession } from '@/modules/assessment/infrastructure/questionRepository'
 
 export const runtime = 'nodejs'
-
-async function validateAssignment(studentId: string, assignmentId: string, shapeKey: string) {
-  if (!db) return false
-  const [assigned] = await db
-    .select({ id: assignments.id, shapeKey: assignments.shapeKey })
-    .from(assignments)
-    .innerJoin(classroomStudents, eq(assignments.classroomId, classroomStudents.classroomId))
-    .where(and(
-      eq(assignments.id, assignmentId),
-      eq(classroomStudents.studentId, studentId),
-      eq(assignments.status, 'published'),
-    ))
-    .limit(1)
-  return assigned?.shapeKey === shapeKey
-}
 
 export async function POST(request: Request) {
   if (!db) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
@@ -39,7 +24,11 @@ export async function POST(request: Request) {
   if (data.source === 'remediation' && !data.remediationTopic) {
     return NextResponse.json({ error: 'Cần chọn chủ đề luyện lại.' }, { status: 400 })
   }
-  if (data.assignmentId && !await validateAssignment(auth.session.id, data.assignmentId, data.shapeKey)) {
+  if (data.assignmentId && !await studentCanAccessAssignment({
+    studentId: auth.session.id,
+    assignmentId: data.assignmentId,
+    lessonKey: data.shapeKey,
+  })) {
     return NextResponse.json({ error: 'Bài giao không thuộc tài khoản học sinh này.' }, { status: 403 })
   }
 

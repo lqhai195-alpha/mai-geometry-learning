@@ -812,7 +812,7 @@ function BaseHatching({ positions }: { positions: THREE.Vector3[] }) {
 // ---------------------------------------------------------------------------
 
 // Shapes where water fills the shape itself (not poured into a separate container)
-const FILL_SHAPES = new Set(['cylinder', 'cube', 'rectangular_prism', 'triangular_prism', 'sphere'])
+const FILL_SHAPES = new Set(['cylinder', 'cube', 'rectangular_prism', 'triangular_prism', 'quadrilateral_prism', 'sphere'])
 
 function WaterFill3D({ model, waterLevel }: { model: GeometryModel; waterLevel: number }) {
   const wl = Math.max(0, Math.min(1, waterLevel))

@@ -69,7 +69,7 @@ export interface ShapeData {
 export interface ExampleDef {
   id: string
   shapeKey: string
-  shapeNameVi: string
+  shapeNameVi?: string
   title: string
   description: string
   level: 'basic' | 'intermediate' | 'advanced'

@@ -4,6 +4,7 @@ export const CORE_LESSON_KEYS = [
   'rectangular_prism',
   'cube',
   'triangular_prism',
+  'quadrilateral_prism',
   'triangular_pyramid',
   'square_pyramid',
   'cylinder',
@@ -14,6 +15,35 @@ export const CORE_LESSON_KEYS = [
 export type CoreLessonKey = (typeof CORE_LESSON_KEYS)[number]
 export type LessonBand = 'grade-7' | 'grade-8' | 'grade-9'
 export type LessonShapeKind = 'polyhedron' | 'curved'
+export const CORE_LESSON_REVISION = 1
+
+export const LESSON_STEP_KINDS = [
+  'observe',
+  'identify',
+  'manipulate',
+  'predict',
+  'verify',
+  'explain',
+  'practice',
+] as const
+
+export type LessonStepKind = (typeof LESSON_STEP_KINDS)[number]
+
+interface LessonStepBase {
+  id: string
+  kind: LessonStepKind
+  title: string
+  prompt: string
+}
+
+export type LessonStep =
+  | (LessonStepBase & { kind: 'observe'; target: 'model-and-context' })
+  | (LessonStepBase & { kind: 'identify'; targets: Array<'vertices' | 'edges' | 'faces' | 'characteristics'> })
+  | (LessonStepBase & { kind: 'manipulate'; tool: 'geometry-viewer'; goal: string })
+  | (LessonStepBase & { kind: 'predict'; responseMode: 'short-text' })
+  | (LessonStepBase & { kind: 'verify'; experiment: VirtualExperiment })
+  | (LessonStepBase & { kind: 'explain'; formulaIds: string[] })
+  | (LessonStepBase & { kind: 'practice'; blueprint: 'standard' })
 
 export interface LessonFormula {
   id: string
@@ -40,6 +70,7 @@ export interface GuidedExample {
 
 export interface CoreLessonSummary {
   key: CoreLessonKey
+  revision: number
   title: string
   shortTitle: string
   kind: LessonShapeKind
@@ -48,6 +79,7 @@ export interface CoreLessonSummary {
   primaryFormula: string | null
   exampleCount: number
   hasExperiment: boolean
+  stepCount: number
 }
 
 export interface CoreLesson extends CoreLessonSummary {
@@ -63,6 +95,7 @@ export interface CoreLesson extends CoreLessonSummary {
   geometry: GeometryModel
   defaultSpec: GeometrySpec
   experiment: VirtualExperiment | null
+  steps: LessonStep[]
   source: {
     adapter: 'legacy-geometry-library'
     reviewStatus: 'needs-pedagogy-review'
@@ -76,4 +109,8 @@ export interface CurriculumPort {
 
 export function isCoreLessonKey(value: string): value is CoreLessonKey {
   return (CORE_LESSON_KEYS as readonly string[]).includes(value)
+}
+
+export function lessonStepId(lessonKey: CoreLessonKey, kind: LessonStepKind): string {
+  return `${lessonKey}:${kind}`
 }

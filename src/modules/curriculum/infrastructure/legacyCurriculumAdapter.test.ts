@@ -1,27 +1,32 @@
 import { describe, expect, it } from 'vitest'
+import { CORE_LESSON_KEYS, LESSON_STEP_KINDS } from '../domain/lesson'
 import { legacyCurriculumAdapter } from './legacyCurriculumAdapter'
 
 describe('legacyCurriculumAdapter', () => {
-  it('exposes only the eight grade 7-9 curriculum candidates', () => {
+  it('exposes the nine grade 7-9 curriculum lessons', () => {
     const lessons = legacyCurriculumAdapter.listCoreLessons()
 
-    expect(lessons).toHaveLength(8)
-    expect(lessons.map((lesson) => lesson.key)).toEqual([
-      'rectangular_prism',
-      'cube',
-      'triangular_prism',
-      'triangular_pyramid',
-      'square_pyramid',
-      'cylinder',
-      'cone',
-      'sphere',
-    ])
+    expect(lessons).toHaveLength(9)
+    expect(lessons.map((lesson) => lesson.key)).toEqual(CORE_LESSON_KEYS)
     expect(lessons.every((lesson) => lesson.exampleCount >= 3)).toBe(true)
     expect(lessons.find((lesson) => lesson.key === 'triangular_prism')?.band).toBe('grade-7')
     expect(lessons.find((lesson) => lesson.key === 'triangular_prism')?.title)
       .toBe('Hình lăng trụ đứng tam giác')
     expect(lessons.find((lesson) => lesson.key === 'triangular_pyramid')?.title)
       .toBe('Hình chóp tam giác đều')
+  })
+
+  it('derives stable ordered lesson steps without coupling them to React', () => {
+    for (const key of CORE_LESSON_KEYS) {
+      const lesson = legacyCurriculumAdapter.getCoreLesson(key)!
+      const kinds = lesson.steps.map((step) => step.kind)
+
+      expect(new Set(lesson.steps.map((step) => step.id)).size).toBe(lesson.steps.length)
+      expect(lesson.steps.every((step) => step.id === `${key}:${step.kind}`)).toBe(true)
+      expect(kinds).toEqual(LESSON_STEP_KINDS)
+      expect(lesson.stepCount).toBe(lesson.steps.length)
+      expect(lesson.revision).toBeGreaterThan(0)
+    }
   })
 
   it('maps a legacy shape into a framework-independent learning lesson', () => {

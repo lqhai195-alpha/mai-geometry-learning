@@ -26,6 +26,7 @@ const VALID_SHAPES: ReadonlySet<GeometrySpec['shape']> = new Set([
   'cube',
   'rectangular_prism',
   'triangular_prism',
+  'quadrilateral_prism',
   'cylinder',
   'cone',
   'tetrahedron',
@@ -130,6 +131,8 @@ function validateSpec(raw: unknown): GeometrySpec | null {
   const params: GeometrySpec['params'] = {
     a: toNum(rawParams['a']) ?? 1,
     b: toNum(rawParams['b']),
+    c: toNum(rawParams['c']),
+    d: toNum(rawParams['d']),
     h: toNum(rawParams['h']),
     r: toNum(rawParams['r']),
     unit: typeof rawParams['unit'] === 'string' ? rawParams['unit'] : 'cm',
@@ -220,9 +223,9 @@ function assignParamKeys(
   edges: GeometryEdge[],
   params: GeometrySpec['params']
 ): GeometryEdge[] {
-  const entries = (['a', 'b', 'h', 'r'] as const)
+  const entries = (['a', 'b', 'c', 'd', 'h', 'r'] as const)
     .map((k) => [k, params[k]] as const)
-    .filter((e): e is ['a' | 'b' | 'h' | 'r', number] => typeof e[1] === 'number' && e[1] > 0)
+    .filter((e): e is ['a' | 'b' | 'c' | 'd' | 'h' | 'r', number] => typeof e[1] === 'number' && e[1] > 0)
   if (entries.length === 0 || edges.length === 0) return edges
 
   const maxParam = Math.max(...entries.map(([, v]) => v))
@@ -260,6 +263,8 @@ export function parseGeoDataToModel(raw: GeoDataRaw, _originalPrompt: string): G
   const params: GeometrySpec['params'] = {
     a: typeof raw.params?.a === 'number' ? raw.params.a : undefined,
     b: typeof raw.params?.b === 'number' ? raw.params.b : undefined,
+    c: typeof raw.params?.c === 'number' ? raw.params.c : undefined,
+    d: typeof raw.params?.d === 'number' ? raw.params.d : undefined,
     h: typeof raw.params?.h === 'number' ? raw.params.h : undefined,
     r: typeof raw.params?.r === 'number' ? raw.params.r : undefined,
     unit: typeof raw.params?.unit === 'string' ? raw.params.unit : 'cm',

@@ -36,4 +36,11 @@ export interface LearningDashboardData {
   classrooms: DashboardClassroom[]
   assignments: DashboardAssignment[]
   submissions: DashboardSubmission[]
+  resume: {
+    lessonKey: string
+    assignmentId: string | null
+    currentStepId: string
+    percent: number
+    href: string
+  } | null
 }

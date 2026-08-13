@@ -4,6 +4,7 @@ export const CURRICULUM_SHAPE_KEYS = [
   'rectangular_prism',
   'cube',
   'triangular_prism',
+  'quadrilateral_prism',
   'triangular_pyramid',
   'square_pyramid',
   'cylinder',
@@ -17,7 +18,7 @@ export type StudentGrade = (typeof STUDENT_GRADES)[number]
 
 // Bump this whenever the student-facing catalog contract changes so stale
 // localStorage cannot reintroduce quarantined legacy content.
-export const PUBLIC_CURRICULUM_SCHEMA_VERSION = 2
+export const PUBLIC_CURRICULUM_SCHEMA_VERSION = 3
 
 const MIGRATED_TO_GRADE_7 = new Set(['rectangular_prism', 'cube'])
 

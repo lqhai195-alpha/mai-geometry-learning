@@ -6,6 +6,7 @@ import { buildPrism } from './shapes/prism'
 import { buildCylinder } from './shapes/cylinder'
 import { buildCone } from './shapes/cone'
 import { buildSphere } from './shapes/sphere'
+import { buildQuadrilateralPrism } from './shapes/quadrilateralPrism'
 // 2D flat shape builders
 import { buildPoint } from './shapes/flat/point'
 import { buildSegment } from './shapes/flat/segment'
@@ -40,6 +41,9 @@ export class GeometryEngine {
 
       case 'triangular_prism':
         return buildPrism(spec)
+
+      case 'quadrilateral_prism':
+        return buildQuadrilateralPrism(spec)
 
       case 'tetrahedron':
         return buildTetrahedron(spec)
@@ -116,7 +120,11 @@ function autoFillParamKeys(model: GeometryModel): GeometryModel {
   const p = model.spec.params
   const targets: Array<['a' | 'b', number]> = []
   if (typeof p.a === 'number' && p.a > 0) targets.push(['a', p.a])
-  if (typeof p.b === 'number' && p.b > 0) targets.push(['b', p.b])
+  // In a quadrilateral prism, b/d may describe the perpendicular altitude of
+  // the polygon base rather than an edge. Do not guess a misleading edge label.
+  if (model.spec.shape !== 'quadrilateral_prism' && typeof p.b === 'number' && p.b > 0) {
+    targets.push(['b', p.b])
+  }
   if (targets.length === 0) return model
 
   const alreadyKeyed = new Set(model.edges.filter((e) => e.paramKey).map((e) => e.paramKey))

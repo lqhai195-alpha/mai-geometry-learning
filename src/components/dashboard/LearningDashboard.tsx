@@ -17,6 +17,7 @@ function formatShapeKey(value: string): string {
     rectangular_prism: 'Hình hộp chữ nhật',
     cube: 'Hình lập phương',
     triangular_prism: 'Lăng trụ đứng tam giác',
+    quadrilateral_prism: 'Lăng trụ đứng tứ giác',
     triangular_pyramid: 'Chóp tam giác đều',
     square_pyramid: 'Chóp tứ giác đều',
     cylinder: 'Hình trụ',
@@ -140,7 +141,7 @@ export function LearningDashboard() {
               : 'Bài cần làm, tiến độ và phần cần ôn được đặt ngay ở đầu — không phải tìm trong một thư viện dài.'}
           </p>
         </div>
-        <a className="dashboard-primary-action" href="/learn">
+        <a className="dashboard-primary-action" href={!isTeacher && dashboard.resume ? dashboard.resume.href : '/learn'}>
           <span>{isTeacher ? 'Mở phòng học 3D' : 'Tiếp tục bài học'}</span><b aria-hidden="true">↗</b>
         </a>
       </section>

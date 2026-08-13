@@ -744,6 +744,101 @@ const shapesDatabase = {
         "Làm thế nào để tính thể tích lăng trụ tam giác?"
       ]
     },
+    "quadrilateral_prism": {
+      "nameVi": "Hình lăng trụ đứng tứ giác",
+      "type": "polyhedron",
+      "level": "cap2",
+      "parserKeywords": [
+        "lăng trụ đứng tứ giác",
+        "lăng trụ tứ giác",
+        "quadrilateral prism"
+      ],
+      "fallbackSpec": {
+        "shape": "quadrilateral_prism",
+        "vertices": ["A", "B", "C", "D", "A1", "B1", "C1", "D1"],
+        "params": { "a": 6, "b": 4, "c": 3.5, "d": 4, "h": 5 },
+        "conditions": ["AA1, BB1, CC1, DD1 vuông góc với mặt đáy ABCD"]
+      },
+      "topology": {
+        "vertices": 8,
+        "edges": 12,
+        "faces": 6,
+        "euler": 2
+      },
+      "formulas": {
+        "volume": { "text": "V = Sđáy × h", "latex": "V = S_{đáy}h" },
+        "lateralArea": { "text": "Sxq = Cđáy × h", "latex": "S_{xq} = C_{đáy}h" },
+        "surfaceArea": { "text": "Stp = Sxq + 2Sđáy", "latex": "S_{tp} = S_{xq} + 2S_{đáy}" }
+      },
+      "lessonContent": {
+        "recognition": [
+          "Có hai mặt đáy là hai tứ giác bằng nhau và nằm trên hai mặt phẳng song song.",
+          "Bốn cạnh bên song song, bằng nhau và vuông góc với hai mặt đáy.",
+          "Bốn mặt bên đều là hình chữ nhật.",
+          "Hình hộp chữ nhật chỉ là một trường hợp riêng khi đáy là hình chữ nhật."
+        ],
+        "objects": [
+          {
+            "category": "Đỉnh",
+            "items": ["A, B, C, D — bốn đỉnh đáy dưới", "A1, B1, C1, D1 — bốn đỉnh đáy trên"]
+          },
+          {
+            "category": "Cạnh bên",
+            "items": ["AA1, BB1, CC1, DD1 — song song, bằng nhau và cùng biểu diễn chiều cao h"]
+          },
+          {
+            "category": "Mặt",
+            "items": ["ABCD và A1B1C1D1 — hai mặt đáy", "ABB1A1, BCC1B1, CDD1C1, DAA1D1 — bốn mặt bên"]
+          }
+        ],
+        "theorems": [
+          {
+            "title": "Thể tích lăng trụ đứng",
+            "description": "Thể tích bằng diện tích một mặt đáy nhân với chiều cao lăng trụ.",
+            "latex": "V = S_{đáy}h"
+          }
+        ],
+        "formulas": [
+          {
+            "title": "Diện tích xung quanh",
+            "description": "Diện tích xung quanh bằng chu vi đáy nhân chiều cao.",
+            "latex": "S_{xq} = C_{đáy}h"
+          },
+          {
+            "title": "Diện tích toàn phần",
+            "description": "Diện tích toàn phần bằng diện tích xung quanh cộng diện tích hai đáy.",
+            "latex": "S_{tp} = S_{xq} + 2S_{đáy}"
+          }
+        ]
+      },
+      "objectDescriptions": {
+        "vertices": {
+          "A": "Đỉnh A của mặt đáy dưới.", "B": "Đỉnh B của mặt đáy dưới.",
+          "C": "Đỉnh C của mặt đáy dưới.", "D": "Đỉnh D của mặt đáy dưới.",
+          "A1": "Đỉnh A1 tương ứng với A trên mặt đáy trên.", "B1": "Đỉnh B1 tương ứng với B trên mặt đáy trên.",
+          "C1": "Đỉnh C1 tương ứng với C trên mặt đáy trên.", "D1": "Đỉnh D1 tương ứng với D trên mặt đáy trên."
+        },
+        "edges": {
+          "AA1": "Cạnh bên AA1, vuông góc với đáy và có độ dài h.",
+          "BB1": "Cạnh bên BB1, song song và bằng AA1.",
+          "CC1": "Cạnh bên CC1, song song và bằng AA1.",
+          "DD1": "Cạnh bên DD1, song song và bằng AA1."
+        },
+        "faces": {
+          "ABCD": "Mặt đáy dưới là một tứ giác lồi.",
+          "A1B1C1D1": "Mặt đáy trên bằng và song song với ABCD.",
+          "ABB1A1": "Một mặt bên hình chữ nhật.",
+          "BCC1B1": "Một mặt bên hình chữ nhật.",
+          "CDD1C1": "Một mặt bên hình chữ nhật.",
+          "DAA1D1": "Một mặt bên hình chữ nhật."
+        }
+      },
+      "suggestedQuestions": [
+        "Hình hộp chữ nhật khác lăng trụ đứng tứ giác tổng quát ở điểm nào?",
+        "Vì sao diện tích xung quanh bằng chu vi đáy nhân chiều cao?",
+        "Muốn tính thể tích cần biết những đại lượng nào?"
+      ]
+    },
     "square_pyramid": {
       "nameVi": "Hình chóp tứ giác đều",
       "type": "polyhedron",
@@ -3525,6 +3620,42 @@ const shapesDatabase = {
         "b",
         "h"
       ]
+    },
+    {
+      "id": "quadrilateral-prism-recognition",
+      "shapeKey": "quadrilateral_prism",
+      "shapeNameVi": "Hình lăng trụ đứng tứ giác",
+      "title": "Nhận biết lăng trụ đứng tứ giác",
+      "description": "Đáy là hình thang, chiều cao 5 cm — nhận biết đáy, cạnh bên và mặt bên",
+      "level": "basic",
+      "grade": "lop7",
+      "prompt": "Lăng trụ đứng ABCD.A1B1C1D1 có đáy ABCD là hình thang. Hãy chỉ ra hai đáy, bốn cạnh bên và bốn mặt bên.",
+      "params": { "a": 6, "b": 4, "c": 3.5, "d": 4, "h": 5 },
+      "givenParams": ["h"]
+    },
+    {
+      "id": "quadrilateral-prism-volume",
+      "shapeKey": "quadrilateral_prism",
+      "shapeNameVi": "Hình lăng trụ đứng tứ giác",
+      "title": "Tính thể tích lăng trụ đáy hình thang",
+      "description": "Hai đáy song song 8 cm và 5 cm, chiều cao đáy 4 cm, chiều cao lăng trụ 6 cm",
+      "level": "intermediate",
+      "grade": "lop7",
+      "prompt": "Lăng trụ đứng có đáy là hình thang với hai đáy song song dài 8 cm và 5 cm, chiều cao hình thang 4 cm. Chiều cao lăng trụ là 6 cm. Tính thể tích.",
+      "params": { "a": 8, "b": 4, "c": 5, "d": 4, "h": 6 },
+      "givenParams": ["a", "c", "d", "h"]
+    },
+    {
+      "id": "quadrilateral-prism-surface",
+      "shapeKey": "quadrilateral_prism",
+      "shapeNameVi": "Hình lăng trụ đứng tứ giác",
+      "title": "Diện tích xung quanh lăng trụ",
+      "description": "Chu vi đáy 22 cm, chiều cao lăng trụ 7 cm",
+      "level": "intermediate",
+      "grade": "lop7",
+      "prompt": "Một lăng trụ đứng tứ giác có chu vi đáy 22 cm và chiều cao 7 cm. Tính diện tích xung quanh; nếu diện tích đáy là 18 cm², tính diện tích toàn phần.",
+      "params": { "a": 7, "b": 4, "c": 4, "d": 4, "h": 7 },
+      "givenParams": ["h"]
     },
     {
       "id": "square-pyramid-standard",

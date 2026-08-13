@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest'
+import { legacyCurriculumAdapter } from '@/modules/curriculum/infrastructure/legacyCurriculumAdapter'
+import {
+  canAdvanceLessonProgress,
+  lessonProgressContextKey,
+  lessonResumeHref,
+  validateLessonProgress,
+} from './progress'
+
+const lesson = legacyCurriculumAdapter.getCoreLesson('cube')!
+
+describe('lesson progress contract', () => {
+  it('accepts only an ordered prefix and resumes at the first incomplete step', () => {
+    const completedStepIds = lesson.steps.slice(0, 2).map((step) => step.id)
+    const result = validateLessonProgress(lesson, {
+      lessonKey: lesson.key,
+      lessonRevision: lesson.revision,
+      currentStepId: lesson.steps[2]!.id,
+      completedStepIds,
+      assignmentId: null,
+    })
+
+    expect(result).toEqual({
+      ok: true,
+      value: expect.objectContaining({
+        status: 'in_progress',
+        percent: Math.round((2 / lesson.steps.length) * 100),
+        currentStepId: lesson.steps[2]!.id,
+      }),
+    })
+  })
+
+  it('rejects unknown, duplicated or skipped lesson steps', () => {
+    const base = {
+      lessonKey: lesson.key,
+      lessonRevision: lesson.revision,
+      assignmentId: null,
+    }
+
+    expect(validateLessonProgress(lesson, {
+      ...base,
+      currentStepId: 'cube:unknown',
+      completedStepIds: [],
+    })).toEqual({ ok: false, reason: 'unknown_step' })
+    expect(validateLessonProgress(lesson, {
+      ...base,
+      currentStepId: lesson.steps[2]!.id,
+      completedStepIds: [lesson.steps[0]!.id, lesson.steps[0]!.id],
+    })).toEqual({ ok: false, reason: 'unknown_step' })
+    expect(validateLessonProgress(lesson, {
+      ...base,
+      currentStepId: lesson.steps[1]!.id,
+      completedStepIds: [lesson.steps[1]!.id],
+    })).toEqual({ ok: false, reason: 'invalid_sequence' })
+  })
+
+  it('marks a lesson complete only when every contracted step is complete', () => {
+    const result = validateLessonProgress(lesson, {
+      lessonKey: lesson.key,
+      lessonRevision: lesson.revision,
+      assignmentId: null,
+      currentStepId: lesson.steps.at(-1)!.id,
+      completedStepIds: lesson.steps.map((step) => step.id),
+    })
+
+    expect(result).toEqual({
+      ok: true,
+      value: expect.objectContaining({ status: 'completed', percent: 100 }),
+    })
+  })
+
+  it('keeps self-study and assignment progress in separate contexts', () => {
+    const assignmentId = 'af6ca4dc-711c-4ba4-9289-87b0df487b23'
+
+    expect(lessonProgressContextKey()).toBe('self')
+    expect(lessonProgressContextKey(assignmentId)).toBe(`assignment:${assignmentId}`)
+    expect(lessonResumeHref({
+      lessonKey: lesson.key,
+      currentStepId: lesson.steps[1]!.id,
+      assignmentId,
+    })).toBe(`/learn/cube?step=cube%3Aidentify&assignment=${assignmentId}`)
+  })
+
+  it('does not allow a client to jump forward or erase saved completion', () => {
+    const lessonStepIds = lesson.steps.map((step) => step.id)
+    const first = lessonStepIds.slice(0, 1)
+
+    expect(canAdvanceLessonProgress({ previousCompletedStepIds: first, nextCompletedStepIds: [], lessonStepIds })).toBe(false)
+    expect(canAdvanceLessonProgress({ previousCompletedStepIds: first, nextCompletedStepIds: lessonStepIds.slice(0, 3), lessonStepIds })).toBe(false)
+    expect(canAdvanceLessonProgress({ previousCompletedStepIds: first, nextCompletedStepIds: lessonStepIds.slice(0, 2), lessonStepIds })).toBe(true)
+  })
+})

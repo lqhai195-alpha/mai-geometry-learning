@@ -40,4 +40,14 @@ describe('preview curriculum access', () => {
     expect(start.status).toBe(403)
     expect(submit.status).toBe(403)
   })
+
+  it('blocks reading and mutating student progress in the public preview', async () => {
+    const read = await middleware(new Request('http://localhost/api/student/progress'))
+    const update = await middleware(new Request('http://localhost/api/student/progress', {
+      method: 'PATCH',
+    }))
+
+    expect(read.status).toBe(403)
+    expect(update.status).toBe(403)
+  })
 })

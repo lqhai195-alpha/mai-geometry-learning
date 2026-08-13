@@ -9,6 +9,7 @@ import {
 } from '@/db/schema'
 import type { LearningSession } from '@/lib/learningAuth'
 import type { LearningDashboardData } from '../domain/models'
+import { findLatestLessonProgress, toLessonProgressDto } from '@/modules/learning/infrastructure/progressRepository'
 
 function percent(score: number, total: number): number {
   return total > 0 ? Math.round((score / total) * 100) : 0
@@ -31,7 +32,7 @@ export async function getTeacherDashboard(session: LearningSession): Promise<Lea
         { label: 'Học sinh', value: '0', note: 'Chưa có thành viên' },
         { label: 'Bài đã giao', value: '0', note: 'Chưa có bài tập' },
       ],
-      classrooms: [], assignments: [], submissions: [],
+      classrooms: [], assignments: [], submissions: [], resume: null,
     }
   }
 
@@ -96,6 +97,7 @@ export async function getTeacherDashboard(session: LearningSession): Promise<Lea
       completed: false,
     })),
     submissions: submissionRows.map(({ studentId: _studentId, ...row }) => row),
+    resume: null,
   }
 }
 
@@ -107,7 +109,7 @@ export async function getStudentDashboard(session: LearningSession): Promise<Lea
     .innerJoin(classrooms, eq(classroomStudents.classroomId, classrooms.id))
     .where(and(eq(classroomStudents.studentId, session.id), eq(classrooms.status, 'active')))
   const classroomIds = memberships.map((membership) => membership.classroomId)
-  const [assignmentRows, submissionRows] = await Promise.all([
+  const [assignmentRows, submissionRows, latestProgress] = await Promise.all([
     classroomIds.length > 0
       ? db.select().from(assignments)
           .where(and(inArray(assignments.classroomId, classroomIds), eq(assignments.status, 'published')))
@@ -116,12 +118,14 @@ export async function getStudentDashboard(session: LearningSession): Promise<Lea
     db.select().from(studentSubmissions)
       .where(eq(studentSubmissions.studentId, session.id))
       .orderBy(desc(studentSubmissions.createdAt)).limit(12),
+    findLatestLessonProgress(session.id),
   ])
   const completedAssignmentIds = new Set(submissionRows.map((row) => row.assignmentId).filter(Boolean))
   const averagePercent = submissionRows.length > 0
     ? Math.round(submissionRows.reduce((sum, row) => sum + percent(row.score, row.total), 0) / submissionRows.length)
     : null
 
+  const resume = latestProgress ? toLessonProgressDto(latestProgress) : null
   return {
     role: 'student',
     name: session.name,
@@ -155,5 +159,12 @@ export async function getStudentDashboard(session: LearningSession): Promise<Lea
       total: row.total,
       createdAt: row.createdAt,
     })),
+    resume: resume ? {
+      lessonKey: resume.lessonKey,
+      assignmentId: resume.assignmentId,
+      currentStepId: resume.currentStepId,
+      percent: resume.percent,
+      href: resume.resumeHref,
+    } : null,
   }
 }

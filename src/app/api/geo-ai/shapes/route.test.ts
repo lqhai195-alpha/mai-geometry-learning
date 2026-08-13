@@ -21,7 +21,8 @@ describe('student shape catalog', () => {
       examples: Array<{ grade: string; shapeKey: string }>
     }
 
-    expect(payload.shapes).toHaveLength(8)
+    expect(payload.shapes).toHaveLength(9)
+    expect(payload.shapes.map((shape) => shape.shapeKey)).toContain('quadrilateral_prism')
     expect(payload.examples.every((example) => example.grade !== 'lop6')).toBe(true)
     expect(payload.examples.some((example) => example.shapeKey === 'point')).toBe(false)
   })
