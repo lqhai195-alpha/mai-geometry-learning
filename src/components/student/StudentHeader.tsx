@@ -41,7 +41,9 @@ export function StudentHeader({
           </Button>
           <Popover className="student-account-panel" placement="bottom end" offset={10}>
             <Dialog aria-label="Tài khoản học tập">
-              <AuthRolePanel user={user} onUserChange={onUserChange} />
+              {({ close }) => (
+                <AuthRolePanel user={user} onUserChange={onUserChange} onOpenLearningRecord={close} />
+              )}
             </Dialog>
           </Popover>
         </DialogTrigger>

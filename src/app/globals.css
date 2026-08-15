@@ -28,9 +28,11 @@
   --space-4: 1rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
-  --text-label: 0.55rem;
-  --text-meta: 0.62rem;
-  --text-body: 0.72rem;
+  --text-micro: 0.58rem;
+  --text-label: 0.62rem;
+  --text-meta: 0.68rem;
+  --text-control: 0.7rem;
+  --text-body: 0.78rem;
   --control-min-height: 2.75rem;
   --layout-admin: 92rem;
   --layout-learning: 96rem;
@@ -53,6 +55,8 @@ html,
 body {
   height: 100%;
   font-size: 112.5%; /* 18px base — scales all rem values up */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 .skip-link {
@@ -1629,30 +1633,30 @@ body:has(.geo-workbench) .site-footer { display: none; }
 
 .practice-self-assessment { display:grid; grid-template-columns:minmax(12rem,.42fr) minmax(0,1fr); align-items:center; gap:1rem; border-top:1px solid var(--student-line); border-bottom:1px solid var(--student-line); padding:1rem 0; }
 .practice-self-assessment > div:first-child { display:grid; gap:.25rem; }
-.practice-self-assessment p { margin:0; color:var(--student-ink); font-size:.62rem; font-weight:850; line-height:1.45; }
-.practice-self-assessment > div:first-child span { color:var(--student-muted); font-size:.5rem; }
+.practice-self-assessment p { margin:0; color:var(--student-ink); font-size:.68rem; font-weight:850; line-height:1.45; }
+.practice-self-assessment > div:first-child span { color:var(--student-muted); font-size:.56rem; }
 .practice-self-assessment > div:last-child { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.42rem; }
-.practice-self-assessment label { display:flex; min-height:2.75rem; align-items:center; gap:.5rem; border:1px solid var(--student-line); border-radius:.58rem; background:white; padding:.55rem .65rem; color:var(--student-muted); cursor:pointer; font-size:.55rem; line-height:1.35; transition:border-color 160ms ease,background 160ms ease,color 160ms ease; }
+.practice-self-assessment label { display:flex; min-height:2.75rem; align-items:center; gap:.5rem; border:1px solid var(--student-line); border-radius:.58rem; background:white; padding:.55rem .65rem; color:var(--student-muted); cursor:pointer; font-size:.61rem; line-height:1.35; transition:border-color 160ms ease,background 160ms ease,color 160ms ease; }
 .practice-self-assessment label:hover { border-color:var(--student-cobalt); color:var(--student-cobalt); }
 .practice-self-assessment label.is-selected { border-color:var(--student-cobalt); background:var(--student-cobalt-soft); color:var(--student-cobalt); font-weight:800; }
 .practice-self-assessment input { accent-color:var(--student-cobalt); }
 
 .practice-remediation-prompt { display:grid; grid-template-columns:minmax(12rem,.38fr) minmax(0,1fr); gap:1.1rem; border-top:1px solid var(--student-line); padding-top:1rem; }
 .practice-remediation-prompt > header { display:grid; align-content:start; gap:.3rem; }
-.practice-remediation-prompt > header > span { color:#9a5b16; font-size:.52rem; font-weight:850; letter-spacing:.07em; text-transform:uppercase; }
-.practice-remediation-prompt h3 { margin:0; color:var(--student-ink); font-size:.8rem; }
-.practice-remediation-prompt p { margin:.25rem 0 0; color:var(--student-muted); font-size:.52rem; line-height:1.45; }
+.practice-remediation-prompt > header > span { color:#9a5b16; font-size:.58rem; font-weight:850; letter-spacing:.07em; text-transform:uppercase; }
+.practice-remediation-prompt h3 { margin:0; color:var(--student-ink); font-size:.86rem; }
+.practice-remediation-prompt p { margin:.25rem 0 0; color:var(--student-muted); font-size:.58rem; line-height:1.45; }
 .practice-remediation-prompt > div { display:grid; gap:.45rem; }
 .practice-remediation-prompt button { display:flex; min-height:3.7rem; align-items:center; justify-content:space-between; gap:1rem; border:1px solid rgba(185,106,23,.24); border-radius:.65rem; background:#fffaf0; padding:.65rem .8rem; color:#7b4a13; cursor:pointer; font:inherit; text-align:left; transition:border-color 160ms ease,background 160ms ease,transform 160ms ease; }
 .practice-remediation-prompt button:hover { border-color:#b96a17; background:#fff4d8; transform:translateX(2px); }
 .practice-remediation-prompt button > span { display:grid; gap:.18rem; }
-.practice-remediation-prompt b { font-size:.61rem; }
-.practice-remediation-prompt small { color:#8d642e; font-size:.5rem; }
+.practice-remediation-prompt b { font-size:.67rem; }
+.practice-remediation-prompt small { color:#8d642e; font-size:.56rem; }
 .practice-remediation-prompt i { font-size:1rem; font-style:normal; }
 
-.practice-save-status { margin:.75rem 0 0; border-left:3px solid var(--student-cobalt); background:var(--student-cobalt-soft); padding:.65rem .75rem; color:var(--student-muted); font-size:.56rem; line-height:1.45; }
+.practice-save-status { margin:.75rem 0 0; border-left:3px solid var(--student-cobalt); background:var(--student-cobalt-soft); padding:.65rem .75rem; color:var(--student-muted); font-size:.62rem; line-height:1.45; }
 .practice-summary-footer { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding-top:.25rem; }
-.practice-summary-footer button { border:0; border-bottom:1px solid currentColor; background:transparent; padding:.3rem 0; color:var(--student-muted); cursor:pointer; font:inherit; font-size:.56rem; font-weight:800; }
+.practice-summary-footer button { border:0; border-bottom:1px solid currentColor; background:transparent; padding:.3rem 0; color:var(--student-muted); cursor:pointer; font:inherit; font-size:.62rem; font-weight:800; }
 .practice-summary-footer button:hover { color:var(--student-cobalt); }
 .practice-summary-footer button.is-continue { border:0; color:var(--student-cobalt); }
 
@@ -2339,7 +2343,7 @@ body:has(.geo-workbench) .site-footer { display: none; }
   .practice-summary-actions b { font-size:.66rem; }.practice-summary-actions small { font-size:.5rem; }
   .practice-self-assessment { grid-template-columns:1fr; gap:.65rem; padding:.8rem 0; }
   .practice-self-assessment > div:last-child { gap:.35rem; }
-  .practice-self-assessment label { min-height:2.8rem; padding:.5rem; font-size:.52rem; }
+  .practice-self-assessment label { min-height:2.8rem; padding:.5rem; font-size:.58rem; }
   .practice-remediation-prompt { grid-template-columns:1fr; gap:.65rem; padding-top:.8rem; }
   .practice-remediation-prompt button { min-height:3.55rem; }
   .practice-summary-footer { padding:.25rem .1rem 0; }
@@ -2957,6 +2961,189 @@ body:has(.geo-workbench) .site-footer { display: none; }
   .learning-lesson-card { min-height: 16.5rem; grid-template-areas: 'top top' 'copy visual' 'footer footer'; grid-template-columns: minmax(0, 1fr) 8.2rem; grid-template-rows: auto minmax(0, 1fr) auto; border-radius: .25rem 1rem .25rem 1rem; }
   .learning-lesson-card-top { grid-area: top; }.learning-lesson-visual { grid-area: visual; }.learning-lesson-copy { grid-area: copy; align-self: end; }.learning-lesson-card footer { grid-area: footer; }
   .learning-lesson-copy p { -webkit-line-clamp: 3; }.learning-lesson-visual .learning-shape-glyph { width: 8rem; }
+}
+
+/* Typography calibration -------------------------------------------------
+   Keep dense management data compact while protecting student-facing copy. */
+
+.legal-brand small,
+.landing-brand small,
+.landing-geometry-note span,
+.landing-net-label span,
+.landing-teaser-copy dt { font-size: var(--text-label); }
+.legal-title-block time,
+.landing-active-shape span { font-size: var(--text-micro); }
+.legal-title-block > p:nth-child(3),
+.legal-content p,
+.landing-learning-story > header p,
+.landing-story-flow p,
+.landing-teaser-copy > p:nth-child(3),
+.landing-final-cta > div > p { font-size: var(--text-body); }
+
+@media (min-width: 601px) {
+  .landing-auth-heading p { font-size: var(--text-micro); }
+  .landing-auth-description { font-size: var(--text-meta); }
+  .landing-auth-field { font-size: var(--text-label); }
+  .landing-auth-field small { font-size: var(--text-micro); }
+  .landing-auth-error { font-size: var(--text-label); }
+}
+
+.account-password-change p,
+.account-auth-error { font-size: var(--text-label); }
+.account-password-change input { font-size: var(--text-meta); }
+.account-password-change button,
+.account-auth-submit { font-size: var(--text-control); }
+.auth-gate-heading > span,
+.required-password-shell span,
+.required-password-shell label,
+.required-password-shell small { font-size: var(--text-label); }
+.auth-gate-heading p,
+.auth-gate-loading p,
+.required-password-shell > section > p { font-size: var(--text-meta); }
+
+.learning-record-heading span,
+.learning-record-grade > header span,
+.learning-record-attempts > header span { font-size: var(--text-label); }
+.learning-record-heading p,
+.learning-record-summary p,
+.learning-record-lesson p,
+.learning-record-attempts li small,
+.learning-record-attempts li p,
+.learning-record-error p,
+.learning-record-error button { font-size: var(--text-label); }
+.learning-record-summary span,
+.learning-record-grade > header small,
+.learning-record-lesson-result small,
+.learning-record-attempts > header small { font-size: var(--text-micro); }
+.learning-record-attempts li strong { font-size: var(--text-meta); }
+
+.student-step-nav small,
+.student-viewer-caption span,
+.student-layer-panel header span,
+.student-layer-panel > div button span,
+.sphere-volume-scale { font-size: var(--text-micro); }
+.student-layer-panel > div button,
+.sphere-volume-vessel > i,
+.sphere-volume-caption small { font-size: var(--text-label); }
+
+.practice-stage-toolbar span,
+.practice-submitting-screen > p,
+.practice-stage-loading > p,
+.practice-score-ring span,
+.practice-summary-stats span,
+.practice-summary-stats small,
+.practice-weak-topics > span,
+.practice-weak-topics b,
+.practice-summary-actions small,
+.practice-readonly-answer > span,
+.practice-feedback dt,
+.practice-submitted-note p,
+.practice-stage-error p,
+.practice-stage-error button,
+.practice-self-assessment > div:first-child span,
+.practice-remediation-prompt > header > span,
+.practice-remediation-prompt p,
+.practice-remediation-prompt small { font-size: var(--text-label); }
+.practice-feedback dd,
+.practice-feedback > p { font-size: var(--text-meta); }
+
+.learning-admin-heading span,
+.learning-admin-teacher-detail-view > header span,
+.learning-admin-own-code span,
+.learning-admin-modal header span,
+.learning-admin-stats small,
+.learning-admin-create-trigger small,
+.learning-admin-filters > footer,
+.learning-admin-filters > footer button,
+.learning-admin-temp-password span,
+.learning-admin-temp-password button,
+.learning-admin-teacher-table button,
+.learning-admin-teacher-detail-view button,
+.learning-admin-own-code button,
+.learning-admin-teacher-table > header,
+.learning-admin-table > header,
+.learning-admin-teacher-table small,
+.learning-admin-table small,
+.learning-admin-copy span,
+.learning-admin-icon-button > span,
+.learning-admin-teacher-code small,
+.learning-admin-detail h3,
+.learning-admin-detail article > small,
+.learning-admin-detail article div small,
+.learning-admin-pagination > span,
+.learning-admin-pagination b,
+.learning-admin-pagination button,
+.learning-admin-modal-fields small,
+.learning-admin-modal-error { font-size: var(--text-label); }
+.learning-admin-stats span,
+.learning-admin-temp-password p,
+.learning-admin-teacher-detail-view p,
+.learning-admin-own-code p,
+.learning-admin-detail p,
+.learning-admin-modal header p,
+.learning-admin-confirm-dialog > p { font-size: var(--text-meta); }
+.learning-admin-modal-fields label,
+.learning-admin-modal footer button { font-size: var(--text-control); }
+
+.exercise-library-meta span,
+.exercise-library-detail h3,
+.exercise-library-source { font-size: var(--text-label); }
+.exercise-library-heading > p,
+.exercise-library-card > button p,
+.exercise-library-detail,
+.exercise-library-state p,
+.exercise-library-empty p { font-size: var(--text-meta); }
+.exercise-library-filters button,
+.exercise-library-error,
+.exercise-library-loading p { font-size: var(--text-control); }
+
+.learning-home-pulse dt,
+.learning-home-pulse small,
+.learning-home-contact-actions a,
+.learning-home-resume-progress b,
+.learning-home-reminder span,
+.learning-grade-heading > b,
+.learning-lesson-card-top small,
+.learning-lesson-card footer span,
+.learning-lesson-card footer b { font-size: var(--text-label); }
+.learning-grade-heading small,
+.learning-lesson-copy p { font-size: var(--text-meta); }
+
+@media (max-width: 768px) {
+  .student-mobile-brand small,
+  .student-mobile-sheet-heading small,
+  .student-mobile-outline-dialog header small,
+  .student-mobile-lesson-bar small,
+  .student-mobile-lesson-progress b,
+  .student-practice-topbar span,
+  .practice-score-ring span { font-size: var(--text-micro); }
+
+  .student-mobile-bottom-nav > a,
+  .student-mobile-account-tab,
+  .learning-record-summary span,
+  .learning-record-lesson p,
+  .learning-record-lesson-result small,
+  .learning-record-attempts li small,
+  .learning-record-attempts li p,
+  .student-mobile-outline-dialog nav button > span:first-child,
+  .student-mobile-outline-dialog nav button small,
+  .student-practice-topbar button,
+  .practice-mobile-progress span,
+  .practice-mobile-progress b,
+  .practice-stage-toolbar > button,
+  .practice-stage-toolbar span,
+  .practice-stage-toolbar b,
+  .practice-summary-stats span,
+  .practice-weak-topics b,
+  .practice-summary-actions small,
+  .practice-feedback header b,
+  .practice-feedback > p { font-size: var(--text-label); }
+
+  .learning-path-heading > span,
+  .learning-grade-heading small,
+  .learning-grade-heading > b,
+  .learning-home-resume-copy > small,
+  .learning-home-resume-copy > strong { font-size: var(--text-meta); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -57,7 +57,7 @@ export function MobileAppChrome({
                         <div><small>Hồ sơ học tập</small><h2>Tài khoản</h2></div>
                         <Button onPress={close} aria-label="Đóng bảng tài khoản">×</Button>
                       </div>
-                      <AuthRolePanel user={user} onUserChange={onUserChange} />
+                      <AuthRolePanel user={user} onUserChange={onUserChange} onOpenLearningRecord={close} />
                     </motion.div>
                   )}
                 </Dialog>

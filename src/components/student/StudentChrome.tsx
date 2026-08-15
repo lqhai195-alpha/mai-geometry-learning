@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import type { LearningUser } from '@/components/geo-ai/auth/AuthRolePanel'
+import { StudentLearningRecordProvider } from '@/components/learning/StudentLearningRecordTrigger'
 import { MobileAppChrome } from './MobileAppChrome'
 import { StudentHeader } from './StudentHeader'
 import { POLYHEDRON_LESSON_KEYS } from '@/modules/learning/presentation/polyhedronLessonProfile'
@@ -56,13 +57,15 @@ export function StudentChrome({
 
   return (
     <StudentSessionContext.Provider value={session}>
-      <div className={`student-chrome ${immersive ? 'is-immersive' : 'has-mobile-nav'}`}>
-        <div className="student-desktop-chrome">
-          <StudentHeader user={user} onUserChange={setUser} />
+      <StudentLearningRecordProvider studentName={user?.role === 'student' ? user.name : null}>
+        <div className={`student-chrome ${immersive ? 'is-immersive' : 'has-mobile-nav'}`}>
+          <div className="student-desktop-chrome">
+            <StudentHeader user={user} onUserChange={setUser} />
+          </div>
+          <MobileAppChrome user={user} onUserChange={setUser} immersive={immersive} />
+          <div className="student-screen-content">{children}</div>
         </div>
-        <MobileAppChrome user={user} onUserChange={setUser} immersive={immersive} />
-        <div className="student-screen-content">{children}</div>
-      </div>
+      </StudentLearningRecordProvider>
     </StudentSessionContext.Provider>
   )
 }

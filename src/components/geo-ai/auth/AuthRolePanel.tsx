@@ -38,12 +38,14 @@ export function notifyLearningAuthChange(user: LearningUser | null) {
 export function AuthRolePanel({
   user,
   onUserChange,
+  onOpenLearningRecord,
   nextPath,
   initialMode = 'login',
   variant = 'compact',
 }: {
   user: LearningUser | null
   onUserChange: (user: LearningUser | null) => void
+  onOpenLearningRecord?: () => void
   nextPath?: string | null
   initialMode?: 'login' | 'register'
   variant?: 'compact' | 'dialog'
@@ -186,7 +188,7 @@ export function AuthRolePanel({
             <i className="account-card-chevron" aria-hidden="true">›</i>
           </a>
         )}
-        {user.role === 'student' && <StudentLearningRecordTrigger studentName={user.name} />}
+        {user.role === 'student' && <StudentLearningRecordTrigger studentName={user.name} onBeforeOpen={onOpenLearningRecord} />}
         <AccountContactPanel user={user} />
         {user.mustChangePassword && (
           <div className="account-password-change">

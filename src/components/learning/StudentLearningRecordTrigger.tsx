@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { StudentLearningRecord } from '@/modules/learning/domain/studentLearningRecord'
 import { LearningRecordModal } from './StudentLearningRecordView'
 
@@ -13,10 +13,23 @@ function formatScore10(value: number | null) {
   return `${value.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}/10`
 }
 
-export function StudentLearningRecordTrigger({ studentName }: { studentName: string }) {
+type StudentLearningRecordContextValue = {
+  open: () => void
+  summary: string
+}
+
+const StudentLearningRecordContext = createContext<StudentLearningRecordContextValue | null>(null)
+
+export function StudentLearningRecordProvider({
+  children,
+  studentName,
+}: {
+  children: ReactNode
+  studentName: string | null
+}) {
   const [isOpen, setIsOpen] = useState(false)
   const [record, setRecord] = useState<StudentLearningRecord | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(Boolean(studentName))
   const [error, setError] = useState<string | null>(null)
 
   const loadRecord = useCallback(async (signal?: AbortSignal) => {
@@ -36,32 +49,76 @@ export function StudentLearningRecordTrigger({ studentName }: { studentName: str
   }, [])
 
   useEffect(() => {
+    if (!studentName) {
+      setIsOpen(false)
+      setRecord(null)
+      setLoading(false)
+      setError(null)
+      return
+    }
+
     const controller = new AbortController()
     void loadRecord(controller.signal)
     return () => controller.abort()
-  }, [loadRecord])
+  }, [loadRecord, studentName])
 
   const summary = record
     ? `${record.summary.completedLessons}/${record.summary.totalLessons} bài · ${record.summary.mainAttemptCount} lượt · ${formatScore10(record.summary.averageScore10)}`
     : loading ? 'Đang tổng hợp tiến trình và điểm số' : 'Bấm để xem lại kết quả'
 
+  const contextValue = useMemo<StudentLearningRecordContextValue>(() => ({
+    open: () => setIsOpen(true),
+    summary,
+  }), [summary])
+
   return (
-    <>
-      <button type="button" className="account-learning-record" onClick={() => setIsOpen(true)}>
-        <span><ResultsIcon /></span>
-        <span><strong>Kết quả học tập</strong><small>{summary}</small></span>
-        <i aria-hidden="true">›</i>
-      </button>
-      <LearningRecordModal
-        isOpen={isOpen}
-        title="Kết quả học tập của em"
-        description={`Theo dõi những bài ${studentName} đã học và kết quả của từng lần luyện tập.`}
-        record={record}
-        loading={loading}
-        error={error}
-        onClose={() => setIsOpen(false)}
-        onRetry={() => void loadRecord()}
-      />
-    </>
+    <StudentLearningRecordContext.Provider value={contextValue}>
+      {children}
+      {studentName && (
+        <LearningRecordModal
+          isOpen={isOpen}
+          title="Kết quả học tập của em"
+          description={`Theo dõi những bài ${studentName} đã học và kết quả của từng lần luyện tập.`}
+          record={record}
+          loading={loading}
+          error={error}
+          onClose={() => setIsOpen(false)}
+          onRetry={() => void loadRecord()}
+        />
+      )}
+    </StudentLearningRecordContext.Provider>
+  )
+}
+
+export function StudentLearningRecordTrigger({
+  studentName,
+  onBeforeOpen,
+}: {
+  studentName: string
+  onBeforeOpen?: () => void
+}) {
+  const learningRecord = useContext(StudentLearningRecordContext)
+
+  if (!learningRecord) {
+    return (
+      <StudentLearningRecordProvider studentName={studentName}>
+        <StudentLearningRecordTrigger studentName={studentName} onBeforeOpen={onBeforeOpen} />
+      </StudentLearningRecordProvider>
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      className="account-learning-record"
+      onClick={() => {
+        onBeforeOpen?.()
+        learningRecord.open()
+      }}
+    >
+      <span><ResultsIcon /></span>
+      <span><strong>Kết quả học tập</strong><small>{learningRecord.summary}</small></span>
+      <i aria-hidden="true">›</i>
+    </button>
   )
 }
