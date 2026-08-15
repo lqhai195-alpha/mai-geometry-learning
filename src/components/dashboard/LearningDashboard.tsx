@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import type { LearningDashboardData } from '@/modules/classroom/domain/models'
 import type { CoreLessonSummary } from '@/modules/curriculum/domain/lesson'
@@ -59,6 +59,73 @@ function relativeActivityLabel(createdAt: number): string {
 
 function lessonKindLabel(lesson: CoreLessonSummary): string {
   return lesson.kind === 'curved' ? 'Mặt cong' : 'Đa diện'
+}
+
+function ScrollTypingHeadline({ id, text }: { id: string; text: string }) {
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const [started, setStarted] = useState(false)
+  const [visibleCharacters, setVisibleCharacters] = useState(0)
+  const [reduceMotion, setReduceMotion] = useState(false)
+  const characters = Array.from(text)
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const updatePreference = () => setReduceMotion(mediaQuery.matches)
+    updatePreference()
+    mediaQuery.addEventListener('change', updatePreference)
+    return () => mediaQuery.removeEventListener('change', updatePreference)
+  }, [])
+
+  useEffect(() => {
+    const heading = headingRef.current
+    if (!heading) return
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return
+      setStarted(true)
+      observer.disconnect()
+    }, { threshold: 0.45, rootMargin: '0px 0px -8% 0px' })
+
+    observer.observe(heading)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (!started) return
+    if (reduceMotion) {
+      setVisibleCharacters(characters.length)
+      return
+    }
+
+    setVisibleCharacters(0)
+    let characterIndex = 0
+    let timer = 0
+    const typeNextCharacter = () => {
+      characterIndex += 1
+      setVisibleCharacters(characterIndex)
+      if (characterIndex >= characters.length) return
+      const currentCharacter = characters[characterIndex - 1]
+      timer = window.setTimeout(typeNextCharacter, currentCharacter === ' ' ? 28 : currentCharacter === '.' ? 150 : 44)
+    }
+    timer = window.setTimeout(typeNextCharacter, 160)
+    return () => window.clearTimeout(timer)
+  }, [characters.length, reduceMotion, started, text])
+
+  const complete = visibleCharacters >= characters.length
+  return (
+    <h2
+      ref={headingRef}
+      id={id}
+      aria-label={text}
+      className={`learning-path-typing ${text.length > 30 ? 'is-long' : ''} ${started ? 'is-started' : ''} ${complete ? 'is-complete' : ''}`}
+    >
+      <span className="learning-path-typing-reserve" aria-hidden="true">{text}</span>
+      <span className="learning-path-typing-run" aria-hidden="true">
+        {characters.slice(0, visibleCharacters).join('')}
+        <i />
+      </span>
+    </h2>
+  )
 }
 
 export function LearningDashboard() {
@@ -245,7 +312,10 @@ export function LearningDashboard() {
         <header className="learning-path-heading">
           <div>
             <p>{staffView ? 'Thư viện nội dung Khối 7-9' : 'Hành trình Khối 7-9'}</p>
-            <h2 id="learning-path-title">{staffView ? 'Mở một bài để xem trải nghiệm học sinh.' : 'Chọn một hình để bắt đầu.'}</h2>
+            <ScrollTypingHeadline
+              id="learning-path-title"
+              text={staffView ? 'Mở một bài để xem trải nghiệm học sinh.' : 'Chọn một hình để bắt đầu.'}
+            />
           </div>
           <span>{staffView ? 'Chế độ xem của thầy cô không lưu tiến độ hoặc kết quả' : 'Thứ tự học được sắp theo tài liệu giáo viên'}</span>
         </header>

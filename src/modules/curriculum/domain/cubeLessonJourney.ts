@@ -98,6 +98,10 @@ export function isCubeSectionComplete(
   return ids.length > 0 && ids.every((id) => completedStepIds.includes(id))
 }
 
+export function isCubeSectionRepeatable(section: CubeLessonSection): boolean {
+  return section.id === 'practice'
+}
+
 export function canOpenCubeSection(
   section: CubeLessonSection,
   steps: LessonStep[],

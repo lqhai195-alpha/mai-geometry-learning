@@ -37,7 +37,8 @@ export function lessonSectionCompletionMessage(sectionLabel: string, learnerName
   return `${prefix}em đã hoàn thành phần ${sectionLabel.toLowerCase()}.`
 }
 
-export function lessonSectionActionLabel(sectionId: CubeLessonSectionId): string {
+export function lessonSectionActionLabel(sectionId: CubeLessonSectionId, completed = false): string {
+  if (completed) return sectionId === 'practice' ? 'Làm lượt luyện mới' : 'Phần đã hoàn thành'
   if (sectionId === 'explore') return 'Chốt phần khám phá'
   if (sectionId === 'formula-discovery') return 'Chốt cách hình thành'
   if (sectionId === 'formula-memory') return 'Đã ghi nhớ công thức'
@@ -46,3 +47,9 @@ export function lessonSectionActionLabel(sectionId: CubeLessonSectionId): string
   return 'Hoàn thành phần'
 }
 
+export function lessonSectionRepeatMessage(sectionId: CubeLessonSectionId): string | null {
+  if (sectionId === 'practice') {
+    return 'Bài học đã hoàn thành. Em có thể luyện lại với một bộ 10 câu khác.'
+  }
+  return null
+}

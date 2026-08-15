@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { GeometrySpec } from '@/types/geo-ai'
 import { getShape } from '@/lib/geo-ai/data'
 import type { LessonContent } from '@/lib/geo-ai/data/types'
@@ -24,6 +24,7 @@ import { useStudentSession } from '@/components/student/StudentChrome'
 import { learnerDisplayName } from '@/modules/learning/presentation/learnerFeedback'
 
 type Topic = 'recognition' | 'objects' | 'formulas' | 'matching' | 'custom' | 'self'
+type PracticeStage = 'answering' | 'submitting' | 'summary' | 'submitted-answers' | 'review' | 'remediation'
 type Question = {
   id: string
   type: 'choice' | 'blank' | 'matching'
@@ -119,8 +120,7 @@ export function PracticePanel({
   const [issuedQuestions, setIssuedQuestions] = useState<Question[] | null>(null)
   const [localQuestions, setLocalQuestions] = useState<AssessmentQuestion[]>([])
   const [answers, setAnswers] = useState<Record<string, string>>({})
-  const [submitted, setSubmitted] = useState(false)
-  const [showResults, setShowResults] = useState(false)
+  const [stage, setStage] = useState<PracticeStage>('answering')
   const [selfAssessment, setSelfAssessment] = useState('')
   const [attemptRevision, setAttemptRevision] = useState(0)
   const [saveStatus, setSaveStatus] = useState<string | null>(null)
@@ -135,8 +135,12 @@ export function PracticePanel({
   const [remediationCorrectIds, setRemediationCorrectIds] = useState<Set<string>>(new Set())
   const [remediationAttempts, setRemediationAttempts] = useState(0)
   const [remediationSessionId, setRemediationSessionId] = useState<string | null>(null)
+  const [remediationLoading, setRemediationLoading] = useState(false)
+  const [remediationError, setRemediationError] = useState<string | null>(null)
   const [activeQuestionIndex, setActiveQuestionIndex] = useState(0)
-  const [submitting, setSubmitting] = useState(false)
+  const scrollRootRef = useRef<HTMLDivElement>(null)
+  const stagePanelRef = useRef<HTMLDivElement>(null)
+  const previousStageRef = useRef<PracticeStage | null>(null)
   const shapeData = useMemo(() => getShape(shape), [shape])
   const curriculumLesson = useMemo(
     () => getCoreLesson(legacyCurriculumAdapter, shape),
@@ -187,6 +191,14 @@ export function PracticePanel({
   useEffect(() => {
     setActiveQuestionIndex(0)
   }, [issuedQuestions])
+
+  useEffect(() => {
+    if (previousStageRef.current === stage) return
+    previousStageRef.current = stage
+    window.scrollTo({ top: 0, behavior: 'auto' })
+    scrollRootRef.current?.scrollTo({ top: 0, behavior: 'auto' })
+    requestAnimationFrame(() => stagePanelRef.current?.focus({ preventScroll: true }))
+  }, [stage])
 
   useEffect(() => {
     if ((!PREVIEW_MODE && !viewerMode) || !lesson) return
@@ -279,11 +291,18 @@ export function PracticePanel({
   const matchingLeftItems = (question: Question) => question.matching?.left
     ?? (Array.isArray(question.options) ? (question.options as MatchingPair[]).map((pair) => pair.left) : [])
 
+  function formatSubmittedAnswer(question: Question, value: string): string {
+    if (!value) return 'Chưa trả lời'
+    if (question.type !== 'matching') return value
+    const pairs = parseMatchingAnswer(value)
+    return matchingLeftItems(question)
+      .map((left) => `${left} → ${pairs[left] || '—'}`)
+      .join('; ')
+  }
+
   async function submit() {
-    if (submitting) return
-    setSubmitting(true)
-    setSubmitted(true)
-    setShowResults(false)
+    if (stage === 'submitting') return
+    setStage('submitting')
     setSaveStatus(null)
     setServerResult(null)
     setSubmissionId(null)
@@ -294,14 +313,18 @@ export function PracticePanel({
         setSaveStatus(viewerMode
           ? `Kết quả ${result.score}/${result.total}; không lưu vào hồ sơ học sinh.`
           : `Kết quả ${result.score}/${result.total}; dữ liệu không được lưu.`)
+        setStage('summary')
+        await onAssessmentSubmitted?.()
         return
       }
       if (user?.role !== 'student') {
         setSaveStatus(user ? 'Giáo viên và quản trị viên xem bài nhưng không lưu kết quả.' : 'Đăng nhập tài khoản học sinh để lưu kết quả.')
+        setStage('answering')
         return
       }
       if (!assessmentSessionId) {
         setSaveStatus('Phiên làm bài chưa sẵn sàng. Hãy thử lại sau ít giây.')
+        setStage('answering')
         return
       }
       const res = await fetch('/api/student/submissions', {
@@ -314,23 +337,36 @@ export function PracticePanel({
         }),
       })
       if (!res.ok) {
-        setSaveStatus('Chưa lưu được kết quả.')
+        setSaveStatus('Chưa lưu được kết quả. Bài làm của em vẫn được giữ nguyên để nộp lại.')
+        setStage('answering')
         return
       }
       const data = await res.json()
       setServerResult(data.result)
       setSubmissionId(data.submissionId)
       setSaveStatus(`Đã lưu kết quả ${data.result.score}/${data.result.total} do hệ thống chấm.`)
+      setStage('summary')
       await onAssessmentSubmitted?.()
     } catch {
-      setSaveStatus('Kết nối bị gián đoạn. Hãy nộp bài lại.')
-    } finally {
-      setSubmitting(false)
+      setSaveStatus('Kết nối bị gián đoạn. Bài làm của em vẫn còn nguyên, hãy nộp lại.')
+      setStage('answering')
     }
   }
 
   async function fetchRemediationExercises(topic: string, excludeIds: string[] = []) {
+    setRemediationLoading(true)
+    setRemediationError(null)
     try {
+      if (PREVIEW_MODE || viewerMode) {
+        const excluded = new Set(excludeIds)
+        const available = localQuestions.filter((question) => !excluded.has(question.id))
+        const matchingTopic = available.filter((question) => question.topic === topic)
+        const selected = (matchingTopic.length > 0 ? matchingTopic : available).slice(0, 5)
+        if (selected.length === 0) throw new Error('Chưa có câu hỏi phù hợp cho phần này.')
+        setRemediationSessionId(null)
+        setRemediationExercises(toPublicQuestions(selected).map(publicQuestionToUi))
+        return
+      }
       const res = await fetch('/api/student/assessment-sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -341,24 +377,28 @@ export function PracticePanel({
           excludeQuestionIds: excludeIds,
         }),
       })
-      if (res.ok) {
-        const data = await res.json()
-        setRemediationSessionId(data.session.id)
-        const exercises = (data.session.questions as PublicAssessmentQuestion[]).map(publicQuestionToUi)
-        setRemediationExercises(exercises)
-      }
+      if (!res.ok) throw new Error('Chưa chuẩn bị được câu hỏi rèn luyện.')
+      const data = await res.json()
+      setRemediationSessionId(data.session.id)
+      const exercises = (data.session.questions as PublicAssessmentQuestion[]).map(publicQuestionToUi)
+      setRemediationExercises(exercises)
     } catch (error) {
       console.error('Failed to fetch remediation exercises:', error)
+      setRemediationError(error instanceof Error ? error.message : 'Chưa chuẩn bị được câu hỏi rèn luyện.')
+    } finally {
+      setRemediationLoading(false)
     }
   }
 
   async function startRemediation(topic: string) {
+    setStage('remediation')
     setRemediationTopic(topic)
     setRemediationAnswers({})
     setRemediationSubmitted(false)
     setRemediationCorrectIds(new Set())
     setRemediationAttempts(0)
     setRemediationSessionId(null)
+    setRemediationExercises([])
     await fetchRemediationExercises(topic)
   }
 
@@ -366,6 +406,18 @@ export function PracticePanel({
     setRemediationSubmitted(true)
     const attempt = remediationAttempts + 1
     setRemediationAttempts(attempt)
+
+    if (PREVIEW_MODE || viewerMode) {
+      const exerciseIds = new Set(remediationExercises.map((question) => question.id))
+      const result = gradeAssessment(
+        localQuestions.filter((question) => exerciseIds.has(question.id)),
+        remediationAnswers,
+      )
+      setRemediationCorrectIds(new Set(
+        result.feedback.filter((item) => item.correct).map((item) => item.questionId),
+      ))
+      return
+    }
 
     if (user?.role === 'student' && remediationSessionId) {
       const res = await fetch('/api/student/submissions', {
@@ -396,16 +448,18 @@ export function PracticePanel({
     setRemediationCorrectIds(new Set())
     setRemediationAttempts(0)
     setRemediationSessionId(null)
+    setRemediationLoading(false)
+    setRemediationError(null)
+    setStage('summary')
   }
 
   function setAnswer(id: string, value: string) {
+    if (stage !== 'answering') return
     setAnswers((prev) => ({ ...prev, [id]: value }))
-    setSubmitted(false)
     setSaveStatus(null)
     setServerResult(null)
     setSubmissionId(null)
     setSelfAssessment('')
-    setShowResults(false)
   }
 
   function setMatchingAnswer(questionId: string, left: string, right: string) {
@@ -415,8 +469,7 @@ export function PracticePanel({
 
   function startNewAttempt() {
     setAnswers({})
-    setSubmitted(false)
-    setShowResults(false)
+    setStage('answering')
     setSaveStatus(null)
     setServerResult(null)
     setAssessmentSessionId(null)
@@ -425,8 +478,44 @@ export function PracticePanel({
     setAttemptRevision((value) => value + 1)
   }
 
+  async function updateSelfAssessment(value: string) {
+    setSelfAssessment(value)
+    if (PREVIEW_MODE || viewerMode || !submissionId) return
+    try {
+      const response = await fetch(`/api/student/submissions/${submissionId}/self-assessment`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ selfAssessment: value }),
+      })
+      setSaveStatus(response.ok ? 'Đã lưu phần tự đánh giá.' : 'Chưa lưu được phần tự đánh giá.')
+    } catch {
+      setSaveStatus('Kết nối bị gián đoạn, chưa lưu được phần tự đánh giá.')
+    }
+  }
+
   // ── Remediation inline view ───────────────────────────────────────────────
-  if (remediationTopic && remediationExercises.length > 0) {
+  const practiceLearnerName = user?.role === 'student' ? learnerDisplayName(user.name) : null
+  const scorePercent = serverResult && serverResult.total > 0
+    ? Math.round((serverResult.score / serverResult.total) * 100)
+    : 0
+  const scoreTone = scorePercent === 100
+    ? 'mastered'
+    : scorePercent >= 80
+      ? 'strong'
+      : scorePercent >= 60
+        ? 'steady'
+        : 'focus'
+  const isQuestionStage = stage === 'answering' || stage === 'submitted-answers' || stage === 'review'
+  const isReadOnlyStage = stage === 'submitted-answers' || stage === 'review'
+  const showAnswerFeedback = stage === 'review'
+  const displayedQuestions = stage === 'answering'
+    ? questions.map((question, index) => ({ question, index }))
+    : activeQuestion
+      ? [{ question: activeQuestion, index: activeQuestionIndex }]
+      : []
+
+  if (stage === 'remediation') {
+    const remediationUsesLocalGrading = PREVIEW_MODE || viewerMode
     const allCorrect = remediationSubmitted
       && remediationExercises.every((q) => remediationCorrectIds.has(q.id))
 
@@ -436,20 +525,20 @@ export function PracticePanel({
       .every((q) => remediationAnswers[q.id]?.trim())
 
     return (
-      <div className="h-full overflow-y-auto bg-slate-50 p-5 text-slate-800">
-        <div className="mx-auto max-w-3xl">
+      <div ref={scrollRootRef} className="practice-root practice-remediation-stage h-full overflow-y-auto bg-slate-50 p-5 text-slate-800">
+        <div ref={stagePanelRef} tabIndex={-1} className="mx-auto max-w-3xl outline-none">
           {/* Header */}
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-amber-600">Rèn luyện</p>
               <h2 className="mt-1 text-xl font-bold text-slate-900">
-                {TOPIC_LABELS[remediationTopic as Topic] ?? remediationTopic}
+                {TOPIC_LABELS[remediationTopic as Topic] ?? remediationTopic ?? 'Phần kiến thức cần ôn'}
               </h2>
               <p className="mt-1 text-sm text-slate-500">
                 {allCorrect
                   ? '🎉 Bạn đã trả lời đúng tất cả câu hỏi!'
                   : remediationAttempts > 0
-                  ? `Lần thử ${remediationAttempts} — Sửa lại các câu sai bên dưới.`
+                  ? `Em đã đúng ${remediationCorrectIds.size}/${remediationExercises.length} câu. Chọn lượt mới để luyện tiếp.`
                   : 'Ôn tập và củng cố kiến thức còn yếu.'}
               </p>
             </div>
@@ -461,6 +550,21 @@ export function PracticePanel({
               ← Quay lại
             </button>
           </div>
+
+          {remediationLoading && (
+            <section className="practice-stage-loading" role="status" aria-live="polite">
+              <span aria-hidden="true"><i /><i /><i /></span>
+              <p>Đang chuẩn bị câu hỏi phù hợp</p>
+              <h2>Hệ thống đang chọn bài theo phần em cần luyện.</h2>
+            </section>
+          )}
+
+          {remediationError && !remediationLoading && (
+            <section className="practice-stage-error" role="alert">
+              <div><b>Chưa mở được phần rèn luyện.</b><p>{remediationError}</p></div>
+              <button type="button" onClick={() => remediationTopic && void fetchRemediationExercises(remediationTopic)}>Thử lại</button>
+            </section>
+          )}
 
           {/* Progress bar */}
           {remediationExercises.length > 0 && (
@@ -524,9 +628,11 @@ export function PracticePanel({
                         <label
                           key={option}
                           className={`rounded-xl border px-3 py-2 text-sm transition ${
-                            isLocked
+                            wasSubmitted
                               ? currentAnswer === option
-                                ? 'cursor-default border-emerald-50 bg-emerald-50 text-emerald-800'
+                                ? isLocked
+                                  ? 'cursor-default border-emerald-50 bg-emerald-50 text-emerald-800'
+                                  : 'cursor-default border-amber-300 bg-amber-50 text-amber-900'
                                 : 'cursor-default border-slate-200 bg-slate-50 text-slate-400'
                               : remediationAnswers[question.id] === option
                               ? 'cursor-pointer border-amber-500 bg-amber-50 text-amber-800'
@@ -539,10 +645,10 @@ export function PracticePanel({
                             value={option}
                             checked={remediationAnswers[question.id] === option}
                             onChange={(e) =>
-                              !isLocked &&
+                              !wasSubmitted &&
                               setRemediationAnswers((prev) => ({ ...prev, [question.id]: e.target.value }))
                             }
-                            disabled={isLocked}
+                            disabled={wasSubmitted}
                             className="mr-2 accent-amber-500"
                           />
                           <MathSpan text={option} />
@@ -560,9 +666,9 @@ export function PracticePanel({
                             <span className="text-sm font-medium text-slate-800">{left}</span>
                             <select
                               value={current[left] ?? ''}
-                              disabled={isLocked}
+                              disabled={wasSubmitted}
                               onChange={(event) => {
-                                if (isLocked) return
+                                if (wasSubmitted) return
                                 setRemediationAnswers((prev) => ({
                                   ...prev,
                                   [question.id]: JSON.stringify({ ...current, [left]: event.target.value }),
@@ -584,8 +690,8 @@ export function PracticePanel({
                   {/* Blank — MathLive input */}
                   {question.type === 'blank' && (
                     <div className="mt-3">
-                      {isLocked ? (
-                        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                      {wasSubmitted ? (
+                        <div className={`rounded-xl border px-3 py-2 text-sm ${isLocked ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
                           {currentAnswer || '—'}
                         </div>
                       ) : (
@@ -605,7 +711,7 @@ export function PracticePanel({
                   {/* Feedback after submit */}
                   {wasSubmitted && !isLocked && (
                     <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-                      ✗ Chưa đúng. Hãy thử lại!
+                      ✗ Chưa đúng. Xem lại gợi ý rồi luyện một lượt mới.
                       {question.hint && <p className="mt-1 text-xs opacity-80">{question.hint}</p>}
                     </div>
                   )}
@@ -621,7 +727,7 @@ export function PracticePanel({
           </div>
 
           {/* Actions */}
-          <div className="mt-4 flex gap-2">
+          {remediationExercises.length > 0 && <div className="practice-remediation-actions mt-4 flex gap-2">
             {allCorrect ? (
               <button
                 type="button"
@@ -634,7 +740,11 @@ export function PracticePanel({
               <>
                 <button
                   type="button"
-                  disabled={remediationSessionId ? !allRemainingAnswered : remediationAttempts === 0}
+                  disabled={remediationUsesLocalGrading
+                    ? !allRemainingAnswered
+                    : remediationSessionId
+                      ? !allRemainingAnswered
+                      : remediationAttempts === 0}
                   onClick={async () => {
                     if (remediationAttempts > 0 && remediationTopic && !remediationSessionId) {
                       setRemediationAnswers({})
@@ -647,9 +757,9 @@ export function PracticePanel({
                   }}
                   className="flex-1 rounded-xl bg-amber-500 px-4 py-3 font-semibold text-white hover:bg-amber-600 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
                 >
-                  {remediationAttempts === 0 ? 'Chấm điểm' : remediationSessionId ? 'Chấm lượt mới' : 'Tạo lượt luyện mới'}
+                  {remediationAttempts === 0 ? 'Chấm điểm' : remediationSessionId ? 'Chấm lượt mới' : 'Luyện lượt mới'}
                 </button>
-                <button
+                {remediationAttempts === 0 && <button
                   type="button"
                   onClick={async () => {
                     if (!remediationTopic) return
@@ -660,26 +770,23 @@ export function PracticePanel({
                     setRemediationAttempts(0)
                     await fetchRemediationExercises(remediationTopic)
                   }}
-                  className="rounded-xl border border-slate-700 px-4 py-3 font-medium text-slate-300 hover:bg-slate-800"
+                  className="rounded-xl border border-slate-300 bg-white px-4 py-3 font-medium text-slate-700 hover:bg-slate-50"
                 >
-                  🔄 Đổi câu hỏi khác
-                </button>
+                  Đổi câu hỏi khác
+                </button>}
               </>
             )}
-          </div>
+          </div>}
         </div>
       </div>
     )
   }
 
   // ── Main practice view ────────────────────────────────────────────────────
-  const mobileResultMode = Boolean(submitted && serverResult && !showResults)
-  const practiceLearnerName = user?.role === 'student' ? learnerDisplayName(user.name) : null
-
   return (
-    <div className={`practice-root h-full overflow-y-auto bg-slate-50 p-5 text-slate-800 ${mobileResultMode ? 'is-result-mode' : ''} ${showResults ? 'is-review-mode' : ''}`}>
-      <div className="mx-auto max-w-3xl">
-        <div className="practice-heading mb-4 flex items-start justify-between gap-3">
+    <div ref={scrollRootRef} className={`practice-root practice-stage-${stage} h-full overflow-y-auto bg-slate-50 p-5 text-slate-800`}>
+      <div ref={stagePanelRef} tabIndex={-1} className="mx-auto max-w-3xl outline-none">
+        {stage === 'answering' && <div className="practice-heading mb-4 flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">Luyện tập · 10 câu</p>
             <h2 className="mt-1 text-xl font-bold text-slate-900">{shapeData?.nameVi ?? curriculumLesson?.title ?? shape}</h2>
@@ -690,31 +797,110 @@ export function PracticePanel({
               Đóng
             </button>
           )}
-        </div>
+        </div>}
 
-        <div className="practice-mobile-progress" aria-live="polite">
-          <div><span>{mobileResultMode ? 'Hoàn thành' : `Câu ${Math.min(activeQuestionIndex + 1, questions.length || 1)} / ${questions.length || 10}`}</span><b>{mobileResultMode ? 'Kết quả luyện tập' : TOPIC_LABELS[activeQuestion?.topic ?? 'custom']}</b></div>
-          {!mobileResultMode && <span><i style={{ width: `${questions.length > 0 ? ((activeQuestionIndex + 1) / questions.length) * 100 : 0}%` }} /></span>}
-        </div>
-
-        {!mobileResultMode && (
-          <nav className="practice-mobile-question-map" aria-label="Chuyển nhanh giữa 10 câu hỏi">
-            {questions.map((question, index) => (
-              <button
-                key={question.id}
-                type="button"
-                className={index === activeQuestionIndex ? 'is-current' : isQuestionAnswered(question) ? 'is-answered' : ''}
-                aria-current={index === activeQuestionIndex ? 'step' : undefined}
-                aria-label={`Câu ${index + 1}${isQuestionAnswered(question) ? ', đã trả lời' : ', chưa trả lời'}`}
-                onClick={() => setActiveQuestionIndex(index)}
-              >
-                {index + 1}
-              </button>
-            ))}
-          </nav>
+        {stage === 'submitting' && (
+          <section className="practice-submitting-screen" role="status" aria-live="polite">
+            <div className="practice-submitting-mark" aria-hidden="true"><i /><i /><span>✓</span></div>
+            <p>Đang chấm bài</p>
+            <h2>Hệ thống đang kiểm tra 10 câu trả lời của em.</h2>
+            <span>Giữ nguyên màn hình trong giây lát.</span>
+          </section>
         )}
 
-        <div className="practice-question-list" aria-busy={questionsLoading}>
+        {stage === 'summary' && serverResult && (
+          <section className={`practice-summary-screen is-${scoreTone}`} aria-labelledby="practice-summary-title">
+            <header className="practice-summary-hero">
+              <div>
+                <span>Hoàn thành lượt luyện tập</span>
+                <h2 id="practice-summary-title">{practiceLearnerName ? `Kết quả của ${practiceLearnerName}` : 'Kết quả của em'}</h2>
+                <p>{practiceResultMessage(serverResult, practiceLearnerName)}</p>
+              </div>
+              <div className="practice-score-ring" aria-label={`${serverResult.score} trên ${serverResult.total} câu đúng`}>
+                <svg viewBox="0 0 42 42" aria-hidden="true">
+                  <circle cx="21" cy="21" r="16" pathLength="100" />
+                  <circle cx="21" cy="21" r="16" pathLength="100" strokeDasharray="100" strokeDashoffset={100 - scorePercent} />
+                </svg>
+                <div><strong>{serverResult.score}<small>/{serverResult.total}</small></strong><span>câu đúng</span></div>
+              </div>
+            </header>
+
+            <div className="practice-summary-stats">
+              <div><span>Đúng</span><strong>{serverResult.score}</strong><small>câu đã nắm được</small></div>
+              <div><span>Cần xem lại</span><strong>{serverResult.total - serverResult.score}</strong><small>câu có lời giải</small></div>
+              <div><span>Mức hoàn thành</span><strong>{scorePercent}%</strong><small>của lượt này</small></div>
+            </div>
+
+            {serverResult.weakTopics.length > 0 ? (
+              <div className="practice-weak-topics">
+                <span>Phần nên xem lại</span>
+                <div>{serverResult.weakTopics.map((topic) => <b key={topic}>{TOPIC_LABELS[topic] ?? topic}</b>)}</div>
+              </div>
+            ) : (
+              <div className="practice-summary-mastered"><span aria-hidden="true">✓</span><p>Em đã nắm chắc các phần kiến thức trong lượt này.</p></div>
+            )}
+
+            <div className="practice-summary-actions">
+              <button type="button" className="is-primary" onClick={() => { setActiveQuestionIndex(0); setStage('review') }}>
+                <span><b>Xem đáp án và lời giải</b><small>Hiểu vì sao từng câu đúng hoặc sai</small></span><i aria-hidden="true">→</i>
+              </button>
+              <button type="button" className="is-secondary" onClick={() => { setActiveQuestionIndex(0); setStage('submitted-answers') }}>
+                <span><b>Xem lại bài em đã nộp</b><small>Giữ nguyên các câu trả lời của em</small></span><i aria-hidden="true">↗</i>
+              </button>
+            </div>
+
+            <section className="practice-self-assessment" aria-labelledby="self-assessment-title">
+              <div><p id="self-assessment-title">{practiceLearnerName ? `${practiceLearnerName}, sau lượt này em thấy thế nào?` : 'Sau lượt này, em thấy thế nào?'}</p><span>Không tính vào điểm.</span></div>
+              <div>
+                {(SELF_ASSESSMENT.options as string[]).map((option) => (
+                  <label key={option} className={selfAssessment === option ? 'is-selected' : ''}>
+                    <input type="radio" name="post-result-self-assessment" value={option} checked={selfAssessment === option} onChange={(event) => void updateSelfAssessment(event.target.value)} />
+                    <span>{option}</span>
+                  </label>
+                ))}
+              </div>
+            </section>
+
+            {serverResult.weakTopics.length > 0 && !viewerMode && (
+              <RemediationPrompt weakTopics={serverResult.weakTopics} onStartRemediation={startRemediation} />
+            )}
+
+            {saveStatus && <p className="practice-save-status" role="status">{saveStatus}</p>}
+            <footer className="practice-summary-footer">
+              <button type="button" onClick={startNewAttempt}>Làm lượt mới</button>
+              {onClose && <button type="button" className="is-continue" onClick={onClose}>Tiếp tục bài học <span aria-hidden="true">→</span></button>}
+            </footer>
+          </section>
+        )}
+
+        {isQuestionStage && <>
+          {isReadOnlyStage && (
+            <header className="practice-stage-toolbar">
+              <button type="button" onClick={() => setStage('summary')}>← Về tổng kết</button>
+              <div><span>{stage === 'review' ? 'Đáp án và lời giải' : 'Bài em đã nộp'}</span><b>Câu {activeQuestionIndex + 1}/{questions.length}</b></div>
+            </header>
+          )}
+
+          <div className="practice-mobile-progress" aria-live="polite">
+            <div><span>Câu {Math.min(activeQuestionIndex + 1, questions.length || 1)} / {questions.length || 10}</span><b>{stage === 'review' ? 'Xem lời giải' : stage === 'submitted-answers' ? 'Bài đã nộp' : TOPIC_LABELS[activeQuestion?.topic ?? 'custom']}</b></div>
+            <span><i style={{ width: `${questions.length > 0 ? ((activeQuestionIndex + 1) / questions.length) * 100 : 0}%` }} /></span>
+          </div>
+
+          <nav className={`practice-mobile-question-map ${isReadOnlyStage ? 'is-stage-map' : ''}`} aria-label="Chuyển nhanh giữa 10 câu hỏi">
+            {questions.map((question, index) => {
+              const feedback = serverResult?.feedback.find((item) => item.questionId === question.id)
+              const statusClass = stage === 'review' && feedback
+                ? feedback.correct ? 'is-correct' : 'is-incorrect'
+                : isQuestionAnswered(question) ? 'is-answered' : ''
+              return (
+                <button key={question.id} type="button" className={`${statusClass} ${index === activeQuestionIndex ? 'is-current' : ''}`} aria-current={index === activeQuestionIndex ? 'step' : undefined} aria-label={`Câu ${index + 1}${feedback && stage === 'review' ? feedback.correct ? ', đúng' : ', cần xem lại' : isQuestionAnswered(question) ? ', đã trả lời' : ', chưa trả lời'}`} onClick={() => setActiveQuestionIndex(index)}>
+                  {index + 1}
+                </button>
+              )
+            })}
+          </nav>
+
+        <div className={`practice-question-list ${isReadOnlyStage ? 'is-focused' : ''}`} aria-busy={stage === 'answering' && questionsLoading}>
           {questionsLoading && questions.length === 0 && <PracticeQuestionSkeleton />}
           {!questionsLoading && questions.length === 0 && (
             <div className="practice-question-empty" role="status">
@@ -722,13 +908,13 @@ export function PracticePanel({
               <p>Hãy đóng phần luyện tập rồi mở lại sau ít giây.</p>
             </div>
           )}
-          {questions.map((question, index) => {
+          {displayedQuestions.map(({ question, index }) => {
             const value = answers[question.id] ?? ''
             const serverFeedback = serverResult?.feedback.find((item) => item.questionId === question.id)
             const result = serverFeedback
             const expectedAnswer = serverFeedback?.expectedAnswer
             return (
-              <div key={question.id} className={`practice-question-card rounded-2xl border border-slate-200 bg-white p-4 ${index === activeQuestionIndex ? 'is-current' : ''}`}>
+              <article key={question.id} className={`practice-question-card rounded-2xl border border-slate-200 bg-white p-4 ${index === activeQuestionIndex ? 'is-current' : ''} ${isReadOnlyStage ? 'is-readonly' : ''}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1">
                     <MathPrompt index={index + 1} text={question.prompt} className="font-medium leading-relaxed" />
@@ -749,7 +935,8 @@ export function PracticePanel({
                           <span className="text-sm font-medium text-slate-800">{left}</span>
                           <select
                             value={current[left] ?? ''}
-                            onChange={(event) => setMatchingAnswer(question.id, left, event.target.value)}
+                            disabled={isReadOnlyStage}
+                            onChange={(event) => !isReadOnlyStage && setMatchingAnswer(question.id, left, event.target.value)}
                             className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-500"
                           >
                             <option value="">Chọn đáp án...</option>
@@ -764,140 +951,79 @@ export function PracticePanel({
                 ) : question.type === 'choice' && question.options ? (
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
                     {(question.options as string[]).map((option) => (
-                      <label key={option} className={`cursor-pointer rounded-xl border px-3 py-2 text-sm transition ${value === option ? 'border-indigo-500 bg-indigo-50 text-indigo-750 font-medium' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-350 hover:bg-slate-50'}`}>
-                        <input type="radio" name={question.id} value={option} checked={value === option} onChange={(event) => setAnswer(question.id, event.target.value)} className="mr-2 accent-indigo-500" />
+                      <label key={option} className={`practice-choice-option rounded-xl border px-3 py-2 text-sm transition ${value === option ? 'is-selected' : ''} ${isReadOnlyStage ? 'is-readonly' : ''} ${showAnswerFeedback && result && value === option ? result.correct ? 'is-correct' : 'is-incorrect' : ''} ${showAnswerFeedback && !result?.correct && expectedAnswer === option ? 'is-expected' : ''}`}>
+                        <input type="radio" name={question.id} value={option} checked={value === option} disabled={isReadOnlyStage} onChange={(event) => setAnswer(question.id, event.target.value)} className="mr-2 accent-indigo-500" />
                         <MathSpan text={option} />
                       </label>
                     ))}
                   </div>
                 ) : (
                   <div className="mt-3">
-                    <MathInput
-                      value={value}
-                      onChange={(latex) => setAnswer(question.id, latex)}
-                      placeholder="Nhập công thức toán học…"
-                      showPreview={true}
-                      compact={true}
-                    />
+                    {isReadOnlyStage ? (
+                      <div className="practice-readonly-answer"><span>Em đã trả lời</span><MathSpan text={value || 'Chưa trả lời'} /></div>
+                    ) : (
+                      <MathInput value={value} onChange={(latex) => setAnswer(question.id, latex)} placeholder="Nhập công thức toán học…" showPreview={true} compact={true} />
+                    )}
                   </div>
                 )}
 
-                {showResults && submitted && result && (user?.role !== 'student' || serverResult) && (
+                {showAnswerFeedback && result && (
                   <div className={`practice-feedback mt-3 rounded-xl px-3 py-2 text-sm ${result.correct ? 'is-correct' : 'is-incorrect'}`}>
-                    <b>{result.correct ? 'Đúng rồi.' : 'Cần xem lại.'}</b>
-                    {question.type !== 'matching' && <p className="mt-1">Đáp án đúng: <b>{expectedAnswer}</b>.</p>}
-                    {serverFeedback?.explanation && <p className="mt-1">{serverFeedback.explanation}</p>}
-                    {!result.correct && !serverFeedback?.explanation && <p className="mt-1">{question.hint}</p>}
+                    <header><span aria-hidden="true">{result.correct ? '✓' : '↗'}</span><b>{result.correct ? 'Em đã trả lời đúng.' : 'Câu này cần xem lại.'}</b></header>
+                    <dl>
+                      <div><dt>Em đã trả lời</dt><dd><MathSpan text={formatSubmittedAnswer(question, value)} /></dd></div>
+                      {expectedAnswer && <div><dt>Đáp án đúng</dt><dd><MathSpan text={expectedAnswer} /></dd></div>}
+                    </dl>
+                    <p>{serverFeedback?.explanation || question.hint}</p>
                   </div>
                 )}
-              </div>
+                {stage === 'submitted-answers' && <div className="practice-submitted-note"><span aria-hidden="true">◇</span><p>Câu trả lời đã được khóa sau khi nộp bài.</p></div>}
+              </article>
             )
           })}
         </div>
 
-        <div className="practice-desktop-actions mt-4 flex gap-2">
-          <button type="button" disabled={!allAnswered || submitting} onClick={submit} className="flex-1 rounded-xl bg-indigo-600 px-4 py-3 font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400">
-            {submitting ? 'Đang chấm...' : 'Nộp bài'}
-          </button>
-          <button type="button" onClick={startNewAttempt} className="rounded-xl border border-slate-200 bg-white px-4 py-3 font-medium text-slate-700 hover:bg-slate-50">
-            Làm lượt mới
-          </button>
-        </div>
+        {stage === 'answering' && <>
+          <div className="practice-desktop-actions mt-4 flex gap-2">
+            <button type="button" disabled={questions.length === 0 || !allAnswered || questionsLoading} onClick={() => void submit()} className="flex-1 rounded-xl bg-indigo-600 px-4 py-3 font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400">Nộp bài</button>
+          </div>
+          {saveStatus && <p className="practice-save-status" role="status">{saveStatus}</p>}
+        </>}
 
-        {saveStatus && <p className="mt-3 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-750 shadow-sm">{saveStatus}</p>}
-
-        {submitted && serverResult && (
-          <div className="practice-result-card mt-4 rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4">
-            <p className="font-semibold text-slate-900">{practiceLearnerName ? `Kết quả của ${practiceLearnerName}` : 'Kết quả của em'}: {serverResult.score}/{serverResult.total} câu đúng ({Math.round((serverResult.score / serverResult.total) * 100)}%)</p>
-            <p className={`mt-1 text-sm ${serverResult.weakTopics.length === 0 ? 'text-emerald-800' : 'text-amber-800'}`}>
-              {practiceResultMessage(serverResult, practiceLearnerName)}
-            </p>
-            <button type="button" onClick={() => { setActiveQuestionIndex(0); setShowResults((value) => !value) }} className="mt-3 rounded-xl border border-indigo-300 bg-white px-3 py-2 text-sm font-semibold text-indigo-800">
-              {showResults ? 'Trở lại tổng kết' : 'Xem vì sao từng câu đúng hoặc sai'}
-            </button>
+        {isReadOnlyStage && (
+          <div className="practice-stage-actions">
+            <button type="button" className="is-secondary" disabled={activeQuestionIndex === 0} onClick={() => setActiveQuestionIndex((index) => Math.max(0, index - 1))}>Câu trước</button>
+            <button type="button" onClick={() => {
+              if (activeQuestionIndex < questions.length - 1) setActiveQuestionIndex((index) => index + 1)
+              else if (stage === 'submitted-answers') { setActiveQuestionIndex(0); setStage('review') }
+              else setStage('summary')
+            }}>{activeQuestionIndex < questions.length - 1 ? 'Câu tiếp theo' : stage === 'submitted-answers' ? 'Xem lời giải' : 'Về tổng kết'} <span aria-hidden="true">→</span></button>
           </div>
         )}
 
-        {submitted && serverResult && (
-          <section className="mt-4 rounded-2xl border border-slate-200 bg-white p-4" aria-labelledby="self-assessment-title">
-            <p id="self-assessment-title" className="font-semibold text-slate-900">{practiceLearnerName ? `${practiceLearnerName}, sau khi xem kết quả em thấy thế nào?` : 'Sau khi xem kết quả, em tự đánh giá thế nào?'}</p>
-            <p className="mt-1 text-sm text-slate-550">Phần này không tính vào 10 câu và không làm thay đổi điểm.</p>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {(SELF_ASSESSMENT.options as string[]).map((option) => (
-                <label key={option} className={`cursor-pointer rounded-xl border px-3 py-2 text-sm transition ${selfAssessment === option ? 'border-indigo-500 bg-indigo-50 text-indigo-750 font-medium' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-350 hover:bg-slate-50'}`}>
-                  <input
-                    type="radio"
-                    name="post-result-self-assessment"
-                    value={option}
-                    checked={selfAssessment === option}
-                    onChange={async (event) => {
-                      const value = event.target.value
-                      setSelfAssessment(value)
-                      if (PREVIEW_MODE || !submissionId) return
-                      const response = await fetch(`/api/student/submissions/${submissionId}/self-assessment`, {
-                        method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ selfAssessment: value }),
-                      })
-                      setSaveStatus(response.ok ? 'Đã lưu phần tự đánh giá.' : 'Chưa lưu được phần tự đánh giá.')
-                    }}
-                    className="mr-2 accent-indigo-500"
-                  />
-                  {option}
-                </label>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Remediation Prompt - Show after submission if there are weak topics */}
-        {submitted && serverResult && serverResult.weakTopics.length > 0 && !viewerMode && (
-          <RemediationPrompt
-            weakTopics={serverResult.weakTopics}
-            shapeKey={shape}
-            onStartRemediation={startRemediation}
-          />
-        )}
-
         <div className="practice-mobile-actionbar">
-          {submitted && serverResult && showResults ? (
-            <>
-              <button type="button" className="is-secondary" disabled={activeQuestionIndex === 0} onClick={() => setActiveQuestionIndex((index) => Math.max(0, index - 1))}>Câu trước</button>
-              <button type="button" onClick={() => {
-                if (activeQuestionIndex >= questions.length - 1) setShowResults(false)
-                else setActiveQuestionIndex((index) => index + 1)
-              }}>{activeQuestionIndex >= questions.length - 1 ? 'Về kết quả' : 'Câu tiếp theo'} <span aria-hidden="true">→</span></button>
-            </>
+          <button type="button" className="is-secondary" disabled={activeQuestionIndex === 0} onClick={() => setActiveQuestionIndex((index) => Math.max(0, index - 1))}>Câu trước</button>
+          {stage === 'answering' ? (
+            <button type="button" disabled={!activeQuestionAnswered || questionsLoading} onClick={() => {
+              if (activeQuestionIndex < questions.length - 1) { setActiveQuestionIndex((index) => index + 1); return }
+              if (!allAnswered) {
+                const firstMissingIndex = questions.findIndex((question) => !isQuestionAnswered(question))
+                if (firstMissingIndex >= 0) setActiveQuestionIndex(firstMissingIndex)
+                return
+              }
+              void submit()
+            }}>
+              {activeQuestionIndex < questions.length - 1 ? 'Câu tiếp theo' : unansweredCount > 0 ? `Còn ${unansweredCount} câu` : 'Nộp bài'} <span aria-hidden="true">→</span>
+            </button>
           ) : (
-            <>
-              <button type="button" className="is-secondary" disabled={activeQuestionIndex === 0 || submitting} onClick={() => setActiveQuestionIndex((index) => Math.max(0, index - 1))}>Câu trước</button>
-              <button
-                type="button"
-                disabled={!activeQuestionAnswered || questionsLoading || submitting}
-                onClick={() => {
-                  if (activeQuestionIndex < questions.length - 1) {
-                    setActiveQuestionIndex((index) => index + 1)
-                    return
-                  }
-                  if (!allAnswered) {
-                    const firstMissingIndex = questions.findIndex((question) => !isQuestionAnswered(question))
-                    if (firstMissingIndex >= 0) setActiveQuestionIndex(firstMissingIndex)
-                    return
-                  }
-                  void submit()
-                }}
-              >
-                {submitting
-                  ? 'Đang chấm...'
-                  : activeQuestionIndex < questions.length - 1
-                    ? 'Câu tiếp theo'
-                    : unansweredCount > 0
-                      ? `Còn ${unansweredCount} câu`
-                      : 'Nộp bài'} <span aria-hidden="true">→</span>
-              </button>
-            </>
+            <button type="button" onClick={() => {
+              if (activeQuestionIndex < questions.length - 1) setActiveQuestionIndex((index) => index + 1)
+              else if (stage === 'submitted-answers') { setActiveQuestionIndex(0); setStage('review') }
+              else setStage('summary')
+            }}>{activeQuestionIndex < questions.length - 1 ? 'Câu tiếp theo' : stage === 'submitted-answers' ? 'Xem lời giải' : 'Về tổng kết'} <span aria-hidden="true">→</span></button>
           )}
         </div>
+          </>}
       </div>
     </div>
   )

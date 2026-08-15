@@ -86,6 +86,7 @@ describe('critical account, learning, and management flows', () => {
     const studentDetailsRoute = await import('@/app/api/management/students/[studentId]/route')
     const registerRoute = await import('@/app/api/auth/register/route')
     const progressRoute = await import('@/app/api/student/progress/route')
+    const learningRecordRoute = await import('@/app/api/student/learning-record/route')
     const assessmentRoute = await import('@/app/api/student/assessment-sessions/route')
     const submissionRoute = await import('@/app/api/student/submissions/route')
     const overviewRoute = await import('@/app/api/management/overview/route')
@@ -238,6 +239,17 @@ describe('critical account, learning, and management flows', () => {
     expect(submission.status).toBe(200)
     const submissionPayload = await submission.json() as { result: { total: number } }
     expect(submissionPayload.result.total).toBe(10)
+    const ownLearningRecord = await learningRecordRoute.GET()
+    expect(ownLearningRecord.status).toBe(200)
+    await expect(ownLearningRecord.json()).resolves.toMatchObject({
+      record: {
+        studentId: registered.user.id,
+        summary: { mainAttemptCount: 1, completedQuizCount: 1 },
+        lessons: expect.arrayContaining([
+          expect.objectContaining({ key: 'cube', practice: expect.objectContaining({ attemptCount: 1 }) }),
+        ]),
+      },
+    })
 
     state.sessionCookie = undefined
     await loginRoute.POST(await jsonRequest('http://test/api/auth/login', {
@@ -297,6 +309,17 @@ describe('critical account, learning, and management flows', () => {
     expect(managedStudent?.completedQuizCount).toBe(1)
     expect(managedStudent?.averageScore10).not.toBeNull()
     expect(managedStudent?.progress).toHaveLength(1)
+    const managedLearningRecord = await studentDetailsRoute.GET(
+      new Request(`http://test/api/management/students/${registered.user.id}`),
+      { params: Promise.resolve({ studentId: registered.user.id }) },
+    )
+    expect(managedLearningRecord.status).toBe(200)
+    await expect(managedLearningRecord.json()).resolves.toMatchObject({
+      details: {
+        student: { id: registered.user.id },
+        learningRecord: { summary: { mainAttemptCount: 1 } },
+      },
+    })
 
     const reset = await resetRoute.POST(
       await jsonRequest(`http://test/api/management/users/${registered.user.id}/reset-password`),

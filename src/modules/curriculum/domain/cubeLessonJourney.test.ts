@@ -6,6 +6,7 @@ import {
   cubeSectionForStepId,
   cubeSectionStepIds,
   isCubeSectionComplete,
+  isCubeSectionRepeatable,
 } from './cubeLessonJourney'
 
 describe('cube lesson journey', () => {
@@ -30,5 +31,12 @@ describe('cube lesson journey', () => {
     expect(canOpenCubeSection(discovery, lesson.steps, cubeSectionStepIds(explore, lesson.steps))).toBe(true)
     expect(isCubeSectionComplete(workshop, lesson.steps, lesson.steps.map((step) => step.id))).toBe(false)
     expect(canOpenCubeSection(workshop, lesson.steps, lesson.steps.map((step) => step.id))).toBe(true)
+  })
+
+  it('keeps completed practice repeatable without making other sections repeat actions', () => {
+    const examples = CUBE_LESSON_SECTIONS.find((section) => section.id === 'examples')!
+    const practice = CUBE_LESSON_SECTIONS.find((section) => section.id === 'practice')!
+    expect(isCubeSectionRepeatable(examples)).toBe(false)
+    expect(isCubeSectionRepeatable(practice)).toBe(true)
   })
 })

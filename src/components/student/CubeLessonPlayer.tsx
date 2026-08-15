@@ -11,6 +11,7 @@ import {
   cubeSectionForStepId,
   cubeSectionStepIds,
   isCubeSectionComplete,
+  isCubeSectionRepeatable,
   type CubeLessonSection,
   type CubeLessonSectionId,
 } from '@/modules/curriculum/domain/cubeLessonJourney'
@@ -24,6 +25,7 @@ import {
   lessonSectionActionLabel,
   lessonSectionCompletionMessage,
   lessonSectionReadyMessage,
+  lessonSectionRepeatMessage,
 } from '@/modules/learning/presentation/learnerFeedback'
 import { PracticePanel } from '@/components/geo-ai/educational/PracticePanel'
 import { CubeGeometryLab } from './geometry/CubeGeometryLab'
@@ -257,6 +259,7 @@ export function CubeLessonPlayer({
   }
 
   const sectionComplete = isCubeSectionComplete(activeSection, lesson.steps, state.completedStepIds)
+  const sectionRepeatable = isCubeSectionRepeatable(activeSection)
   const examplesReady = sectionComplete || activeSection.id !== 'examples' || lesson.examples.every((example) => (
     !example.required || completedExampleIds.includes(example.id)
   ))
@@ -422,29 +425,29 @@ export function CubeLessonPlayer({
               <span aria-live="polite" className={`save-${state.saveState}`}>
                 {staffPreview
                   ? `${viewerRoleLabel}: không lưu tiến độ`
-                  : state.saveState === 'saving'
-                  ? 'Đang lưu...'
-                  : state.saveState === 'error'
-                    ? state.saveMessage
-                    : (state.saveState === 'saved' || state.saveState === 'preview') && state.saveMessage
-                      ? state.saveMessage
-                      : lessonSectionReadyMessage({
-                          sectionId: activeSection.id,
-                          learnerName,
-                          completedExamples: completedExampleIds.length,
-                          totalExamples: lesson.examples.length,
-                        })}
+                  : sectionComplete && sectionRepeatable
+                    ? lessonSectionRepeatMessage(activeSection.id)
+                    : state.saveState === 'saving'
+                      ? 'Đang lưu...'
+                      : state.saveState === 'error'
+                        ? state.saveMessage
+                        : (state.saveState === 'saved' || state.saveState === 'preview') && state.saveMessage
+                          ? state.saveMessage
+                          : lessonSectionReadyMessage({
+                              sectionId: activeSection.id,
+                              learnerName,
+                              completedExamples: completedExampleIds.length,
+                              totalExamples: lesson.examples.length,
+                            })}
               </span>
               <button
                 type="button"
-                disabled={state.saveState === 'saving' || !examplesReady || (!staffPreview && sectionComplete)}
+                disabled={state.saveState === 'saving' || !examplesReady || (!staffPreview && sectionComplete && !sectionRepeatable)}
                 onClick={() => void completeSection(activeSection)}
               >
                 {staffPreview
                   ? 'Xem phần tiếp theo'
-                  : sectionComplete
-                    ? 'Phần đã hoàn thành'
-                    : lessonSectionActionLabel(activeSection.id)}
+                  : lessonSectionActionLabel(activeSection.id, sectionComplete)}
                 <span aria-hidden="true">→</span>
               </button>
             </div>

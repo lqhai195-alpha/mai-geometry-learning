@@ -4,7 +4,6 @@ import {
   learningUsers,
   studentLessonProgress,
   studentProfiles,
-  studentSubmissions,
   teacherProfiles,
 } from '@/db/schema'
 import type { LearningSession } from '@/lib/learningAuth'
@@ -12,6 +11,7 @@ import { formatTeacherName, isTeacherTitle } from '@/lib/teacherIdentity'
 import { formatVietnamMobileNumber } from '@/lib/vietnamPhone'
 import { getStudentPracticeSummaries } from '@/modules/assessment/infrastructure/practiceMetricsRepository'
 import type { StudentPracticeSummary } from '@/modules/assessment/domain/practiceMetrics'
+import { getStudentLearningRecord } from '@/modules/learning/infrastructure/studentLearningRecordRepository'
 import { canManageStudent } from '../domain/managementAuthorization'
 
 type OverviewProgressRow = {
@@ -23,15 +23,6 @@ type OverviewProgressRow = {
 
 function percentageFromScore10(value: number | null): number | null {
   return value === null ? null : Math.round(value * 10)
-}
-
-function parseStringArray(value: string): string[] {
-  try {
-    const parsed = JSON.parse(value) as unknown
-    return Array.isArray(parsed) && parsed.every((item) => typeof item === 'string') ? parsed : []
-  } catch {
-    return []
-  }
 }
 
 export async function getManagementOverview(session: LearningSession) {
@@ -172,7 +163,7 @@ export async function getManagedStudentDetails(session: LearningSession, student
     .limit(1)
   if (!canManageStudent(session, profile?.teacherId ?? null)) return 'forbidden' as const
 
-  const [teacher, progressRows, submissionRows] = await Promise.all([
+  const [teacher, learningRecord] = await Promise.all([
     profile
       ? db.select({
           id: learningUsers.id,
@@ -182,31 +173,7 @@ export async function getManagedStudentDetails(session: LearningSession, student
           .leftJoin(teacherProfiles, eq(teacherProfiles.userId, learningUsers.id))
           .where(eq(learningUsers.id, profile.teacherId)).limit(1)
       : Promise.resolve([]),
-    db.select({
-      id: studentLessonProgress.id,
-      lessonKey: studentLessonProgress.lessonKey,
-      contextKey: studentLessonProgress.contextKey,
-      currentStepId: studentLessonProgress.currentStepId,
-      status: studentLessonProgress.status,
-      percent: studentLessonProgress.percent,
-      lastActivityAt: studentLessonProgress.lastActivityAt,
-      completedAt: studentLessonProgress.completedAt,
-    }).from(studentLessonProgress)
-      .where(eq(studentLessonProgress.studentId, studentId))
-      .orderBy(desc(studentLessonProgress.lastActivityAt)),
-    db.select({
-      id: studentSubmissions.id,
-      shapeKey: studentSubmissions.shapeKey,
-      source: studentSubmissions.source,
-      score: studentSubmissions.score,
-      total: studentSubmissions.total,
-      weakTopics: studentSubmissions.weakTopics,
-      selfAssessment: studentSubmissions.selfAssessment,
-      createdAt: studentSubmissions.createdAt,
-    }).from(studentSubmissions)
-      .where(eq(studentSubmissions.studentId, studentId))
-      .orderBy(desc(studentSubmissions.createdAt))
-      .limit(100),
+    getStudentLearningRecord(studentId),
   ])
 
   return {
@@ -220,11 +187,6 @@ export async function getManagedStudentDetails(session: LearningSession, student
           )
         : null,
     },
-    progress: progressRows,
-    submissions: submissionRows.map((row) => ({
-      ...row,
-      weakTopics: parseStringArray(row.weakTopics),
-      percent: row.total > 0 ? Math.round(row.score / row.total * 100) : 0,
-    })),
+    learningRecord,
   }
 }

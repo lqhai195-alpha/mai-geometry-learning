@@ -57,7 +57,7 @@ export function LearningAuthDialog({
             <h2 id="landing-auth-title">Sẵn sàng vào phòng học?</h2>
           </div>
         </div>
-        <p id="landing-auth-description" className="landing-auth-description">Đăng nhập để vào không gian học tập, hoặc tạo tài khoản học sinh bằng mã giáo viên.</p>
+        <p id="landing-auth-description" className="landing-auth-description">Đăng nhập hoặc tạo tài khoản học sinh bằng mã giáo viên.</p>
         <AuthRolePanel
           user={currentUser}
           onUserChange={setCurrentUser}

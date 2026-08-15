@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { AccountContactPanel } from '@/components/account/AccountContactPanel'
+import { StudentLearningRecordTrigger } from '@/components/learning/StudentLearningRecordTrigger'
 import { safeNextPath } from '@/lib/safeNextPath'
 
 export type LearningUser = {
@@ -185,6 +186,7 @@ export function AuthRolePanel({
             <i className="account-card-chevron" aria-hidden="true">›</i>
           </a>
         )}
+        {user.role === 'student' && <StudentLearningRecordTrigger studentName={user.name} />}
         <AccountContactPanel user={user} />
         {user.mustChangePassword && (
           <div className="account-password-change">
@@ -231,7 +233,7 @@ export function AuthRolePanel({
                 {teacherLookup.status === 'loading' && <small>Đang kiểm tra mã giáo viên...</small>}
                 {teacherLookup.status === 'found' && <small className="auth-teacher-confirmed">Giáo viên: {teacherLookup.name}</small>}
                 {teacherLookup.status === 'missing' && <small className="auth-teacher-missing">Chưa tìm thấy giáo viên với mã này.</small>}
-                {teacherLookup.status === 'idle' && <small>Nhập đúng mã để kiểm tra tên giáo viên trước khi tạo tài khoản.</small>}
+                {teacherLookup.status === 'idle' && <small>Nhập 4 số để kiểm tra giáo viên.</small>}
               </label>
             </>
           )}
@@ -242,7 +244,7 @@ export function AuthRolePanel({
           <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-password`}>
             <span>Mật khẩu</span>
             <input id={`${formId}-password`} value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="Nhập mật khẩu" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={mode === 'register' ? 6 : undefined} />
-            {mode === 'register' && <small>Từ 6 ký tự, không bắt buộc chữ hoa hoặc ký tự đặc biệt.</small>}
+            {mode === 'register' && <small>Ít nhất 6 ký tự, không bắt buộc ký tự đặc biệt.</small>}
           </label>
           {mode === 'register' && (
             <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-password-confirmation`}>
@@ -255,7 +257,6 @@ export function AuthRolePanel({
         {error && <p className={variant === 'dialog' ? 'landing-auth-error' : 'account-auth-error'} role="alert">{error}</p>}
       </div>
       <div className={variant === 'dialog' ? 'landing-auth-actions' : undefined}>
-        {variant === 'dialog' && mode === 'register' && <small>Điền đủ thông tin để mở nút tạo tài khoản.</small>}
         <button
           type="submit"
           disabled={loading || (mode === 'register' && !registrationReady)}

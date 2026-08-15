@@ -1,12 +1,5 @@
-/**
- * RemediationPrompt - Shows weak topics and "Rèn luyện" button after practice
- */
-
-import { useState } from 'react'
-
 interface RemediationPromptProps {
-  weakTopics: string[] // ['recognition', 'formulas', etc.]
-  shapeKey: string
+  weakTopics: string[]
   onStartRemediation: (topic: string) => void
 }
 
@@ -15,6 +8,7 @@ const topicLabels: Record<string, string> = {
   objects: 'Đối tượng',
   formulas: 'Công thức',
   matching: 'Ghép cặp',
+  custom: 'Kiến thức tổng hợp',
 }
 
 const topicDescriptions: Record<string, string> = {
@@ -22,61 +16,26 @@ const topicDescriptions: Record<string, string> = {
   objects: 'xác định và đếm các thành phần',
   formulas: 'diện tích và thể tích',
   matching: 'ghép ký hiệu với công thức',
+  custom: 'ôn lại các câu vận dụng',
 }
 
-export function RemediationPrompt({ weakTopics, shapeKey, onStartRemediation }: RemediationPromptProps) {
-  const [expanded, setExpanded] = useState(true)
-
+export function RemediationPrompt({ weakTopics, onStartRemediation }: RemediationPromptProps) {
   if (weakTopics.length === 0) return null
 
   return (
-    <div className="mt-4 rounded-lg border-2 border-amber-400 bg-amber-50 p-4">
-      <div className="flex items-start justify-between">
-        <div className="flex-1">
-          <h3 className="flex items-center gap-2 text-base font-semibold text-amber-900">
-            <span className="text-xl">💡</span>
-            Cần rèn luyện thêm
-          </h3>
-          {expanded && (
-            <p className="mt-1 text-sm text-amber-800">
-              Bạn cần ôn tập thêm về các phần kiến thức sau:
-            </p>
-          )}
-        </div>
-        <button
-          onClick={() => setExpanded(!expanded)}
-          className="text-amber-600 hover:text-amber-800"
-          aria-label={expanded ? 'Thu gọn' : 'Mở rộng'}
-        >
-          {expanded ? '▼' : '▲'}
-        </button>
+    <section className="practice-remediation-prompt" aria-labelledby="practice-remediation-title">
+      <header>
+        <span>Gợi ý luyện tiếp</span>
+        <div><h3 id="practice-remediation-title">Luyện phần chưa chắc</h3><p>Chọn một nội dung để mở bộ câu hỏi riêng.</p></div>
+      </header>
+      <div>
+        {weakTopics.map((topic) => (
+          <button key={topic} type="button" onClick={() => onStartRemediation(topic)}>
+            <span><b>{topicLabels[topic] || topic}</b><small>{topicDescriptions[topic] || 'Ôn tập kiến thức này'}</small></span>
+            <i aria-hidden="true">→</i>
+          </button>
+        ))}
       </div>
-
-      {expanded && (
-        <div className="mt-3 space-y-2">
-          {weakTopics.map((topic) => (
-            <div
-              key={topic}
-              className="flex items-center justify-between rounded-md border border-amber-300 bg-white p-3"
-            >
-              <div className="flex-1">
-                <p className="font-medium text-amber-900">
-                  {topicLabels[topic] || topic}
-                </p>
-                <p className="text-xs text-amber-700">
-                  {topicDescriptions[topic] || 'Ôn tập kiến thức này'}
-                </p>
-              </div>
-              <button
-                onClick={() => onStartRemediation(topic)}
-                className="ml-3 rounded-md bg-amber-500 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-600 active:bg-amber-700"
-              >
-                Rèn luyện
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+    </section>
   )
 }
