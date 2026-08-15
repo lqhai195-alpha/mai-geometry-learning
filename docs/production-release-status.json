@@ -1,19 +1,19 @@
 {
-  "legalContentApproved": false,
+  "legalContentApproved": true,
   "privacyContactRouteApproved": true,
   "backupAndRestoreVerified": false,
   "globalPracticeHubEnabled": false,
   "curriculum": {
-    "rectangular_prism": "pending",
-    "cube": "pending",
-    "triangular_prism": "pending",
-    "quadrilateral_prism": "pending",
-    "triangular_pyramid": "pending",
-    "square_pyramid": "pending",
-    "cylinder": "pending",
-    "cone": "pending",
-    "sphere": "pending"
+    "rectangular_prism": "approved",
+    "cube": "approved",
+    "triangular_prism": "approved",
+    "quadrilateral_prism": "approved",
+    "triangular_pyramid": "approved",
+    "square_pyramid": "approved",
+    "cylinder": "approved",
+    "cone": "approved",
+    "sphere": "approved"
   },
-  "approvedBy": null,
-  "approvedAt": null
+  "approvedBy": "Quản trị viên dự án (lqhai195@gmail.com)",
+  "approvedAt": "2026-08-15T07:22:46Z"
 }

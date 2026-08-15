@@ -20,6 +20,11 @@ import {
   lessonPlayerReducer,
   nextLessonProgress,
 } from '@/modules/learning/presentation/lessonPlayerState'
+import {
+  lessonSectionActionLabel,
+  lessonSectionCompletionMessage,
+  lessonSectionReadyMessage,
+} from '@/modules/learning/presentation/learnerFeedback'
 import { PracticePanel } from '@/components/geo-ai/educational/PracticePanel'
 import { CubeGeometryLab } from './geometry/CubeGeometryLab'
 import { CubeWorkshop } from './CubeWorkshop'
@@ -56,6 +61,7 @@ export function CubeLessonPlayer({
 }) {
   const staffPreview = isStaffLessonViewer(user?.role)
   const viewerRoleLabel = lessonViewerRoleLabel(user?.role)
+  const learnerName = user?.role === 'student' ? user.name : null
   const [state, dispatch] = useReducer(
     lessonPlayerReducer,
     createInitialLessonPlayerState(lesson.steps, requestedStepId, PREVIEW_MODE || staffPreview),
@@ -64,7 +70,9 @@ export function CubeLessonPlayer({
     cubeSectionForStepId(requestedStepId).id
   ))
   const [practiceOpen, setPracticeOpen] = useState(false)
-  const [mobileSheetSnap, setMobileSheetSnap] = useState<'peek' | 'reading' | 'full'>('reading')
+  const [mobileSheetSnap, setMobileSheetSnap] = useState<'peek' | 'reading' | 'full'>(() => (
+    cubeSectionForStepId(requestedStepId).id === 'explore' ? 'peek' : 'reading'
+  ))
   const [completedExampleIds, setCompletedExampleIds] = useState<string[]>([])
   const [formulaMode, setFormulaMode] = useState<'area' | 'volume'>('area')
   const [areaStage, setAreaStage] = useState<'closed' | 'net' | 'strip'>('closed')
@@ -91,7 +99,7 @@ export function CubeLessonPlayer({
   }, [practiceOpen])
 
   useEffect(() => {
-    setMobileSheetSnap('reading')
+    setMobileSheetSnap(activeSectionId === 'explore' ? 'peek' : 'reading')
   }, [activeSectionId])
 
   useEffect(() => {
@@ -186,6 +194,7 @@ export function CubeLessonPlayer({
         currentStepId,
         completedStepIds,
         preview: PREVIEW_MODE,
+        message: lessonSectionCompletionMessage(activeSection.label, learnerName),
       })
       const nextSection = cubeSectionForStepId(currentStepId)
       setActiveSectionId(nextSection.id)
@@ -217,6 +226,7 @@ export function CubeLessonPlayer({
         currentStepId: saved.currentStepId,
         completedStepIds: saved.completedStepIds,
         preview: PREVIEW_MODE,
+        message: lessonSectionCompletionMessage('Luyện tập', learnerName),
       })
     } catch (reason) {
       dispatch({
@@ -370,7 +380,9 @@ export function CubeLessonPlayer({
             </button>
             <div role="group" aria-label="Độ mở bảng nhiệm vụ">
               {(['peek', 'reading', 'full'] as const).map((snap) => (
-                <button key={snap} type="button" className={mobileSheetSnap === snap ? 'is-active' : ''} onClick={() => setMobileSheetSnap(snap)} aria-label={snap === 'peek' ? 'Thu gọn bảng nhiệm vụ' : snap === 'reading' ? 'Mở bảng ở chế độ đọc' : 'Mở bảng toàn màn hình'} />
+                <button key={snap} type="button" className={mobileSheetSnap === snap ? 'is-active' : ''} aria-pressed={mobileSheetSnap === snap} onClick={() => setMobileSheetSnap(snap)} aria-label={snap === 'peek' ? 'Ưu tiên xem mô hình' : snap === 'reading' ? 'Cân bằng mô hình và nội dung' : 'Ưu tiên đọc nội dung'}>
+                  {snap === 'peek' ? 'Mô hình' : snap === 'reading' ? 'Cân bằng' : 'Nội dung'}
+                </button>
               ))}
             </div>
           </div>
@@ -414,24 +426,25 @@ export function CubeLessonPlayer({
                   ? 'Đang lưu...'
                   : state.saveState === 'error'
                     ? state.saveMessage
-                    : activeSection.id === 'examples' && !examplesReady
-                      ? `Đã xem ${completedExampleIds.length}/${lesson.examples.length} ví dụ`
-                      : 'Sẵn sàng sang phần tiếp theo'}
+                    : (state.saveState === 'saved' || state.saveState === 'preview') && state.saveMessage
+                      ? state.saveMessage
+                      : lessonSectionReadyMessage({
+                          sectionId: activeSection.id,
+                          learnerName,
+                          completedExamples: completedExampleIds.length,
+                          totalExamples: lesson.examples.length,
+                        })}
               </span>
               <button
                 type="button"
-                disabled={state.saveState === 'saving' || !examplesReady}
+                disabled={state.saveState === 'saving' || !examplesReady || (!staffPreview && sectionComplete)}
                 onClick={() => void completeSection(activeSection)}
               >
-                {sectionComplete
-                  ? 'Quay lại phần đang học'
-                  : activeSection.id === 'practice'
-                    ? 'Bắt đầu 10 câu luyện tập'
-                    : staffPreview
-                      ? 'Xem phần tiếp theo'
-                    : sectionIndex === 3
-                      ? 'Đến phần luyện tập'
-                      : 'Hoàn thành phần'}
+                {staffPreview
+                  ? 'Xem phần tiếp theo'
+                  : sectionComplete
+                    ? 'Phần đã hoàn thành'
+                    : lessonSectionActionLabel(activeSection.id)}
                 <span aria-hidden="true">→</span>
               </button>
             </div>

@@ -21,6 +21,7 @@ import { RemediationPrompt } from './RemediationPrompt'
 import { MathPrompt, MathSpan } from './MathPrompt'
 import { MathInput } from './MathInput'
 import { useStudentSession } from '@/components/student/StudentChrome'
+import { learnerDisplayName } from '@/modules/learning/presentation/learnerFeedback'
 
 type Topic = 'recognition' | 'objects' | 'formulas' | 'matching' | 'custom' | 'self'
 type Question = {
@@ -55,6 +56,16 @@ const TOPIC_LABELS: Record<Topic, string> = {
 }
 
 const PREVIEW_MODE = process.env.NEXT_PUBLIC_APP_MODE === 'preview'
+
+function practiceResultMessage(result: ServerAssessmentResult, learnerName: string | null): string {
+  const subject = learnerName ? `${learnerName}, em` : 'Em'
+  const percent = result.total > 0 ? Math.round((result.score / result.total) * 100) : 0
+  const weakTopics = result.weakTopics.map((topic) => TOPIC_LABELS[topic] ?? topic).join(', ') || 'các câu em vừa trả lời sai'
+  if (result.score === result.total) return `${subject} đã trả lời đúng cả ${result.total} câu và nắm chắc các ý chính của bài.`
+  if (percent >= 80) return `${subject} đã làm đúng ${result.score}/${result.total} câu. Hãy xem lại ${weakTopics} để chắc hơn.`
+  if (percent >= 60) return `${subject} đã có nền tảng tốt. Phần nên ôn tiếp là ${weakTopics}.`
+  return `${subject} đã xác định được phần cần ôn: ${weakTopics}. Hãy bắt đầu từ lời giải của từng câu.`
+}
 
 function publicQuestionToUi(question: PublicAssessmentQuestion): Question {
   return {
@@ -262,6 +273,7 @@ export function PracticePanel({
     return (question.options as MatchingPair[]).every((pair) => current[pair.left]?.trim())
   }
   const allAnswered = questions.every(isQuestionAnswered)
+  const unansweredCount = questions.filter((question) => !isQuestionAnswered(question)).length
   const activeQuestion = questions[activeQuestionIndex]
   const activeQuestionAnswered = activeQuestion ? Boolean(isQuestionAnswered(activeQuestion)) : false
   const matchingLeftItems = (question: Question) => question.matching?.left
@@ -662,6 +674,7 @@ export function PracticePanel({
 
   // ── Main practice view ────────────────────────────────────────────────────
   const mobileResultMode = Boolean(submitted && serverResult && !showResults)
+  const practiceLearnerName = user?.role === 'student' ? learnerDisplayName(user.name) : null
 
   return (
     <div className={`practice-root h-full overflow-y-auto bg-slate-50 p-5 text-slate-800 ${mobileResultMode ? 'is-result-mode' : ''} ${showResults ? 'is-review-mode' : ''}`}>
@@ -683,6 +696,23 @@ export function PracticePanel({
           <div><span>{mobileResultMode ? 'Hoàn thành' : `Câu ${Math.min(activeQuestionIndex + 1, questions.length || 1)} / ${questions.length || 10}`}</span><b>{mobileResultMode ? 'Kết quả luyện tập' : TOPIC_LABELS[activeQuestion?.topic ?? 'custom']}</b></div>
           {!mobileResultMode && <span><i style={{ width: `${questions.length > 0 ? ((activeQuestionIndex + 1) / questions.length) * 100 : 0}%` }} /></span>}
         </div>
+
+        {!mobileResultMode && (
+          <nav className="practice-mobile-question-map" aria-label="Chuyển nhanh giữa 10 câu hỏi">
+            {questions.map((question, index) => (
+              <button
+                key={question.id}
+                type="button"
+                className={index === activeQuestionIndex ? 'is-current' : isQuestionAnswered(question) ? 'is-answered' : ''}
+                aria-current={index === activeQuestionIndex ? 'step' : undefined}
+                aria-label={`Câu ${index + 1}${isQuestionAnswered(question) ? ', đã trả lời' : ', chưa trả lời'}`}
+                onClick={() => setActiveQuestionIndex(index)}
+              >
+                {index + 1}
+              </button>
+            ))}
+          </nav>
+        )}
 
         <div className="practice-question-list" aria-busy={questionsLoading}>
           {questionsLoading && questions.length === 0 && <PracticeQuestionSkeleton />}
@@ -778,23 +808,19 @@ export function PracticePanel({
 
         {submitted && serverResult && (
           <div className="practice-result-card mt-4 rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4">
-            <p className="font-semibold text-slate-900">Kết quả: {serverResult.score}/{serverResult.total} câu kiến thức đúng ({Math.round((serverResult.score / serverResult.total) * 100)}%)</p>
-            {serverResult.weakTopics.length === 0 ? (
-              <p className="mt-1 text-sm text-emerald-800">Tốt lắm. Em đã nắm chắc bài này.</p>
-            ) : (
-              <p className="mt-1 text-sm text-amber-800">
-                Cần luyện thêm: {serverResult.weakTopics.map((topic) => TOPIC_LABELS[topic] ?? topic).join(', ')}
-              </p>
-            )}
+            <p className="font-semibold text-slate-900">{practiceLearnerName ? `Kết quả của ${practiceLearnerName}` : 'Kết quả của em'}: {serverResult.score}/{serverResult.total} câu đúng ({Math.round((serverResult.score / serverResult.total) * 100)}%)</p>
+            <p className={`mt-1 text-sm ${serverResult.weakTopics.length === 0 ? 'text-emerald-800' : 'text-amber-800'}`}>
+              {practiceResultMessage(serverResult, practiceLearnerName)}
+            </p>
             <button type="button" onClick={() => { setActiveQuestionIndex(0); setShowResults((value) => !value) }} className="mt-3 rounded-xl border border-indigo-300 bg-white px-3 py-2 text-sm font-semibold text-indigo-800">
-              {showResults ? 'Ẩn kết quả chi tiết' : 'Xem kết quả và giải thích'}
+              {showResults ? 'Trở lại tổng kết' : 'Xem vì sao từng câu đúng hoặc sai'}
             </button>
           </div>
         )}
 
         {submitted && serverResult && (
           <section className="mt-4 rounded-2xl border border-slate-200 bg-white p-4" aria-labelledby="self-assessment-title">
-            <p id="self-assessment-title" className="font-semibold text-slate-900">Sau khi xem kết quả, em tự đánh giá thế nào?</p>
+            <p id="self-assessment-title" className="font-semibold text-slate-900">{practiceLearnerName ? `${practiceLearnerName}, sau khi xem kết quả em thấy thế nào?` : 'Sau khi xem kết quả, em tự đánh giá thế nào?'}</p>
             <p className="mt-1 text-sm text-slate-550">Phần này không tính vào 10 câu và không làm thay đổi điểm.</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {(SELF_ASSESSMENT.options as string[]).map((option) => (
@@ -843,16 +869,33 @@ export function PracticePanel({
               }}>{activeQuestionIndex >= questions.length - 1 ? 'Về kết quả' : 'Câu tiếp theo'} <span aria-hidden="true">→</span></button>
             </>
           ) : (
-            <button
-              type="button"
-              disabled={!activeQuestionAnswered || questionsLoading || submitting}
-              onClick={() => {
-                if (activeQuestionIndex >= questions.length - 1) void submit()
-                else setActiveQuestionIndex((index) => index + 1)
-              }}
-            >
-              {submitting ? 'Đang chấm...' : activeQuestionIndex >= questions.length - 1 ? 'Nộp bài' : 'Câu tiếp theo'} <span aria-hidden="true">→</span>
-            </button>
+            <>
+              <button type="button" className="is-secondary" disabled={activeQuestionIndex === 0 || submitting} onClick={() => setActiveQuestionIndex((index) => Math.max(0, index - 1))}>Câu trước</button>
+              <button
+                type="button"
+                disabled={!activeQuestionAnswered || questionsLoading || submitting}
+                onClick={() => {
+                  if (activeQuestionIndex < questions.length - 1) {
+                    setActiveQuestionIndex((index) => index + 1)
+                    return
+                  }
+                  if (!allAnswered) {
+                    const firstMissingIndex = questions.findIndex((question) => !isQuestionAnswered(question))
+                    if (firstMissingIndex >= 0) setActiveQuestionIndex(firstMissingIndex)
+                    return
+                  }
+                  void submit()
+                }}
+              >
+                {submitting
+                  ? 'Đang chấm...'
+                  : activeQuestionIndex < questions.length - 1
+                    ? 'Câu tiếp theo'
+                    : unansweredCount > 0
+                      ? `Còn ${unansweredCount} câu`
+                      : 'Nộp bài'} <span aria-hidden="true">→</span>
+              </button>
+            </>
           )}
         </div>
       </div>

@@ -28,7 +28,7 @@ export function LegalDocument({
           <p>{eyebrow}</p>
           <h1>{title}</h1>
           <p>{intro}</p>
-          <time dateTime="2026-08-14">Cập nhật lần cuối: 14/08/2026</time>
+          <time dateTime="2026-08-15">Cập nhật lần cuối: 15/08/2026</time>
         </div>
         <div className="legal-content">{children}</div>
       </article>

@@ -36,12 +36,27 @@ export default function TermsPage() {
       </section>
 
       <section>
-        <h2>5. Vận hành và thay đổi</h2>
+        <h2>5. Nội dung và quyền sử dụng</h2>
+        <p>Nội dung, mô hình, âm thanh và giao diện của hệ thống chỉ được sử dụng cho mục đích học tập, giảng dạy và quản lý lớp được cho phép. Không được sao chép, phân phối hoặc khai thác thương mại nội dung khi chưa có sự đồng ý của chủ sở hữu.</p>
+      </section>
+
+      <section>
+        <h2>6. Tạm khóa hoặc chấm dứt tài khoản</h2>
+        <p>Giáo viên hoặc quản trị viên có thể tạm khóa, đặt lại mật khẩu hoặc chấm dứt tài khoản khi phát hiện hành vi gây mất an toàn, sử dụng sai mục đích hoặc khi tài khoản không còn thuộc phạm vi quản lý.</p>
+      </section>
+
+      <section>
+        <h2>7. Vận hành và thay đổi</h2>
         <p>Hệ thống có thể được bảo trì hoặc cập nhật để cải thiện chất lượng, an toàn và nội dung. Nếu điều khoản thay đổi đáng kể, ngày cập nhật sẽ được ghi rõ trên trang này.</p>
       </section>
 
       <section>
-        <h2>6. Liên hệ</h2>
+        <h2>8. Giới hạn dịch vụ</h2>
+        <p>Hệ thống được vận hành với nỗ lực duy trì tính chính xác và ổn định, nhưng có thể gián đoạn trong thời gian bảo trì hoặc do sự cố hạ tầng. Người dùng nên thông báo cho giáo viên hoặc quản trị viên khi phát hiện nội dung chưa chính xác hay lỗi kỹ thuật.</p>
+      </section>
+
+      <section>
+        <h2>9. Liên hệ</h2>
         <p>{supportEmail
           ? <>Gửi câu hỏi về điều khoản tới <a href={`mailto:${supportEmail}`}>{supportEmail}</a> hoặc trao đổi với giáo viên phụ trách.</>
           : 'Câu hỏi về điều khoản được tiếp nhận qua giáo viên phụ trách hoặc quản trị viên của hệ thống.'}</p>

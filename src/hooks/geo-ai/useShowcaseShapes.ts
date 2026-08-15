@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { GeometryEngine } from '@/lib/geo-ai/geometry-engine'
+import { isMobileViewport } from '@/lib/uiBreakpoints'
 import type { GeometryModel, GeometrySpec } from '@/types/geo-ai'
 
 export interface ShowcaseItem {
@@ -50,7 +51,7 @@ export function useShowcaseShapes(): ShowcaseItem[] {
       })
       .then((data: { shapes?: ApiShape[] }) => {
         if (cancelled || !data.shapes || data.shapes.length === 0) return
-        const cols = typeof window !== 'undefined' && window.innerWidth < 768 ? 3 : 4
+        const cols = typeof window !== 'undefined' && isMobileViewport(window.innerWidth) ? 3 : 4
         const positions = computeGridPositions(data.shapes.length, 18, 18, cols)
         const built: ShowcaseItem[] = []
         data.shapes.forEach((shape, i) => {

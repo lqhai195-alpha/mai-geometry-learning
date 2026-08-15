@@ -9,6 +9,7 @@ import { AxisSystem } from './AxisSystem'
 import { ViewerToolbar } from './ViewerToolbar'
 import type { GeometryModel, UnfoldMode } from '@/types/geo-ai'
 import type { ShowcaseItem } from '@/hooks/geo-ai/useShowcaseShapes'
+import { isMobileViewport } from '@/lib/uiBreakpoints'
 
 export interface Scene3DHandle {
   resetCamera: () => void
@@ -210,7 +211,7 @@ function ShowcaseAutoFit({ orbitRef }: { orbitRef: React.RefObject<OrbitControls
         const ctrl = orbitRef.current
         if (!ctrl) return
         const cam = ctrl.object
-        const isMobile = typeof window !== 'undefined' && window.innerWidth < 768
+        const isMobile = typeof window !== 'undefined' && isMobileViewport(window.innerWidth)
         if (cam instanceof THREE.PerspectiveCamera) {
           cam.fov = isMobile ? 40 : 30
           cam.updateProjectionMatrix()

@@ -3,6 +3,13 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Button, Dialog, Modal, ModalOverlay } from 'react-aria-components'
 import { normalizeVietnamMobileNumber } from '@/lib/vietnamPhone'
+import {
+  filterManagedStudents,
+  filterManagedTeachers,
+  paginateManagementItems,
+  type ManagementAccountStatus,
+  type StudentResultLevel,
+} from './managementFilters'
 
 type ManagedTeacher = {
   id: string
@@ -53,6 +60,8 @@ type AccountDialog =
   | { kind: 'teacher'; mode: 'create' | 'edit'; teacherId?: string }
   | { kind: 'student'; mode: 'create' | 'edit'; studentId?: string }
 
+const MANAGEMENT_PAGE_SIZE = 8
+
 const LESSON_NAMES: Record<string, string> = {
   rectangular_prism: 'Hình hộp chữ nhật',
   cube: 'Hình lập phương',
@@ -90,9 +99,101 @@ function DetailsIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><pat
 function EditIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 16.5-.8 3.3 3.3-.8L18 8.5 15.5 6 5 16.5ZM13.8 7.7l2.5 2.5" /></svg> }
 function KeyIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4" /><path d="M12 12h8M17 12v3M20 12v2" /></svg> }
 function CloseIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg> }
+function SearchIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="m16 16 4 4" /></svg> }
 
 function ActionIconButton({ label, tone = 'default', onClick, children }: { label: string; tone?: 'default' | 'strong'; onClick: () => void; children: ReactNode }) {
   return <button type="button" className={`learning-admin-icon-button ${tone === 'strong' ? 'is-strong' : ''}`} aria-label={label} title={label} onClick={onClick}>{children}<span>{label}</span></button>
+}
+
+function ManagementFilterBar({
+  kind,
+  query,
+  status,
+  teacherId,
+  teachers,
+  result,
+  resultCount,
+  showTeacherFilter,
+  onQueryChange,
+  onStatusChange,
+  onTeacherChange,
+  onResultChange,
+  onClear,
+}: {
+  kind: 'teacher' | 'student'
+  query: string
+  status: ManagementAccountStatus
+  teacherId: string
+  teachers: ManagedTeacher[]
+  result: StudentResultLevel
+  resultCount: number
+  showTeacherFilter: boolean
+  onQueryChange: (value: string) => void
+  onStatusChange: (value: ManagementAccountStatus) => void
+  onTeacherChange: (value: string) => void
+  onResultChange: (value: StudentResultLevel) => void
+  onClear: () => void
+}) {
+  const hasFilters = Boolean(query.trim()) || status !== 'all' || teacherId !== 'all' || result !== 'all'
+  const noun = kind === 'teacher' ? 'giáo viên' : 'học sinh'
+
+  return (
+    <section className="learning-admin-filters" aria-label={`Tìm và lọc ${noun}`}>
+      <div className={`learning-admin-filter-grid ${kind === 'student' ? 'is-student' : ''} ${showTeacherFilter ? 'has-teacher-filter' : ''}`}>
+        <label className="learning-admin-search-field">
+          <span>Tìm nhanh</span>
+          <div><SearchIcon /><input value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder={`Tên, tài khoản ${kind === 'teacher' ? 'hoặc mã giáo viên' : 'hoặc giáo viên'}`} type="search" /></div>
+        </label>
+        <label>
+          <span>Trạng thái tài khoản</span>
+          <select value={status} onChange={(event) => onStatusChange(event.target.value as ManagementAccountStatus)}>
+            <option value="all">Tất cả trạng thái</option>
+            <option value="active">Đang hoạt động</option>
+            <option value="password_pending">Cần đổi mật khẩu</option>
+          </select>
+        </label>
+        {kind === 'student' && showTeacherFilter && <label>
+          <span>Giáo viên phụ trách</span>
+          <select value={teacherId} onChange={(event) => onTeacherChange(event.target.value)}>
+            <option value="all">Tất cả giáo viên</option>
+            {teachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}
+          </select>
+        </label>}
+        {kind === 'student' && <label>
+          <span>Mức kết quả</span>
+          <select value={result} onChange={(event) => onResultChange(event.target.value as StudentResultLevel)}>
+            <option value="all">Tất cả kết quả</option>
+            <option value="none">Chưa có điểm</option>
+            <option value="support">Cần hỗ trợ · dưới 5</option>
+            <option value="steady">Đang tiến bộ · 5 đến dưới 8</option>
+            <option value="strong">Nắm chắc · từ 8</option>
+          </select>
+        </label>}
+      </div>
+      <footer><span>Tìm thấy <strong>{resultCount}</strong> {noun}</span>{hasFilters && <button type="button" onClick={onClear}>Đặt lại bộ lọc</button>}</footer>
+    </section>
+  )
+}
+
+function ManagementPagination({ page, totalPages, start, end, total, itemLabel, onPageChange }: {
+  page: number
+  totalPages: number
+  start: number
+  end: number
+  total: number
+  itemLabel: string
+  onPageChange: (page: number) => void
+}) {
+  return (
+    <nav className="learning-admin-pagination" aria-label={`Phân trang ${itemLabel}`}>
+      <span>{total === 0 ? `Không có ${itemLabel}` : `Đang xem ${start}–${end} trong ${total} ${itemLabel}`}</span>
+      <div>
+        <button type="button" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>← Trang trước</button>
+        <b>Trang {page}/{totalPages}</b>
+        <button type="button" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)}>Trang sau →</button>
+      </div>
+    </nav>
+  )
 }
 
 function StudentTable({ students, selectedStudentId, details, detailsLoading, canEdit, onToggleDetails, onEdit, onResetPassword, emptyMessage }: {
@@ -153,6 +254,11 @@ export function LearningAdminDashboard({ initialRole }: { initialRole: 'admin' |
   const [modalError, setModalError] = useState<string | null>(null)
   const [teacherForm, setTeacherForm] = useState({ teacherTitle: 'co' as 'thay' | 'co', name: '', username: '', phoneNumber: '' })
   const [studentForm, setStudentForm] = useState({ name: '', username: '', teacherId: '' })
+  const [searchQuery, setSearchQuery] = useState('')
+  const [accountStatusFilter, setAccountStatusFilter] = useState<ManagementAccountStatus>('all')
+  const [teacherFilter, setTeacherFilter] = useState('all')
+  const [resultFilter, setResultFilter] = useState<StudentResultLevel>('all')
+  const [listPage, setListPage] = useState(1)
 
   async function loadOverview() {
     setLoading(true)
@@ -255,14 +361,52 @@ export function LearningAdminDashboard({ initialRole }: { initialRole: 'admin' |
     } finally { setDetailsLoading(false) }
   }
 
-  function changeTab(tab: AdminTab) { setActiveTab(tab); setSelectedTeacherId(null); setSelectedStudentId(null); setDetails(null) }
-  function selectTeacher(teacherId: string | null) { setSelectedTeacherId(teacherId); setSelectedStudentId(null); setDetails(null) }
+  function resetListSelection() {
+    setListPage(1)
+    setSelectedStudentId(null)
+    setDetails(null)
+  }
+
+  function clearListFilters() {
+    setSearchQuery('')
+    setAccountStatusFilter('all')
+    setTeacherFilter('all')
+    setResultFilter('all')
+    resetListSelection()
+  }
+
+  function changeTab(tab: AdminTab) {
+    setActiveTab(tab)
+    setSelectedTeacherId(null)
+    clearListFilters()
+  }
+
+  function selectTeacher(teacherId: string | null) {
+    setSelectedTeacherId(teacherId)
+    clearListFilters()
+  }
+
+  function changeListPage(page: number) {
+    setListPage(page)
+    setSelectedStudentId(null)
+    setDetails(null)
+  }
 
   const students = overview?.students ?? []
   const teachers = overview?.teachers ?? []
   const activeRole = overview?.role ?? initialRole
   const selectedTeacher = teachers.find((teacher) => teacher.id === selectedTeacherId) ?? null
   const selectedTeacherStudents = selectedTeacher ? students.filter((student) => student.teacherId === selectedTeacher.id) : []
+  const filteredTeachers = filterManagedTeachers(teachers, searchQuery, accountStatusFilter)
+  const teacherPage = paginateManagementItems(filteredTeachers, listPage, MANAGEMENT_PAGE_SIZE)
+  const visibleStudentPool = selectedTeacher ? selectedTeacherStudents : students
+  const filteredStudents = filterManagedStudents(visibleStudentPool, {
+    query: searchQuery,
+    status: accountStatusFilter,
+    teacherId: activeRole === 'admin' && activeTab === 'students' && !selectedTeacher ? teacherFilter : 'all',
+    result: resultFilter,
+  })
+  const studentPage = paginateManagementItems(filteredStudents, listPage, MANAGEMENT_PAGE_SIZE)
   const studentsWithScores = students.filter((student) => student.averageScore10 !== null)
   const averageScore10 = studentsWithScores.length > 0 ? Math.round(studentsWithScores.reduce((sum, student) => sum + (student.averageScore10 ?? 0), 0) / studentsWithScores.length * 10) / 10 : null
   const totalCompletedQuizzes = students.reduce((sum, student) => sum + student.completedQuizCount, 0)
@@ -284,13 +428,49 @@ export function LearningAdminDashboard({ initialRole }: { initialRole: 'admin' |
       {error && <p className="learning-admin-error" role="alert">{error}</p>}
 
       {loading ? <p className="learning-admin-loading">Đang tải dữ liệu...</p> : <>
-        {activeRole === 'admin' && activeTab === 'teachers' && !selectedTeacher && <section className="learning-admin-teacher-table" aria-label="Danh sách giáo viên"><header><span>Giáo viên</span><span>Tài khoản / liên hệ</span><span>Mã giáo viên</span><span>Học sinh</span><span>Thao tác</span></header>{teachers.map((teacher) => <article key={teacher.id}><div data-label="Giáo viên"><span className="learning-admin-teacher-avatar" aria-hidden="true">{teacher.rawName.slice(0, 1)}</span><div><strong>{teacher.name}</strong><small>{teacher.status === 'active' ? 'Đang hoạt động' : teacher.status}</small></div></div><div data-label="Tài khoản / liên hệ"><b>@{teacher.username}</b><small>{teacher.displayPhone ?? 'Chưa cập nhật số liên hệ'}</small>{teacher.mustChangePassword && <small>Cần đổi mật khẩu</small>}</div><div className="learning-admin-code-cell" data-label="Mã giáo viên"><code>{teacher.teacherCode ?? '—'}</code>{teacher.teacherCode && <button type="button" className="learning-admin-copy" aria-label={`Sao chép mã giáo viên ${teacher.teacherCode}`} onClick={() => void copyCode(teacher.teacherCode!, teacher.id)}><CopyIcon /><span>{copiedCode === teacher.id ? 'Đã sao chép' : 'Sao chép'}</span></button>}</div><div data-label="Học sinh"><strong>{teacher.studentCount}</strong><small>tài khoản</small></div><div className="learning-admin-icon-actions" data-label="Thao tác"><ActionIconButton label="Xem học sinh" onClick={() => selectTeacher(teacher.id)}><StudentsIcon /></ActionIconButton><ActionIconButton label="Chỉnh sửa thông tin" onClick={() => openTeacherEdit(teacher)}><EditIcon /></ActionIconButton><ActionIconButton label="Reset mật khẩu" tone="strong" onClick={() => { setModalError(null); setResetTarget(teacher) }}><KeyIcon /></ActionIconButton></div></article>)}{teachers.length === 0 && <p>Chưa có tài khoản giáo viên. Chọn “Thêm giáo viên mới” để bắt đầu.</p>}</section>}
+        {activeRole === 'admin' && activeTab === 'teachers' && !selectedTeacher && <>
+          <ManagementFilterBar
+            kind="teacher"
+            query={searchQuery}
+            status={accountStatusFilter}
+            teacherId="all"
+            teachers={teachers}
+            result="all"
+            resultCount={filteredTeachers.length}
+            showTeacherFilter={false}
+            onQueryChange={(value) => { setSearchQuery(value); resetListSelection() }}
+            onStatusChange={(value) => { setAccountStatusFilter(value); resetListSelection() }}
+            onTeacherChange={() => undefined}
+            onResultChange={() => undefined}
+            onClear={clearListFilters}
+          />
+          <section className="learning-admin-teacher-table" aria-label="Danh sách giáo viên">
+            <header><span>Giáo viên</span><span>Tài khoản / liên hệ</span><span>Mã giáo viên</span><span>Học sinh</span><span>Thao tác</span></header>
+            {teacherPage.items.map((teacher) => <article key={teacher.id}><div data-label="Giáo viên"><span className="learning-admin-teacher-avatar" aria-hidden="true">{teacher.rawName.slice(0, 1)}</span><div><strong>{teacher.name}</strong><small>{teacher.status === 'active' ? 'Đang hoạt động' : teacher.status}</small></div></div><div data-label="Tài khoản / liên hệ"><b>@{teacher.username}</b><small>{teacher.displayPhone ?? 'Chưa cập nhật số liên hệ'}</small>{teacher.mustChangePassword && <small>Cần đổi mật khẩu</small>}</div><div className="learning-admin-code-cell" data-label="Mã giáo viên"><code>{teacher.teacherCode ?? '—'}</code>{teacher.teacherCode && <button type="button" className="learning-admin-copy" aria-label={`Sao chép mã giáo viên ${teacher.teacherCode}`} onClick={() => void copyCode(teacher.teacherCode!, teacher.id)}><CopyIcon /><span>{copiedCode === teacher.id ? 'Đã sao chép' : 'Sao chép'}</span></button>}</div><div data-label="Học sinh"><strong>{teacher.studentCount}</strong><small>tài khoản</small></div><div className="learning-admin-icon-actions" data-label="Thao tác"><ActionIconButton label="Xem học sinh" onClick={() => selectTeacher(teacher.id)}><StudentsIcon /></ActionIconButton><ActionIconButton label="Chỉnh sửa thông tin" onClick={() => openTeacherEdit(teacher)}><EditIcon /></ActionIconButton><ActionIconButton label="Reset mật khẩu" tone="strong" onClick={() => { setModalError(null); setResetTarget(teacher) }}><KeyIcon /></ActionIconButton></div></article>)}
+            {teacherPage.items.length === 0 && <p>{teachers.length === 0 ? 'Chưa có tài khoản giáo viên. Chọn “Thêm giáo viên mới” để bắt đầu.' : 'Không có giáo viên phù hợp với điều kiện tìm kiếm.'}</p>}
+          </section>
+          <ManagementPagination {...teacherPage} total={filteredTeachers.length} itemLabel="giáo viên" onPageChange={changeListPage} />
+        </>}
 
-        {activeRole === 'admin' && activeTab === 'teachers' && selectedTeacher && <section className="learning-admin-teacher-detail-view"><header><button type="button" className="learning-admin-back" onClick={() => selectTeacher(null)}>← Danh sách giáo viên</button><div><span>Học sinh do giáo viên quản lý</span><h2>{selectedTeacher.name}</h2><p>@{selectedTeacher.username} · {selectedTeacher.displayPhone ?? 'Chưa có số liên hệ'} · {selectedTeacherStudents.length} học sinh</p></div><div className="learning-admin-teacher-code"><small>Mã giáo viên</small><code>{selectedTeacher.teacherCode ?? '—'}</code>{selectedTeacher.teacherCode && <button type="button" className="learning-admin-copy" onClick={() => void copyCode(selectedTeacher.teacherCode!, `detail-${selectedTeacher.id}`)}><CopyIcon /><span>{copiedCode === `detail-${selectedTeacher.id}` ? 'Đã sao chép' : 'Sao chép mã'}</span></button>}</div></header><StudentTable students={selectedTeacherStudents} selectedStudentId={selectedStudentId} details={details} detailsLoading={detailsLoading} canEdit onToggleDetails={(studentId) => void toggleStudentDetails(studentId)} onEdit={openStudentEdit} onResetPassword={(student) => { setModalError(null); setResetTarget(student) }} emptyMessage={`Chưa có học sinh đăng ký bằng mã của ${selectedTeacher.name}.`} /></section>}
+        {activeRole === 'admin' && activeTab === 'teachers' && selectedTeacher && <section className="learning-admin-teacher-detail-view">
+          <header><button type="button" className="learning-admin-back" onClick={() => selectTeacher(null)}>← Danh sách giáo viên</button><div><span>Học sinh do giáo viên quản lý</span><h2>{selectedTeacher.name}</h2><p>@{selectedTeacher.username} · {selectedTeacher.displayPhone ?? 'Chưa có số liên hệ'} · {selectedTeacherStudents.length} học sinh</p></div><div className="learning-admin-teacher-code"><small>Mã giáo viên</small><code>{selectedTeacher.teacherCode ?? '—'}</code>{selectedTeacher.teacherCode && <button type="button" className="learning-admin-copy" onClick={() => void copyCode(selectedTeacher.teacherCode!, `detail-${selectedTeacher.id}`)}><CopyIcon /><span>{copiedCode === `detail-${selectedTeacher.id}` ? 'Đã sao chép' : 'Sao chép mã'}</span></button>}</div></header>
+          <ManagementFilterBar kind="student" query={searchQuery} status={accountStatusFilter} teacherId="all" teachers={teachers} result={resultFilter} resultCount={filteredStudents.length} showTeacherFilter={false} onQueryChange={(value) => { setSearchQuery(value); resetListSelection() }} onStatusChange={(value) => { setAccountStatusFilter(value); resetListSelection() }} onTeacherChange={() => undefined} onResultChange={(value) => { setResultFilter(value); resetListSelection() }} onClear={clearListFilters} />
+          <StudentTable students={studentPage.items} selectedStudentId={selectedStudentId} details={details} detailsLoading={detailsLoading} canEdit onToggleDetails={(studentId) => void toggleStudentDetails(studentId)} onEdit={openStudentEdit} onResetPassword={(student) => { setModalError(null); setResetTarget(student) }} emptyMessage={selectedTeacherStudents.length === 0 ? `Chưa có học sinh đăng ký bằng mã của ${selectedTeacher.name}.` : 'Không có học sinh phù hợp với điều kiện tìm kiếm.'} />
+          <ManagementPagination {...studentPage} total={filteredStudents.length} itemLabel="học sinh" onPageChange={changeListPage} />
+        </section>}
 
-        {activeRole === 'admin' && activeTab === 'students' && <StudentTable students={students} selectedStudentId={selectedStudentId} details={details} detailsLoading={detailsLoading} canEdit onToggleDetails={(studentId) => void toggleStudentDetails(studentId)} onEdit={openStudentEdit} onResetPassword={(student) => { setModalError(null); setResetTarget(student) }} emptyMessage="Chưa có tài khoản học sinh. Chọn “Thêm học sinh mới” để tạo tài khoản." />}
+        {activeRole === 'admin' && activeTab === 'students' && <>
+          <ManagementFilterBar kind="student" query={searchQuery} status={accountStatusFilter} teacherId={teacherFilter} teachers={teachers} result={resultFilter} resultCount={filteredStudents.length} showTeacherFilter onQueryChange={(value) => { setSearchQuery(value); resetListSelection() }} onStatusChange={(value) => { setAccountStatusFilter(value); resetListSelection() }} onTeacherChange={(value) => { setTeacherFilter(value); resetListSelection() }} onResultChange={(value) => { setResultFilter(value); resetListSelection() }} onClear={clearListFilters} />
+          <StudentTable students={studentPage.items} selectedStudentId={selectedStudentId} details={details} detailsLoading={detailsLoading} canEdit onToggleDetails={(studentId) => void toggleStudentDetails(studentId)} onEdit={openStudentEdit} onResetPassword={(student) => { setModalError(null); setResetTarget(student) }} emptyMessage={students.length === 0 ? 'Chưa có tài khoản học sinh. Chọn “Thêm học sinh mới” để tạo tài khoản.' : 'Không có học sinh phù hợp với điều kiện tìm kiếm.'} />
+          <ManagementPagination {...studentPage} total={filteredStudents.length} itemLabel="học sinh" onPageChange={changeListPage} />
+        </>}
 
-        {activeRole === 'teacher' && <><section className="learning-admin-own-code" aria-label="Mã giáo viên của tôi"><div><span>Mã đăng ký học sinh</span><h2>Mã giáo viên của tôi</h2><p>Gửi 4 số này cho học sinh khi các em tạo tài khoản.</p></div>{teachers[0]?.teacherCode ? <div><code>{teachers[0].teacherCode}</code><button type="button" className="learning-admin-copy" onClick={() => void copyCode(teachers[0]!.teacherCode!, 'own-code')}><CopyIcon /><span>{copiedCode === 'own-code' ? 'Đã sao chép' : 'Sao chép mã'}</span></button></div> : <strong>Liên hệ quản trị viên để được cấp mã.</strong>}</section><StudentTable students={students} selectedStudentId={selectedStudentId} details={details} detailsLoading={detailsLoading} canEdit={false} onToggleDetails={(studentId) => void toggleStudentDetails(studentId)} onEdit={() => undefined} onResetPassword={(student) => { setModalError(null); setResetTarget(student) }} emptyMessage="Chưa có học sinh đăng ký bằng mã giáo viên của tài khoản này." /></>}
+        {activeRole === 'teacher' && <>
+          <section className="learning-admin-own-code" aria-label="Mã giáo viên của tôi"><div><span>Mã đăng ký học sinh</span><h2>Mã giáo viên của tôi</h2><p>Gửi 4 số này cho học sinh khi các em tạo tài khoản.</p></div>{teachers[0]?.teacherCode ? <div><code>{teachers[0].teacherCode}</code><button type="button" className="learning-admin-copy" onClick={() => void copyCode(teachers[0]!.teacherCode!, 'own-code')}><CopyIcon /><span>{copiedCode === 'own-code' ? 'Đã sao chép' : 'Sao chép mã'}</span></button></div> : <strong>Liên hệ quản trị viên để được cấp mã.</strong>}</section>
+          <ManagementFilterBar kind="student" query={searchQuery} status={accountStatusFilter} teacherId="all" teachers={teachers} result={resultFilter} resultCount={filteredStudents.length} showTeacherFilter={false} onQueryChange={(value) => { setSearchQuery(value); resetListSelection() }} onStatusChange={(value) => { setAccountStatusFilter(value); resetListSelection() }} onTeacherChange={() => undefined} onResultChange={(value) => { setResultFilter(value); resetListSelection() }} onClear={clearListFilters} />
+          <StudentTable students={studentPage.items} selectedStudentId={selectedStudentId} details={details} detailsLoading={detailsLoading} canEdit={false} onToggleDetails={(studentId) => void toggleStudentDetails(studentId)} onEdit={() => undefined} onResetPassword={(student) => { setModalError(null); setResetTarget(student) }} emptyMessage={students.length === 0 ? 'Chưa có học sinh đăng ký bằng mã giáo viên của tài khoản này.' : 'Không có học sinh phù hợp với điều kiện tìm kiếm.'} />
+          <ManagementPagination {...studentPage} total={filteredStudents.length} itemLabel="học sinh" onPageChange={changeListPage} />
+        </>}
       </>}
 
       {accountDialog && <ModalOverlay isOpen isDismissable className="learning-admin-modal-overlay" onOpenChange={(open) => { if (!open && !submittingAccount) setAccountDialog(null) }}><Modal className="learning-admin-modal"><Dialog aria-label={accountDialog.kind === 'teacher' ? editingTeacher ? 'Chỉnh sửa giáo viên' : 'Thêm giáo viên mới' : editingStudent ? 'Chỉnh sửa học sinh' : 'Thêm học sinh mới'}><form onSubmit={(event) => void submitAccount(event)}><header><div><span>{accountDialog.mode === 'create' ? 'Tạo tài khoản' : 'Cập nhật tài khoản'}</span><h2>{accountDialog.kind === 'teacher' ? editingTeacher ? 'Chỉnh sửa giáo viên' : 'Thêm giáo viên mới' : editingStudent ? 'Chỉnh sửa học sinh' : 'Thêm học sinh mới'}</h2><p>{accountDialog.kind === 'teacher' ? accountDialog.mode === 'create' ? 'Hệ thống tạo mã giáo viên 4 số và mật khẩu tạm 6 số.' : 'Mã giáo viên hiện tại được giữ nguyên.' : accountDialog.mode === 'create' ? 'Hệ thống tạo mật khẩu tạm 6 số và gán giáo viên phụ trách.' : 'Có thể chuyển học sinh sang giáo viên phụ trách khác.'}</p></div><Button className="learning-admin-modal-close" onPress={() => setAccountDialog(null)} aria-label="Đóng"><CloseIcon /></Button></header><div className="learning-admin-modal-fields">{accountDialog.kind === 'teacher' ? <><label className="is-compact"><span>Xưng hô</span><select value={teacherForm.teacherTitle} onChange={(event) => setTeacherForm((current) => ({ ...current, teacherTitle: event.target.value as 'thay' | 'co' }))}><option value="co">Cô</option><option value="thay">Thầy</option></select></label><label><span>Họ và tên</span><input value={teacherForm.name} onChange={(event) => setTeacherForm((current) => ({ ...current, name: event.target.value }))} placeholder="Ví dụ: Phan Thị Mai" autoComplete="name" /></label><label><span>Tên đăng nhập</span><input value={teacherForm.username} onChange={(event) => setTeacherForm((current) => ({ ...current, username: event.target.value.toLowerCase() }))} placeholder="Ví dụ: mai.hinhhoc" autoCapitalize="none" autoComplete="off" /></label><label><span>Số điện thoại</span><input value={teacherForm.phoneNumber} onChange={(event) => setTeacherForm((current) => ({ ...current, phoneNumber: event.target.value }))} placeholder="Ví dụ: 0901 234 567" inputMode="tel" autoComplete="tel" aria-invalid={teacherForm.phoneNumber.length > 0 && !teacherPhoneIsValid} /><small>Học sinh sẽ dùng số này để gọi hoặc nhắn Zalo.</small></label></> : <><label><span>Họ và tên</span><input value={studentForm.name} onChange={(event) => setStudentForm((current) => ({ ...current, name: event.target.value }))} placeholder="Ví dụ: Nguyễn Minh Anh" autoComplete="name" /></label><label><span>Tên đăng nhập</span><input value={studentForm.username} onChange={(event) => setStudentForm((current) => ({ ...current, username: event.target.value.toLowerCase() }))} placeholder="Ví dụ: minhanh.7a" autoCapitalize="none" autoComplete="off" /></label><label><span>Giáo viên phụ trách</span><select value={studentForm.teacherId} onChange={(event) => setStudentForm((current) => ({ ...current, teacherId: event.target.value }))}><option value="">Chọn giáo viên</option>{teachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name} · mã {teacher.teacherCode ?? '—'}</option>)}</select><small>Học sinh sẽ xuất hiện trong danh sách quản lý của giáo viên này.</small></label></>}</div>{modalError && <p className="learning-admin-modal-error" role="alert">{modalError}</p>}<footer><button type="button" className="is-secondary" disabled={submittingAccount} onClick={() => setAccountDialog(null)}>Hủy</button><button type="submit" disabled={submittingAccount || (accountDialog.kind === 'teacher' ? !teacherFormValid : !studentFormValid)}>{submittingAccount ? 'Đang lưu...' : accountDialog.mode === 'create' ? 'Tạo tài khoản' : 'Lưu thay đổi'}</button></footer></form></Dialog></Modal></ModalOverlay>}

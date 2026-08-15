@@ -202,6 +202,7 @@ export function AuthRolePanel({
     <form
       className={variant === 'dialog' ? 'landing-auth-form' : 'account-auth-form'}
       onSubmit={submit}
+      data-mode={mode}
     >
       <div className={variant === 'dialog' ? 'landing-auth-tabs' : 'account-auth-tabs'}>
         {(['login', 'register'] as const).map((item) => (
@@ -216,48 +217,53 @@ export function AuthRolePanel({
           </button>
         ))}
       </div>
-      <div className={variant === 'dialog' ? 'landing-auth-fields' : 'account-auth-fields'}>
-        {mode === 'register' && (
-          <>
-            <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-name`}>
-              <span>Họ và tên</span>
-              <input id={`${formId}-name`} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ví dụ: Nguyễn Minh Anh" autoComplete="name" required />
-            </label>
-            <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-teacher-code`}>
-              <span>Mã giáo viên</span>
-              <input id={`${formId}-teacher-code`} value={teacherCode} onChange={(e) => setTeacherCode(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="Ví dụ: 2486" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} autoComplete="off" required />
-              {teacherLookup.status === 'loading' && <small>Đang kiểm tra mã giáo viên...</small>}
-              {teacherLookup.status === 'found' && <small className="auth-teacher-confirmed">Giáo viên: {teacherLookup.name}</small>}
-              {teacherLookup.status === 'missing' && <small className="auth-teacher-missing">Chưa tìm thấy giáo viên với mã này.</small>}
-              {teacherLookup.status === 'idle' && <small>Nhập đúng mã để kiểm tra tên giáo viên trước khi tạo tài khoản.</small>}
-            </label>
-          </>
-        )}
-        <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-username`}>
-          <span>Tên đăng nhập</span>
-          <input id={`${formId}-username`} value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Tên em đã đăng ký" autoCapitalize="none" autoComplete="username" autoFocus={variant === 'dialog' && mode === 'login'} required />
-        </label>
-        <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-password`}>
-          <span>Mật khẩu</span>
-          <input id={`${formId}-password`} value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="Nhập mật khẩu" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={mode === 'register' ? 6 : undefined} />
-          {mode === 'register' && <small>Từ 6 ký tự, không bắt buộc chữ hoa hoặc ký tự đặc biệt.</small>}
-        </label>
-        {mode === 'register' && (
-          <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-password-confirmation`}>
-            <span>Nhập lại mật khẩu</span>
-            <input id={`${formId}-password-confirmation`} value={passwordConfirmation} onChange={(e) => setPasswordConfirmation(e.target.value)} type="password" placeholder="Nhập lại đúng mật khẩu" autoComplete="new-password" required minLength={6} />
-            {passwordConfirmation.length > 0 && password !== passwordConfirmation && <small className="auth-teacher-missing">Hai mật khẩu chưa trùng nhau.</small>}
+      <div className={variant === 'dialog' ? 'landing-auth-scroll' : undefined}>
+        <div className={variant === 'dialog' ? 'landing-auth-fields' : 'account-auth-fields'}>
+          {mode === 'register' && (
+            <>
+              <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-name`}>
+                <span>Họ và tên</span>
+                <input id={`${formId}-name`} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ví dụ: Nguyễn Minh Anh" autoComplete="name" required />
+              </label>
+              <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-teacher-code`}>
+                <span>Mã giáo viên</span>
+                <input id={`${formId}-teacher-code`} value={teacherCode} onChange={(e) => setTeacherCode(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="Ví dụ: 2486" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} autoComplete="off" required />
+                {teacherLookup.status === 'loading' && <small>Đang kiểm tra mã giáo viên...</small>}
+                {teacherLookup.status === 'found' && <small className="auth-teacher-confirmed">Giáo viên: {teacherLookup.name}</small>}
+                {teacherLookup.status === 'missing' && <small className="auth-teacher-missing">Chưa tìm thấy giáo viên với mã này.</small>}
+                {teacherLookup.status === 'idle' && <small>Nhập đúng mã để kiểm tra tên giáo viên trước khi tạo tài khoản.</small>}
+              </label>
+            </>
+          )}
+          <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-username`}>
+            <span>Tên đăng nhập</span>
+            <input id={`${formId}-username`} value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Tên em đã đăng ký" autoCapitalize="none" autoComplete="username" autoFocus={variant === 'dialog' && mode === 'login'} required />
           </label>
-        )}
+          <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-password`}>
+            <span>Mật khẩu</span>
+            <input id={`${formId}-password`} value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="Nhập mật khẩu" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={mode === 'register' ? 6 : undefined} />
+            {mode === 'register' && <small>Từ 6 ký tự, không bắt buộc chữ hoa hoặc ký tự đặc biệt.</small>}
+          </label>
+          {mode === 'register' && (
+            <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-password-confirmation`}>
+              <span>Nhập lại mật khẩu</span>
+              <input id={`${formId}-password-confirmation`} value={passwordConfirmation} onChange={(e) => setPasswordConfirmation(e.target.value)} type="password" placeholder="Nhập lại đúng mật khẩu" autoComplete="new-password" required minLength={6} />
+              {passwordConfirmation.length > 0 && password !== passwordConfirmation && <small className="auth-teacher-missing">Hai mật khẩu chưa trùng nhau.</small>}
+            </label>
+          )}
+        </div>
+        {error && <p className={variant === 'dialog' ? 'landing-auth-error' : 'account-auth-error'} role="alert">{error}</p>}
       </div>
-      {error && <p className={variant === 'dialog' ? 'landing-auth-error' : 'account-auth-error'} role="alert">{error}</p>}
-      <button
-        type="submit"
-        disabled={loading || (mode === 'register' && !registrationReady)}
-        className={variant === 'dialog' ? 'landing-auth-submit' : 'account-auth-submit'}
-      >
-        {loading ? 'Đang xử lý...' : mode === 'login' ? 'Vào học' : 'Tạo tài khoản'}
-      </button>
+      <div className={variant === 'dialog' ? 'landing-auth-actions' : undefined}>
+        {variant === 'dialog' && mode === 'register' && <small>Điền đủ thông tin để mở nút tạo tài khoản.</small>}
+        <button
+          type="submit"
+          disabled={loading || (mode === 'register' && !registrationReady)}
+          className={variant === 'dialog' ? 'landing-auth-submit' : 'account-auth-submit'}
+        >
+          {loading ? 'Đang xử lý...' : mode === 'login' ? 'Vào học' : 'Tạo tài khoản'}
+        </button>
+      </div>
     </form>
   )
 }

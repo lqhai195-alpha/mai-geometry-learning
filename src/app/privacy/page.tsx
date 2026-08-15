@@ -41,7 +41,22 @@ export default function PrivacyPage() {
       </section>
 
       <section>
-        <h2>6. Liên hệ</h2>
+        <h2>6. Thời gian lưu giữ</h2>
+        <p>Dữ liệu được lưu trong thời gian tài khoản còn phục vụ việc học và quản lý lớp. Khi tài khoản không còn cần thiết hoặc có yêu cầu hợp lệ, quản trị viên sẽ xóa hoặc ẩn danh dữ liệu trong phạm vi hệ thống vận hành; bản sao lưu có thể được giữ thêm một thời gian giới hạn để bảo đảm khả năng khôi phục.</p>
+      </section>
+
+      <section>
+        <h2>7. Nhà cung cấp hạ tầng</h2>
+        <p>Hệ thống sử dụng Cloudflare để vận hành ứng dụng và Turso để lưu trữ cơ sở dữ liệu. Các nhà cung cấp này chỉ xử lý dữ liệu kỹ thuật cần thiết để cung cấp dịch vụ. Dữ liệu học sinh không được bán, cho thuê hoặc chia sẻ cho mục đích quảng cáo.</p>
+      </section>
+
+      <section>
+        <h2>8. Dữ liệu của học sinh nhỏ tuổi</h2>
+        <p>Tài khoản học sinh được sử dụng trong phạm vi học tập dưới sự hướng dẫn của giáo viên và sự đồng hành của phụ huynh hoặc người giám hộ khi cần. Phụ huynh hoặc người giám hộ có thể yêu cầu xem, chỉnh sửa hay xóa dữ liệu của học sinh qua giáo viên phụ trách hoặc kênh liên hệ của hệ thống.</p>
+      </section>
+
+      <section>
+        <h2>9. Liên hệ</h2>
         <p>{supportEmail
           ? <>Gửi yêu cầu về dữ liệu tới <a href={`mailto:${supportEmail}`}>{supportEmail}</a> hoặc liên hệ giáo viên phụ trách.</>
           : 'Mọi yêu cầu về dữ liệu được tiếp nhận qua giáo viên phụ trách hoặc quản trị viên của hệ thống.'}</p>

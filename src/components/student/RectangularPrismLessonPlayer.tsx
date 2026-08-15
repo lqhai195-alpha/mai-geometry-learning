@@ -15,6 +15,11 @@ import {
 } from '@/modules/curriculum/domain/cubeLessonJourney'
 import type { LessonProgressDto } from '@/modules/learning/domain/progress'
 import { createInitialLessonPlayerState, lessonPlayerReducer, nextLessonProgress } from '@/modules/learning/presentation/lessonPlayerState'
+import {
+  lessonSectionActionLabel,
+  lessonSectionCompletionMessage,
+  lessonSectionReadyMessage,
+} from '@/modules/learning/presentation/learnerFeedback'
 import { PracticePanel } from '@/components/geo-ai/educational/PracticePanel'
 import { CubeGeometryLab } from './geometry/CubeGeometryLab'
 import type { LearningUser } from '@/components/geo-ai/auth/AuthRolePanel'
@@ -117,13 +122,16 @@ export function PolyhedronLessonPlayer({
   if (!profile) throw new Error(`Missing interactive presentation profile for ${lesson.key}.`)
   const staffPreview = isStaffLessonViewer(user?.role)
   const viewerRoleLabel = lessonViewerRoleLabel(user?.role)
+  const learnerName = user?.role === 'student' ? user.name : null
   const [state, dispatch] = useReducer(
     lessonPlayerReducer,
     createInitialLessonPlayerState(lesson.steps, requestedStepId, PREVIEW_MODE || staffPreview),
   )
   const [activeSectionId, setActiveSectionId] = useState<CubeLessonSectionId>(() => cubeSectionForStepId(requestedStepId).id)
   const [practiceOpen, setPracticeOpen] = useState(false)
-  const [mobileSheetSnap, setMobileSheetSnap] = useState<'peek' | 'reading' | 'full'>('reading')
+  const [mobileSheetSnap, setMobileSheetSnap] = useState<'peek' | 'reading' | 'full'>(() => (
+    cubeSectionForStepId(requestedStepId).id === 'explore' ? 'peek' : 'reading'
+  ))
   const [completedExampleIds, setCompletedExampleIds] = useState<string[]>([])
   const [formulaMode, setFormulaMode] = useState<'area' | 'volume'>('area')
   const [areaStage, setAreaStage] = useState<'closed' | 'net' | 'strip'>('closed')
@@ -144,7 +152,7 @@ export function PolyhedronLessonPlayer({
   }, [practiceOpen])
 
   useEffect(() => {
-    setMobileSheetSnap('reading')
+    setMobileSheetSnap(activeSectionId === 'explore' ? 'peek' : 'reading')
   }, [activeSectionId])
 
   useEffect(() => {
@@ -205,7 +213,13 @@ export function PolyhedronLessonPlayer({
         completedStepIds = saved.completedStepIds
         currentStepId = saved.currentStepId
       }
-      dispatch({ type: 'save-succeeded', currentStepId, completedStepIds, preview: PREVIEW_MODE })
+      dispatch({
+        type: 'save-succeeded',
+        currentStepId,
+        completedStepIds,
+        preview: PREVIEW_MODE,
+        message: lessonSectionCompletionMessage(activeSection.label, learnerName),
+      })
       const nextSection = cubeSectionForStepId(currentStepId)
       setActiveSectionId(nextSection.id)
       window.history.replaceState(null, '', sectionHref(lesson, nextSection, assignmentId))
@@ -221,7 +235,13 @@ export function PolyhedronLessonPlayer({
     const next = nextLessonProgress({ steps: lesson.steps, completedStepIds: state.completedStepIds, currentStepId: practiceStep.id })
     if (!next) return
     const saved = await persistProgress(next.currentStepId, next.completedStepIds)
-    dispatch({ type: 'save-succeeded', currentStepId: saved.currentStepId, completedStepIds: saved.completedStepIds, preview: PREVIEW_MODE })
+    dispatch({
+      type: 'save-succeeded',
+      currentStepId: saved.currentStepId,
+      completedStepIds: saved.completedStepIds,
+      preview: PREVIEW_MODE,
+      message: lessonSectionCompletionMessage('Luyện tập', learnerName),
+    })
   }
 
   if (practiceOpen) {
@@ -305,7 +325,9 @@ export function PolyhedronLessonPlayer({
             </button>
             <div role="group" aria-label="Độ mở bảng nhiệm vụ">
               {(['peek', 'reading', 'full'] as const).map((snap) => (
-                <button key={snap} type="button" className={mobileSheetSnap === snap ? 'is-active' : ''} onClick={() => setMobileSheetSnap(snap)} aria-label={snap === 'peek' ? 'Thu gọn bảng nhiệm vụ' : snap === 'reading' ? 'Mở bảng ở chế độ đọc' : 'Mở bảng toàn màn hình'} />
+                <button key={snap} type="button" className={mobileSheetSnap === snap ? 'is-active' : ''} aria-pressed={mobileSheetSnap === snap} onClick={() => setMobileSheetSnap(snap)} aria-label={snap === 'peek' ? 'Ưu tiên xem mô hình' : snap === 'reading' ? 'Cân bằng mô hình và nội dung' : 'Ưu tiên đọc nội dung'}>
+                  {snap === 'peek' ? 'Mô hình' : snap === 'reading' ? 'Cân bằng' : 'Nội dung'}
+                </button>
               ))}
             </div>
           </div>
@@ -327,18 +349,21 @@ export function PolyhedronLessonPlayer({
                     ? 'Đang lưu...'
                     : state.saveState === 'error'
                       ? state.saveMessage
-                      : activeSection.id === 'examples' && !examplesReady
-                        ? `Đã xem ${completedExampleIds.length}/${lesson.examples.length} ví dụ`
-                        : 'Sẵn sàng sang phần tiếp theo'}
+                      : (state.saveState === 'saved' || state.saveState === 'preview') && state.saveMessage
+                        ? state.saveMessage
+                        : lessonSectionReadyMessage({
+                            sectionId: activeSection.id,
+                            learnerName,
+                            completedExamples: completedExampleIds.length,
+                            totalExamples: lesson.examples.length,
+                          })}
               </span>
-              <button type="button" disabled={state.saveState === 'saving' || !examplesReady} onClick={() => void completeSection(activeSection)}>
-                {sectionComplete
-                  ? 'Đã hoàn thành'
-                  : activeSection.id === 'practice'
-                    ? 'Bắt đầu 10 câu luyện tập'
-                    : staffPreview
-                      ? 'Xem phần tiếp theo'
-                      : 'Hoàn thành phần'}
+              <button type="button" disabled={state.saveState === 'saving' || !examplesReady || (!staffPreview && sectionComplete)} onClick={() => void completeSection(activeSection)}>
+                {staffPreview
+                  ? 'Xem phần tiếp theo'
+                  : sectionComplete
+                    ? 'Phần đã hoàn thành'
+                    : lessonSectionActionLabel(activeSection.id)}
                 <span aria-hidden="true">→</span>
               </button>
             </footer>

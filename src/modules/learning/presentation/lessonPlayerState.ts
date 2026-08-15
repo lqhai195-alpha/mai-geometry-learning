@@ -13,7 +13,7 @@ export type LessonPlayerAction =
   | { type: 'go-to-step'; stepId: string }
   | { type: 'set-prediction'; value: string }
   | { type: 'save-started' }
-  | { type: 'save-succeeded'; currentStepId: string; completedStepIds: string[]; preview?: boolean }
+  | { type: 'save-succeeded'; currentStepId: string; completedStepIds: string[]; preview?: boolean; message?: string }
   | { type: 'save-failed'; message: string }
 
 export function createInitialLessonPlayerState(
@@ -59,7 +59,7 @@ export function lessonPlayerReducer(
         currentStepId: action.currentStepId,
         completedStepIds: [...action.completedStepIds],
         saveState: action.preview ? 'preview' : 'saved',
-        saveMessage: action.preview ? 'Tiến độ chỉ lưu trong phiên hiện tại.' : 'Đã lưu tiến độ.',
+        saveMessage: action.message ?? (action.preview ? 'Tiến độ chỉ lưu trong phiên hiện tại.' : 'Đã lưu tiến độ.'),
       }
     case 'save-failed':
       return { ...state, saveState: 'error', saveMessage: action.message }

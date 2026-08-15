@@ -5,6 +5,7 @@ import { Html } from '@react-three/drei'
 import * as THREE from 'three'
 import { GeometryMesh } from './GeometryMesh'
 import type { ShowcaseItem } from '@/hooks/geo-ai/useShowcaseShapes'
+import { isMobileViewport } from '@/lib/uiBreakpoints'
 
 const SHAPE_SCALE = 4.5
 const HOVER_SCALE = 1.18
@@ -50,7 +51,7 @@ function ShowcaseShape({
   const isSphere = item.model.spec.shape === 'sphere'
   const sphereR = isSphere ? (item.model.spec.params.r ?? 1) : 0
   const shapeColor = COLOR_PALETTE[index % COLOR_PALETTE.length] ?? '#22d3ee'
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768
+  const isMobile = typeof window !== 'undefined' && isMobileViewport(window.innerWidth)
   const wordCount = item.label.split(' ').length
   const lineCount = isMobile ? Math.ceil(wordCount / 3) : 1
   const labelY = -3.5 - (lineCount - 1) * 0.6

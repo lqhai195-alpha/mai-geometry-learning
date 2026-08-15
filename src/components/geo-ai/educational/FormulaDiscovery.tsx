@@ -1022,7 +1022,7 @@ export default function FormulaDiscovery({ shape }: FormulaDiscoveryProps) {
               </p>
               {serverPracticeResult.weakTopics.length === 0 ? (
                 <p className="mt-1 text-xs leading-relaxed text-emerald-800">
-                  Tốt lắm. Em đã nắm chắc bài này, có thể chuyển sang bài nâng cao.
+                  Em đã trả lời đúng toàn bộ phần này và có thể chuyển sang bài nâng cao.
                 </p>
               ) : (
                 <div className="mt-2 space-y-2">

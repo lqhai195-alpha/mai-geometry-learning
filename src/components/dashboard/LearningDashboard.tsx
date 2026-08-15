@@ -28,10 +28,33 @@ function roleLabel(role: LearningDashboardData['role']): string {
 }
 
 function rolePrompt(role: LearningDashboardData['role']): string {
-  if (role === 'admin' || role === 'teacher') {
-    return 'Chọn một hình khối để xem toàn bộ trải nghiệm mà học sinh sẽ nhìn thấy.'
-  }
+  if (role === 'admin') return 'Quản lý giáo viên, học sinh và những tài khoản cần hỗ trợ từ một nơi.'
+  if (role === 'teacher') return 'Xem kết quả mới, nhận ra học sinh cần hỗ trợ rồi mở bài học khi cần.'
   return 'Chọn khối lớp, chạm vào một hình và bắt đầu từ điều em tò mò nhất.'
+}
+
+function roleHeadline(role: LearningDashboardData['role']): string {
+  if (role === 'admin') return 'hôm nay cần xử lý gì?'
+  if (role === 'teacher') return 'lớp mình cần gì hôm nay?'
+  return 'hôm nay học gì?'
+}
+
+function greetingName(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean)
+  return words.length > 3 ? words.slice(-2).join(' ') : name
+}
+
+function scorePercent(score: number, total: number): number {
+  return total > 0 ? Math.round((score / total) * 100) : 0
+}
+
+function relativeActivityLabel(createdAt: number): string {
+  const elapsedMinutes = Math.max(0, Math.floor((Date.now() / 1000 - createdAt) / 60))
+  if (elapsedMinutes < 1) return 'Vừa xong'
+  if (elapsedMinutes < 60) return `${elapsedMinutes} phút trước`
+  const elapsedHours = Math.floor(elapsedMinutes / 60)
+  if (elapsedHours < 24) return `${elapsedHours} giờ trước`
+  return `${Math.floor(elapsedHours / 24)} ngày trước`
 }
 
 function lessonKindLabel(lesson: CoreLessonSummary): string {
@@ -99,18 +122,23 @@ export function LearningDashboard() {
   const resumePercent = dashboard.resume?.percent ?? 0
   const openAssignments = dashboard.assignments.filter((assignment) => !assignment.completed)
   const staffView = dashboard.role === 'admin' || dashboard.role === 'teacher'
+  const teacherResults = dashboard.submissions.slice(0, 4)
+  const teacherAttentionCount = dashboard.submissions.filter((submission) => scorePercent(submission.score, submission.total) < 70).length
+
+  const lessonTitle = (lessonKey: string) => lessons.find((lesson) => lesson.key === lessonKey)?.title ?? 'Bài hình học 3D'
 
   return (
     <main id="main-content" className="learning-home-shell">
       <motion.header
         className="learning-home-hero"
+        data-role={dashboard.role}
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.62, ease: [0.2, 0.8, 0.2, 1] }}
       >
         <div className="learning-home-intro">
           <p className="learning-home-kicker">{todayLabel()} · {roleLabel(dashboard.role)}</p>
-          <h1><span>Chào <em>{dashboard.name}</em>,</span><span>hôm nay học gì?</span></h1>
+          <h1><span>Chào <em title={dashboard.name}>{greetingName(dashboard.name)}</em>,</span><span>{roleHeadline(dashboard.role)}</span></h1>
           <p>{rolePrompt(dashboard.role)}</p>
           <dl className="learning-home-pulse" data-count={dashboard.stats.length} aria-label="Tổng quan học tập">
             {dashboard.stats.map((stat) => {
@@ -137,7 +165,7 @@ export function LearningDashboard() {
           </dl>
         </div>
 
-        {resumeLesson && (
+        {!staffView && resumeLesson && (
           <a href={resumeHref} className="learning-home-resume">
             <div className="learning-home-resume-copy">
               <span>{staffView ? 'Bài học nổi bật' : resumePercent > 0 ? 'Tiếp tục bài đang học' : 'Gợi ý mở đầu'}</span>
@@ -156,9 +184,56 @@ export function LearningDashboard() {
             </div>
           </a>
         )}
+
+        {dashboard.role === 'teacher' && (
+          <section className="learning-home-role-focus" data-role="teacher" aria-labelledby="teacher-focus-title">
+            <header>
+              <span>Ưu tiên hôm nay</span>
+              <p>{teacherAttentionCount > 0 ? `${teacherAttentionCount} kết quả dưới 7 điểm` : 'Nhịp học đang ổn định'}</p>
+              <h2 id="teacher-focus-title">{teacherAttentionCount > 0 ? 'Xem học sinh cần hỗ trợ trước.' : 'Theo dõi kết quả mới của lớp.'}</h2>
+            </header>
+            <div className="learning-home-role-list">
+              {teacherResults.length > 0 ? teacherResults.map((submission) => {
+                const percent = scorePercent(submission.score, submission.total)
+                return (
+                  <article key={submission.id} data-attention={percent < 70 ? 'true' : undefined}>
+                    <span aria-hidden="true">{submission.studentName?.trim().slice(0, 1).toUpperCase() || 'H'}</span>
+                    <div><b>{submission.studentName ?? 'Học sinh'}</b><small>{lessonTitle(submission.shapeKey)} · {relativeActivityLabel(submission.createdAt)}</small></div>
+                    <strong>{submission.score}/{submission.total}</strong>
+                  </article>
+                )
+              }) : (
+                <div className="learning-home-role-empty"><b>Chưa có kết quả mới.</b><p>Kết quả học sinh nộp sẽ xuất hiện tại đây để thầy cô xem nhanh.</p></div>
+              )}
+            </div>
+            <footer>
+              <a href="/management">Mở không gian giáo viên <i aria-hidden="true">→</i></a>
+              <small>{dashboard.classrooms.length > 0 ? `${dashboard.classrooms.length} lớp · ${dashboard.assignments.length} bài đã giao` : `${dashboard.stats[0]?.value ?? '0'} học sinh đang quản lý`}</small>
+            </footer>
+          </section>
+        )}
+
+        {dashboard.role === 'admin' && (
+          <section className="learning-home-role-focus" data-role="admin" aria-labelledby="admin-focus-title">
+            <header>
+              <span>Điều hành hệ thống</span>
+              <p>Tài khoản và học tập</p>
+              <h2 id="admin-focus-title">Bắt đầu từ việc cần xử lý ngay.</h2>
+            </header>
+            <div className="learning-home-admin-actions">
+              <a href="/management"><span>01</span><div><b>Quản lý giáo viên</b><small>Tạo tài khoản, cập nhật liên hệ và reset mật khẩu.</small></div><i aria-hidden="true">↗</i></a>
+              <a href="/management"><span>02</span><div><b>Quản lý học sinh</b><small>Xem giáo viên phụ trách, tiến trình và kết quả gần nhất.</small></div><i aria-hidden="true">↗</i></a>
+              <a href="#learning-path-title"><span>03</span><div><b>Kiểm tra nội dung học</b><small>Mở toàn bộ bài với chế độ xem không lưu tiến độ.</small></div><i aria-hidden="true">↓</i></a>
+            </div>
+            <footer>
+              <a href="/management">Vào trang quản trị <i aria-hidden="true">→</i></a>
+              <small>Dữ liệu tổng quan được cập nhật theo lần tải trang gần nhất.</small>
+            </footer>
+          </section>
+        )}
       </motion.header>
 
-      {openAssignments.length > 0 && (
+      {!staffView && openAssignments.length > 0 && (
         <aside className="learning-home-reminder">
           <span>{openAssignments.length} bài đang chờ</span>
           <p>{openAssignments[0]?.title}</p>
@@ -169,10 +244,10 @@ export function LearningDashboard() {
       <section className="learning-path" aria-labelledby="learning-path-title">
         <header className="learning-path-heading">
           <div>
-            <p>Hành trình Khối 7-9</p>
-            <h2 id="learning-path-title">Chọn một hình để bắt đầu.</h2>
+            <p>{staffView ? 'Thư viện nội dung Khối 7-9' : 'Hành trình Khối 7-9'}</p>
+            <h2 id="learning-path-title">{staffView ? 'Mở một bài để xem trải nghiệm học sinh.' : 'Chọn một hình để bắt đầu.'}</h2>
           </div>
-          <span>Thứ tự học được sắp theo tài liệu giáo viên</span>
+          <span>{staffView ? 'Chế độ xem của thầy cô không lưu tiến độ hoặc kết quả' : 'Thứ tự học được sắp theo tài liệu giáo viên'}</span>
         </header>
 
         <div className="learning-path-grades">

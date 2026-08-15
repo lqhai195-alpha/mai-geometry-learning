@@ -7,14 +7,14 @@ export type { ShapeData, ExampleDef, FormulaSet }
 // ── Runtime override registry ──────────────────────────────────────────────
 // Public preview can bootstrap from the bundled curriculum without a private
 // database. Production deployments load the persisted curriculum via the API.
-const demoSeed = process.env.NEXT_PUBLIC_APP_MODE === 'preview'
+const previewSeed = process.env.NEXT_PUBLIC_APP_MODE === 'preview'
   ? shapesDatabase as unknown as { shapes: Record<string, ShapeData>; examples: ExampleDef[] }
   : null
 const runtimeShapes = new Map<string, ShapeData>(
-  demoSeed ? Object.entries(demoSeed.shapes).filter(([key]) => isCurriculumShape(key)) : [],
+  previewSeed ? Object.entries(previewSeed.shapes).filter(([key]) => isCurriculumShape(key)) : [],
 )
-let runtimeExamples: ExampleDef[] | null = demoSeed
-  ? normalizeStudentExamples(demoSeed.examples)
+let runtimeExamples: ExampleDef[] | null = previewSeed
+  ? normalizeStudentExamples(previewSeed.examples)
   : null
 
 export function registerShapeData(key: string, data: ShapeData): void {
