@@ -82,9 +82,9 @@ Không dùng cấu hình công khai cho production có tài khoản hoặc dữ 
 
 Production dùng Worker và database Turso riêng thuộc tài khoản dự án, được khai báo trong `wrangler.production.jsonc`.
 
-Bản kiểm thử nghiệm thu kỹ thuật: <https://mai-geometry-learning.hinhhoc3d-dn.workers.dev>
+Production hiện hành: <https://mai-geometry-learning.hinhhoc3d-dn.workers.dev>
 
-URL trên chưa được xem là go-live chính thức. Cổng release vẫn chặn phát hành cuối cho đến khi chín bài, nội dung pháp lý và người duyệt được xác nhận trong `docs/production-release-status.json`. Kiểm tra sao lưu/khôi phục là hạng mục sau phát hành ở giai đoạn hiện tại.
+Mốc phát hành tạm thời được duyệt ngày 15/08/2026. Chín bài học sẽ tiếp tục được hiệu chỉnh; khi nội dung một bài thay đổi đáng kể, trạng thái bài đó trong `docs/production-release-status.json` phải được đưa về `pending` cho đến khi được duyệt lại. Kiểm tra sao lưu/khôi phục là hạng mục sau phát hành ở giai đoạn hiện tại.
 
 ```bash
 pnpm production:ready
