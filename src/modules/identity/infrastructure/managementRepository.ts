@@ -109,6 +109,7 @@ export async function getManagementOverview(session: LearningSession) {
       const teacherTitle = isTeacherTitle(profile?.teacherTitle) ? profile.teacherTitle : null
       return {
         ...teacher,
+        rawName: teacher.name,
         name: formatTeacherName(teacher.name, teacherTitle),
         teacherTitle,
         mustChangePassword: Boolean(teacher.mustChangePassword),

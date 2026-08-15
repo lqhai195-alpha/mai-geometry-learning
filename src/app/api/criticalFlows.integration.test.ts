@@ -81,6 +81,9 @@ describe('critical account, learning, and management flows', () => {
   it('connects admin, teacher, student, progress, assessment, and password recovery', async () => {
     const loginRoute = await import('@/app/api/auth/login/route')
     const teacherRoute = await import('@/app/api/management/teachers/route')
+    const teacherUpdateRoute = await import('@/app/api/management/teachers/[teacherId]/route')
+    const studentRoute = await import('@/app/api/management/students/route')
+    const studentDetailsRoute = await import('@/app/api/management/students/[studentId]/route')
     const registerRoute = await import('@/app/api/auth/register/route')
     const progressRoute = await import('@/app/api/student/progress/route')
     const assessmentRoute = await import('@/app/api/student/assessment-sessions/route')
@@ -122,12 +125,38 @@ describe('critical account, learning, and management flows', () => {
     expect(createdTeacher.teacher.displayPhone).toBe('0901 234 567')
     expect(createdTeacher.temporaryPassword).toMatch(/^\d{6}$/)
 
+    const updateTeacher = await teacherUpdateRoute.PATCH(
+      await jsonRequest('http://test/api/management/teachers/teacher-id', {
+        name: 'Mai kiểm thử cập nhật',
+        username: 'teacher.updated',
+        teacherTitle: 'co',
+        phoneNumber: '0909 222 333',
+      }, 'PATCH'),
+      { params: Promise.resolve({ teacherId: createdTeacher.teacher.id }) },
+    )
+    expect(updateTeacher.status).toBe(200)
+    await expect(updateTeacher.json()).resolves.toMatchObject({
+      teacher: {
+        id: createdTeacher.teacher.id,
+        name: 'Cô Mai kiểm thử cập nhật',
+        rawName: 'Mai kiểm thử cập nhật',
+        username: 'teacher.updated',
+        phoneNumber: '+84909222333',
+      },
+    })
+
     state.sessionCookie = undefined
     const teacherLogin = await loginRoute.POST(await jsonRequest('http://test/api/auth/login', {
-      identifier: 'teacher.e2e',
+      identifier: 'teacher.updated',
       password: createdTeacher.temporaryPassword,
     }))
     expect(teacherLogin.status).toBe(200)
+    const teacherCannotCreateStudent = await studentRoute.POST(await jsonRequest('http://test/api/management/students', {
+      name: 'Không được tạo',
+      username: 'forbidden.student',
+      teacherId: createdTeacher.teacher.id,
+    }))
+    expect(teacherCannotCreateStudent.status).toBe(403)
     const teacherPasswordChange = await changePasswordRoute.POST(await jsonRequest('http://test/api/auth/change-password', {
       password: 'teacher-new-safe-password',
     }))
@@ -168,7 +197,7 @@ describe('critical account, learning, and management flows', () => {
     expect(studentTeacherContact.status).toBe(200)
     await expect(studentTeacherContact.json()).resolves.toMatchObject({
       contact: {
-        name: 'Cô Mai kiểm thử',
+        name: 'Cô Mai kiểm thử cập nhật',
         phoneNumber: '+84935111222',
         displayPhone: '0935 111 222',
       },
@@ -215,6 +244,49 @@ describe('critical account, learning, and management flows', () => {
       identifier: 'admin.e2e',
       password: 'admin-safe-password',
     }))
+
+    const createSecondTeacher = await teacherRoute.POST(await jsonRequest('http://test/api/management/teachers', {
+      name: 'Nam phụ trách',
+      username: 'teacher.second',
+      teacherTitle: 'thay',
+      phoneNumber: '0912 345 678',
+    }))
+    expect(createSecondTeacher.status).toBe(201)
+    const secondTeacher = await createSecondTeacher.json() as { teacher: { id: string; name: string } }
+
+    const createManagedStudent = await studentRoute.POST(await jsonRequest('http://test/api/management/students', {
+      name: 'Học sinh do quản trị tạo',
+      username: 'student.managed',
+      teacherId: createdTeacher.teacher.id,
+    }))
+    expect(createManagedStudent.status).toBe(201)
+    const managedStudentCreated = await createManagedStudent.json() as {
+      student: { id: string; name: string; username: string; teacherId: string; teacherName: string }
+      temporaryPassword: string
+    }
+    expect(managedStudentCreated.temporaryPassword).toMatch(/^\d{6}$/)
+    expect(managedStudentCreated.student.teacherId).toBe(createdTeacher.teacher.id)
+    expect(managedStudentCreated.student.teacherName).toBe('Cô Mai kiểm thử cập nhật')
+
+    const updateManagedStudent = await studentDetailsRoute.PATCH(
+      await jsonRequest('http://test/api/management/students/student-id', {
+        name: 'Học sinh đã cập nhật',
+        username: 'student.managed.updated',
+        teacherId: secondTeacher.teacher.id,
+      }, 'PATCH'),
+      { params: Promise.resolve({ studentId: managedStudentCreated.student.id }) },
+    )
+    expect(updateManagedStudent.status).toBe(200)
+    await expect(updateManagedStudent.json()).resolves.toMatchObject({
+      student: {
+        id: managedStudentCreated.student.id,
+        name: 'Học sinh đã cập nhật',
+        username: 'student.managed.updated',
+        teacherId: secondTeacher.teacher.id,
+        teacherName: 'Thầy Nam phụ trách',
+      },
+    })
+
     const overview = await overviewRoute.GET()
     expect(overview.status).toBe(200)
     const overviewPayload = await overview.json() as {
@@ -254,5 +326,5 @@ describe('critical account, learning, and management flows', () => {
     const currentSession = await meRoute.GET()
     const currentSessionPayload = await currentSession.json() as { user: { mustChangePassword: boolean } }
     expect(currentSessionPayload.user.mustChangePassword).toBe(false)
-  }, 15_000)
+  }, 20_000)
 })
