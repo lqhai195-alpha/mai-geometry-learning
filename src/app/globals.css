@@ -1500,9 +1500,9 @@ body:has(.geo-workbench) .site-footer { display: none; }
 .student-mobile-mission { display:none; }
 .student-lab-column { min-width:0; border-right:1px solid var(--student-line); padding: clamp(.7rem, 1.5vw, 1.2rem); }
 .student-geometry-lab { display:grid; grid-template-rows:minmax(clamp(36rem,calc(100dvh - 11rem),46rem),1fr) auto; height:100%; gap:.8rem; }
-.student-viewer-stage { position:relative; min-height:clamp(36rem,calc(100dvh - 11rem),46rem); overflow:hidden; background: radial-gradient(circle at 50% 44%, rgba(255,255,255,.95), rgba(218,234,246,.72)); }
-.student-viewer-stage::before { content:''; position:absolute; inset:0; background-image:linear-gradient(rgba(21,90,146,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(21,90,146,.045) 1px,transparent 1px); background-size:28px 28px; pointer-events:none; }
-.student-viewer-canvas { position:absolute; inset:0; }.student-viewer-canvas > div { height:100%; }
+.student-viewer-stage { position:relative; isolation:isolate; min-height:clamp(36rem,calc(100dvh - 11rem),46rem); overflow:hidden; background: radial-gradient(circle at 50% 44%, rgba(255,255,255,.95), rgba(218,234,246,.72)); }
+.student-viewer-stage::before { content:''; position:absolute; z-index:0; inset:0; background-image:linear-gradient(rgba(21,90,146,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(21,90,146,.045) 1px,transparent 1px); background-size:28px 28px; pointer-events:none; }
+.student-viewer-canvas { position:absolute; z-index:1; inset:0; }.student-viewer-canvas > div { height:100%; }
 .student-viewer-caption { position:absolute; z-index:3; top:1rem; left:1rem; display:grid; gap:.15rem; border-left:3px solid var(--student-cobalt); background:rgba(255,255,255,.74); padding:.55rem .75rem; backdrop-filter:blur(10px); }.student-viewer-caption span { color:var(--student-cobalt); font-size:.52rem; font-weight:800; letter-spacing:.09em; text-transform:uppercase; }.student-viewer-caption b { font-size:.68rem; }
 .student-viewer-actions { position:absolute; z-index:4; bottom:1rem; left:1rem; display:flex; flex-wrap:wrap; justify-content:flex-start; gap:.4rem; }.student-viewer-actions button { min-height:2.85rem; border:1px solid rgba(21,90,146,.22); border-radius:.5rem; background:rgba(255,255,255,.86); padding:.55rem .7rem; color:var(--student-cobalt-strong); font-size:.68rem; font-weight:800; cursor:pointer; backdrop-filter:blur(10px); }.student-viewer-actions button[aria-pressed='true'] { border-color:var(--student-cobalt); background:var(--student-cobalt); color:white; }
 .student-viewer-actions button:hover,.student-geometry-groups button:hover { border-color:rgba(32,191,169,.65); background:#e7faf6; transform:translateY(-1px); }.student-viewer-actions button:active,.student-geometry-groups button:active { transform:translateY(1px); }
@@ -2701,12 +2701,12 @@ body:has(.geo-workbench) .site-footer { display: none; }
 .learning-home-resume-copy > p { margin: .65rem 0 0; color: var(--student-cobalt); font-size: .64rem; font-weight: 750; }
 .learning-home-resume-copy h2 { max-width: 10ch; margin: .55rem 0 0; font-size: clamp(2.4rem, 4.1vw, 4.7rem); letter-spacing: -.065em; line-height: .95; }
 .learning-home-resume-copy > small { max-width: 44ch; margin-top: .85rem; color: var(--student-muted); font-size: .72rem; line-height: 1.6; }
-.learning-home-resume-copy > strong { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: auto; border-top: 1px solid rgba(21, 90, 146, .2); padding-top: 1rem; color: var(--student-cobalt-strong); font-size: .7rem; }
+.learning-home-resume-copy > strong { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 1rem; color: var(--student-cobalt-strong); font-size: .7rem; }
 .learning-home-resume-copy > strong i { font-size: 1.2rem; font-style: normal; transition: transform 220ms ease; }
 .learning-home-resume:hover .learning-home-resume-copy > strong i { transform: translateX(4px); }
 
-.learning-home-resume-progress { display: grid; gap: .45rem; margin-top: 1.15rem; }
-.learning-home-resume-progress > span { display: block; width: min(100%, 18rem); height: .28rem; overflow: hidden; background: rgba(21, 90, 146, .13); }
+.learning-home-resume-progress { display: grid; gap: .55rem; margin-top: auto; padding-top: 1.4rem; }
+.learning-home-resume-progress > span { display: block; width: 100%; height: .2rem; overflow: hidden; background: rgba(21, 90, 146, .16); }
 .learning-home-resume-progress i { display: block; height: 100%; background: var(--student-cobalt); }
 .learning-home-resume-progress b { color: var(--student-muted); font-size: .56rem; }
 

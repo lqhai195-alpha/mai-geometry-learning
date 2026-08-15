@@ -240,8 +240,8 @@ export function LearningDashboard() {
               <h2>{resumeLesson.title}</h2>
               <small>{resumeLesson.description}</small>
               <div className="learning-home-resume-progress">
-                <span><i style={{ width: `${staffView ? 100 : resumePercent}%` }} /></span>
                 <b>{staffView ? 'Toàn bộ nội dung' : resumePercent > 0 ? `${resumePercent}% đã hoàn thành` : 'Sẵn sàng bắt đầu'}</b>
+                <span><i style={{ width: `${staffView ? 100 : resumePercent}%` }} /></span>
               </div>
               <strong>{staffView ? 'Xem bài học' : resumePercent > 0 ? 'Học tiếp' : 'Vào bài'} <i aria-hidden="true">→</i></strong>
             </div>
