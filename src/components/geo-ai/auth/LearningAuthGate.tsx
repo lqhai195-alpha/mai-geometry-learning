@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
+import { GeometryBrandMark } from '@/components/brand/GeometryBrandMark'
 import { AuthRolePanel, type LearningUser } from './AuthRolePanel'
 
 const PREVIEW_MODE = process.env.NEXT_PUBLIC_APP_MODE === 'preview'
@@ -33,28 +34,29 @@ export function LearningAuthGate({ children }: { children: ReactNode }) {
 
   if (loading) {
     return (
-      <div className="flex h-dvh items-center justify-center bg-slate-50 text-slate-500">
-        Đang kiểm tra đăng nhập...
+      <div className="auth-gate-shell auth-gate-loading">
+        <span aria-hidden="true" />
+        <p>Đang kiểm tra đăng nhập...</p>
       </div>
     )
   }
 
   if (!user) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-slate-50 px-4 text-slate-800">
-        <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl">
-          <div className="mb-4 text-center">
-            <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-cyan-50 text-2xl text-cyan-600 border border-cyan-150">
-              ▲
-            </div>
-            <h1 className="text-lg font-bold text-slate-900">Toán Học Thông Minh</h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Vui lòng đăng nhập để bắt đầu học.
-            </p>
+      <main id="main-content" className="auth-gate-shell">
+        <section className="auth-gate-card">
+          <a href="/" className="student-brand auth-gate-brand">
+            <GeometryBrandMark className="student-brand-mark" />
+            <span><b>Hình học 3D</b><small>phòng thí nghiệm hình học</small></span>
+          </a>
+          <div className="auth-gate-heading">
+            <span>Công cụ hình học 3D</span>
+            <h1>Tiếp tục hành trình học.</h1>
+            <p>Đăng nhập để mở phòng thực hành, lưu tiến trình và quay lại đúng bài em đang học.</p>
           </div>
           <AuthRolePanel user={null} onUserChange={setUser} />
-        </div>
-      </div>
+        </section>
+      </main>
     )
   }
 

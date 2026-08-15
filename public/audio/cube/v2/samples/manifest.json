@@ -1,0 +1,26 @@
+{
+  "provider": "Vbee",
+  "revision": 2,
+  "sampleText": "Đây là đỉnh A phẩy. Có ba cạnh gặp nhau tại đây: A phẩy B phẩy, A phẩy D phẩy và A A phẩy.",
+  "speed": 0.96,
+  "bitrate": 128,
+  "outputFormat": "mp3",
+  "voices": [
+    {
+      "code": "hn_female_ngochuyen_full_48k-fhg",
+      "label": "HN - Ngoc Huyen",
+      "slug": "hn-ngoc-huyen"
+    },
+    {
+      "code": "hn_female_maiphuong_vdts_48k-fhg",
+      "label": "HN - Mai Phuong",
+      "slug": "hn-mai-phuong"
+    },
+    {
+      "code": "sg_female_tuongvy_call_44k-fhg",
+      "label": "SG - Tuong Vy",
+      "slug": "sg-tuong-vy"
+    }
+  ],
+  "generatedAt": "2026-08-13T08:49:26.682Z"
+}

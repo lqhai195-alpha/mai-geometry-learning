@@ -78,6 +78,34 @@
       "when": 1786622400000,
       "tag": "0010_learning_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1786626000000,
+      "tag": "0011_student_accounts_and_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1786651200000,
+      "tag": "0012_teacher_account_architecture",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1786698830000,
+      "tag": "0013_security_rate_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1786723200000,
+      "tag": "0014_teacher_titles_and_four_digit_codes",
+      "breakpoints": true
     }
   ]
 }

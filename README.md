@@ -10,7 +10,7 @@ Các ưu tiên kiến trúc hiện tại:
 
 1. Điểm và kết quả học tập do server xác định.
 2. Một hành trình sản phẩm ưu tiên học sinh; teacher/classroom không phải UX đích ở giai đoạn hiện tại.
-3. Preview công khai chỉ đọc, không mở mutation hoặc dịch vụ trả phí.
+3. Chế độ công khai chỉ đọc, không mở mutation hoặc dịch vụ trả phí.
 4. Domain logic tách khỏi giao diện và framework.
 5. Lớp 6 và shape ngoài curriculum Khối 7–9 không xuất hiện trong API/UI học sinh.
 6. Thay đổi quan trọng phải có test và release gate.
@@ -41,7 +41,7 @@ Biến `NEXT_PUBLIC_APP_MODE` nhận một trong ba giá trị:
 | Mode | Mục đích | Quyền truy cập |
 |---|---|---|
 | `development` | Làm việc local | Auth và DB theo cấu hình local |
-| `preview` | Website Cloudflare để xem UI/nội dung mẫu | Chỉ curriculum tĩnh/read-only; chặn account, mutation, AI/TTS |
+| `preview` | Website Cloudflare công khai để xem UI/nội dung | Chỉ curriculum tĩnh/read-only; chặn account, mutation, AI/TTS |
 | `production` | Hệ thống có người dùng thật | Bắt buộc auth, DB và các security gate |
 
 ## Cài đặt local
@@ -67,25 +67,39 @@ pnpm build
 pnpm check
 ```
 
-## Cloudflare preview
+## Cloudflare công khai
 
-`wrangler.jsonc` được cấu hình cho Worker preview riêng của dự án mới. Preview dùng curriculum seed và không cần database riêng.
-
-Bản xem thử hiện tại: <https://mai-geometry-learning-preview.teamwc2026.workers.dev>
+`wrangler.jsonc` chỉ dùng khi cần tạo một bản curriculum tĩnh, không có tài khoản hay dữ liệu người học. Dự án không còn phụ thuộc vào Worker preview cũ.
 
 ```bash
-pnpm cf:build
-pnpm deploy
+pnpm cf:build:preview
+pnpm deploy:preview
 ```
 
-Không dùng cấu hình preview cho production có tài khoản hoặc dữ liệu học sinh.
+Không dùng cấu hình công khai cho production có tài khoản hoặc dữ liệu học sinh.
+
+## Cloudflare production
+
+Production dùng Worker và database Turso riêng thuộc tài khoản dự án, được khai báo trong `wrangler.production.jsonc`.
+
+Bản kiểm thử nghiệm thu kỹ thuật: <https://mai-geometry-learning.hinhhoc3d-dn.workers.dev>
+
+URL trên chưa được xem là go-live chính thức. Cổng release vẫn chặn phát hành cuối cho đến khi chín bài, nội dung pháp lý và người duyệt được xác nhận trong `docs/production-release-status.json`. Kiểm tra sao lưu/khôi phục là hạng mục sau phát hành ở giai đoạn hiện tại.
+
+```bash
+pnpm production:ready
+pnpm cf:build:production
+pnpm deploy:production
+```
+
+Không phát hành go-live cuối bằng `pnpm deploy:production` trước khi cổng release trả về `Production release gate: sẵn sàng.`. Quy trình đầy đủ nằm trong [`docs/PRODUCTION_RELEASE_CHECKLIST.md`](docs/PRODUCTION_RELEASE_CHECKLIST.md).
 
 ## Nguyên tắc dữ liệu
 
 - Client chỉ gửi câu trả lời và ID câu hỏi; không gửi điểm để server tin tưởng.
 - API dành cho học sinh không trả đáp án trước khi nộp.
 - Mỗi submission phải truy về được question version/assessment session.
-- Assessment session hiện đã có vertical slice: server phát snapshot bất biến, DTO không lộ đáp án và submission một lần. Cần chạy migration `0009_assessment_sessions.sql` trước khi bật tài khoản học sinh trên môi trường mới.
+- Assessment session hiện đã có vertical slice: server phát snapshot bất biến, DTO không lộ đáp án và submission một lần. Chạy `pnpm db:migrate` để áp dụng đủ migration trước khi bật tài khoản học sinh trên môi trường mới.
 - Dữ liệu trẻ em, liên hệ phụ huynh và notification cần consent, retention và audit log trước production.
 
 ## Ownership

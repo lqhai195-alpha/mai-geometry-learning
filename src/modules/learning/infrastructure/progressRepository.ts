@@ -1,5 +1,5 @@
 import { and, desc, eq } from 'drizzle-orm'
-import { db } from '@/db/client'
+import { db, isDbConfigured } from '@/db/client'
 import { studentLessonProgress, type StudentLessonProgressRow } from '@/db/schema'
 import {
   lessonProgressContextKey,
@@ -42,7 +42,7 @@ export async function findLessonProgress(input: {
   lessonKey: string
   assignmentId?: string | null
 }): Promise<StudentLessonProgressRow | null> {
-  if (!db) throw new Error('Database chưa cấu hình.')
+  if (!isDbConfigured()) throw new Error('Database chưa cấu hình.')
   const [row] = await db.select().from(studentLessonProgress).where(and(
     eq(studentLessonProgress.studentId, input.studentId),
     eq(studentLessonProgress.lessonKey, input.lessonKey),
@@ -52,7 +52,7 @@ export async function findLessonProgress(input: {
 }
 
 export async function findLatestLessonProgress(studentId: string): Promise<StudentLessonProgressRow | null> {
-  if (!db) throw new Error('Database chưa cấu hình.')
+  if (!isDbConfigured()) throw new Error('Database chưa cấu hình.')
   const [row] = await db.select().from(studentLessonProgress)
     .where(eq(studentLessonProgress.studentId, studentId))
     .orderBy(desc(studentLessonProgress.lastActivityAt))
@@ -64,7 +64,7 @@ export async function saveLessonProgress(
   studentId: string,
   progress: ValidatedLessonProgress,
 ): Promise<StudentLessonProgressRow> {
-  if (!db) throw new Error('Database chưa cấu hình.')
+  if (!isDbConfigured()) throw new Error('Database chưa cấu hình.')
   const contextKey = lessonProgressContextKey(progress.assignmentId)
   const existing = await findLessonProgress({
     studentId,

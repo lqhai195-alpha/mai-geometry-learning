@@ -1,0 +1,93 @@
+import type { CoreLessonKey } from '@/modules/curriculum/domain/lesson'
+
+export const PRISM_LESSON_KEYS = ['rectangular_prism', 'triangular_prism', 'quadrilateral_prism'] as const
+export type PrismLessonKey = (typeof PRISM_LESSON_KEYS)[number]
+
+export interface PrismLessonProfile {
+  key: PrismLessonKey
+  exploreInstruction: string
+  definition: string
+  vertexLabel: string
+  faceLabel: string
+  faceNotes: Array<{ label: string; text: string }>
+  areaSteps: string[]
+  areaReasoning: string
+  areaFormula: string
+  volumeDescription: string
+  volumeReasoning: [string, string]
+  volumeFormula: string
+  memoryNotes: string[]
+  workshopText: string
+  supportsAreaUnfolding: boolean
+}
+
+const profiles: Record<PrismLessonKey, PrismLessonProfile> = {
+  rectangular_prism: {
+    key: 'rectangular_prism',
+    exploreInstruction: 'Nhận diện 8 đỉnh, 12 cạnh, 2 mặt đáy và 4 mặt bên của hình hộp chữ nhật.',
+    definition: 'Hình hộp chữ nhật có 6 mặt là hình chữ nhật; ba kích thước là chiều dài a, chiều rộng b và chiều cao h.',
+    vertexLabel: 'Đỉnh A, B, C, D, A′, B′, C′, D′',
+    faceLabel: 'Mặt chữ nhật',
+    faceNotes: [
+      { label: 'Hai mặt đáy', text: 'ABCD và A′B′C′D′ song song, bằng nhau, có diện tích ab.' },
+      { label: 'Bốn mặt bên', text: 'Có kích thước a × h hoặc b × h.' },
+    ],
+    areaSteps: ['Trải sáu mặt thành hai đáy và bốn mặt bên.', 'Bốn mặt bên ghép thành dải có chiều dài 2(a+b) và chiều rộng h.', 'Vì vậy Sxq = 2(a+b)h.'],
+    areaReasoning: '2(a+b) × h',
+    areaFormula: 'Sxq = 2(a+b)h',
+    volumeDescription: 'Mỗi lớp có diện tích a × b. Xếp h lớp thì được thể tích hình hộp chữ nhật.',
+    volumeReasoning: ['Mỗi lớp: a × b = ab', 'Số lớp: h'],
+    volumeFormula: 'V = abh',
+    memoryNotes: ['a là chiều dài, b là chiều rộng, h là chiều cao.', 'Diện tích dùng đơn vị vuông; thể tích dùng đơn vị khối.', 'Đổi các kích thước về cùng một đơn vị trước khi tính.'],
+    workshopText: 'Dùng thước và bìa để dựng một chiếc hộp có ba kích thước khác nhau. Đo lại chiều dài, chiều rộng, chiều cao rồi tính thể tích của hộp.',
+    supportsAreaUnfolding: true,
+  },
+  triangular_prism: {
+    key: 'triangular_prism',
+    exploreInstruction: 'Nhận diện 6 đỉnh, 9 cạnh, 2 mặt đáy tam giác và 3 mặt bên hình chữ nhật.',
+    definition: 'Lăng trụ đứng tam giác có hai mặt đáy là hai tam giác bằng nhau và song song; ba mặt bên là hình chữ nhật.',
+    vertexLabel: 'Đỉnh A, B, C, A′, B′, C′',
+    faceLabel: 'Mặt',
+    faceNotes: [
+      { label: 'Hai mặt đáy', text: 'ABC và A′B′C′ bằng nhau, song song.' },
+      { label: 'Ba mặt bên', text: 'ABB′A′, BCC′B′ và ACC′A′ là hình chữ nhật.' },
+    ],
+    areaSteps: ['Ba mặt bên là các hình chữ nhật có chiều cao h.', 'Tổng chiều rộng của ba mặt bên chính là chu vi đáy Cđáy.', 'Vì vậy Sxq = Cđáy × h.'],
+    areaReasoning: 'Cđáy × h',
+    areaFormula: 'Sxq = Cđáy × h',
+    volumeDescription: 'Mỗi lớp có diện tích Sđáy. Xếp các lớp theo chiều cao h thì được thể tích lăng trụ.',
+    volumeReasoning: ['Mỗi lớp: Sđáy', 'Chiều cao xếp lớp: h'],
+    volumeFormula: 'V = Sđáy × h',
+    memoryNotes: ['Sđáy là diện tích một tam giác đáy; Cđáy là chu vi tam giác đáy.', 'h là chiều cao lăng trụ, tức độ dài cạnh bên.', 'Diện tích dùng đơn vị vuông; thể tích dùng đơn vị khối.'],
+    workshopText: 'Dùng bìa để dựng một lăng trụ tam giác. Đo hai mặt đáy, cạnh bên và kiểm tra các mặt bên có vuông góc với đáy hay không.',
+    supportsAreaUnfolding: false,
+  },
+  quadrilateral_prism: {
+    key: 'quadrilateral_prism',
+    exploreInstruction: 'Nhận diện 8 đỉnh, 12 cạnh, 2 mặt đáy tứ giác và 4 mặt bên hình chữ nhật.',
+    definition: 'Lăng trụ đứng tứ giác có hai đáy là hai tứ giác bằng nhau và song song; bốn cạnh bên vuông góc với đáy và bốn mặt bên là hình chữ nhật.',
+    vertexLabel: 'Đỉnh A, B, C, D, A′, B′, C′, D′',
+    faceLabel: 'Mặt',
+    faceNotes: [
+      { label: 'Hai mặt đáy', text: 'ABCD và A′B′C′D′ là hai tứ giác bằng nhau, nằm trên hai mặt phẳng song song.' },
+      { label: 'Bốn mặt bên', text: 'ABB′A′, BCC′B′, CDD′C′ và DAA′D′ đều là hình chữ nhật.' },
+    ],
+    areaSteps: ['Bốn mặt bên là các hình chữ nhật có cùng chiều cao h.', 'Tổng chiều rộng của bốn mặt bên chính là chu vi đáy Cđáy.', 'Vì vậy Sxq = Cđáy × h.'],
+    areaReasoning: 'Cđáy × h',
+    areaFormula: 'Sxq = Cđáy × h',
+    volumeDescription: 'Mỗi lớp cắt song song với đáy có diện tích Sđáy. Xếp các lớp theo chiều cao h thì được thể tích lăng trụ.',
+    volumeReasoning: ['Mỗi lớp: Sđáy', 'Chiều cao xếp lớp: h'],
+    volumeFormula: 'V = Sđáy × h',
+    memoryNotes: ['Sđáy là diện tích một tứ giác đáy; Cđáy là chu vi tứ giác đáy.', 'h là chiều cao lăng trụ, bằng độ dài mỗi cạnh bên.', 'Hình hộp chữ nhật là trường hợp riêng khi đáy là hình chữ nhật.'],
+    workshopText: 'Dùng bìa dựng một lăng trụ đứng có đáy là hình thang. Đo bốn cạnh đáy, tính chu vi rồi kiểm tra diện tích bốn mặt bên có bằng Cđáy × h hay không.',
+    supportsAreaUnfolding: false,
+  },
+}
+
+export function isPrismLessonKey(value: CoreLessonKey): value is PrismLessonKey {
+  return (PRISM_LESSON_KEYS as readonly CoreLessonKey[]).includes(value)
+}
+
+export function getPrismLessonProfile(value: CoreLessonKey): PrismLessonProfile | null {
+  return isPrismLessonKey(value) ? profiles[value] : null
+}

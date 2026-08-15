@@ -1,16 +1,32 @@
 import type { Metadata, Viewport } from 'next';
+import '@fontsource/be-vietnam-pro/400.css';
+import '@fontsource/be-vietnam-pro/500.css';
+import '@fontsource/be-vietnam-pro/600.css';
+import '@fontsource/be-vietnam-pro/700.css';
+import '@fontsource/be-vietnam-pro/800.css';
 import './globals.css';
 import 'katex/dist/katex.min.css';
 
 export const metadata: Metadata = {
-  title: 'Toán Học Thông Minh — Hình học 3D Tương tác',
-  description: 'Nền tảng học hình học không gian 3D tương tác với AI và giọng nói tiếng Việt dành cho học sinh trung học.',
+  title: 'Hình học 3D - Phòng thí nghiệm hình học',
+  description: 'Học hình học Khối 7-9 bằng quan sát, thao tác, dự đoán và kiểm chứng trên mô hình tương tác.',
+  applicationName: 'Hình học 3D',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'Hình học 3D',
+  },
+  formatDetection: {
+    telephone: false,
+  },
 };
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#f8fafc',
+  themeColor: '#f3f7fb',
+  viewportFit: 'cover',
+  interactiveWidget: 'resizes-content',
 };
 
 export default function RootLayout({
@@ -21,10 +37,12 @@ export default function RootLayout({
       <body>
         <a href="#main-content" className="skip-link">Bỏ qua đến nội dung chính</a>
         {children}
-        <footer className="site-footer bg-[#f5f2e9] px-4 py-3 text-center">
-          <p className="rounded-full bg-white/70 border border-slate-200 px-3 py-0.5 text-xs text-slate-600 shadow-sm backdrop-blur-sm">
-            © 2026 Phan Thị Mai
-          </p>
+        <footer className="site-footer">
+          <p>© 2026 Phan Thị Mai · Hình học tương tác dành cho Khối 7–9.</p>
+          <nav aria-label="Thông tin pháp lý">
+            <a href="/privacy">Quyền riêng tư</a>
+            <a href="/terms">Điều khoản sử dụng</a>
+          </nav>
         </footer>
       </body>
     </html>

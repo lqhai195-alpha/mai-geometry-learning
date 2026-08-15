@@ -13,8 +13,8 @@ export async function GET(): Promise<NextResponse> {
   let storedIds = new Set<string>()
 
   try {
-    const { db } = await import('@/db/client')
-    if (db) {
+    const { db, isDbConfigured } = await import('@/db/client')
+    if (isDbConfigured()) {
       const { geometryExamples } = await import('@/db/schema')
       const rows = await db
         .select({ id: geometryExamples.id })
@@ -70,8 +70,8 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   // Check Turso for an already-stored geometry_json
   try {
-    const { db } = await import('@/db/client')
-    if (db) {
+    const { db, isDbConfigured } = await import('@/db/client')
+    if (isDbConfigured()) {
       const { geometryExamples } = await import('@/db/schema')
       const { eq } = await import('drizzle-orm')
 

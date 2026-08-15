@@ -23,7 +23,7 @@ Tài liệu này xác định phần nào của code kế thừa được dùng 
 | Reuse | Virtual experiments cho thể tích | Giữ nội dung/frame data | Review lời dẫn; viewer mới phải có fallback text và mobile/a11y |
 | Rewrite | Identity, session, account lifecycle và RBAC | Viết theo domain mới | Session revoke, rate limit, CSRF/origin check, role/tenant tests |
 | Rewrite | Assessment lifecycle | Viết mới | Blueprint 10 câu, question snapshot/version, server-side grading, attempt history |
-| Hold | Teacher/classroom journey | Không phát triển UX mới trong giai đoạn hiện tại | Chỉ giữ code để tham khảo/migration; đánh giá lại nếu phạm vi sản phẩm thay đổi |
+| Rewrite | Teacher/account management journey | Dùng mã giáo viên và ownership trực tiếp; classroom chỉ còn là nhóm giao bài | Kiểm tra tenant scope, migration học sinh cũ và audit reset mật khẩu |
 | Rewrite | Student dashboard và learning workflow | Chỉ tập trung một hành trình học sinh | Learning state, resume, mastery và next-best-action dữ liệu thật |
 | Rewrite | Design system và lesson UX | Xây shell/token/component mới | Responsive 320px, keyboard flow, contrast và visual regression |
 | Retire later | Các component studio trên 1.000 dòng | Giữ chỉ để so sánh trong giai đoạn chuyển đổi | Tách viewer contract, behavior tests và thay thế theo từng vertical slice |
@@ -63,4 +63,4 @@ Definition of done cho slice này:
 - Sau khi curriculum, progress/resume và assessment ổn định, lập kiến trúc UI/UX mới từ đầu cho một hành trình học sinh.
 - Chỉ giữ công cụ tạo/dựng hình sau khi đánh giá: độ chính xác, mobile, accessibility, performance, khả năng thay viewer và chi phí bảo trì.
 - Three.js/React Three Fiber, GeoGebra và các lựa chọn mới sẽ được so sánh bằng prototype + benchmark, không chọn vì code cũ đã có sẵn.
-- Bắt buộc dùng `grill-with-docs` để khảo sát, phản biện và tư vấn trước; chỉ triển khai UI/UX sau khi chủ dự án chốt kết luận.
+- Bắt buộc dùng quy trình Grill nội bộ cho Chị Mai để khảo sát, phản biện và tư vấn trước; chỉ triển khai UI/UX sau khi chủ dự án chốt kết luận. Quy trình này được ghi ở local `../LOCAL_AUDIT_GEO/GRILL_UI_UX_FOR_CHI_MAI.md`, không phải một skill dùng chung và không lấy nội dung từ Alpha Project.

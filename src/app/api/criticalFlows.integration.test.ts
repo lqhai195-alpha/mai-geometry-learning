@@ -1,0 +1,258 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createClient, type Client } from '@libsql/client'
+import { drizzle } from 'drizzle-orm/libsql'
+import { migrate } from 'drizzle-orm/libsql/migrator'
+import { eq } from 'drizzle-orm'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import * as schema from '@/db/schema'
+
+const state = vi.hoisted(() => ({
+  database: null as unknown,
+  sessionCookie: undefined as string | undefined,
+}))
+
+vi.mock('@/db/client', () => ({
+  get db() {
+    return state.database
+  },
+  getDb: () => state.database,
+  isDbConfigured: () => Boolean(state.database),
+}))
+
+vi.mock('next/headers', () => ({
+  cookies: async () => ({
+    get: () => state.sessionCookie ? { name: 'mai_learning_session', value: state.sessionCookie } : undefined,
+    set: (_name: string, value: string) => { state.sessionCookie = value },
+    delete: () => { state.sessionCookie = undefined },
+  }),
+}))
+
+let client: Client
+let database: ReturnType<typeof drizzle<typeof schema>>
+let testDirectory: string
+const originalAuthSecret = process.env.AUTH_SECRET
+const originalAppMode = process.env.NEXT_PUBLIC_APP_MODE
+
+async function jsonRequest(url: string, body?: unknown, method = 'POST') {
+  return new Request(url, {
+    method,
+    headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+}
+
+describe('critical account, learning, and management flows', () => {
+  beforeAll(async () => {
+    process.env.AUTH_SECRET = 'critical-flow-test-secret-with-at-least-32-characters'
+    process.env.NEXT_PUBLIC_APP_MODE = 'development'
+    testDirectory = await mkdtemp(join(tmpdir(), 'mai-critical-flows-'))
+    client = createClient({ url: `file:${join(testDirectory, 'flows.db')}` })
+    database = drizzle(client, { schema })
+    await migrate(database, { migrationsFolder: './drizzle' })
+    state.database = database
+
+    const { hashPassword } = await import('@/lib/learningAuth')
+    await database.insert(schema.learningUsers).values({
+      id: crypto.randomUUID(),
+      name: 'Quản trị kiểm thử',
+      username: 'admin.e2e',
+      email: 'admin.e2e@example.invalid',
+      passwordHash: hashPassword('admin-safe-password'),
+      role: 'admin',
+      status: 'active',
+      passwordVersion: 1,
+      mustChangePassword: 0,
+    })
+  })
+
+  afterAll(async () => {
+    state.database = null
+    state.sessionCookie = undefined
+    client.close()
+    await rm(testDirectory, { recursive: true, force: true })
+    if (originalAuthSecret === undefined) delete process.env.AUTH_SECRET
+    else process.env.AUTH_SECRET = originalAuthSecret
+    if (originalAppMode === undefined) delete process.env.NEXT_PUBLIC_APP_MODE
+    else process.env.NEXT_PUBLIC_APP_MODE = originalAppMode
+  })
+
+  it('connects admin, teacher, student, progress, assessment, and password recovery', async () => {
+    const loginRoute = await import('@/app/api/auth/login/route')
+    const teacherRoute = await import('@/app/api/management/teachers/route')
+    const registerRoute = await import('@/app/api/auth/register/route')
+    const progressRoute = await import('@/app/api/student/progress/route')
+    const assessmentRoute = await import('@/app/api/student/assessment-sessions/route')
+    const submissionRoute = await import('@/app/api/student/submissions/route')
+    const overviewRoute = await import('@/app/api/management/overview/route')
+    const resetRoute = await import('@/app/api/management/users/[userId]/reset-password/route')
+    const meRoute = await import('@/app/api/auth/me/route')
+    const changePasswordRoute = await import('@/app/api/auth/change-password/route')
+    const contactRoute = await import('@/app/api/profile/contact/route')
+    const { legacyCurriculumAdapter } = await import('@/modules/curriculum/infrastructure/legacyCurriculumAdapter')
+
+    const wrongLogin = await loginRoute.POST(await jsonRequest('http://test/api/auth/login', {
+      identifier: 'admin.e2e',
+      password: 'wrong-password',
+    }))
+    expect(wrongLogin.status).toBe(401)
+
+    const adminLogin = await loginRoute.POST(await jsonRequest('http://test/api/auth/login', {
+      identifier: 'admin.e2e',
+      password: 'admin-safe-password',
+    }))
+    expect(adminLogin.status).toBe(200)
+
+    const createTeacher = await teacherRoute.POST(await jsonRequest('http://test/api/management/teachers', {
+      name: 'Mai kiểm thử',
+      username: 'teacher.e2e',
+      teacherTitle: 'co',
+      phoneNumber: '0901 234 567',
+    }))
+    expect(createTeacher.status).toBe(201)
+    const createdTeacher = await createTeacher.json() as {
+      teacher: { id: string; name: string; teacherCode: string; teacherTitle: string; phoneNumber: string; displayPhone: string }
+      temporaryPassword: string
+    }
+    expect(createdTeacher.teacher.teacherCode).toMatch(/^[1-9]\d{3}$/)
+    expect(createdTeacher.teacher.name).toBe('Cô Mai kiểm thử')
+    expect(createdTeacher.teacher.teacherTitle).toBe('co')
+    expect(createdTeacher.teacher.phoneNumber).toBe('+84901234567')
+    expect(createdTeacher.teacher.displayPhone).toBe('0901 234 567')
+    expect(createdTeacher.temporaryPassword).toMatch(/^\d{6}$/)
+
+    state.sessionCookie = undefined
+    const teacherLogin = await loginRoute.POST(await jsonRequest('http://test/api/auth/login', {
+      identifier: 'teacher.e2e',
+      password: createdTeacher.temporaryPassword,
+    }))
+    expect(teacherLogin.status).toBe(200)
+    const teacherPasswordChange = await changePasswordRoute.POST(await jsonRequest('http://test/api/auth/change-password', {
+      password: 'teacher-new-safe-password',
+    }))
+    expect(teacherPasswordChange.status).toBe(200)
+    const updateTeacherContact = await contactRoute.PATCH(await jsonRequest('http://test/api/profile/contact', {
+      phoneNumber: '0935 111 222',
+    }, 'PATCH'))
+    expect(updateTeacherContact.status).toBe(200)
+    const updatedTeacherContact = await updateTeacherContact.json() as { contact: { phoneNumber: string; displayPhone: string } }
+    expect(updatedTeacherContact.contact.phoneNumber).toBe('+84935111222')
+    expect(updatedTeacherContact.contact.displayPhone).toBe('0935 111 222')
+
+    state.sessionCookie = undefined
+    const invalidTeacherCode = createdTeacher.teacher.teacherCode === '9999' ? '9998' : '9999'
+    const invalidTeacherRegistration = await registerRoute.POST(await jsonRequest('http://test/api/auth/register', {
+      name: 'Học sinh thử',
+      username: 'student.e2e',
+      password: 'student-safe-password',
+      passwordConfirmation: 'student-safe-password',
+      teacherCode: invalidTeacherCode,
+    }))
+    expect(invalidTeacherRegistration.status).toBe(404)
+
+    const registration = await registerRoute.POST(await jsonRequest('http://test/api/auth/register', {
+      name: 'Học sinh thử',
+      username: 'student.e2e',
+      password: 'student-safe-password',
+      passwordConfirmation: 'student-safe-password',
+      teacherCode: createdTeacher.teacher.teacherCode,
+    }))
+    expect(registration.status).toBe(200)
+    const registered = await registration.json() as { user: { id: string } }
+    const studentCookieBeforeReset = state.sessionCookie
+    const [profile] = await database.select().from(schema.studentProfiles)
+      .where(eq(schema.studentProfiles.userId, registered.user.id)).limit(1)
+    expect(profile?.teacherId).toBe(createdTeacher.teacher.id)
+    const studentTeacherContact = await contactRoute.GET()
+    expect(studentTeacherContact.status).toBe(200)
+    await expect(studentTeacherContact.json()).resolves.toMatchObject({
+      contact: {
+        name: 'Cô Mai kiểm thử',
+        phoneNumber: '+84935111222',
+        displayPhone: '0935 111 222',
+      },
+    })
+
+    const lesson = legacyCurriculumAdapter.getCoreLesson('cube')
+    expect(lesson).not.toBeNull()
+    const firstStep = lesson!.steps[0]!
+    const secondStep = lesson!.steps[1]!
+    const saveProgress = await progressRoute.PATCH(await jsonRequest('http://test/api/student/progress', {
+      lessonKey: lesson!.key,
+      lessonRevision: lesson!.revision,
+      currentStepId: secondStep.id,
+      completedStepIds: [firstStep.id],
+    }, 'PATCH'))
+    expect(saveProgress.status).toBe(200)
+    const savedProgress = await saveProgress.json() as { progress: { percent: number; resumeHref: string } }
+    expect(savedProgress.progress.percent).toBeGreaterThan(0)
+    expect(savedProgress.progress.resumeHref).toContain('/learn/cube')
+
+    const assessment = await assessmentRoute.POST(await jsonRequest('http://test/api/student/assessment-sessions', {
+      shapeKey: 'cube',
+      source: 'lesson_practice',
+      blueprint: 'standard',
+      excludeQuestionIds: [],
+    }))
+    expect(assessment.status).toBe(201)
+    const assessmentPayload = await assessment.json() as {
+      session: { id: string; questions: Array<{ id: string }> }
+    }
+    expect(assessmentPayload.session.questions).toHaveLength(10)
+    const answers = Object.fromEntries(assessmentPayload.session.questions.map((question) => [question.id, '']))
+    const submission = await submissionRoute.POST(await jsonRequest('http://test/api/student/submissions', {
+      sessionId: assessmentPayload.session.id,
+      answers,
+      selfAssessment: 'Cần ôn lại',
+    }))
+    expect(submission.status).toBe(200)
+    const submissionPayload = await submission.json() as { result: { total: number } }
+    expect(submissionPayload.result.total).toBe(10)
+
+    state.sessionCookie = undefined
+    await loginRoute.POST(await jsonRequest('http://test/api/auth/login', {
+      identifier: 'admin.e2e',
+      password: 'admin-safe-password',
+    }))
+    const overview = await overviewRoute.GET()
+    expect(overview.status).toBe(200)
+    const overviewPayload = await overview.json() as {
+      overview: { students: Array<{ id: string; attempts: number; completedQuizCount: number; averageScore10: number | null; progress: unknown[] }> }
+    }
+    const managedStudent = overviewPayload.overview.students.find((student) => student.id === registered.user.id)
+    expect(managedStudent?.attempts).toBe(1)
+    expect(managedStudent?.completedQuizCount).toBe(1)
+    expect(managedStudent?.averageScore10).not.toBeNull()
+    expect(managedStudent?.progress).toHaveLength(1)
+
+    const reset = await resetRoute.POST(
+      await jsonRequest(`http://test/api/management/users/${registered.user.id}/reset-password`),
+      { params: Promise.resolve({ userId: registered.user.id }) },
+    )
+    expect(reset.status).toBe(200)
+    const resetPayload = await reset.json() as { temporaryPassword: string }
+    expect(resetPayload.temporaryPassword).toMatch(/^\d{6}$/)
+
+    state.sessionCookie = studentCookieBeforeReset
+    const oldSession = await meRoute.GET()
+    expect(await oldSession.json()).toEqual({ user: null })
+
+    state.sessionCookie = undefined
+    const temporaryLogin = await loginRoute.POST(await jsonRequest('http://test/api/auth/login', {
+      identifier: 'student.e2e',
+      password: resetPayload.temporaryPassword,
+    }))
+    const temporaryLoginPayload = await temporaryLogin.json() as { user: { mustChangePassword: boolean } }
+    expect(temporaryLogin.status).toBe(200)
+    expect(temporaryLoginPayload.user.mustChangePassword).toBe(true)
+
+    const changePassword = await changePasswordRoute.POST(await jsonRequest('http://test/api/auth/change-password', {
+      password: 'student-new-safe-password',
+    }))
+    expect(changePassword.status).toBe(200)
+    const currentSession = await meRoute.GET()
+    const currentSessionPayload = await currentSession.json() as { user: { mustChangePassword: boolean } }
+    expect(currentSessionPayload.user.mustChangePassword).toBe(false)
+  }, 15_000)
+})

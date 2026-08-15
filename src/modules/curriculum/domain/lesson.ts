@@ -15,7 +15,7 @@ export const CORE_LESSON_KEYS = [
 export type CoreLessonKey = (typeof CORE_LESSON_KEYS)[number]
 export type LessonBand = 'grade-7' | 'grade-8' | 'grade-9'
 export type LessonShapeKind = 'polyhedron' | 'curved'
-export const CORE_LESSON_REVISION = 1
+export const CORE_LESSON_REVISION = 2
 
 export const LESSON_STEP_KINDS = [
   'observe',
@@ -24,6 +24,7 @@ export const LESSON_STEP_KINDS = [
   'predict',
   'verify',
   'explain',
+  'examples',
   'practice',
 ] as const
 
@@ -43,6 +44,7 @@ export type LessonStep =
   | (LessonStepBase & { kind: 'predict'; responseMode: 'short-text' })
   | (LessonStepBase & { kind: 'verify'; experiment: VirtualExperiment })
   | (LessonStepBase & { kind: 'explain'; formulaIds: string[] })
+  | (LessonStepBase & { kind: 'examples'; requiredExampleIds: string[] })
   | (LessonStepBase & { kind: 'practice'; blueprint: 'standard' })
 
 export interface LessonFormula {
@@ -66,6 +68,13 @@ export interface GuidedExample {
   prompt: string
   params: Record<string, number>
   givenParams: string[]
+  learningGoal?: string
+  question?: string
+  hints?: string[]
+  solutionSteps?: string[]
+  takeaway?: string
+  required?: boolean
+  sourceReference?: string
 }
 
 export interface CoreLessonSummary {

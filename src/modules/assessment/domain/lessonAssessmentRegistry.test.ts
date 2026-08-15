@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest'
+import { selectCuratedLessonAssessment } from './lessonAssessmentRegistry'
+
+describe('selectCuratedLessonAssessment', () => {
+  it('serves the curated ten-question quadrilateral prism assessment', () => {
+    const questions = selectCuratedLessonAssessment('quadrilateral_prism', () => 0.25)
+
+    expect(questions).toHaveLength(10)
+    expect(questions?.every((question) => question.id.startsWith('quad-prism-'))).toBe(true)
+  })
+
+  it('serves the curated ten-question triangular pyramid assessment', () => {
+    const questions = selectCuratedLessonAssessment('triangular_pyramid', () => 0.25)
+
+    expect(questions).toHaveLength(10)
+    expect(questions?.every((question) => question.id.startsWith('tri-pyramid-'))).toBe(true)
+    expect(questions?.some((question) => question.answer === 'SO')).toBe(true)
+    expect(questions?.some((question) => question.answer === 'Trung đoạn SH')).toBe(true)
+  })
+
+  it('serves the curated ten-question square pyramid assessment', () => {
+    const questions = selectCuratedLessonAssessment('square_pyramid', () => 0.25)
+
+    expect(questions).toHaveLength(10)
+    expect(questions?.every((question) => question.id.startsWith('square-pyramid-'))).toBe(true)
+    expect(questions?.some((question) => question.answer === 'Giao điểm hai đường chéo AC và BD')).toBe(true)
+    expect(questions?.some((question) => question.answer === 'Trung đoạn SH')).toBe(true)
+  })
+
+  it('serves the curated ten-question cylinder assessment', () => {
+    const questions = selectCuratedLessonAssessment('cylinder', () => 0.25)
+
+    expect(questions).toHaveLength(10)
+    expect(questions?.every((question) => question.id.startsWith('cylinder-'))).toBe(true)
+    expect(questions?.some((question) => question.answer === '30π cm²')).toBe(true)
+    expect(questions?.some((question) => question.answer === '160π cm³')).toBe(true)
+  })
+
+  it('serves the curated ten-question cone assessment', () => {
+    const questions = selectCuratedLessonAssessment('cone', () => 0.25)
+
+    expect(questions).toHaveLength(10)
+    expect(questions?.every((question) => question.id.startsWith('cone-'))).toBe(true)
+    expect(questions?.some((question) => question.answer === '15π cm²')).toBe(true)
+    expect(questions?.some((question) => question.answer === '12π cm³')).toBe(true)
+  })
+
+  it('serves the curated ten-question sphere assessment', () => {
+    const questions = selectCuratedLessonAssessment('sphere', () => 0.25)
+
+    expect(questions).toHaveLength(10)
+    expect(questions?.every((question) => question.id.startsWith('sphere-'))).toBe(true)
+    expect(questions?.some((question) => question.answer === '36π cm²')).toBe(true)
+    expect(questions?.some((question) => question.answer === '288π cm³')).toBe(true)
+  })
+
+  it('returns null when a lesson uses generated fallback questions', () => {
+    expect(selectCuratedLessonAssessment('unknown', () => 0.25)).toBeNull()
+  })
+})

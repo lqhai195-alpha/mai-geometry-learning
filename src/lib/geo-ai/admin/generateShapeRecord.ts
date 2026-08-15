@@ -119,7 +119,7 @@ export async function generateShapeRecord(input: GenerateInput): Promise<Generat
   const model = await resolveGeometry(prompt)
   const shapeKey = input.shapeKey?.trim() || model.spec.shape
   if (!isCurriculumShape(shapeKey)) {
-    throw new Error(`Hình "${shapeKey}" nằm ngoài chương trình Khối 7–9 đang triển khai`)
+    throw new Error(`Hình "${shapeKey}" nằm ngoài chương trình Khối 7–9`)
   }
 
   // 2. Baseline metadata from Turso (defaults for non-AI fields).
@@ -153,7 +153,7 @@ export async function generateShapeRecord(input: GenerateInput): Promise<Generat
     usedAI = true
   } catch (error) {
     warnings.push(
-      `AI nội dung không khả dụng (${error instanceof Error ? error.message : 'lỗi'}) — dùng nội dung mẫu.`,
+      `AI nội dung không khả dụng (${error instanceof Error ? error.message : 'lỗi'}) — dùng nội dung mặc định.`,
     )
     suggestedQuestions = baseline?.suggestedQuestions ?? []
   }

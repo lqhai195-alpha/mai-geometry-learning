@@ -1,7 +1,11 @@
 import { Suspense } from 'react';
+import { redirect } from 'next/navigation';
 import { GeoGebraTutor } from '@/components/geogebra/GeoGebraTutor';
+import { areLegacyToolsEnabled } from '@/core/config/legacyTools';
 
 export default function GeoV1Page() {
+  if (!areLegacyToolsEnabled()) redirect('/dashboard');
+
   return (
     <div className="min-h-dvh">
       <Suspense>

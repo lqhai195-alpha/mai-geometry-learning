@@ -1,24 +1,26 @@
 import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import { GeoAIHeader } from '@/components/geo-ai/layout/GeoAIHeader'
 import { ExercisesViewerPage } from '@/components/geo-ai/educational/ExercisesViewerPage'
+import { areLegacyToolsEnabled } from '@/core/config/legacyTools'
 
 export const runtime = 'nodejs'
 
 export const metadata: Metadata = {
-  title: 'Kho Bài Tập - Toán Học Thông Minh',
+  title: 'Kho bài tập - Hình học 3D',
   robots: { index: false, follow: false },
 }
 
 export default function ExercisesPage() {
+  if (!areLegacyToolsEnabled()) redirect('/dashboard')
+
   return (
     <>
       <GeoAIHeader />
       <Suspense
         fallback={
-          <div className="flex min-h-[80vh] items-center justify-center bg-slate-50 text-slate-800">
-            Đang tải kho bài tập...
-          </div>
+          <div className="exercise-library-loading page"><span aria-hidden="true" /><p>Đang tải kho bài tập...</p></div>
         }
       >
         <ExercisesViewerPage />

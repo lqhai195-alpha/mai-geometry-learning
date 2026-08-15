@@ -18,7 +18,7 @@ export function ThreePanelLayout({
   const [leftOpen, setLeftOpen] = useState(false)
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden">
+    <div className="geo-workbench flex h-dvh flex-col overflow-hidden">
       {/* Header */}
       <div className="flex-shrink-0">
         {header}
@@ -26,7 +26,7 @@ export function ThreePanelLayout({
 
       {/* Mobile left-panel toggle — only when a left panel exists */}
       {left ? (
-        <div className="flex h-10 flex-shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3 md:hidden">
+        <div className="geo-workbench-mobilebar flex h-10 flex-shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3 md:hidden">
           <button
             type="button"
             onClick={() => setLeftOpen((prev) => !prev)}
@@ -53,13 +53,13 @@ export function ThreePanelLayout({
       ) : null}
 
       {/* Main area */}
-      <main className="relative flex flex-1 overflow-hidden">
+      <main id="main-content" className="relative flex flex-1 overflow-hidden">
         {/* Left panel — only when provided */}
         {left ? (
           <aside
             aria-label="Bảng điều khiển"
             className={[
-              'flex-shrink-0 overflow-y-auto border-r border-slate-200 bg-white',
+              'geo-workbench-panel flex-shrink-0 overflow-y-auto border-r border-slate-200 bg-white',
               'w-80',
               // Mobile: absolute overlay that slides in
               'max-md:absolute max-md:inset-y-0 max-md:left-0 max-md:z-20 max-md:shadow-2xl max-md:transition-transform max-md:duration-200',

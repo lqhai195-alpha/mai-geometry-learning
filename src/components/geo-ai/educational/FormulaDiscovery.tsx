@@ -124,7 +124,7 @@ type TeacherExercise = {
 type StudentResult = {
   id: string
   studentName: string | null
-  studentEmail: string | null
+  studentUsername: string | null
   score: number
   total: number
   weakTopics: string[]
@@ -615,7 +615,7 @@ export function TeacherWorkspace({ shapeKey, onClose }: { shapeKey: string; onCl
           ) : results.map((result) => (
             <div key={result.id} className="rounded-lg bg-slate-50 border border-slate-200 p-2 text-xs text-slate-600 shadow-sm">
               <div className="flex justify-between gap-2">
-                <span className="font-semibold text-slate-800">{result.studentName ?? result.studentEmail ?? 'Học sinh'}</span>
+                <span className="font-semibold text-slate-800">{result.studentName ?? result.studentUsername ?? 'Học sinh'}</span>
                 <span className="font-mono text-slate-750">{result.score}/{result.total}</span>
               </div>
               {result.weakTopics.length > 0 && (
@@ -922,9 +922,11 @@ export default function FormulaDiscovery({ shape }: FormulaDiscoveryProps) {
                   <div className="flex-1">
                     <MathPrompt index={index + 1} text={question.prompt} className="text-sm font-medium leading-relaxed text-slate-800" />
                   </div>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600 border border-slate-200">
-                    {question.type === 'choice' ? 'Trắc nghiệm' : 'Điền ô'}
-                  </span>
+                  {question.type !== 'choice' && (
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600 border border-slate-200">
+                      Điền ô
+                    </span>
+                  )}
                 </div>
 
                 {question.type === 'choice' && question.options ? (

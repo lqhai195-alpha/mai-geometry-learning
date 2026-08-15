@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { and, desc, eq } from 'drizzle-orm'
-import { db } from '@/db/client'
+import { db, isDbConfigured } from '@/db/client'
 import { teacherExercises } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { matchingAnswerFromPairs, type MatchingPair } from '@/lib/geo-ai/practice/matching'
@@ -58,7 +58,7 @@ function serializeForStudent(row: typeof teacherExercises.$inferSelect) {
 }
 
 export async function GET(request: Request) {
-  if (!db) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
+  if (!isDbConfigured()) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
   const { searchParams } = new URL(request.url)
   const shapeKey = searchParams.get('shapeKey')
   const auth = await requireLearningRole()
@@ -81,7 +81,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (!db) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
+  if (!isDbConfigured()) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
   const auth = await requireLearningRole('teacher')
   if (!auth.ok) return NextResponse.json({ error: 'Chỉ giáo viên được soạn bài tập.' }, { status: auth.status })
 

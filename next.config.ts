@@ -3,6 +3,7 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  serverExternalPackages: ['@libsql/client', '@libsql/darwin-arm64', 'libsql'],
   async headers() {
     return [{
       source: '/:path*',

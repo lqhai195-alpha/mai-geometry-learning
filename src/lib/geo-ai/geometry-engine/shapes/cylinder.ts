@@ -12,20 +12,31 @@ export function buildCylinder(spec: GeometrySpec): GeometryModel {
 
   const posO  = vec3(0, 0, 0)
   const posO1 = vec3(0, h, 0)
-
-  const vR = 'R'
-  const posR = vec3(r, 0, 0)
+  const vA = 'A'
+  const vB = 'B'
+  const vC = 'C'
+  const vD = 'D'
+  const posA = vec3(-r, h, 0)
+  const posB = vec3(-r, 0, 0)
+  const posC = vec3(r, 0, 0)
+  const posD = vec3(r, h, 0)
 
   const vertices: Record<string, GeometryVertex> = {
-    [vO]:  { id: vO,  position: posO,  label: vO  },
-    [vO1]: { id: vO1, position: posO1, label: vO1 },
-    [vR]:  { id: vR,  position: posR,  label: '' },
+    [vO]:  { id: vO,  position: posO,  label: '' },
+    [vO1]: { id: vO1, position: posO1, label: '' },
+    [vA]:  { id: vA,  position: posA,  label: '' },
+    [vB]:  { id: vB,  position: posB,  label: '' },
+    [vC]:  { id: vC,  position: posC,  label: '' },
+    [vD]:  { id: vD,  position: posD,  label: '' },
   }
 
-  // Axis + radius edges — mesh handled by Three.js CylinderGeometry
+  // These are educational reference segments, not structural edges of a polyhedron.
   const edges: GeometryEdge[] = [
     { id: `${vO}${vO1}`, from: vO,  to: vO1, type: 'axis',   length: h, paramKey: 'h' },
-    { id: `${vO}${vR}`,  from: vO,  to: vR,  type: 'radius', length: r, paramKey: 'r' },
+    { id: `${vO1}${vA}`, from: vO1, to: vA,  type: 'radius', length: r },
+    { id: `${vO}${vC}`,  from: vO,  to: vC,  type: 'radius', length: r, paramKey: 'r' },
+    { id: `${vA}${vB}`,  from: vA,  to: vB,  type: 'special', length: h },
+    { id: `${vC}${vD}`,  from: vC,  to: vD,  type: 'special', length: h },
   ]
 
   const faces: GeometryFace[] = [
@@ -34,7 +45,15 @@ export function buildCylinder(spec: GeometrySpec): GeometryModel {
     { id: 'lateral', vertices: [vO, vO1], type: 'lateral', area: 2 * Math.PI * r * h },
   ]
 
-  const specialPoints = buildSpecialPoints(spec, vertices)
+  const specialPoints = [
+    ...buildSpecialPoints(spec, vertices).filter((point) => ![vO, vO1, vA, vB, vC, vD].includes(point.id)),
+    { id: vO, position: posO, label: vO, description: 'Tâm O của mặt đáy dưới.' },
+    { id: vO1, position: posO1, label: vO1, description: 'Tâm O′ của mặt đáy trên.' },
+    { id: vA, position: posA, label: vA, description: 'Điểm A trên đường tròn đáy trên; A và B xác định đường sinh AB.' },
+    { id: vB, position: posB, label: vB, description: 'Điểm B trên đường tròn đáy dưới; AB là một đường sinh.' },
+    { id: vC, position: posC, label: vC, description: 'Điểm C trên đường tròn đáy dưới; OC là một bán kính đáy.' },
+    { id: vD, position: posD, label: vD, description: 'Điểm D trên đường tròn đáy trên; CD là một đường sinh.' },
+  ]
 
   const measurements = {
     volume: Math.PI * r * r * h,
@@ -52,7 +71,7 @@ export function buildCylinder(spec: GeometrySpec): GeometryModel {
       narration: `Dựng đường tròn đáy tâm ${vO} bán kính r.`,
       highlightVertices: [vO],
       highlightFaces: ['bottom'],
-      visibleVertices: [vO],
+      visibleVertices: [vO, vB, vC],
       visibleEdges: [],
       visibleFaces: ['bottom'],
     },
@@ -62,18 +81,18 @@ export function buildCylinder(spec: GeometrySpec): GeometryModel {
       narration: `Dựng đường tròn trên tâm ${vO1} bán kính r song song với đáy, cách đáy h.`,
       highlightVertices: [vO1],
       highlightFaces: ['top'],
-      visibleVertices: [vO, vO1],
-      visibleEdges: [],
+      visibleVertices: [vO, vO1, vA, vB, vC, vD],
+      visibleEdges: [`${vO1}${vA}`, `${vO}${vC}`],
       visibleFaces: ['bottom', 'top'],
     },
     {
       index: 2,
       description: `Nối hai đường tròn bằng mặt xung quanh`,
       narration: `Nối hai đường tròn bằng mặt xung quanh hình trụ.`,
-      highlightEdges: [`${vO}${vO1}`],
+      highlightEdges: [`${vO}${vO1}`, `${vA}${vB}`, `${vC}${vD}`],
       highlightFaces: ['lateral'],
-      visibleVertices: [vO, vO1],
-      visibleEdges: [`${vO}${vO1}`],
+      visibleVertices: [vO, vO1, vA, vB, vC, vD],
+      visibleEdges: [`${vO}${vO1}`, `${vO1}${vA}`, `${vO}${vC}`, `${vA}${vB}`, `${vC}${vD}`],
       visibleFaces: ['bottom', 'top', 'lateral'],
     },
   ]

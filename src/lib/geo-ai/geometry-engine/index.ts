@@ -160,7 +160,7 @@ export { vec3, edgeLength, midpoint, triangleArea } from './types'
 
 // ── Inline builders for shapes that don't warrant a dedicated file ─────────
 
-import { vec3, edgeLength, triangleArea } from './types'
+import { vec3, edgeLength, midpoint, triangleArea } from './types'
 import type { GeometryVertex, GeometryEdge, GeometryFace, ShapeMeasurements, ConstructionStep } from '@/types/geo-ai'
 import { buildSpecialPoints } from './compute/intersections'
 
@@ -180,7 +180,10 @@ function buildTriangularPyramid(spec: GeometrySpec): GeometryModel {
 
   // Base-centre anchor (foot of height) — hidden node for the dashed height segment
   const vO = 'O'
+  const vH = 'H'
   const posO = vec3(0, 0, 0)
+  const posH = midpoint(posA, posB)
+  const slantHeight = Math.sqrt(h * h + (a / (2 * Math.sqrt(3))) ** 2)
 
   const vertices: Record<string, GeometryVertex> = {
     [vA]: { id: vA, position: posA, label: vA },
@@ -188,6 +191,7 @@ function buildTriangularPyramid(spec: GeometrySpec): GeometryModel {
     [vC]: { id: vC, position: posC, label: vC },
     [vS]: { id: vS, position: posS, label: vS },
     [vO]: { id: vO, position: posO, label: '' },
+    [vH]: { id: vH, position: posH, label: '' },
   }
 
   const edges: GeometryEdge[] = [
@@ -198,10 +202,10 @@ function buildTriangularPyramid(spec: GeometrySpec): GeometryModel {
     { id: `${vS}${vB}`, from: vS, to: vB, type: 'lateral', length: edgeLength(posS, posB) },
     { id: `${vS}${vC}`, from: vS, to: vC, type: 'lateral', length: edgeLength(posS, posC) },
     { id: `${vS}${vO}`, from: vS, to: vO, type: 'radius',  length: h, paramKey: 'h' },
+    { id: `${vS}${vH}`, from: vS, to: vH, type: 'special', length: slantHeight },
   ]
 
   const baseArea = triangleArea(posA, posB, posC)
-  const slantHeight = Math.sqrt(h * h + (a / (2 * Math.sqrt(3))) ** 2)
 
   const faces: GeometryFace[] = [
     { id: `${vA}${vB}${vC}`, vertices: [vA, vB, vC], type: 'base',    area: baseArea },
@@ -210,7 +214,11 @@ function buildTriangularPyramid(spec: GeometrySpec): GeometryModel {
     { id: `${vS}${vA}${vC}`, vertices: [vS, vA, vC], type: 'lateral', area: triangleArea(posS, posA, posC) },
   ]
 
-  const specialPoints = buildSpecialPoints(spec, vertices)
+  const specialPoints = [
+    ...buildSpecialPoints(spec, vertices).filter((point) => point.id !== vO && point.id !== vH),
+    { id: vO, position: posO, label: vO, description: 'Chân đường cao SO và tâm của tam giác đều ABC.' },
+    { id: vH, position: posH, label: vH, description: 'Trung điểm H của cạnh AB; SH là trung đoạn của mặt bên SAB.', onEdge: `${vA}${vB}` },
+  ]
 
   const measurements: ShapeMeasurements = {
     volume:      (baseArea * h) / 3,

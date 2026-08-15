@@ -98,8 +98,8 @@ async function dbGet(
   hash: string
 ): Promise<{ spec: GeometrySpec; model: GeometryModel } | null> {
   try {
-    const { db } = await import('@/db/client')
-    if (!db) return null
+    const { db, isDbConfigured } = await import('@/db/client')
+    if (!isDbConfigured()) return null
 
     const { geometryCache } = await import('@/db/schema')
     const { eq } = await import('drizzle-orm')
@@ -129,8 +129,8 @@ async function dbSet(
   model: GeometryModel
 ): Promise<void> {
   try {
-    const { db } = await import('@/db/client')
-    if (!db) return
+    const { db, isDbConfigured } = await import('@/db/client')
+    if (!isDbConfigured()) return
 
     const { geometryCache } = await import('@/db/schema')
 

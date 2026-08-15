@@ -1,9 +1,10 @@
 import { and, desc, eq, notInArray, sql } from 'drizzle-orm'
-import { db } from '@/db/client'
+import { db, isDbConfigured } from '@/db/client'
 import { exerciseBank, teacherExercises } from '@/db/schema'
 import { getShapeRecord } from '@/lib/geo-ai/data/serverShapes'
 import { buildLessonAssessment } from '../domain/lessonQuestions'
 import type { AssessmentQuestion, ExerciseSource, GradedTopic } from '../domain/question'
+import { selectCuratedLessonAssessment } from '../domain/lessonAssessmentRegistry'
 
 function parseOptions(value: string | null): AssessmentQuestion['options'] {
   if (!value) return undefined
@@ -23,6 +24,10 @@ export async function selectQuestionsForSession(input: {
   excludeQuestionIds?: string[]
 }): Promise<AssessmentQuestion[]> {
   if (input.source === 'lesson_practice') {
+    if (input.blueprint === 'standard') {
+      const curated = selectCuratedLessonAssessment(input.shapeKey)
+      if (curated) return curated
+    }
     const record = await getShapeRecord(input.shapeKey)
     if (!record?.lessonContent) return []
     const builtIn = buildLessonAssessment(
@@ -30,12 +35,12 @@ export async function selectQuestionsForSession(input: {
       record.lessonContent,
       input.blueprint,
     )
-    if (!db) return builtIn
+    if (!isDbConfigured()) return builtIn
 
     return builtIn
   }
 
-  if (!db) return []
+  if (!isDbConfigured()) return []
   if (input.source === 'teacher_exercise') {
     const rows = await db
       .select()

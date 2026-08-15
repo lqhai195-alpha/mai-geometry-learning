@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { db } from '@/db/client'
+import { db, isDbConfigured } from '@/db/client'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { getCoreLesson } from '@/modules/curriculum/application/getLesson'
 import { legacyCurriculumAdapter } from '@/modules/curriculum/infrastructure/legacyCurriculumAdapter'
@@ -20,7 +20,7 @@ import {
 export const runtime = 'nodejs'
 
 async function requireStudent() {
-  if (!db) return { ok: false as const, response: NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 }) }
+  if (!isDbConfigured()) return { ok: false as const, response: NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 }) }
   const auth = await requireLearningRole('student')
   if (!auth.ok) {
     return {

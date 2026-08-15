@@ -1,0 +1,10 @@
+{
+  "provider": "Vbee",
+  "revision": 2,
+  "voiceCode": "hn_female_ngochuyen_full_48k-fhg",
+  "speed": 0.96,
+  "bitrate": 128,
+  "outputFormat": "mp3",
+  "clipCount": 22,
+  "generatedAt": "2026-08-14T04:32:38.558Z"
+}

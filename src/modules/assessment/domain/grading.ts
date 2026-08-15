@@ -23,8 +23,8 @@ export function gradeAssessment(
     return {
       questionId: question.id,
       correct,
-      expectedAnswer: correct ? undefined : question.answer,
-      explanation: correct ? undefined : question.explanation,
+      expectedAnswer: question.answer,
+      explanation: question.explanation,
     }
   })
 

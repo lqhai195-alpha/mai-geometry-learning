@@ -28,6 +28,10 @@ yarn-error.log*
 .env.local
 .env*.local
 .dev.vars
+.vbee-credentials*.json
+
+# local-only database and QA data
+/.local-data/
 
 # testing
 /coverage

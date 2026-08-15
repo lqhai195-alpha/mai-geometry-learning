@@ -1,6 +1,6 @@
 /** Validate local configuration without printing secrets. */
 
-const required = ['TURSO_URL', 'TURSO_AUTH_TOKEN'] as const
+const required = ['TURSO_URL'] as const
 const missing = required.filter((name) => !process.env[name]?.trim())
 
 if (missing.length > 0) {
@@ -9,7 +9,12 @@ if (missing.length > 0) {
 
 const tursoUrl = process.env.TURSO_URL!.trim()
 if (!/^(libsql|https?):\/\//.test(tursoUrl)) {
-  throw new Error('TURSO_URL must start with libsql://, https://, or http://')
+  if (!tursoUrl.startsWith('file:')) {
+    throw new Error('TURSO_URL must start with file:, libsql://, https://, or http://')
+  }
+}
+if (tursoUrl.startsWith('libsql://') && !process.env.TURSO_AUTH_TOKEN?.trim()) {
+  throw new Error('TURSO_AUTH_TOKEN is required for a remote Turso database')
 }
 
 const aiBaseUrl = process.env.OPENROUTER_BASE_URL?.trim()

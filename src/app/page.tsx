@@ -1,26 +1,15 @@
-import { Suspense } from 'react'
-import { GeoAIStudio } from '@/components/geo-ai/GeoAIStudio'
-import { LearningAuthGate } from '@/components/geo-ai/auth/LearningAuthGate'
-import { redirect } from 'next/navigation'
+import { PublicLanding } from '@/components/landing/PublicLanding'
+import { getLearningSession } from '@/lib/learningAuth'
+import { safeNextPath } from '@/lib/safeNextPath'
 
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ learn?: string }>
+  searchParams: Promise<{ auth?: string; next?: string }>
 }) {
-  const { learn } = await searchParams
-  if (learn !== '1') redirect('/dashboard')
-  return (
-    <Suspense
-      fallback={
-        <div className="flex h-dvh items-center justify-center bg-slate-50 text-slate-800">
-          Đang tải...
-        </div>
-      }
-    >
-      <LearningAuthGate>
-        <GeoAIStudio />
-      </LearningAuthGate>
-    </Suspense>
-  )
+  const query = await searchParams
+  const session = await getLearningSession()
+  const nextPath = safeNextPath(query.next)
+
+  return <PublicLanding user={session} nextPath={nextPath} autoOpenAuth={query.auth === '1'} />
 }

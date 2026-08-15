@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { and, desc, eq } from 'drizzle-orm'
 import { z } from 'zod'
-import { db } from '@/db/client'
+import { db, isDbConfigured } from '@/db/client'
 import { assignments, classrooms } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { isCoreLessonKey } from '@/modules/curriculum/domain/lesson'
@@ -17,7 +17,7 @@ const schema = z.object({
 })
 
 export async function GET() {
-  if (!db) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
+  if (!isDbConfigured()) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
   const auth = await requireLearningRole('teacher')
   if (!auth.ok) return NextResponse.json({ error: 'Chỉ giáo viên được quản lý bài giao.' }, { status: auth.status })
   const rows = await db.select().from(assignments)
@@ -26,7 +26,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  if (!db) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
+  if (!isDbConfigured()) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
   const auth = await requireLearningRole('teacher')
   if (!auth.ok) return NextResponse.json({ error: 'Chỉ giáo viên được giao bài.' }, { status: auth.status })
   const parsed = schema.safeParse(await request.json().catch(() => null))

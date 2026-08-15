@@ -1,0 +1,71 @@
+'use client'
+
+import { usePathname } from 'next/navigation'
+import { AnimatePresence, motion } from 'motion/react'
+import { Button, Dialog, DialogTrigger, Modal, ModalOverlay } from 'react-aria-components'
+import { AuthRolePanel, type LearningUser } from '@/components/geo-ai/auth/AuthRolePanel'
+import { GeometryBrandMark } from '@/components/brand/GeometryBrandMark'
+
+const PREVIEW_MODE = process.env.NEXT_PUBLIC_APP_MODE === 'preview'
+
+function TodayIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5 12 4l8 5.5v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1Z" /></svg>
+}
+
+function AccountIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" /><path d="M4.5 20c.8-3.8 3.3-5.7 7.5-5.7s6.7 1.9 7.5 5.7" /></svg>
+}
+
+export function MobileAppChrome({
+  user,
+  onUserChange,
+  immersive,
+}: {
+  user: LearningUser | null
+  onUserChange: (user: LearningUser | null) => void
+  immersive: boolean
+}) {
+  const pathname = usePathname()
+  const isHome = pathname === '/dashboard'
+
+  if (immersive) return null
+
+  return (
+    <div className="student-mobile-chrome">
+      <header className="student-mobile-appbar">
+        <a href="/dashboard" className="student-mobile-brand" aria-label="Hình học 3D">
+          <GeometryBrandMark className="student-brand-mark" />
+          <span><small>Hình học 3D</small><b>{isHome ? 'Hôm nay học gì' : 'Không gian học tập'}</b></span>
+        </a>
+        {PREVIEW_MODE ? <span className="student-mobile-preview">Công khai</span> : <span className="student-mobile-avatar" aria-hidden="true">{user?.name.trim().slice(0, 1).toUpperCase() || '?'}</span>}
+      </header>
+
+      <nav className="student-mobile-bottom-nav" aria-label="Điều hướng ứng dụng">
+        <a href="/dashboard" className={isHome ? 'is-active' : ''} aria-current={isHome ? 'page' : undefined}>
+          <TodayIcon /><span>Hôm nay học gì</span>
+        </a>
+        <DialogTrigger>
+          <Button className="student-mobile-account-tab"><AccountIcon /><span>Tài khoản</span></Button>
+          <AnimatePresence>
+            <ModalOverlay isDismissable className="student-mobile-account-overlay">
+              <Modal className="student-mobile-account-modal">
+                <Dialog aria-label="Tài khoản học tập" className="student-mobile-account-dialog">
+                  {({ close }) => (
+                    <motion.div initial={{ y: 44, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 44, opacity: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 38 }}>
+                      <div className="student-mobile-sheet-heading">
+                        <span aria-hidden="true" />
+                        <div><small>Hồ sơ học tập</small><h2>Tài khoản</h2></div>
+                        <Button onPress={close} aria-label="Đóng bảng tài khoản">×</Button>
+                      </div>
+                      <AuthRolePanel user={user} onUserChange={onUserChange} />
+                    </motion.div>
+                  )}
+                </Dialog>
+              </Modal>
+            </ModalOverlay>
+          </AnimatePresence>
+        </DialogTrigger>
+      </nav>
+    </div>
+  )
+}

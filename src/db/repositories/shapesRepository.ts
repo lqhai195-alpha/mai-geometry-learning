@@ -5,7 +5,7 @@
 // configured — callers decide whether to fall back to the static file.
 
 import { eq, ne } from 'drizzle-orm'
-import { db } from '@/db/client'
+import { db, isDbConfigured } from '@/db/client'
 import {
   geometryShapes,
   geometryShapeVertices,
@@ -30,7 +30,7 @@ const VERSION_KEY = 'shapes_version'
 const ORIGINALS_ID = 'originals'
 
 function requireDb(): NonNullable<typeof db> {
-  if (!db) {
+  if (!isDbConfigured()) {
     throw new Error('Turso is not configured (TURSO_URL missing) — shape repository unavailable')
   }
   return db

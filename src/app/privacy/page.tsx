@@ -1,0 +1,51 @@
+import type { Metadata } from 'next'
+import { LegalDocument } from '@/components/legal/LegalDocument'
+
+export const metadata: Metadata = {
+  title: 'Quyền riêng tư - Hình học 3D',
+  description: 'Cách Hình học 3D thu thập, sử dụng và bảo vệ dữ liệu học tập.',
+}
+
+export default function PrivacyPage() {
+  const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim()
+
+  return (
+    <LegalDocument
+      eyebrow="Dữ liệu học tập"
+      title="Quyền riêng tư"
+      intro="Chúng tôi chỉ thu thập những dữ liệu cần thiết để vận hành lớp học, theo dõi tiến bộ và hỗ trợ học sinh."
+    >
+      <section>
+        <h2>1. Dữ liệu được thu thập</h2>
+        <p>Hệ thống có thể lưu họ tên, tên đăng nhập, mối liên hệ với giáo viên phụ trách, số liên hệ do giáo viên cung cấp, tiến trình học, điểm số, câu trả lời và kết quả luyện tập. Học sinh không bị yêu cầu cung cấp email để tạo tài khoản.</p>
+      </section>
+
+      <section>
+        <h2>2. Mục đích sử dụng</h2>
+        <p>Dữ liệu được dùng để xác thực tài khoản, lưu tiến độ, chấm bài, giải thích kết quả và giúp giáo viên hoặc quản trị viên hỗ trợ học sinh. Dữ liệu không được dùng cho quảng cáo hay tiếp thị.</p>
+      </section>
+
+      <section>
+        <h2>3. Cookie và phiên đăng nhập</h2>
+        <p>Hệ thống sử dụng cookie phiên thiết yếu để duy trì trạng thái đăng nhập và bảo vệ tài khoản. Cookie này không phục vụ theo dõi quảng cáo.</p>
+      </section>
+
+      <section>
+        <h2>4. Quyền truy cập và bảo vệ</h2>
+        <p>Học sinh chỉ xem dữ liệu học tập của mình và số liên hệ của giáo viên mà mình đã đăng ký theo mã. Giáo viên xem dữ liệu của học sinh thuộc phạm vi phụ trách; quản trị viên truy cập theo nhu cầu vận hành và hỗ trợ. Hệ thống áp dụng phân quyền tài khoản và ghi nhận các thao tác quản trị quan trọng.</p>
+      </section>
+
+      <section>
+        <h2>5. Chỉnh sửa hoặc xóa dữ liệu</h2>
+        <p>Học sinh, phụ huynh hoặc người giám hộ có thể đề nghị kiểm tra, chỉnh sửa hoặc xóa dữ liệu thông qua giáo viên phụ trách hay quản trị viên.</p>
+      </section>
+
+      <section>
+        <h2>6. Liên hệ</h2>
+        <p>{supportEmail
+          ? <>Gửi yêu cầu về dữ liệu tới <a href={`mailto:${supportEmail}`}>{supportEmail}</a> hoặc liên hệ giáo viên phụ trách.</>
+          : 'Mọi yêu cầu về dữ liệu được tiếp nhận qua giáo viên phụ trách hoặc quản trị viên của hệ thống.'}</p>
+      </section>
+    </LegalDocument>
+  )
+}

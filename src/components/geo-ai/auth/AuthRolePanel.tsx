@@ -1,12 +1,31 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
+import { AccountContactPanel } from '@/components/account/AccountContactPanel'
+import { safeNextPath } from '@/lib/safeNextPath'
 
 export type LearningUser = {
   id: string
   name: string
-  email: string
+  username: string
   role: 'admin' | 'teacher' | 'student'
+  mustChangePassword: boolean
+}
+
+function ManagementIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 6.5h7v5H4zM13 6.5h7v3h-7zM4 14h7v3.5H4zM13 12h7v5.5h-7z" />
+    </svg>
+  )
+}
+
+function SignOutIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M10 5H5v14h5M13 8l4 4-4 4M8 12h9" />
+    </svg>
+  )
 }
 
 export function notifyLearningAuthChange(user: LearningUser | null) {
@@ -18,29 +37,72 @@ export function notifyLearningAuthChange(user: LearningUser | null) {
 export function AuthRolePanel({
   user,
   onUserChange,
+  nextPath,
+  initialMode = 'login',
+  variant = 'compact',
 }: {
   user: LearningUser | null
   onUserChange: (user: LearningUser | null) => void
+  nextPath?: string | null
+  initialMode?: 'login' | 'register'
+  variant?: 'compact' | 'dialog'
 }) {
-  const [mode, setMode] = useState<'login' | 'register'>('login')
-  const [adminName, setAdminName] = useState('')
-  const [adminEmail, setAdminEmail] = useState('')
-  const [adminPassword, setAdminPassword] = useState('')
-  const [adminRole, setAdminRole] = useState<'student' | 'teacher'>('student')
+  const formId = useId()
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode)
   const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [phoneNumber, setPhoneNumber] = useState('') // Optional: for SMS notifications
-  const [parentEmail, setParentEmail] = useState('') // Optional: for parent notifications
+  const [passwordConfirmation, setPasswordConfirmation] = useState('')
+  const [teacherCode, setTeacherCode] = useState('')
+  const [teacherLookup, setTeacherLookup] = useState<{ status: 'idle' | 'loading' | 'found' | 'missing'; name?: string }>({ status: 'idle' })
+  const [newPassword, setNewPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    if (mode !== 'register') return
+    const normalizedCode = teacherCode.trim().replace(/[\s-]+/g, '')
+    if (!/^\d{4}$/.test(normalizedCode)) {
+      setTeacherLookup({ status: 'idle' })
+      return
+    }
+
+    const controller = new AbortController()
+    const timeout = window.setTimeout(async () => {
+      setTeacherLookup({ status: 'loading' })
+      try {
+        const response = await fetch('/api/auth/teacher-code', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: normalizedCode }),
+          signal: controller.signal,
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok) {
+          setTeacherLookup({ status: 'missing' })
+          return
+        }
+        setTeacherLookup({ status: 'found', name: data.teacher?.name })
+      } catch (reason) {
+        if (!(reason instanceof DOMException && reason.name === 'AbortError')) {
+          setTeacherLookup({ status: 'missing' })
+        }
+      }
+    }, 400)
+
+    return () => {
+      window.clearTimeout(timeout)
+      controller.abort()
+    }
+  }, [mode, teacherCode])
 
   function changeUser(nextUser: LearningUser | null) {
     onUserChange(nextUser)
     notifyLearningAuthChange(nextUser)
   }
 
-  async function submit() {
+  async function submit(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault()
     setLoading(true)
     setError(null)
     try {
@@ -49,13 +111,18 @@ export function AuthRolePanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(
           mode === 'login' 
-            ? { email, password } 
-            : { name, email, password, phoneNumber: phoneNumber || undefined, parentEmail: parentEmail || undefined }
+            ? { identifier: username, password }
+            : { name, username, password, passwordConfirmation, teacherCode }
         ),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Không đăng nhập được.')
-      changeUser(data.user)
+      const nextUser = data.user as LearningUser
+      notifyLearningAuthChange(nextUser)
+      const destination = nextUser.mustChangePassword
+        ? '/change-password'
+        : safeNextPath(nextPath) ?? '/dashboard'
+      window.location.replace(destination)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Có lỗi xảy ra.')
     } finally {
@@ -69,120 +136,128 @@ export function AuthRolePanel({
     window.location.assign('/')
   }
 
-  async function createUserFromAdmin() {
+  async function changePassword() {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch('/api/auth/admin/users', {
+      const response = await fetch('/api/auth/change-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: adminName,
-          email: adminEmail,
-          password: adminPassword,
-          role: adminRole,
-        }),
+        body: JSON.stringify({ password: newPassword }),
       })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'Không tạo được tài khoản.')
-      setAdminName('')
-      setAdminEmail('')
-      setAdminPassword('')
-      setError(`Đã tạo ${data.user.role === 'teacher' ? 'Teacher' : 'Student'}: ${data.user.email}`)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Có lỗi xảy ra.')
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.error ?? 'Không đổi được mật khẩu.')
+      setNewPassword('')
+      const nextUser = { ...user!, mustChangePassword: false }
+      notifyLearningAuthChange(nextUser)
+      window.location.replace('/dashboard')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Không đổi được mật khẩu.')
     } finally {
       setLoading(false)
     }
   }
 
+  const registrationReady = name.trim().length >= 2
+    && /^[a-z0-9._-]{3,32}$/.test(username.trim().toLowerCase())
+    && password.length >= 6
+    && password === passwordConfirmation
+    && teacherLookup.status === 'found'
+
   if (user) {
+    const roleName = user.role === 'admin' ? 'Quản trị viên' : user.role === 'teacher' ? 'Giáo viên' : 'Học sinh'
     return (
-      <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <p className="text-sm font-semibold text-slate-800">{user.name}</p>
-            <p className="text-xs text-slate-500">
-              {user.role === 'admin' ? 'Admin' : user.role === 'teacher' ? 'Giáo viên' : 'Học sinh'} · {user.email}
-            </p>
+      <div className="account-card" data-role={user.role}>
+        <div className="account-card-heading">
+          <div className="account-card-avatar" aria-hidden="true">{user.name.trim().slice(0, 1).toUpperCase()}</div>
+          <div className="account-card-identity">
+            <p>{user.name}</p>
+            <small><span>{roleName}</span><i aria-hidden="true" />@{user.username}</small>
           </div>
-          <button type="button" onClick={logout} className="text-xs text-slate-500 hover:text-slate-800">
-            Đăng xuất
-          </button>
         </div>
-        {user.role === 'admin' && (
-          <div className="mt-3 border-t border-emerald-200 pt-3">
-            <p className="text-xs font-semibold text-emerald-800">Admin tạo tài khoản</p>
-            <input value={adminName} onChange={(e) => setAdminName(e.target.value)} placeholder="Họ tên" className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-emerald-500" />
-            <input value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} placeholder="Email" className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-emerald-500" />
-            <input value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} type="password" placeholder="Mật khẩu" className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-emerald-500" />
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {(['student', 'teacher'] as const).map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => setAdminRole(item)}
-                  className={`rounded-lg border px-2 py-2 text-xs font-medium ${adminRole === item ? 'border-emerald-500 bg-emerald-50 text-emerald-800' : 'border-slate-200 text-slate-600'}`}
-                >
-                  {item === 'teacher' ? 'Teacher' : 'Student'}
-                </button>
-              ))}
-            </div>
-            {error && <p className="mt-2 text-xs text-emerald-800">{error}</p>}
-            <button type="button" disabled={loading} onClick={createUserFromAdmin} className="mt-2 w-full rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-60">
-              Tạo tài khoản
-            </button>
+        {(user.role === 'admin' || user.role === 'teacher') && (
+          <a href="/management" className="account-card-link">
+            <span className="account-card-link-icon"><ManagementIcon /></span>
+            <span className="account-card-link-copy">
+              <strong>{user.role === 'admin' ? 'Quản lý hệ thống' : 'Không gian giáo viên'}</strong>
+              <em>{user.role === 'admin' ? 'Giáo viên, học sinh và kết quả học tập' : 'Học sinh, tiến trình và hỗ trợ tài khoản'}</em>
+            </span>
+            <i className="account-card-chevron" aria-hidden="true">›</i>
+          </a>
+        )}
+        <AccountContactPanel user={user} />
+        {user.mustChangePassword && (
+          <div className="account-password-change">
+            <p>Mật khẩu tạm cần được đổi trước khi tiếp tục.</p>
+            <input value={newPassword} onChange={(event) => setNewPassword(event.target.value)} type="password" placeholder="Mật khẩu mới (6-64 ký tự)" />
+            <button type="button" disabled={loading || newPassword.length < 6} onClick={changePassword}>Đổi mật khẩu</button>
           </div>
         )}
+        <button type="button" onClick={logout} className="account-card-logout"><SignOutIcon /><span>Đăng xuất</span></button>
       </div>
     )
   }
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-      <div className="flex gap-1 rounded-lg bg-slate-100 p-1">
+    <form
+      className={variant === 'dialog' ? 'landing-auth-form' : 'account-auth-form'}
+      onSubmit={submit}
+    >
+      <div className={variant === 'dialog' ? 'landing-auth-tabs' : 'account-auth-tabs'}>
         {(['login', 'register'] as const).map((item) => (
           <button
             key={item}
             type="button"
-            onClick={() => setMode(item)}
-            className={`flex-1 rounded-md px-2 py-1.5 text-xs font-medium transition ${mode === item ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:text-slate-900'}`}
+            onClick={() => { setMode(item); setError(null) }}
+            aria-pressed={mode === item}
+            className={mode === item ? 'is-active' : ''}
           >
             {item === 'login' ? 'Đăng nhập' : 'Đăng ký'}
           </button>
         ))}
       </div>
-      {mode === 'register' && (
-        <>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Họ tên" className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-500" />
-          <input 
-            value={phoneNumber} 
-            onChange={(e) => setPhoneNumber(e.target.value)} 
-            placeholder="Số điện thoại (tùy chọn)" 
-            type="tel"
-            className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-500" 
-          />
-          <input 
-            value={parentEmail} 
-            onChange={(e) => setParentEmail(e.target.value)} 
-            placeholder="Email phụ huynh *" 
-            type="email"
-            required
-            className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-500" 
-          />
-        </>
-      )}
-      <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder={mode === 'login' ? 'Email hoặc tài khoản admin' : 'Email'} className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-500" />
-      <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="Mật khẩu" className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-500" />
-      {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+      <div className={variant === 'dialog' ? 'landing-auth-fields' : 'account-auth-fields'}>
+        {mode === 'register' && (
+          <>
+            <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-name`}>
+              <span>Họ và tên</span>
+              <input id={`${formId}-name`} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ví dụ: Nguyễn Minh Anh" autoComplete="name" required />
+            </label>
+            <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-teacher-code`}>
+              <span>Mã giáo viên</span>
+              <input id={`${formId}-teacher-code`} value={teacherCode} onChange={(e) => setTeacherCode(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="Ví dụ: 2486" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} autoComplete="off" required />
+              {teacherLookup.status === 'loading' && <small>Đang kiểm tra mã giáo viên...</small>}
+              {teacherLookup.status === 'found' && <small className="auth-teacher-confirmed">Giáo viên: {teacherLookup.name}</small>}
+              {teacherLookup.status === 'missing' && <small className="auth-teacher-missing">Chưa tìm thấy giáo viên với mã này.</small>}
+              {teacherLookup.status === 'idle' && <small>Nhập đúng mã để kiểm tra tên giáo viên trước khi tạo tài khoản.</small>}
+            </label>
+          </>
+        )}
+        <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-username`}>
+          <span>Tên đăng nhập</span>
+          <input id={`${formId}-username`} value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Tên em đã đăng ký" autoCapitalize="none" autoComplete="username" autoFocus={variant === 'dialog' && mode === 'login'} required />
+        </label>
+        <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-password`}>
+          <span>Mật khẩu</span>
+          <input id={`${formId}-password`} value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="Nhập mật khẩu" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={mode === 'register' ? 6 : undefined} />
+          {mode === 'register' && <small>Từ 6 ký tự, không bắt buộc chữ hoa hoặc ký tự đặc biệt.</small>}
+        </label>
+        {mode === 'register' && (
+          <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-password-confirmation`}>
+            <span>Nhập lại mật khẩu</span>
+            <input id={`${formId}-password-confirmation`} value={passwordConfirmation} onChange={(e) => setPasswordConfirmation(e.target.value)} type="password" placeholder="Nhập lại đúng mật khẩu" autoComplete="new-password" required minLength={6} />
+            {passwordConfirmation.length > 0 && password !== passwordConfirmation && <small className="auth-teacher-missing">Hai mật khẩu chưa trùng nhau.</small>}
+          </label>
+        )}
+      </div>
+      {error && <p className={variant === 'dialog' ? 'landing-auth-error' : 'account-auth-error'} role="alert">{error}</p>}
       <button
-        type="button"
-        disabled={loading}
-        onClick={submit}
-        className="mt-2 w-full rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-60"
+        type="submit"
+        disabled={loading || (mode === 'register' && !registrationReady)}
+        className={variant === 'dialog' ? 'landing-auth-submit' : 'account-auth-submit'}
       >
-        {loading ? 'Đang xử lý...' : mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản'}
+        {loading ? 'Đang xử lý...' : mode === 'login' ? 'Vào học' : 'Tạo tài khoản'}
       </button>
-    </div>
+    </form>
   )
 }

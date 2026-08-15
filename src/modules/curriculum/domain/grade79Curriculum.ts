@@ -41,11 +41,25 @@ export const GRADE_7_9_LESSON_PROFILES = {
     sourceDocument: 'KHỐI 7 / HÌNH LẬP PHƯƠNG',
     formulas: [
       {
+        id: 'face-area',
+        label: 'Diện tích một mặt',
+        description: 'Mỗi mặt là một hình vuông cạnh a.',
+        plainText: 'Smặt = a²',
+        latex: 'S_{mặt} = a^2',
+      },
+      {
         id: 'lateral-area',
         label: 'Diện tích xung quanh',
         description: 'Bằng bốn lần diện tích một mặt.',
         plainText: 'Sxq = 4a²',
         latex: 'S_{xq} = 4a^2',
+      },
+      {
+        id: 'total-area',
+        label: 'Diện tích toàn phần',
+        description: 'Bằng tổng diện tích của sáu mặt vuông.',
+        plainText: 'Stp = 6a²',
+        latex: 'S_{tp} = 6a^2',
       },
       {
         id: 'volume',

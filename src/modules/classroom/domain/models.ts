@@ -1,4 +1,4 @@
-export type DashboardRole = 'preview' | 'teacher' | 'student'
+export type DashboardRole = 'preview' | 'admin' | 'teacher' | 'student'
 
 export interface DashboardAssignment {
   id: string
@@ -33,6 +33,13 @@ export interface LearningDashboardData {
   role: DashboardRole
   name: string
   stats: Array<{ label: string; value: string; note: string }>
+  teacherContact?: {
+    name: string
+    phoneNumber: string | null
+    displayPhone: string | null
+    telHref: string | null
+    zaloHref: string | null
+  } | null
   classrooms: DashboardClassroom[]
   assignments: DashboardAssignment[]
   submissions: DashboardSubmission[]

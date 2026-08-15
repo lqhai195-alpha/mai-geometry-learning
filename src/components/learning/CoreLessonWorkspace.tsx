@@ -17,20 +17,20 @@ export function CoreLessonWorkspace({ lesson }: { lesson: CoreLesson }) {
   return (
     <main id="main-content" className="lesson-workspace-shell">
       <nav className="lesson-breadcrumb" aria-label="Điều hướng bài học">
-        <a href="/dashboard">Tổng quan</a><span>/</span><a href="/learn">Bài học</a><span>/</span><b>{lesson.shortTitle}</b>
+        <a href="/dashboard">Hôm nay học gì</a><span>/</span><b>{lesson.shortTitle}</b>
       </nav>
 
       <header className="lesson-workspace-hero">
         <div>
-          <p className="lesson-eyebrow">{BAND_LABEL[lesson.band]} · bài học lõi</p>
+          <p className="lesson-eyebrow">{BAND_LABEL[lesson.band]} · hình học không gian</p>
           <h1>{lesson.title}</h1>
           <p>{lesson.description}</p>
         </div>
         <div className="lesson-hero-actions">
           <a className="lesson-action-primary" href={`/${lesson.key}`}>
-            Mở phòng 3D hiện tại <span aria-hidden="true">↗</span>
+            Mở mô hình 3D <span aria-hidden="true">↗</span>
           </a>
-          <span>Viewer cũ đang được giữ như một công cụ có thể thay thế.</span>
+          <span>Quan sát và thao tác trực tiếp với các thành phần của hình khối.</span>
         </div>
       </header>
 
@@ -83,10 +83,10 @@ export function CoreLessonWorkspace({ lesson }: { lesson: CoreLesson }) {
 
         {lesson.experiment && (
           <article className="lesson-paper lesson-experiment">
-            <div className="lesson-section-heading"><p>Bước 04</p><h2>Thí nghiệm ảo đã giữ lại</h2></div>
+            <div className="lesson-section-heading"><p>Bước 04</p><h2>Thí nghiệm trực quan</h2></div>
             <p>{lesson.experiment.frames[0]?.narration}</p>
             <strong>{lesson.experiment.finalFormula}</strong>
-            <span>{lesson.experiment.frames.length} khung diễn giải đang sẵn sàng cho viewer mới.</span>
+            <span>{lesson.experiment.frames.length} bước diễn giải giúp kiểm chứng công thức.</span>
           </article>
         )}
 
@@ -103,9 +103,6 @@ export function CoreLessonWorkspace({ lesson }: { lesson: CoreLesson }) {
         </article>
       </div>
 
-      <footer className="lesson-source-note">
-        <b>Trạng thái nội dung:</b> đã tách khỏi giao diện cũ, cần giáo viên duyệt sư phạm trước khi coi là bản chính thức.
-      </footer>
     </main>
   )
 }

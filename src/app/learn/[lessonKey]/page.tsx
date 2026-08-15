@@ -1,20 +1,65 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { CoreLessonWorkspace } from '@/components/learning/CoreLessonWorkspace'
-import { GeoAIHeader } from '@/components/geo-ai/layout/GeoAIHeader'
+import { CubeLessonPlayer } from '@/components/student/CubeLessonPlayer'
+import { InteractiveLessonPlayer } from '@/components/student/InteractiveLessonPlayer'
+import { StudentShell } from '@/components/student/StudentShell'
 import { getCoreLesson } from '@/modules/curriculum/application/getLesson'
 import { legacyCurriculumAdapter } from '@/modules/curriculum/infrastructure/legacyCurriculumAdapter'
+import { getLearningSession } from '@/lib/learningAuth'
+import { isPublicPreview } from '@/core/config/appMode'
+import { isInteractiveLessonKey } from '@/modules/learning/presentation/interactiveLessonProfile'
 
-type PageProps = { params: Promise<{ lessonKey: string }> }
+type PageProps = {
+  params: Promise<{ lessonKey: string }>
+  searchParams: Promise<{ step?: string; assignment?: string }>
+}
 
-export default async function CoreLessonPage({ params }: PageProps) {
+export default async function CoreLessonPage({ params, searchParams }: PageProps) {
   const { lessonKey } = await params
+  const query = await searchParams
   const lesson = getCoreLesson(legacyCurriculumAdapter, lessonKey)
   if (!lesson) notFound()
+  const user = await getLearningSession()
+  if (!isPublicPreview() && !user) {
+    const next = `/learn/${lessonKey}${query.step || query.assignment
+      ? `?${new URLSearchParams({
+          ...(query.step ? { step: query.step } : {}),
+          ...(query.assignment ? { assignment: query.assignment } : {}),
+        }).toString()}`
+      : ''}`
+    redirect(`/?auth=1&next=${encodeURIComponent(next)}`)
+  }
+  if (!isPublicPreview() && user?.mustChangePassword) redirect('/change-password')
+
+  if (lesson.key === 'cube') {
+    return (
+      <StudentShell user={user}>
+        <CubeLessonPlayer
+          lesson={lesson}
+          requestedStepId={query.step}
+          assignmentId={query.assignment}
+          user={user}
+        />
+      </StudentShell>
+    )
+  }
+
+  if (isInteractiveLessonKey(lesson.key)) {
+    return (
+      <StudentShell user={user}>
+        <InteractiveLessonPlayer
+          lesson={lesson}
+          requestedStepId={query.step}
+          assignmentId={query.assignment}
+          user={user}
+        />
+      </StudentShell>
+    )
+  }
 
   return (
-    <>
-      <GeoAIHeader />
+    <StudentShell user={user}>
       <CoreLessonWorkspace lesson={lesson} />
-    </>
+    </StudentShell>
   )
 }

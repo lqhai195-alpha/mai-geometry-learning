@@ -1,0 +1,59 @@
+import { CORE_LESSON_KEYS } from '../../src/modules/curriculum/domain/lesson'
+
+export type ProductionReleaseStatus = {
+  legalContentApproved: boolean
+  privacyContactRouteApproved: boolean
+  backupAndRestoreVerified: boolean
+  globalPracticeHubEnabled: boolean
+  curriculum: Record<string, 'pending' | 'approved'>
+  approvedBy: string | null
+  approvedAt: string | null
+}
+
+function hasValidEmail(value: string | undefined): boolean {
+  return Boolean(value && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))
+}
+
+export function productionReadinessErrors(
+  env: Readonly<Record<string, string | undefined>>,
+  status: ProductionReleaseStatus,
+): string[] {
+  const errors: string[] = []
+  const tursoUrl = env.TURSO_URL?.trim() ?? ''
+
+  if (env.NEXT_PUBLIC_APP_MODE !== 'production') {
+    errors.push('NEXT_PUBLIC_APP_MODE phải là production.')
+  }
+  if ((env.AUTH_SECRET?.trim().length ?? 0) < 32) {
+    errors.push('AUTH_SECRET phải có ít nhất 32 ký tự.')
+  }
+  if (!tursoUrl || tursoUrl.startsWith('file:')) {
+    errors.push('TURSO_URL phải trỏ tới database production từ xa, không dùng file local.')
+  }
+  if (!env.TURSO_AUTH_TOKEN?.trim()) {
+    errors.push('Thiếu TURSO_AUTH_TOKEN cho database production.')
+  }
+  if (env.ENABLE_LEGACY_TOOLS === 'true') {
+    errors.push('ENABLE_LEGACY_TOOLS phải tắt trong production.')
+  }
+  if (!status.legalContentApproved) {
+    errors.push('Chủ sở hữu chưa duyệt nội dung Quyền riêng tư và Điều khoản.')
+  }
+  if (!hasValidEmail(env.NEXT_PUBLIC_SUPPORT_EMAIL) && !status.privacyContactRouteApproved) {
+    errors.push('Chưa duyệt kênh tiếp nhận yêu cầu về dữ liệu.')
+  }
+  if (status.globalPracticeHubEnabled) {
+    errors.push('Trung tâm Luyện tập toàn cục phải được tắt khi go-live.')
+  }
+
+  for (const lessonKey of CORE_LESSON_KEYS) {
+    if (status.curriculum[lessonKey] !== 'approved') {
+      errors.push(`Bài ${lessonKey} chưa được chủ sở hữu/giáo viên duyệt.`)
+    }
+  }
+  if (!status.approvedBy?.trim() || !status.approvedAt?.trim()) {
+    errors.push('Thiếu người duyệt hoặc thời điểm duyệt bản phát hành.')
+  }
+
+  return errors
+}

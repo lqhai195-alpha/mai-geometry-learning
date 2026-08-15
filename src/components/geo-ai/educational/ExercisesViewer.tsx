@@ -72,38 +72,31 @@ export function ExercisesViewer({ user }: { user: LearningUser | null }) {
 
   if (!user) {
     return (
-      <div className="flex min-h-[80vh] items-center justify-center bg-slate-950 text-slate-400">
-        Vui lòng đăng nhập để xem kho bài tập.
-      </div>
+      <main id="main-content" className="exercise-library-state"><b>Cần đăng nhập</b><p>Vui lòng đăng nhập để xem kho bài tập.</p></main>
     )
   }
 
   if (user.role !== 'teacher' && user.role !== 'admin') {
     return (
-      <div className="flex min-h-[80vh] items-center justify-center bg-slate-950 text-slate-400">
-        Chỉ Teacher/Admin mới có quyền xem kho bài tập.
-      </div>
+      <main id="main-content" className="exercise-library-state"><b>Không có quyền truy cập</b><p>Chỉ giáo viên và quản trị viên mới xem được kho bài tập.</p></main>
     )
   }
 
   return (
-    <div className="min-h-[100vh] bg-slate-950 text-white">
-      {/* Header */}
-      <div className="border-b border-slate-800 bg-slate-900 px-6 py-4">
-        <h1 className="text-2xl font-bold text-white mb-2">📚 Kho Bài Tập</h1>
-        <p className="text-slate-400 text-sm">
+    <main id="main-content" className="exercise-library-shell">
+      <header className="exercise-library-heading">
+        <div><span>Thư viện nội dung</span><h1>Kho bài tập</h1></div>
+        <p>
           {user.role === 'admin' ? 'Quản lý tất cả bài tập hệ thống' : 'Xem bài tập cá nhân và kho hệ thống'}
         </p>
-      </div>
+      </header>
 
-      {/* Filters */}
-      <div className="border-b border-slate-800 bg-slate-900 px-6 py-3">
-        <div className="flex gap-2">
+      <nav className="exercise-library-filters" aria-label="Lọc kho bài tập">
           {[
-            { value: 'all' as const, label: '📋 Tất cả' },
-            { value: 'bank' as const, label: '🏦 Kho hệ thống' },
+            { value: 'all' as const, label: 'Tất cả' },
+            { value: 'bank' as const, label: 'Kho hệ thống' },
             ...(user.role === 'teacher'
-              ? [{ value: 'teacher' as const, label: '👨‍🏫 Bài tập cá nhân' }]
+              ? [{ value: 'teacher' as const, label: 'Bài tập cá nhân' }]
               : []),
           ].map((option) => (
             <button
@@ -112,41 +105,29 @@ export function ExercisesViewer({ user }: { user: LearningUser | null }) {
                 setFilter(option.value)
                 setLoading(true)
               }}
-              className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
-                filter === option.value
-                  ? 'bg-cyan-600 text-white'
-                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-              }`}
+              className={filter === option.value ? 'is-active' : ''}
+              aria-pressed={filter === option.value}
             >
               {option.label}
             </button>
           ))}
-        </div>
-      </div>
+      </nav>
 
-      {/* Content */}
-      <div className="px-6 py-6">
+      <div className="exercise-library-content">
         {error && (
-          <div className="mb-4 rounded-lg border border-red-500/50 bg-red-500/10 px-4 py-3 text-sm text-red-200">
-            {error}
-          </div>
+          <div className="exercise-library-error" role="alert">{error}</div>
         )}
 
         {loading && (
-          <div className="flex justify-center py-12">
-            <div className="animate-pulse text-slate-400">Đang tải bài tập...</div>
-          </div>
+          <div className="exercise-library-loading"><span aria-hidden="true" /><p>Đang tải bài tập...</p></div>
         )}
 
         {data && !loading && (
-          <div className="space-y-6">
-            {/* Exercise Bank */}
+          <div className="exercise-library-groups">
             {(filter === 'all' || filter === 'bank') && data.exerciseBank.length > 0 && (
-              <div>
-                <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-cyan-400">
-                  🏦 Kho Hệ Thống ({data.exerciseBank.length})
-                </h2>
-                <div className="space-y-3">
+              <section>
+                <h2>Kho hệ thống <span>{data.exerciseBank.length}</span></h2>
+                <div className="exercise-library-list">
                   {data.exerciseBank.map((exercise) => (
                     <ExerciseCard
                       key={exercise.id}
@@ -158,16 +139,13 @@ export function ExercisesViewer({ user }: { user: LearningUser | null }) {
                     />
                   ))}
                 </div>
-              </div>
+              </section>
             )}
 
-            {/* Teacher Exercises */}
             {(filter === 'all' || filter === 'teacher') && data.teacherExercises.length > 0 && (
-              <div>
-                <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-cyan-400">
-                  👨‍🏫 Bài Tập Cá Nhân ({data.teacherExercises.length})
-                </h2>
-                <div className="space-y-3">
+              <section>
+                <h2>Bài tập cá nhân <span>{data.teacherExercises.length}</span></h2>
+                <div className="exercise-library-list">
                   {data.teacherExercises.map((exercise) => (
                     <ExerciseCard
                       key={exercise.id}
@@ -179,18 +157,16 @@ export function ExercisesViewer({ user }: { user: LearningUser | null }) {
                     />
                   ))}
                 </div>
-              </div>
+              </section>
             )}
 
             {!data.exerciseBank.length && !data.teacherExercises.length && (
-              <div className="text-center py-12 text-slate-400">
-                Chưa có bài tập nào.
-              </div>
+              <div className="exercise-library-empty"><b>Kho bài tập đang trống</b><p>Chưa có nội dung phù hợp với bộ lọc này.</p></div>
             )}
           </div>
         )}
       </div>
-    </div>
+    </main>
   )
 }
 
@@ -204,84 +180,61 @@ function ExerciseCard({
   onToggle: () => void
 }) {
   return (
-    <div className="rounded-lg border border-slate-700 bg-slate-800 transition hover:border-slate-600">
+    <article className={`exercise-library-card ${expanded ? 'is-expanded' : ''}`}>
       <button
         onClick={onToggle}
-        className="w-full px-4 py-3 text-left hover:bg-slate-700/50 transition"
+        aria-expanded={expanded}
       >
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex-1">
-            <div className="flex flex-wrap items-center gap-2 mb-1">
-              <span className="font-medium text-white truncate">{exercise.prompt}</span>
-            </div>
-            <div className="flex flex-wrap gap-2 text-xs">
-              <span className="inline-block px-2 py-1 rounded bg-slate-700 text-slate-300">
-                📐 {exercise.shapeKey}
-              </span>
-              <span className="inline-block px-2 py-1 rounded bg-slate-700 text-slate-300">
-                {TOPIC_LABELS[exercise.topic] || exercise.topic}
-              </span>
-              <span className="inline-block px-2 py-1 rounded bg-slate-700 text-slate-300">
-                {QUESTION_TYPE_LABELS[exercise.questionType] || exercise.questionType}
-              </span>
+        <div>
+          <p>{exercise.prompt}</p>
+          <div className="exercise-library-meta">
+              <span>{exercise.shapeKey}</span>
+              <span>{TOPIC_LABELS[exercise.topic] || exercise.topic}</span>
+              <span>{QUESTION_TYPE_LABELS[exercise.questionType] || exercise.questionType}</span>
               {exercise.difficulty && (
-                <span className="inline-block px-2 py-1 rounded bg-slate-700 text-slate-300">
-                  {DIFFICULTY_LABELS[exercise.difficulty] || exercise.difficulty}
-                </span>
+                <span>{DIFFICULTY_LABELS[exercise.difficulty] || exercise.difficulty}</span>
               )}
-            </div>
-          </div>
-          <div className="text-slate-400 flex-shrink-0">
-            {expanded ? '▼' : '▶'}
           </div>
         </div>
+        <i aria-hidden="true">{expanded ? '−' : '+'}</i>
       </button>
 
       {expanded && (
-        <div className="border-t border-slate-700 px-4 py-3 bg-slate-700/30 space-y-3">
+        <div className="exercise-library-detail">
           <div>
-            <MathPrompt text={exercise.prompt} className="text-sm text-white" />
+            <MathPrompt text={exercise.prompt} />
           </div>
 
           {exercise.options && exercise.options.length > 0 && (
-            <div>
-              <p className="text-xs font-semibold text-slate-400 mb-1">TỰA LỰA CHỌN:</p>
-              <ul className="text-sm text-slate-200 space-y-1">
+            <section>
+              <h3>Lựa chọn</h3>
+              <ul>
                 {exercise.options.map((option, idx) => (
-                  <li key={idx} className="ml-2">
+                  <li key={idx}>
                     <MathSpan text={typeof option === 'string' ? option : JSON.stringify(option)} />
                   </li>
                 ))}
               </ul>
-            </div>
+            </section>
           )}
 
-          <div>
-            <p className="text-xs font-semibold text-slate-400 mb-1">ĐÁP ÁN:</p>
-            <p className="text-sm text-emerald-300 font-medium">
+          <section>
+            <h3>Đáp án</h3>
+            <p className="exercise-library-answer">
               <MathSpan text={exercise.answer} />
             </p>
-          </div>
+          </section>
 
           {exercise.explanation && (
-            <div>
-              <p className="text-xs font-semibold text-slate-400 mb-1">GIẢI THÍCH:</p>
-            <p className="text-sm text-slate-300">
-              <MathPrompt text={exercise.explanation} />
-            </p>
-            </div>
+            <section><h3>Giải thích</h3><MathPrompt text={exercise.explanation} /></section>
           )}
 
-          <div className="flex gap-2 pt-2">
-            <span className="text-xs text-slate-500">
-              ID: {exercise.id.substring(0, 8)}
-            </span>
-            <span className="text-xs text-slate-500">
-              {exercise.source === 'exercise_bank' ? '🏦 Hệ thống' : '👨‍🏫 Cá nhân'}
-            </span>
+          <div className="exercise-library-source">
+            <span>ID: {exercise.id.substring(0, 8)}</span>
+            <span>{exercise.source === 'exercise_bank' ? 'Hệ thống' : 'Cá nhân'}</span>
           </div>
         </div>
       )}
-    </div>
+    </article>
   )
 }

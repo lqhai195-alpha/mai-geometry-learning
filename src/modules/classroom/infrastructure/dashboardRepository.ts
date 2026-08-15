@@ -1,78 +1,122 @@
-import { and, desc, eq, inArray, sql } from 'drizzle-orm'
-import { db } from '@/db/client'
+import { and, desc, eq, inArray } from 'drizzle-orm'
+import { db, isDbConfigured } from '@/db/client'
 import {
   assignments,
   classroomStudents,
   classrooms,
   learningUsers,
+  studentProfiles,
   studentSubmissions,
+  teacherProfiles,
 } from '@/db/schema'
 import type { LearningSession } from '@/lib/learningAuth'
-import type { LearningDashboardData } from '../domain/models'
+import { formatTeacherName, isTeacherTitle } from '@/lib/teacherIdentity'
+import { vietnamMobileContact } from '@/lib/vietnamPhone'
+import { averageStudentScores } from '@/modules/assessment/domain/practiceMetrics'
+import { getStudentPracticeSummaries } from '@/modules/assessment/infrastructure/practiceMetricsRepository'
 import { findLatestLessonProgress, toLessonProgressDto } from '@/modules/learning/infrastructure/progressRepository'
+import type { LearningDashboardData } from '../domain/models'
 
-function percent(score: number, total: number): number {
-  return total > 0 ? Math.round((score / total) * 100) : 0
+function score10Label(value: number | null): string {
+  if (value === null) return '—'
+  return `${value.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}/10`
+}
+
+function score10ToPercent(value: number | null): number | null {
+  return value === null ? null : Math.round(value * 10)
+}
+
+export async function getAdminDashboard(session: LearningSession): Promise<LearningDashboardData> {
+  if (!isDbConfigured()) throw new Error('Database chưa cấu hình.')
+
+  const [teachers, students] = await Promise.all([
+    db.select({ id: learningUsers.id }).from(learningUsers)
+      .where(and(eq(learningUsers.role, 'teacher'), eq(learningUsers.status, 'active'))),
+    db.select({ id: learningUsers.id }).from(learningUsers)
+      .where(and(eq(learningUsers.role, 'student'), eq(learningUsers.status, 'active'))),
+  ])
+  const summaries = await getStudentPracticeSummaries(students.map((student) => student.id))
+  const averageScore10 = averageStudentScores(summaries.values())
+
+  return {
+    role: 'admin',
+    name: session.name,
+    stats: [
+      { label: 'Giáo viên', value: String(teachers.length), note: 'Tài khoản đang hoạt động' },
+      { label: 'Học sinh', value: String(students.length), note: 'Toàn bộ hệ thống' },
+      { label: 'Điểm luyện tập trung bình', value: score10Label(averageScore10), note: 'Lần làm gần nhất của mỗi đề' },
+    ],
+    classrooms: [],
+    assignments: [],
+    submissions: [],
+    resume: null,
+  }
 }
 
 export async function getTeacherDashboard(session: LearningSession): Promise<LearningDashboardData> {
-  if (!db) throw new Error('Database chưa cấu hình.')
+  if (!isDbConfigured()) throw new Error('Database chưa cấu hình.')
 
-  const ownedClassrooms = await db
-    .select({ id: classrooms.id, name: classrooms.name })
-    .from(classrooms)
-    .where(and(eq(classrooms.teacherId, session.id), eq(classrooms.status, 'active')))
+  const [ownedClassrooms, managedStudents] = await Promise.all([
+    db.select({ id: classrooms.id, name: classrooms.name })
+      .from(classrooms)
+      .where(and(eq(classrooms.teacherId, session.id), eq(classrooms.status, 'active'))),
+    db.select({ id: learningUsers.id })
+      .from(studentProfiles)
+      .innerJoin(learningUsers, eq(learningUsers.id, studentProfiles.userId))
+      .where(and(
+        eq(studentProfiles.teacherId, session.id),
+        eq(learningUsers.role, 'student'),
+        eq(learningUsers.status, 'active'),
+      )),
+  ])
 
   const classroomIds = ownedClassrooms.map((classroom) => classroom.id)
-  if (classroomIds.length === 0) {
-    return {
-      role: 'teacher', name: session.name,
-      stats: [
-        { label: 'Lớp đang dạy', value: '0', note: 'Tạo lớp đầu tiên để bắt đầu' },
-        { label: 'Học sinh', value: '0', note: 'Chưa có thành viên' },
-        { label: 'Bài đã giao', value: '0', note: 'Chưa có bài tập' },
-      ],
-      classrooms: [], assignments: [], submissions: [], resume: null,
-    }
-  }
+  const [memberships, assignmentRows] = classroomIds.length > 0
+    ? await Promise.all([
+        db.select({ classroomId: classroomStudents.classroomId, studentId: classroomStudents.studentId })
+          .from(classroomStudents).where(inArray(classroomStudents.classroomId, classroomIds)),
+        db.select().from(assignments)
+          .where(and(inArray(assignments.classroomId, classroomIds), eq(assignments.status, 'published')))
+          .orderBy(desc(assignments.createdAt)),
+      ])
+    : [[], []]
 
-  const [memberships, assignmentRows] = await Promise.all([
-    db.select({ classroomId: classroomStudents.classroomId, studentId: classroomStudents.studentId })
-      .from(classroomStudents).where(inArray(classroomStudents.classroomId, classroomIds)),
-    db.select().from(assignments)
-      .where(and(inArray(assignments.classroomId, classroomIds), eq(assignments.status, 'published')))
-      .orderBy(desc(assignments.createdAt)),
+  const studentIds = managedStudents.map((student) => student.id)
+  const [practiceSummaries, submissionRows] = await Promise.all([
+    getStudentPracticeSummaries(studentIds),
+    studentIds.length > 0
+      ? db.select({
+          id: studentSubmissions.id,
+          studentId: studentSubmissions.studentId,
+          studentName: learningUsers.name,
+          shapeKey: studentSubmissions.shapeKey,
+          score: studentSubmissions.score,
+          total: studentSubmissions.total,
+          createdAt: studentSubmissions.createdAt,
+        }).from(studentSubmissions)
+          .leftJoin(learningUsers, eq(studentSubmissions.studentId, learningUsers.id))
+          .where(inArray(studentSubmissions.studentId, studentIds))
+          .orderBy(desc(studentSubmissions.createdAt)).limit(12)
+      : Promise.resolve([]),
   ])
-  const studentIds = Array.from(new Set(memberships.map((item) => item.studentId)))
-  const submissionRows = studentIds.length > 0
-    ? await db.select({
-        id: studentSubmissions.id,
-        studentId: studentSubmissions.studentId,
-        studentName: learningUsers.name,
-        shapeKey: studentSubmissions.shapeKey,
-        score: studentSubmissions.score,
-        total: studentSubmissions.total,
-        createdAt: studentSubmissions.createdAt,
-      }).from(studentSubmissions)
-        .leftJoin(learningUsers, eq(studentSubmissions.studentId, learningUsers.id))
-        .where(inArray(studentSubmissions.studentId, studentIds))
-        .orderBy(desc(studentSubmissions.createdAt)).limit(12)
-    : []
+  const averageScore10 = averageStudentScores(practiceSummaries.values())
 
   const classroomItems = ownedClassrooms.map((classroom) => {
     const classStudentIds = memberships
       .filter((membership) => membership.classroomId === classroom.id)
       .map((membership) => membership.studentId)
-    const relevantSubmissions = submissionRows.filter((row) => classStudentIds.includes(row.studentId))
-    const averagePercent = relevantSubmissions.length > 0
-      ? Math.round(relevantSubmissions.reduce((sum, row) => sum + percent(row.score, row.total), 0) / relevantSubmissions.length)
-      : null
+    const classAverage = averageStudentScores(
+      classStudentIds.flatMap((studentId) => {
+        const summary = practiceSummaries.get(studentId)
+        return summary ? [summary] : []
+      }),
+    )
     return {
       id: classroom.id,
       name: classroom.name,
-      studentCount: classStudentIds.length,
+      studentCount: new Set(classStudentIds).size,
       assignmentCount: assignmentRows.filter((assignment) => assignment.classroomId === classroom.id).length,
-      averagePercent,
+      averagePercent: score10ToPercent(classAverage),
     }
   })
 
@@ -80,9 +124,8 @@ export async function getTeacherDashboard(session: LearningSession): Promise<Lea
     role: 'teacher',
     name: session.name,
     stats: [
-      { label: 'Lớp đang dạy', value: String(ownedClassrooms.length), note: 'Phạm vi dữ liệu của tài khoản này' },
-      { label: 'Học sinh', value: String(studentIds.length), note: 'Thành viên trong các lớp hoạt động' },
-      { label: 'Bài đã giao', value: String(assignmentRows.length), note: 'Đang mở cho học sinh' },
+      { label: 'Học sinh đang quản lý', value: String(studentIds.length), note: 'Đăng ký bằng mã giáo viên' },
+      { label: 'Điểm luyện tập trung bình', value: score10Label(averageScore10), note: 'Lần làm gần nhất của mỗi đề' },
     ],
     classrooms: classroomItems,
     assignments: assignmentRows.map((assignment) => ({
@@ -102,14 +145,17 @@ export async function getTeacherDashboard(session: LearningSession): Promise<Lea
 }
 
 export async function getStudentDashboard(session: LearningSession): Promise<LearningDashboardData> {
-  if (!db) throw new Error('Database chưa cấu hình.')
+  if (!isDbConfigured()) throw new Error('Database chưa cấu hình.')
 
-  const memberships = await db.select({ classroomId: classroomStudents.classroomId, classroomName: classrooms.name })
-    .from(classroomStudents)
+  const memberships = await db.select({
+    classroomId: classroomStudents.classroomId,
+    classroomName: classrooms.name,
+  }).from(classroomStudents)
     .innerJoin(classrooms, eq(classroomStudents.classroomId, classrooms.id))
     .where(and(eq(classroomStudents.studentId, session.id), eq(classrooms.status, 'active')))
   const classroomIds = memberships.map((membership) => membership.classroomId)
-  const [assignmentRows, submissionRows, latestProgress] = await Promise.all([
+
+  const [assignmentRows, submissionRows, completedAssignments, latestProgress, teacherRows, practiceSummaries] = await Promise.all([
     classroomIds.length > 0
       ? db.select().from(assignments)
           .where(and(inArray(assignments.classroomId, classroomIds), eq(assignments.status, 'published')))
@@ -118,28 +164,52 @@ export async function getStudentDashboard(session: LearningSession): Promise<Lea
     db.select().from(studentSubmissions)
       .where(eq(studentSubmissions.studentId, session.id))
       .orderBy(desc(studentSubmissions.createdAt)).limit(12),
+    db.selectDistinct({ assignmentId: studentSubmissions.assignmentId })
+      .from(studentSubmissions)
+      .where(eq(studentSubmissions.studentId, session.id)),
     findLatestLessonProgress(session.id),
+    db.select({
+      name: learningUsers.name,
+      phoneNumber: learningUsers.phoneNumber,
+      teacherTitle: teacherProfiles.teacherTitle,
+    }).from(studentProfiles)
+      .innerJoin(learningUsers, eq(learningUsers.id, studentProfiles.teacherId))
+      .leftJoin(teacherProfiles, eq(teacherProfiles.userId, learningUsers.id))
+      .where(and(
+        eq(studentProfiles.userId, session.id),
+        eq(learningUsers.role, 'teacher'),
+        eq(learningUsers.status, 'active'),
+      ))
+      .limit(1),
+    getStudentPracticeSummaries([session.id]),
   ])
-  const completedAssignmentIds = new Set(submissionRows.map((row) => row.assignmentId).filter(Boolean))
-  const averagePercent = submissionRows.length > 0
-    ? Math.round(submissionRows.reduce((sum, row) => sum + percent(row.score, row.total), 0) / submissionRows.length)
-    : null
 
+  const completedAssignmentIds = new Set(completedAssignments.map((row) => row.assignmentId).filter(Boolean))
+  const practice = practiceSummaries.get(session.id)
+  const teacher = teacherRows[0]
+  const teacherName = teacher
+    ? formatTeacherName(teacher.name, isTeacherTitle(teacher.teacherTitle) ? teacher.teacherTitle : null)
+    : 'Chưa có giáo viên'
+  const teacherContact = teacher
+    ? { name: teacherName, ...vietnamMobileContact(teacher.phoneNumber) }
+    : null
   const resume = latestProgress ? toLessonProgressDto(latestProgress) : null
+
   return {
     role: 'student',
     name: session.name,
     stats: [
-      { label: 'Bài cần làm', value: String(assignmentRows.filter((row) => !completedAssignmentIds.has(row.id)).length), note: 'Ưu tiên theo hạn nộp' },
-      { label: 'Điểm trung bình', value: averagePercent === null ? '—' : `${averagePercent}%`, note: 'Từ các lần làm gần nhất' },
-      { label: 'Lớp đang học', value: String(memberships.length), note: 'Lớp đã được giáo viên xác nhận' },
+      { label: 'Giáo viên phụ trách', value: teacherName, note: 'Theo mã dùng khi đăng ký' },
+      { label: 'Đề đã hoàn thành', value: String(practice?.completedQuizCount ?? 0), note: 'Không tính trùng các lần làm lại' },
+      { label: 'Điểm trung bình', value: score10Label(practice?.averageScore10 ?? null), note: 'Lần làm gần nhất của mỗi đề' },
     ],
+    teacherContact,
     classrooms: memberships.map((membership) => ({
       id: membership.classroomId,
       name: membership.classroomName,
       studentCount: 0,
       assignmentCount: assignmentRows.filter((row) => row.classroomId === membership.classroomId).length,
-      averagePercent,
+      averagePercent: score10ToPercent(practice?.averageScore10 ?? null),
     })),
     assignments: assignmentRows.map((assignment) => ({
       id: assignment.id,

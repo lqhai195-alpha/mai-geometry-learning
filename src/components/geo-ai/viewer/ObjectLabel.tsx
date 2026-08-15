@@ -31,13 +31,18 @@ function labelColor(id: string): string {
   return LABEL_COLORS[key] ?? FALLBACK[key.charCodeAt(0) % FALLBACK.length] ?? '#cbd5e1'
 }
 
+function displayLabel(id: string): string {
+  return id.replace(/([A-Z])1/g, '$1′')
+}
+
 interface ObjectLabelProps {
   id: string
   position: Vector3D
   selected: boolean
+  compact?: boolean
 }
 
-export function ObjectLabel({ id, position, selected }: ObjectLabelProps) {
+export function ObjectLabel({ id, position, selected, compact = false }: ObjectLabelProps) {
   const color = selected ? '#ffffff' : labelColor(id)
 
   return (
@@ -49,7 +54,7 @@ export function ObjectLabel({ id, position, selected }: ObjectLabelProps) {
       <span
         style={{
           color,
-          fontSize: '32px',
+          fontSize: compact ? '24px' : '32px',
           fontWeight: 800,
           fontFamily: 'ui-monospace, monospace',
           textShadow: `0 0 6px #000, 0 1px 3px #000, 0 0 12px ${color}55`,
@@ -58,7 +63,7 @@ export function ObjectLabel({ id, position, selected }: ObjectLabelProps) {
           letterSpacing: '0.02em',
         }}
       >
-        {id}
+        {displayLabel(id)}
       </span>
     </Html>
   )

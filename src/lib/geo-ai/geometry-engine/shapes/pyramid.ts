@@ -1,5 +1,5 @@
 import type { GeometrySpec, GeometryModel, GeometryVertex, GeometryEdge, GeometryFace } from '@/types/geo-ai'
-import { vec3, edgeLength, triangleArea } from '../types'
+import { vec3, edgeLength, midpoint, triangleArea } from '../types'
 import { buildSpecialPoints } from '../compute/intersections'
 
 export function buildPyramid(spec: GeometrySpec): GeometryModel {
@@ -16,10 +16,12 @@ export function buildPyramid(spec: GeometrySpec): GeometryModel {
   const posD = vec3(-half, 0, half)
   const posS = vec3(0, h, 0)
 
-  // Base-centre anchor (foot of the height). Hidden node (empty label); used only
-  // to draw the dashed height segment SO so the `h` dimension can be labelled.
+  // Educational anchors are hidden geometry nodes and exposed separately through
+  // specialPoints so they do not inflate the structural vertex/edge counts.
   const vO = 'O'
+  const vH = 'H'
   const posO = vec3(0, 0, 0)
+  const posH = midpoint(posC, posD)
 
   const vertices: Record<string, GeometryVertex> = {
     [vA]: { id: vA, position: posA, label: vA },
@@ -28,6 +30,7 @@ export function buildPyramid(spec: GeometrySpec): GeometryModel {
     [vD]: { id: vD, position: posD, label: vD },
     [vS]: { id: vS, position: posS, label: vS },
     [vO]: { id: vO, position: posO, label: '' },
+    [vH]: { id: vH, position: posH, label: '' },
   }
 
   const edges: GeometryEdge[] = [
@@ -41,6 +44,7 @@ export function buildPyramid(spec: GeometrySpec): GeometryModel {
     { id: `${vS}${vD}`, from: vS, to: vD, type: 'lateral', length: edgeLength(posS, posD) },
     // Height segment (apex → base centre), drawn dashed; carries the `h` label
     { id: `${vS}${vO}`, from: vS, to: vO, type: 'radius', length: h, paramKey: 'h' },
+    { id: `${vS}${vH}`, from: vS, to: vH, type: 'special', length: Math.sqrt(h * h + half * half) },
   ]
 
   const baseArea = a * a
@@ -81,7 +85,11 @@ export function buildPyramid(spec: GeometrySpec): GeometryModel {
     },
   ]
 
-  const specialPoints = buildSpecialPoints(spec, vertices)
+  const specialPoints = [
+    ...buildSpecialPoints(spec, vertices).filter((point) => point.id !== vO && point.id !== vH),
+    { id: vO, position: posO, label: vO, description: 'Giao điểm hai đường chéo AC, BD của đáy; O là chân đường cao SO.' },
+    { id: vH, position: posH, label: vH, description: 'Trung điểm H của cạnh CD; SH là trung đoạn của mặt bên SCD.', onEdge: `${vC}${vD}` },
+  ]
 
   const measurements = {
     volume: (baseArea * h) / 3,

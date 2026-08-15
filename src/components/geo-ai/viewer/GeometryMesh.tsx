@@ -8,13 +8,18 @@ import { ObjectLabel } from './ObjectLabel'
 // Shared accent color — set by GeometryMesh's Provider, consumed by sub-components
 // without prop drilling. undefined = use each component's own default color.
 const AccentColorContext = createContext<string | undefined>(undefined)
+const SELECTED_COLOR = '#ff5a36'
+const HOVER_COLOR = '#20bfa9'
 
 interface GeometryMeshProps {
   model: GeometryModel
   selectedObjectId: string | null
+  hoveredObjectId?: string | null
   onObjectSelect: (id: string, type: 'vertex' | 'edge' | 'face') => void
+  onObjectHover?: (id: string | null) => void
   unfoldProgress: number
   unfoldMode?: UnfoldMode
+  unfoldNetId?: 'cross' | 'offset' | 'stair'
   stepHighlight?: { vertices: string[]; edges: string[]; faces: string[] }
   stepVisibility?: { vertices: string[]; edges: string[]; faces: string[] }
   waterLevel?: number   // 0-1 experiment fill level
@@ -31,6 +36,8 @@ interface GeometryMeshProps {
   edgeWidth?: number
   formulaFaceLabels?: 'total' | 'lateral' | null
   volumeUnitCubeProgress?: number | null
+  showCubeDiagonals?: boolean
+  showCubeHeights?: boolean
 }
 
 // ---------------------------------------------------------------------------
@@ -89,7 +96,8 @@ export function unfoldedVertexPosition(
   vertex: GeometryVertex,
   allVertices: Record<string, GeometryVertex>,
   mode: UnfoldMode,
-  progress: number
+  progress: number,
+  netId: 'cross' | 'offset' | 'stair' = 'cross',
 ): THREE.Vector3 {
   const original = toV3(vertex.position)
   if (progress <= 0 || mode === 'closed') return original
@@ -114,6 +122,52 @@ export function unfoldedVertexPosition(
   const rightStart = frontStart + length
   const backStart = rightStart + width
   const role = cuboidFaceRole(face, allVertices)
+
+  if (mode === 'full' && length === width && width === height) {
+    const cellsByNet: Record<typeof netId, Record<CuboidFaceRole, readonly [number, number]>> = {
+      cross: { top: [1, 0], left: [0, 1], front: [1, 1], right: [2, 1], back: [3, 1], bottom: [1, 2] },
+      offset: { top: [0, 0], left: [0, 1], front: [1, 1], right: [2, 1], back: [3, 1], bottom: [2, 2] },
+      stair: { top: [0, 0], left: [1, 0], front: [1, 1], right: [2, 1], bottom: [2, 2], back: [3, 2] },
+    }
+    const cells = cellsByNet[netId]
+    const maxRow = Math.max(...Object.values(cells).map(([, row]) => row))
+    const minColumn = Math.min(...Object.values(cells).map(([column]) => column))
+    const maxColumn = Math.max(...Object.values(cells).map(([column]) => column))
+    const gridWidth = (maxColumn - minColumn + 1) * length
+    const gridLeft = centerX - gridWidth / 2
+
+    const targetForNet = (point: THREE.Vector3): THREE.Vector3 => {
+      if (!role) return point.clone()
+      const [column, row] = cells[role]
+      const left = gridLeft + (column - minColumn) * length
+      const bottom = centerY + (maxRow - row - maxRow / 2) * length
+      const xLocal = point.x - xMin
+      const yLocal = point.y - yMin
+      const zLocal = point.z - zMin
+      let u = xLocal
+      let v = yLocal
+      if (role === 'right') u = zLocal
+      if (role === 'back') u = length - xLocal
+      if (role === 'left') u = length - zLocal
+      if (role === 'top') v = zLocal
+      if (role === 'bottom') v = length - zLocal
+      return new THREE.Vector3(left + u, bottom + v, centerZ)
+    }
+
+    const closedPoints = face.vertices.flatMap((id) => {
+      const item = allVertices[id]
+      return item ? [toV3(item.position)] : []
+    })
+    if (closedPoints.length < 3) return original
+    const openPoints = closedPoints.map(targetForNet)
+    const closedCenter = closedPoints.reduce((sum, point) => sum.add(point), new THREE.Vector3()).multiplyScalar(1 / closedPoints.length)
+    const openCenter = openPoints.reduce((sum, point) => sum.add(point), new THREE.Vector3()).multiplyScalar(1 / openPoints.length)
+    const index = face.vertices.indexOf(vertex.id)
+    const open = openPoints[index] ?? targetForNet(original)
+    const centeredClosed = original.clone().sub(closedCenter)
+    const centeredOpen = open.clone().sub(openCenter)
+    return centeredClosed.lerp(centeredOpen, progress).add(closedCenter.clone().lerp(openCenter, progress))
+  }
 
   const targetFor = (point: THREE.Vector3): THREE.Vector3 => {
     const target = point.clone()
@@ -175,17 +229,20 @@ interface VertexSphereProps {
   vertexId: string
   position: THREE.Vector3
   selected: boolean
+  hovered?: boolean
   onObjectSelect: (id: string, type: 'vertex' | 'edge' | 'face') => void
+  onObjectHover?: (id: string | null) => void
   isStepHighlight?: boolean
   isMeasureSelected?: boolean
   radius?: number
 }
 
-function VertexSphere({ vertexId, position, selected, onObjectSelect, isStepHighlight, isMeasureSelected, radius = 0.08 }: VertexSphereProps) {
+function VertexSphere({ vertexId, position, selected, hovered = false, onObjectSelect, onObjectHover, isStepHighlight, isMeasureSelected, radius = 0.08 }: VertexSphereProps) {
   const meshRef = useRef<THREE.Mesh>(null)
   const accentColor = useContext(AccentColorContext)
-  const color = selected ? '#fbbf24' : isMeasureSelected ? '#a78bfa' : isStepHighlight ? '#fb923c' : accentColor ?? '#38bdf8'
-  const emissiveIntensity = selected ? 0.6 : isMeasureSelected ? 0.7 : isStepHighlight ? 1.0 : 0.25
+  const color = selected ? SELECTED_COLOR : hovered ? HOVER_COLOR : isMeasureSelected ? '#a78bfa' : isStepHighlight ? '#fb923c' : accentColor ?? '#38bdf8'
+  const emissiveIntensity = selected ? 1.15 : hovered ? 0.72 : isMeasureSelected ? 0.7 : isStepHighlight ? 1.0 : 0.25
+  const displayRadius = radius * (selected ? 1.35 : hovered ? 1.18 : 1)
 
   const handleClick = (event: { stopPropagation: () => void }) => {
     event.stopPropagation()
@@ -193,9 +250,13 @@ function VertexSphere({ vertexId, position, selected, onObjectSelect, isStepHigh
   }
 
   return (
-    <group position={position}>
+    <group
+      position={position}
+      onPointerOver={(event) => { event.stopPropagation(); onObjectHover?.(vertexId) }}
+      onPointerOut={(event) => { event.stopPropagation(); onObjectHover?.(null) }}
+    >
       <mesh ref={meshRef} onClick={handleClick}>
-        <sphereGeometry args={[radius, 16, 16]} />
+        <sphereGeometry args={[displayRadius, 18, 18]} />
         <meshStandardMaterial color={color} emissive={color} emissiveIntensity={emissiveIntensity} roughness={0.3} metalness={0.4} />
       </mesh>
       <mesh onClick={handleClick}>
@@ -210,7 +271,9 @@ interface FaceMeshProps {
   faceId: string
   positions: THREE.Vector3[]
   selected: boolean
+  hovered?: boolean
   onObjectSelect: (id: string, type: 'vertex' | 'edge' | 'face') => void
+  onObjectHover?: (id: string | null) => void
   isStepHighlight?: boolean
   depthMask?: boolean
   visibleFace?: boolean
@@ -222,7 +285,9 @@ function FaceMesh({
   faceId,
   positions,
   selected,
+  hovered = false,
   onObjectSelect,
+  onObjectHover,
   isStepHighlight,
   depthMask = false,
   visibleFace = true,
@@ -270,8 +335,8 @@ function FaceMesh({
 
   if (!geometry) return null
 
-  const materialOpacity = (selected ? 0.5 : isStepHighlight ? 0.65 : 0.22) * opacity
-  const color = selected ? '#7dd3fc' : isStepHighlight ? '#fbbf24' : accentColor ?? '#0ea5e9'
+  const materialOpacity = (selected ? 0.7 : hovered ? 0.42 : isStepHighlight ? 0.65 : 0.22) * opacity
+  const color = selected ? SELECTED_COLOR : hovered ? HOVER_COLOR : isStepHighlight ? '#fbbf24' : accentColor ?? '#0ea5e9'
 
   return (
     <group>
@@ -287,11 +352,13 @@ function FaceMesh({
             e.stopPropagation()
             onObjectSelect(faceId, 'face')
           }}
+          onPointerOver={(e) => { e.stopPropagation(); onObjectHover?.(faceId) }}
+          onPointerOut={(e) => { e.stopPropagation(); onObjectHover?.(null) }}
         >
           <meshStandardMaterial
             color={color}
-            emissive={isStepHighlight ? '#d97706' : undefined}
-            emissiveIntensity={isStepHighlight ? 0.3 : 0}
+            emissive={selected ? SELECTED_COLOR : hovered ? HOVER_COLOR : isStepHighlight ? '#d97706' : undefined}
+            emissiveIntensity={selected ? 0.55 : hovered ? 0.22 : isStepHighlight ? 0.3 : 0}
             transparent
             opacity={materialOpacity}
             side={THREE.DoubleSide}
@@ -302,8 +369,8 @@ function FaceMesh({
       {showOutline && opacity > 0.02 && positions.length >= 3 && (
         <Line
           points={[...positions, positions[0]!]}
-          color={selected ? '#f59e0b' : accentColor ?? '#67e8f9'}
-          lineWidth={selected ? 3 : 1.5}
+          color={selected ? '#ff3d16' : hovered ? '#0f9f8d' : accentColor ?? '#67e8f9'}
+          lineWidth={selected ? 3.8 : hovered ? 2.4 : 1.5}
           transparent
           opacity={opacity}
           depthTest={false}
@@ -385,20 +452,28 @@ function FaceFormulaLabel({
 
 function CylinderShape({
   model,
-  selected,
+  selectedObjectId,
+  hoveredObjectId,
   onObjectSelect,
+  onObjectHover,
   stepHighlightFaces = [],
   depthMask = false,
   showFaces = true,
   unit = 'cm',
+  unfoldMode = 'closed',
+  unfoldProgress = 0,
 }: {
   model: GeometryModel
-  selected: boolean
+  selectedObjectId: string | null
+  hoveredObjectId: string | null
   onObjectSelect: (id: string, type: 'vertex' | 'edge' | 'face') => void
+  onObjectHover?: (id: string | null) => void
   stepHighlightFaces?: string[]
   depthMask?: boolean
   showFaces?: boolean
   unit?: string
+  unfoldMode?: UnfoldMode
+  unfoldProgress?: number
 }) {
   const accentColor = useContext(AccentColorContext)
   const r = model.spec.params.r ?? 1
@@ -423,16 +498,69 @@ function CylinderShape({
   }), [r, h])
 
   const faceColor = (faceId: string) => {
-    if (selected) return '#7dd3fc'
+    if (selectedObjectId === faceId) return SELECTED_COLOR
+    if (hoveredObjectId === faceId) return HOVER_COLOR
     return stepHighlightFaces.includes(faceId) ? '#fbbf24' : accentColor ?? '#0ea5e9'
   }
   const faceOpacity = (faceId: string) => {
-    if (selected) return 0.5
+    if (selectedObjectId === faceId) return 0.72
+    if (hoveredObjectId === faceId) return 0.48
     if (faceId === 'lateral') return stepHighlightFaces.includes(faceId) ? 0.65 : 0.18
     return stepHighlightFaces.includes(faceId) ? 0.65 : 0.22
   }
 
   const edgeColor = accentColor ?? '#22d3ee'
+
+  if (unfoldMode !== 'closed' && unfoldProgress >= 0.5) {
+    const width = Math.PI * 2 * r
+    const stripOnly = unfoldMode === 'strip'
+    const totalHeight = stripOnly ? h : h + 4 * r
+    const scale = (Math.max(2 * r, h) * 1.7) / Math.max(width, totalHeight)
+    const rectangle = [
+      new THREE.Vector3(-width / 2, -h / 2, 0.02),
+      new THREE.Vector3(width / 2, -h / 2, 0.02),
+      new THREE.Vector3(width / 2, h / 2, 0.02),
+      new THREE.Vector3(-width / 2, h / 2, 0.02),
+      new THREE.Vector3(-width / 2, -h / 2, 0.02),
+    ]
+    const circle = Array.from({ length: 65 }, (_, index) => {
+      const angle = (index / 64) * Math.PI * 2
+      return new THREE.Vector3(r * Math.cos(angle), r * Math.sin(angle), 0.02)
+    })
+    const faceEvents = (id: string) => ({
+      onClick: (event: { stopPropagation: () => void }) => { event.stopPropagation(); onObjectSelect(id, 'face') },
+      onPointerOver: (event: { stopPropagation: () => void }) => { event.stopPropagation(); onObjectHover?.(id) },
+      onPointerOut: (event: { stopPropagation: () => void }) => { event.stopPropagation(); onObjectHover?.(null) },
+    })
+
+    return (
+      <group position={[0, h / 2, 0]} scale={[scale, scale, scale]}>
+        {showFaces && (
+          <mesh {...faceEvents('lateral')}>
+            <planeGeometry args={[width, h]} />
+            <meshStandardMaterial color={faceColor('lateral')} transparent opacity={Math.min(1, faceOpacity('lateral') + 0.2)} side={THREE.DoubleSide} depthWrite={false} />
+          </mesh>
+        )}
+        <Line points={rectangle} color={faceColor('lateral')} lineWidth={2} />
+        <Html zIndexRange={[10, 0]} position={[0, 0, 0.05]} center><span className="geometry-net-label">2πR</span></Html>
+        <Html zIndexRange={[10, 0]} position={[width / 2 + 0.32, 0, 0]} center><span className="geometry-net-label">h</span></Html>
+        {!stripOnly && ([
+          { id: 'top', y: h / 2 + r },
+          { id: 'bottom', y: -h / 2 - r },
+        ] as const).map((cap) => (
+          <group key={cap.id} position={[0, cap.y, 0]}>
+            {showFaces && (
+              <mesh {...faceEvents(cap.id)}>
+                <circleGeometry args={[r, 48]} />
+                <meshStandardMaterial color={faceColor(cap.id)} transparent opacity={Math.min(1, faceOpacity(cap.id) + 0.25)} side={THREE.DoubleSide} depthWrite={false} />
+              </mesh>
+            )}
+            <Line points={circle} color={faceColor(cap.id)} lineWidth={2} />
+          </group>
+        ))}
+      </group>
+    )
+  }
 
   return (
     <group position={[0, h / 2, 0]}>
@@ -461,7 +589,7 @@ function CylinderShape({
           {/* 2D radius line: center of bottom circle → right rim (solid, visible) */}
           <Line points={[new THREE.Vector3(0, -h / 2, 0), new THREE.Vector3(r, -h / 2, 0)]} color="#fbbf24" lineWidth={1.5} />
           {/* 2D radius line: center → left rim (dashed — other half of diameter, horizontal, clearly visible) */}
-          <Line points={[new THREE.Vector3(0, -h / 2, 0), new THREE.Vector3(r, -h / 2, 0)]} color="#fbbf24" lineWidth={1.5} dashed dashSize={0.1} gapSize={0.07} depthTest={false} />
+          <Line points={[new THREE.Vector3(0, -h / 2, 0), new THREE.Vector3(-r, -h / 2, 0)]} color="#fbbf24" lineWidth={1.5} dashed dashSize={0.1} gapSize={0.07} depthTest={false} />
           <Html zIndexRange={[10, 0]} position={[r / 2, -h / 2 + 0.18, 0]} center>
             <span style={{
               color: '#fbbf24',
@@ -476,7 +604,7 @@ function CylinderShape({
               whiteSpace: 'nowrap',
               textShadow: '0 1px 3px #000',
             }}>
-              r = {r} {unit}
+              R = {r} {unit}
             </span>
           </Html>
         </>
@@ -485,17 +613,17 @@ function CylinderShape({
         <>
           {/* bottom disk — at local y=-h/2, world y=0. Normal points DOWN (-Y, outward)
               so lighting reads correctly. DoubleSide keeps the fill colored like other shapes. */}
-          <mesh position={[0, -h / 2, 0]} rotation={[Math.PI / 2, 0, 0]} onClick={(e) => { e.stopPropagation(); onObjectSelect('bottom', 'face') }}>
+          <mesh position={[0, -h / 2, 0]} rotation={[Math.PI / 2, 0, 0]} onClick={(e) => { e.stopPropagation(); onObjectSelect('bottom', 'face') }} onPointerOver={(e) => { e.stopPropagation(); onObjectHover?.('bottom') }} onPointerOut={(e) => { e.stopPropagation(); onObjectHover?.(null) }}>
             <circleGeometry args={[r, 32]} />
             <meshStandardMaterial color={faceColor('bottom')} transparent opacity={faceOpacity('bottom')} side={THREE.DoubleSide} depthWrite={false} />
           </mesh>
           {/* top disk — at local y=h/2, world y=h. Normal points UP (+Y, outward). */}
-          <mesh position={[0, h / 2, 0]} rotation={[-Math.PI / 2, 0, 0]} onClick={(e) => { e.stopPropagation(); onObjectSelect('top', 'face') }}>
+          <mesh position={[0, h / 2, 0]} rotation={[-Math.PI / 2, 0, 0]} onClick={(e) => { e.stopPropagation(); onObjectSelect('top', 'face') }} onPointerOver={(e) => { e.stopPropagation(); onObjectHover?.('top') }} onPointerOut={(e) => { e.stopPropagation(); onObjectHover?.(null) }}>
             <circleGeometry args={[r, 32]} />
             <meshStandardMaterial color={faceColor('top')} transparent opacity={faceOpacity('top')} side={THREE.DoubleSide} depthWrite={false} />
           </mesh>
           {/* lateral surface — FrontSide only; DoubleSide would stack front+back layers making it appear solid */}
-          <mesh onClick={(e) => { e.stopPropagation(); onObjectSelect('lateral', 'face') }}>
+          <mesh onClick={(e) => { e.stopPropagation(); onObjectSelect('lateral', 'face') }} onPointerOver={(e) => { e.stopPropagation(); onObjectHover?.('lateral') }} onPointerOut={(e) => { e.stopPropagation(); onObjectHover?.(null) }}>
             <cylinderGeometry args={[r, r, h, 32, 1, true]} />
             <meshStandardMaterial color={faceColor('lateral')} transparent opacity={faceOpacity('lateral')} side={THREE.FrontSide} depthWrite={false} />
           </mesh>
@@ -507,24 +635,55 @@ function CylinderShape({
 
 function ConeShape({
   model,
-  selected,
+  selectedObjectId,
+  hoveredObjectId,
   onObjectSelect,
+  onObjectHover,
   stepHighlightFaces = [],
   depthMask = false,
   showFaces = true,
   unit = 'cm',
+  unfoldMode = 'closed',
+  unfoldProgress = 0,
 }: {
   model: GeometryModel
-  selected: boolean
+  selectedObjectId: string | null
+  hoveredObjectId: string | null
   onObjectSelect: (id: string, type: 'vertex' | 'edge' | 'face') => void
+  onObjectHover?: (id: string | null) => void
   stepHighlightFaces?: string[]
   depthMask?: boolean
   showFaces?: boolean
   unit?: string
+  unfoldMode?: UnfoldMode
+  unfoldProgress?: number
 }) {
   const accentColor = useContext(AccentColorContext)
   const r = model.spec.params.r ?? 1
   const h = model.spec.params.h ?? 1
+  const slantHeight = Math.sqrt(r * r + h * h)
+  const sectorAngle = Math.min(Math.PI * 2, (Math.PI * 2 * r) / slantHeight)
+  const sectorStart = -Math.PI / 2 - sectorAngle / 2
+  const sectorEnd = sectorStart + sectorAngle
+
+  const sectorShape = useMemo(() => {
+    const shape = new THREE.Shape()
+    shape.moveTo(0, 0)
+    shape.lineTo(slantHeight * Math.cos(sectorStart), slantHeight * Math.sin(sectorStart))
+    shape.absarc(0, 0, slantHeight, sectorStart, sectorEnd, false)
+    shape.lineTo(0, 0)
+    return shape
+  }, [sectorEnd, sectorStart, slantHeight])
+
+  const sectorOutline = useMemo(() => {
+    const points = [new THREE.Vector3(0, 0, 0.02)]
+    for (let index = 0; index <= 64; index += 1) {
+      const angle = sectorStart + (sectorAngle * index) / 64
+      points.push(new THREE.Vector3(slantHeight * Math.cos(angle), slantHeight * Math.sin(angle), 0.02))
+    }
+    points.push(new THREE.Vector3(0, 0, 0.02))
+    return points
+  }, [sectorAngle, sectorStart, slantHeight])
 
   // Base circle: front arc z>0 (solid), back arc z<0 (dashed)
   const baseFrontArc = useMemo(() => Array.from({ length: 33 }, (_, i) => {
@@ -538,16 +697,63 @@ function ConeShape({
   }), [r])
 
   const faceColor = (faceId: string) => {
-    if (selected) return '#7dd3fc'
+    if (selectedObjectId === faceId) return SELECTED_COLOR
+    if (hoveredObjectId === faceId) return HOVER_COLOR
     return stepHighlightFaces.includes(faceId) ? '#fbbf24' : accentColor ?? '#0ea5e9'
   }
   const faceOpacity = (faceId: string) => {
-    if (selected) return 0.5
+    if (selectedObjectId === faceId) return 0.72
+    if (hoveredObjectId === faceId) return 0.48
     if (faceId === 'lateral') return stepHighlightFaces.includes(faceId) ? 0.65 : 0.18
     return stepHighlightFaces.includes(faceId) ? 0.65 : 0.22
   }
 
   const edgeColor = accentColor ?? '#22d3ee'
+  const faceEvents = (id: string) => ({
+    onClick: (event: { stopPropagation: () => void }) => { event.stopPropagation(); onObjectSelect(id, 'face') },
+    onPointerOver: (event: { stopPropagation: () => void }) => { event.stopPropagation(); onObjectHover?.(id) },
+    onPointerOut: (event: { stopPropagation: () => void }) => { event.stopPropagation(); onObjectHover?.(null) },
+  })
+
+  if (unfoldMode !== 'closed' && unfoldProgress >= 0.5) {
+    const stripOnly = unfoldMode === 'strip'
+    const baseY = -slantHeight - r - 0.35
+    const totalHeight = stripOnly ? slantHeight * 1.25 : slantHeight + 2 * r + 0.7
+    const scale = (Math.max(2 * r, h) * 1.8) / Math.max(2 * slantHeight, totalHeight)
+    const baseOutline = Array.from({ length: 65 }, (_, index) => {
+      const angle = (index / 64) * Math.PI * 2
+      return new THREE.Vector3(r * Math.cos(angle), r * Math.sin(angle), 0.02)
+    })
+
+    return (
+      <group position={[0, h / 2, 0]} scale={[scale, scale, scale]}>
+        <group>
+          {showFaces && (
+            <mesh {...faceEvents('lateral')}>
+              <shapeGeometry args={[sectorShape, 48]} />
+              <meshStandardMaterial color={faceColor('lateral')} transparent opacity={Math.min(1, faceOpacity('lateral') + 0.2)} side={THREE.DoubleSide} depthWrite={false} />
+            </mesh>
+          )}
+          <Line points={sectorOutline} color={faceColor('lateral')} lineWidth={2} />
+          <Html zIndexRange={[10, 0]} position={[slantHeight * 0.36, -slantHeight * 0.28, 0.05]} center><span className="geometry-net-label">l</span></Html>
+          <Html zIndexRange={[10, 0]} position={[0, -slantHeight * 0.72, 0.05]} center><span className="geometry-net-label">cung = 2πR</span></Html>
+        </group>
+        {!stripOnly && (
+          <group position={[0, baseY, 0]}>
+            {showFaces && (
+              <mesh {...faceEvents('base')}>
+                <circleGeometry args={[r, 48]} />
+                <meshStandardMaterial color={faceColor('base')} transparent opacity={Math.min(1, faceOpacity('base') + 0.25)} side={THREE.DoubleSide} depthWrite={false} />
+              </mesh>
+            )}
+            <Line points={baseOutline} color={faceColor('base')} lineWidth={2} />
+            <Line points={[new THREE.Vector3(0, 0, 0.03), new THREE.Vector3(r, 0, 0.03)]} color="#fbbf24" lineWidth={2} />
+            <Html zIndexRange={[10, 0]} position={[r / 2, 0.18, 0.05]} center><span className="geometry-net-label">R</span></Html>
+          </group>
+        )}
+      </group>
+    )
+  }
 
   return (
     <group>
@@ -569,7 +775,7 @@ function ConeShape({
           <Line points={[new THREE.Vector3(r, 0, 0), new THREE.Vector3(0, h, 0)]} color={edgeColor} lineWidth={1.5} />
           {/* 2D radius: solid right + dashed left (diameter of base) */}
           <Line points={[new THREE.Vector3(0, 0, 0), new THREE.Vector3(r, 0, 0)]} color="#fbbf24" lineWidth={1.5} />
-          <Line points={[new THREE.Vector3(0, 0, 0), new THREE.Vector3(r, 0, 0)]} color="#fbbf24" lineWidth={1.5} dashed dashSize={0.1} gapSize={0.07} depthTest={false} />
+          <Line points={[new THREE.Vector3(0, 0, 0), new THREE.Vector3(-r, 0, 0)]} color="#fbbf24" lineWidth={1.5} dashed dashSize={0.1} gapSize={0.07} depthTest={false} />
           <Html zIndexRange={[10, 0]} position={[r / 2, 0.18, 0]} center>
             <span style={{
               color: '#fbbf24',
@@ -584,7 +790,7 @@ function ConeShape({
               whiteSpace: 'nowrap',
               textShadow: '0 1px 3px #000',
             }}>
-              r = {r} {unit}
+              R = {r} {unit}
             </span>
           </Html>
         </>
@@ -592,12 +798,12 @@ function ConeShape({
       {showFaces && (
         <>
           {/* base disk */}
-          <mesh rotation={[-Math.PI / 2, 0, 0]} onClick={(e) => { e.stopPropagation(); onObjectSelect('base', 'face') }}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} {...faceEvents('base')}>
             <circleGeometry args={[r, 32]} />
             <meshStandardMaterial color={faceColor('base')} transparent opacity={faceOpacity('base')} side={THREE.DoubleSide} depthWrite={false} />
           </mesh>
           {/* lateral surface — FrontSide only; DoubleSide stacks front+back making it appear solid */}
-          <mesh position={[0, h / 2, 0]} onClick={(e) => { e.stopPropagation(); onObjectSelect('lateral', 'face') }}>
+          <mesh position={[0, h / 2, 0]} {...faceEvents('lateral')}>
             <coneGeometry args={[r, h, 32, 1, true]} />
             <meshStandardMaterial color={faceColor('lateral')} transparent opacity={faceOpacity('lateral')} side={THREE.FrontSide} depthWrite={false} />
           </mesh>
@@ -610,14 +816,18 @@ function ConeShape({
 function SphereShape({
   model,
   selected,
+  hovered,
   onObjectSelect,
+  onObjectHover,
   stepHighlightFaces = [],
   is2D = false,
   unit = 'cm',
 }: {
   model: GeometryModel
   selected: boolean
+  hovered: boolean
   onObjectSelect: (id: string, type: 'vertex' | 'edge' | 'face') => void
+  onObjectHover?: (id: string | null) => void
   stepHighlightFaces?: string[]
   is2D?: boolean
   unit?: string
@@ -625,8 +835,8 @@ function SphereShape({
   const accentColor = useContext(AccentColorContext)
   const r = model.spec.params.r ?? 1
   const isHighlighted = stepHighlightFaces.includes('sphere')
-  const color = selected ? '#7dd3fc' : isHighlighted ? '#fbbf24' : accentColor ?? '#0ea5e9'
-  const opacity = selected ? 0.5 : isHighlighted ? 0.65 : 0.25
+  const color = selected ? SELECTED_COLOR : hovered ? HOVER_COLOR : isHighlighted ? '#fbbf24' : accentColor ?? '#0ea5e9'
+  const opacity = selected ? 0.72 : hovered ? 0.48 : isHighlighted ? 0.65 : 0.25
   const edgeColor = accentColor ?? '#22d3ee'
 
   // Silhouette circle perpendicular to camera dir [0,0.5,1].
@@ -648,6 +858,16 @@ function SphereShape({
     return new THREE.Vector3(r * Math.cos(a), 0, r * Math.sin(a))
   }), [r])
 
+  const equator3D = useMemo(() => Array.from({ length: 65 }, (_, i) => {
+    const angle = (i / 64) * Math.PI * 2
+    return new THREE.Vector3(r * Math.cos(angle), 0, r * Math.sin(angle))
+  }), [r])
+
+  const meridian3D = useMemo(() => Array.from({ length: 65 }, (_, i) => {
+    const angle = (i / 64) * Math.PI * 2
+    return new THREE.Vector3(0, r * Math.cos(angle), r * Math.sin(angle))
+  }), [r])
+
   return (
     <group>
       {is2D && (
@@ -662,9 +882,9 @@ function SphereShape({
           {/* Equator: front solid, back dashed */}
           <Line points={equatorFront} color={edgeColor} lineWidth={1.5} />
           <Line points={equatorBack} color={edgeColor} lineWidth={1.5} dashed dashSize={0.1} gapSize={0.07} depthTest={false} />
-          {/* Radius line: solid right + dashed left */}
+          {/* Radius OM: visible half solid; opposite half only suggests the diameter. */}
           <Line points={[new THREE.Vector3(0, 0, 0), new THREE.Vector3(r, 0, 0)]} color="#fbbf24" lineWidth={1.5} />
-          <Line points={[new THREE.Vector3(0, 0, 0), new THREE.Vector3(r, 0, 0)]} color="#fbbf24" lineWidth={1.5} dashed dashSize={0.1} gapSize={0.07} depthTest={false} />
+          <Line points={[new THREE.Vector3(0, 0, 0), new THREE.Vector3(-r, 0, 0)]} color="#fbbf24" lineWidth={1.5} dashed dashSize={0.1} gapSize={0.07} depthTest={false} />
           <Html zIndexRange={[10, 0]} position={[r / 2, 0.18, 0]} center>
             <span style={{
               color: '#fbbf24',
@@ -679,9 +899,15 @@ function SphereShape({
               whiteSpace: 'nowrap',
               textShadow: '0 1px 3px #000',
             }}>
-              r = {r} {unit}
+              R = {r} {unit}
             </span>
           </Html>
+        </>
+      )}
+      {!is2D && (
+        <>
+          <Line points={equator3D} color={edgeColor} lineWidth={1.15} transparent opacity={0.62} />
+          <Line points={meridian3D} color={edgeColor} lineWidth={1.15} transparent opacity={0.48} />
         </>
       )}
       <mesh
@@ -689,6 +915,8 @@ function SphereShape({
           e.stopPropagation()
           onObjectSelect('sphere', 'face')
         }}
+        onPointerOver={(e) => { e.stopPropagation(); onObjectHover?.('sphere') }}
+        onPointerOut={(e) => { e.stopPropagation(); onObjectHover?.(null) }}
       >
         <sphereGeometry args={[r, 32, 32]} />
         <meshStandardMaterial
@@ -896,6 +1124,48 @@ function clampInt(value: number | undefined, fallback: number, min: number, max:
   return Math.max(min, Math.min(max, Math.round(value)))
 }
 
+function PrismVolumeFill({ model, progress }: { model: GeometryModel; progress: number }) {
+  const geometry = useMemo(() => {
+    const baseFace = model.faces.find((face) => face.type === 'base')
+    if (!baseFace || baseFace.vertices.length < 3) return null
+    const base = baseFace.vertices.flatMap((id) => {
+      const vertex = model.vertices[id]
+      return vertex ? [vertex.position] : []
+    })
+    if (base.length < 3) return null
+    const allY = Object.values(model.vertices).map((vertex) => vertex.position.y)
+    const yMin = Math.min(...allY)
+    const yMax = Math.max(...allY)
+    const fillY = yMin + (yMax - yMin) * Math.max(0.02, Math.min(1, progress))
+    const top = base.map((point) => ({ ...point, y: fillY }))
+    const positions: number[] = []
+    const addTriangle = (a: typeof base[number], b: typeof base[number], c: typeof base[number]) => {
+      positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z)
+    }
+    for (let index = 1; index < base.length - 1; index += 1) {
+      addTriangle(base[0]!, base[index + 1]!, base[index]!)
+      addTriangle(top[0]!, top[index]!, top[index + 1]!)
+    }
+    for (let index = 0; index < base.length; index += 1) {
+      const next = (index + 1) % base.length
+      addTriangle(base[index]!, base[next]!, top[next]!)
+      addTriangle(base[index]!, top[next]!, top[index]!)
+    }
+    const nextGeometry = new THREE.BufferGeometry()
+    nextGeometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+    nextGeometry.computeVertexNormals()
+    return nextGeometry
+  }, [model, progress])
+
+  useEffect(() => () => geometry?.dispose(), [geometry])
+  if (!geometry) return null
+  return (
+    <mesh geometry={geometry} renderOrder={1}>
+      <meshStandardMaterial color="#38bdf8" transparent opacity={0.38} depthWrite={false} side={THREE.DoubleSide} />
+    </mesh>
+  )
+}
+
 function UnitCubeStack({
   model,
   params,
@@ -1032,9 +1302,12 @@ function UnitCubeStack({
 export function GeometryMesh({
   model,
   selectedObjectId,
+  hoveredObjectId = null,
   onObjectSelect,
+  onObjectHover,
   unfoldProgress,
   unfoldMode = 'closed',
+  unfoldNetId = 'cross',
   stepHighlight,
   stepVisibility,
   waterLevel = 0,
@@ -1051,6 +1324,8 @@ export function GeometryMesh({
   edgeWidth = 1.5,
   formulaFaceLabels = null,
   volumeUnitCubeProgress = null,
+  showCubeDiagonals = false,
+  showCubeHeights = false,
 }: GeometryMeshProps) {
   const { vertices, edges, faces, specialPoints, spec } = model
   const effectiveParams: Record<string, number | undefined> = params ?? (spec.params as Record<string, number | undefined>)
@@ -1065,6 +1340,7 @@ export function GeometryMesh({
     spec.shape === 'paraboloid'
 
   const isCuboid = spec.shape === 'cube' || spec.shape === 'rectangular_prism'
+  const isStandingPrism = spec.shape === 'triangular_prism' || spec.shape === 'quadrilateral_prism'
   const isUnfolding = isCuboid && (unfoldMode !== 'closed' || unfoldProgress > 0.001)
   const unfoldedAmount = easeInOutCubic(unfoldProgress)
   // Allow volume cubes even when unfold state is lingering — volume mode should override
@@ -1105,13 +1381,13 @@ export function GeometryMesh({
         const vertex = vertices[vId]
         if (!vertex) continue
         result[face.id]![vId] = isCuboid
-          ? unfoldedVertexPosition(face, vertex, vertices, unfoldMode, unfoldProgress)
+          ? unfoldedVertexPosition(face, vertex, vertices, unfoldMode, unfoldProgress, unfoldNetId)
           : toV3(vertex.position)
       }
     }
 
     return result
-  }, [faces, vertices, isCuboid, unfoldMode, unfoldProgress])
+  }, [faces, vertices, isCuboid, unfoldMode, unfoldNetId, unfoldProgress])
 
   // Stable per-face position arrays — computed once per computedPositions change,
   // not inline in map() which would create new references on every render.
@@ -1299,6 +1575,9 @@ export function GeometryMesh({
 
   // Render curved shapes differently
   if (isCurved) {
+    const hideCurvedReferences = (spec.shape === 'cylinder' || spec.shape === 'cone')
+      && unfoldMode !== 'closed'
+      && unfoldProgress >= 0.5
     return (
       // Provider must wrap this early-return branch too — sub-components read accentColor via context
       <AccentColorContext.Provider value={accentColor}>
@@ -1306,30 +1585,40 @@ export function GeometryMesh({
         {spec.shape === 'cylinder' && (
           <CylinderShape
             model={model}
-            selected={selectedObjectId === 'cylinder'}
+            selectedObjectId={selectedObjectId}
+            hoveredObjectId={hoveredObjectId}
             onObjectSelect={onObjectSelect}
+            onObjectHover={onObjectHover}
             stepHighlightFaces={stepHighlight?.faces ?? []}
             depthMask={is2D}
             showFaces={showFaces || is2D}
             unit={unit}
+            unfoldMode={unfoldMode}
+            unfoldProgress={unfoldProgress}
           />
         )}
         {spec.shape === 'cone' && (
           <ConeShape
             model={model}
-            selected={selectedObjectId === 'cone'}
+            selectedObjectId={selectedObjectId}
+            hoveredObjectId={hoveredObjectId}
             onObjectSelect={onObjectSelect}
+            onObjectHover={onObjectHover}
             stepHighlightFaces={stepHighlight?.faces ?? []}
             depthMask={is2D}
             showFaces={showFaces || is2D}
             unit={unit}
+            unfoldMode={unfoldMode}
+            unfoldProgress={unfoldProgress}
           />
         )}
         {spec.shape === 'sphere' && (showFaces || is2D) && (
           <SphereShape
             model={model}
             selected={selectedObjectId === 'sphere'}
+            hovered={hoveredObjectId === 'sphere'}
             onObjectSelect={onObjectSelect}
+            onObjectHover={onObjectHover}
             stepHighlightFaces={stepHighlight?.faces ?? []}
             is2D={is2D}
             unit={unit}
@@ -1340,7 +1629,7 @@ export function GeometryMesh({
         <WaterFill3D model={model} waterLevel={waterLevel} />
 
         {/* Vertices for curved shapes (apex, center, etc.) */}
-        {Object.entries(vertices).map(([id, v]) => {
+        {!hideCurvedReferences && Object.entries(vertices).map(([id, v]) => {
           if (stepVisibility && !stepVisibility.vertices.includes(id)) return null
           if (!v.label) return null // skip virtual reference vertices (e.g. radius anchor)
           return (
@@ -1349,7 +1638,9 @@ export function GeometryMesh({
                 vertexId={id}
                 position={toV3(v.position)}
                 selected={selectedObjectId === id}
+                hovered={hoveredObjectId === id}
                 onObjectSelect={onObjectSelect}
+                onObjectHover={onObjectHover}
                 isStepHighlight={stepHighlight?.vertices.includes(id) ?? false}
                 isMeasureSelected={measurementPoints.includes(id)}
                 radius={nodeRadius}
@@ -1366,28 +1657,34 @@ export function GeometryMesh({
         })}
 
         {/* Edges */}
-        {edges.map((edge) => {
+        {!hideCurvedReferences && edges.map((edge) => {
           if (stepVisibility && !stepVisibility.edges.includes(edge.id)) return null
           const fromV = vertices[edge.from]
           const toV = vertices[edge.to]
           if (!fromV || !toV) return null
           const isSelected = selectedObjectId === edge.id
+          const isHovered = hoveredObjectId === edge.id
           const isEdgeStepHighlight = stepHighlight?.edges.includes(edge.id) ?? false
           const fromPos = toV3(fromV.position)
           const toPos = toV3(toV.position)
           const showDimension = edge.paramKey
+            && !(spec.shape === 'sphere' && !is2D)
             && (givenParams === undefined || givenParams.includes(edge.paramKey))
             && effectiveParams[edge.paramKey] !== undefined
+          const dimensionLabel = (spec.shape === 'cylinder' || spec.shape === 'cone' || spec.shape === 'sphere') && edge.paramKey === 'r'
+            ? 'R'
+            : edge.paramKey
           const midPos = new THREE.Vector3().addVectors(fromPos, toPos).multiplyScalar(0.5)
+          const dimensionOffsetY = spec.shape === 'sphere' ? 0.34 : 0.1
           const isRadius = edge.type === 'radius'
           return (
-            <group key={edge.id}>
+            <group key={edge.id} onClick={(event) => { event.stopPropagation(); onObjectSelect(edge.id, 'edge') }} onPointerOver={(event) => { event.stopPropagation(); onObjectHover?.(edge.id) }} onPointerOut={(event) => { event.stopPropagation(); onObjectHover?.(null) }}>
               {isRadius ? (
                 // Radius reference line: subtle dashed — hidden in 2D (replaced by explicit top-circle radius line)
                 !is2D && <Line
                   points={[fromPos, toPos]}
-                  color="#fbbf24"
-                  lineWidth={1}
+                  color={isSelected ? SELECTED_COLOR : isHovered ? HOVER_COLOR : '#fbbf24'}
+                  lineWidth={isSelected ? 3 : isHovered ? 2 : 1}
                   dashed
                   dashSize={0.12}
                   gapSize={0.08}
@@ -1397,8 +1694,8 @@ export function GeometryMesh({
                   {/* Pass 1: dashed, depthTest off → renders behind faces too (nét khuất) */}
                   <Line
                     points={[fromPos, toPos]}
-                    color={accentColor ?? '#22d3ee'}
-                    lineWidth={edgeWidth}
+                    color={isSelected ? SELECTED_COLOR : isHovered ? HOVER_COLOR : accentColor ?? '#22d3ee'}
+                    lineWidth={isSelected ? edgeWidth * 2 : isHovered ? edgeWidth * 1.5 : edgeWidth}
                     dashed
                     dashSize={0.1}
                     gapSize={0.07}
@@ -1408,8 +1705,8 @@ export function GeometryMesh({
                   {/* Pass 2: solid, depthTest on → overwrites pass1 for visible portions */}
                   <Line
                     points={[fromPos, toPos]}
-                    color={isEdgeStepHighlight ? '#fb923c' : accentColor ?? '#22d3ee'}
-                    lineWidth={isEdgeStepHighlight ? edgeWidth * 2 : edgeWidth}
+                    color={isSelected ? SELECTED_COLOR : isHovered ? HOVER_COLOR : isEdgeStepHighlight ? '#fb923c' : accentColor ?? '#22d3ee'}
+                    lineWidth={isSelected ? edgeWidth * 2 : isHovered ? edgeWidth * 1.5 : isEdgeStepHighlight ? edgeWidth * 2 : edgeWidth}
                     depthTest={true}
                     renderOrder={1}
                   />
@@ -1417,13 +1714,13 @@ export function GeometryMesh({
               ) : (
                 <Line
                   points={[fromPos, toPos]}
-                  color={isSelected ? '#fb923c' : isEdgeStepHighlight ? '#fb923c' : accentColor ?? '#22d3ee'}
-                  lineWidth={isSelected ? edgeWidth * 2 : isEdgeStepHighlight ? edgeWidth * 2 : edgeWidth}
+                  color={isSelected ? SELECTED_COLOR : isHovered ? HOVER_COLOR : isEdgeStepHighlight ? '#fb923c' : accentColor ?? '#22d3ee'}
+                  lineWidth={isSelected ? edgeWidth * 2 : isHovered ? edgeWidth * 1.5 : isEdgeStepHighlight ? edgeWidth * 2 : edgeWidth}
                   depthTest={!is2D}
                 />
               )}
               {showDimension && !(isRadius && is2D) && (
-                <Html zIndexRange={[10, 0]} position={[midPos.x, midPos.y + 0.1, midPos.z]} center>
+                <Html zIndexRange={[10, 0]} position={[midPos.x, midPos.y + dimensionOffsetY, midPos.z]} center>
                   <span style={{
                     color: '#fbbf24',
                     fontSize: '18px',
@@ -1437,7 +1734,7 @@ export function GeometryMesh({
                     whiteSpace: 'nowrap',
                     textShadow: '0 1px 3px #000',
                   }}>
-                    {edge.paramKey} = {effectiveParams[edge.paramKey!]} {unit}
+                    {dimensionLabel} = {effectiveParams[edge.paramKey!]} {unit}
                   </span>
                 </Html>
               )}
@@ -1446,7 +1743,7 @@ export function GeometryMesh({
         })}
 
         {/* Special points */}
-        {specialPoints.map((sp) => {
+        {!hideCurvedReferences && specialPoints.map((sp) => {
           if (stepVisibility && !stepVisibility.vertices.includes(sp.id)) return null
           return (
             <group key={sp.id}>
@@ -1454,7 +1751,9 @@ export function GeometryMesh({
                 vertexId={sp.id}
                 position={toV3(sp.position)}
                 selected={selectedObjectId === sp.id}
+                hovered={hoveredObjectId === sp.id}
                 onObjectSelect={onObjectSelect}
+                onObjectHover={onObjectHover}
                 isStepHighlight={stepHighlight?.vertices.includes(sp.id) ?? false}
                 isMeasureSelected={measurementPoints.includes(sp.id)}
                 radius={nodeRadius * 0.6}
@@ -1482,7 +1781,7 @@ export function GeometryMesh({
     <AccentColorContext.Provider value={accentColor}>
     <group onPointerEnter={handlePointerEnter} onPointerLeave={handlePointerLeave}>
       {/* Faces — hide solid faces when showing volume cubes so the counting blocks stay visible. */}
-      {((showFaces || hiddenEdges || is2D || isUnfolding) && !showingVolumeCubes && volumeUnitCubeProgress === null) && faces.map((face) => {
+      {((showFaces || hiddenEdges || is2D || isUnfolding) && !showingVolumeCubes) && faces.map((face) => {
         if (stepVisibility && !stepVisibility.faces.includes(face.id)) return null
         const facePositions = facePositionArrays[face.id] ?? []
         const isCap = face.type === 'base' || face.type === 'top'
@@ -1493,7 +1792,9 @@ export function GeometryMesh({
               faceId={face.id}
               positions={facePositions}
               selected={selectedObjectId === face.id}
+              hovered={hoveredObjectId === face.id}
               onObjectSelect={onObjectSelect}
+              onObjectHover={onObjectHover}
               isStepHighlight={stepHighlight?.faces.includes(face.id) ?? false}
               depthMask={!isUnfolding && (hiddenEdges || is2D)}
               visibleFace={showFaces || isUnfolding}
@@ -1519,7 +1820,9 @@ export function GeometryMesh({
               vertexId={vertexId}
               position={position}
               selected={selectedObjectId === vertexId}
+              hovered={hoveredObjectId === vertexId}
               onObjectSelect={onObjectSelect}
+              onObjectHover={onObjectHover}
               isStepHighlight={false}
               isMeasureSelected={measurementPoints.includes(vertexId)}
               radius={nodeRadius * 0.7}
@@ -1545,6 +1848,77 @@ export function GeometryMesh({
         />
       )}
 
+      {!is2D && !isUnfolding && isStandingPrism && volumeUnitCubeProgress !== null && volumeUnitCubeProgress > 0 && (
+        <PrismVolumeFill model={model} progress={volumeUnitCubeProgress} />
+      )}
+
+      {!is2D && !isUnfolding && spec.shape === 'cube' && showCubeDiagonals && (
+        <group>
+          {([
+            ['A', 'C1'],
+            ['B', 'D1'],
+            ['C', 'A1'],
+            ['D', 'B1'],
+          ] as const).map(([from, to]) => {
+            const fromVertex = vertices[from]
+            const toVertex = vertices[to]
+            if (!fromVertex || !toVertex) return null
+            return (
+              <Line
+                key={`${from}-${to}`}
+                points={[toV3(fromVertex.position), toV3(toVertex.position)]}
+                color="#d97706"
+                lineWidth={1.4}
+                dashed
+                dashSize={0.12}
+                gapSize={0.08}
+                transparent
+                opacity={0.8}
+              />
+            )
+          })}
+        </group>
+      )}
+
+      {!is2D && !isUnfolding && spec.shape === 'cube' && showCubeHeights && (
+        <group>
+          {([
+            ['A', 'A1'],
+            ['B', 'B1'],
+            ['C', 'C1'],
+            ['D', 'D1'],
+          ] as const).map(([from, to], index) => {
+            const fromVertex = vertices[from]
+            const toVertex = vertices[to]
+            if (!fromVertex || !toVertex) return null
+            const fromPosition = toV3(fromVertex.position)
+            const toPosition = toV3(toVertex.position)
+            const midpoint = new THREE.Vector3().addVectors(fromPosition, toPosition).multiplyScalar(0.5)
+            return (
+              <group key={`height-${from}-${to}`}>
+                <Line
+                  points={[fromPosition, toPosition]}
+                  color="#0f9f74"
+                  lineWidth={2.7}
+                  dashed
+                  dashSize={0.1}
+                  gapSize={0.055}
+                  depthTest={false}
+                  transparent
+                  opacity={0.95}
+                  renderOrder={4}
+                />
+                {index === 0 && (
+                  <Html zIndexRange={[12, 0]} position={[midpoint.x - 0.12, midpoint.y, midpoint.z]} center>
+                    <span className="cube-height-label">đường cao = a</span>
+                  </Html>
+                )}
+              </group>
+            )
+          })}
+        </group>
+      )}
+
       {/* Edges */}
       {!isUnfolding && edges.map((edge) => {
         if (stepVisibility && !stepVisibility.edges.includes(edge.id)) return null
@@ -1553,6 +1927,7 @@ export function GeometryMesh({
         if (!fromPos || !toPos) return null
 
         const isSelected = selectedObjectId === edge.id
+        const isHovered = hoveredObjectId === edge.id
         const isEdgeStepHighlight = stepHighlight?.edges.includes(edge.id) ?? false
         const isRadius = edge.type === 'radius' // internal reference (height/radius) — dashed, not selectable
         const showDimension = edge.paramKey
@@ -1561,6 +1936,7 @@ export function GeometryMesh({
         const midPos = showDimension
           ? new THREE.Vector3().addVectors(fromPos, toPos).multiplyScalar(0.5)
           : null
+        const dimensionOverlapsSpecialPoint = specialPoints.some((point) => point.onEdge === edge.id)
         return (
           <group
             key={edge.id}
@@ -1568,6 +1944,8 @@ export function GeometryMesh({
               e.stopPropagation()
               onObjectSelect(edge.id, 'edge')
             }}
+            onPointerOver={isRadius ? undefined : (e) => { e.stopPropagation(); onObjectHover?.(edge.id) }}
+            onPointerOut={isRadius ? undefined : (e) => { e.stopPropagation(); onObjectHover?.(null) }}
           >
             {!isRadius && (
               <Line
@@ -1589,7 +1967,7 @@ export function GeometryMesh({
                 dashSize={0.12}
                 gapSize={0.08}
               />
-            ) : (hiddenEdges || is2D) && !isSelected ? (
+            ) : (hiddenEdges || is2D) && !isSelected && !isHovered ? (
               <>
                 {/* Pass 1: dashed, depthTest off → renders behind faces too (nét khuất) */}
                 <Line
@@ -1614,12 +1992,16 @@ export function GeometryMesh({
             ) : (
               <Line
                 points={[fromPos, toPos]}
-                color={isSelected ? '#fb923c' : isEdgeStepHighlight ? '#fb923c' : accentColor ?? '#22d3ee'}
-                lineWidth={isSelected ? edgeWidth * 2 : isEdgeStepHighlight ? edgeWidth * 2 : edgeWidth}
+                color={isSelected ? SELECTED_COLOR : isHovered ? HOVER_COLOR : isEdgeStepHighlight ? '#fb923c' : accentColor ?? '#22d3ee'}
+                lineWidth={isSelected ? edgeWidth * 3.2 : isHovered ? edgeWidth * 2.15 : isEdgeStepHighlight ? edgeWidth * 2 : edgeWidth}
               />
             )}
             {showDimension && midPos && (
-              <Html zIndexRange={[10, 0]} position={[midPos.x, midPos.y + 0.2, midPos.z]} center>
+              <Html
+                zIndexRange={[10, 0]}
+                position={[midPos.x, midPos.y + (dimensionOverlapsSpecialPoint ? -0.2 : 0.2), midPos.z]}
+                center
+              >
                 <span style={{
                   color: '#fbbf24',
                   fontSize: '18px',
@@ -1653,7 +2035,9 @@ export function GeometryMesh({
               vertexId={id}
               position={pos}
               selected={selectedObjectId === id}
+              hovered={hoveredObjectId === id}
               onObjectSelect={onObjectSelect}
+              onObjectHover={onObjectHover}
               isStepHighlight={stepHighlight?.vertices.includes(id) ?? false}
               isMeasureSelected={measurementPoints.includes(id)}
               radius={nodeRadius}
@@ -1690,6 +2074,7 @@ export function GeometryMesh({
                 id={sp.id}
                 position={sp.position}
                 selected={selectedObjectId === sp.id}
+                compact
               />
             )}
           </group>

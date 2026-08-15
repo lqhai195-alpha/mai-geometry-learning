@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { db } from '@/db/client'
+import { db, isDbConfigured } from '@/db/client'
 import { exerciseBank, teacherExercises } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { asc, sql } from 'drizzle-orm'
@@ -7,7 +7,7 @@ import { asc, sql } from 'drizzle-orm'
 export const runtime = 'nodejs'
 
 export async function GET(request: Request) {
-  if (!db) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
+  if (!isDbConfigured()) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
   
   const auth = await requireLearningRole()
   if (!auth.ok) return NextResponse.json({ error: 'Chỉ Teacher/Admin mới xem được kho bài tập.' }, { status: auth.status })

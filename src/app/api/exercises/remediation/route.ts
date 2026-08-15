@@ -9,18 +9,13 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@libsql/client/http'
-import { drizzle } from 'drizzle-orm/libsql/http'
+import { db, isDbConfigured } from '@/db/client'
 import { exerciseBank } from '@/db/schema'
 import { eq, and, sql, notInArray } from 'drizzle-orm'
 import { requireLearningRole } from '@/lib/learningAuth'
 
-const url = process.env.TURSO_URL?.trim()
-const authToken = process.env.TURSO_AUTH_TOKEN?.trim()
-const db = url ? drizzle(createClient({ url, authToken })) : null
-
 export async function GET(req: NextRequest) {
-  if (!db) {
+  if (!isDbConfigured()) {
     return NextResponse.json({ exercises: [] })
   }
 

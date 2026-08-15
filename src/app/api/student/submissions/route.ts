@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { db } from '@/db/client'
+import { db, isDbConfigured } from '@/db/client'
 import { assessmentSessions, learningUsers, studentSubmissions } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { sendParentNotification } from '@/services/notification'
@@ -14,7 +14,7 @@ import {
 export const runtime = 'nodejs'
 
 export async function POST(request: Request) {
-  if (!db) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
+  if (!isDbConfigured()) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
   const auth = await requireLearningRole('student')
   if (!auth.ok) return NextResponse.json({ error: 'Chỉ học sinh mới nộp kết quả học tập.' }, { status: auth.status })
 

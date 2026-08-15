@@ -1,7 +1,7 @@
 'use client'
 import { Canvas, useThree, useFrame } from '@react-three/fiber'
 import { OrbitControls, Grid, GizmoHelper, GizmoViewport, PerspectiveCamera, OrthographicCamera } from '@react-three/drei'
-import { useRef, useCallback, useEffect, useLayoutEffect, forwardRef, useImperativeHandle, useMemo } from 'react'
+import { useRef, useCallback, useEffect, useLayoutEffect, forwardRef, useImperativeHandle, useMemo, useState } from 'react'
 import * as THREE from 'three'
 import { GeometryMesh } from './GeometryMesh'
 import { ShowcaseScene } from './ShowcaseScene'
@@ -19,9 +19,12 @@ export interface Scene3DHandle {
 interface Scene3DProps {
   model: GeometryModel | null
   selectedObjectId: string | null
+  hoveredObjectId?: string | null
   onObjectSelect: (id: string, type: 'vertex' | 'edge' | 'face') => void
+  onObjectHover?: (id: string | null) => void
   unfoldProgress: number
   unfoldMode?: UnfoldMode
+  unfoldNetId?: 'cross' | 'offset' | 'stair'
   containerId?: string
   stepHighlight?: { vertices: string[]; edges: string[]; faces: string[] }
   stepVisibility?: { vertices: string[]; edges: string[]; faces: string[] }
@@ -42,10 +45,17 @@ interface Scene3DProps {
   unit?: string
   formulaFaceLabels?: 'total' | 'lateral' | null
   volumeUnitCubeProgress?: number | null
+  showCubeDiagonals?: boolean
+  showCubeHeights?: boolean
   is2D?: boolean
   onToggle2D?: () => void
   showcaseItems?: ShowcaseItem[]
   onShowcaseClick?: (shapeKey: string) => void
+  embedded?: boolean
+  background?: string
+  accentColor?: string
+  onCreated?: () => void
+  onError?: () => void
 }
 
 const CONTAINER_ID = 'scene3d-container'
@@ -60,7 +70,8 @@ function fitCameraToModel(controls: OrbitControlsRef, model: GeometryModel) {
   // center, causing the camera to target a point displaced from the shape's axis.
   // Circular extent is already handled by circleRadius below.
   const allVerts = Object.values(model.vertices)
-  const vertices = allVerts.filter(v => v.label) || allVerts
+  const labeledVertices = allVerts.filter(v => v.label)
+  const vertices = labeledVertices.length > 0 ? labeledVertices : allVerts
   if (!vertices.length) return
 
   const box = new THREE.Box3()
@@ -93,7 +104,11 @@ function fitCameraToModel(controls: OrbitControlsRef, model: GeometryModel) {
   // Spheres are solid balls whose silhouette spans the full diameter and are
   // semi-transparent — extra padding keeps the camera well outside so you don't
   // end up looking "into" the ball.
-  const pad = model.spec.shape === 'sphere' ? 3.4 : 2.4
+  const pad = model.spec.shape === 'sphere'
+    ? 3.4
+    : model.spec.shape === 'triangular_pyramid'
+      ? 1.9
+      : 2.4
 
   if (camera instanceof THREE.PerspectiveCamera) {
     const fov = camera.fov * (Math.PI / 180)
@@ -230,7 +245,44 @@ function UnfoldCamera({
   useFrame(() => {
     const ctrl = orbitRef.current
     if (!ctrl || !model || Math.abs(lastApplied.current - progress) < 0.0001) return
-    if (model.spec.shape !== 'cube' && model.spec.shape !== 'rectangular_prism') return
+    const isCuboid = model.spec.shape === 'cube' || model.spec.shape === 'rectangular_prism'
+    const isCylinder = model.spec.shape === 'cylinder'
+    if (!isCuboid && !isCylinder) return
+
+    if (isCylinder) {
+      const r = model.spec.params.r ?? 1
+      const h = model.spec.params.h ?? 1
+      const center = new THREE.Vector3(0, h / 2, 0)
+      const closedMaxSize = Math.max(2 * r, h, 1)
+      const netMaxSize = closedMaxSize * 1.7
+      const eased = progress < 0.5
+        ? 4 * progress * progress * progress
+        : 1 - Math.pow(-2 * progress + 2, 3) / 2
+      const closedFov = 22
+      const openFov = 28
+      const closedDistance = (closedMaxSize / 2) / Math.tan(THREE.MathUtils.degToRad(closedFov / 2)) * 2.4
+      const closedDirection = new THREE.Vector3(5, 4, 7).normalize()
+      const camera = ctrl.object
+      const halfVerticalFov = THREE.MathUtils.degToRad(openFov / 2)
+      const aspect = camera instanceof THREE.PerspectiveCamera ? Math.max(camera.aspect, 0.1) : 1
+      const halfHorizontalFov = Math.atan(Math.tan(halfVerticalFov) * aspect)
+      const openDistance = Math.max(
+        (netMaxSize / 2) / Math.tan(halfVerticalFov),
+        (netMaxSize / 2) / Math.tan(halfHorizontalFov),
+      ) * 1.35
+      const closedPosition = center.clone().addScaledVector(closedDirection, closedDistance)
+      const openPosition = center.clone().add(new THREE.Vector3(0, 0, openDistance))
+
+      camera.position.copy(closedPosition.lerp(openPosition, eased))
+      if (camera instanceof THREE.PerspectiveCamera) {
+        camera.fov = THREE.MathUtils.lerp(closedFov, openFov, eased)
+        camera.updateProjectionMatrix()
+      }
+      ctrl.target.copy(center)
+      ctrl.update()
+      lastApplied.current = progress
+      return
+    }
 
     const points = Object.values(model.vertices).map(
       (vertex) => new THREE.Vector3(vertex.position.x, vertex.position.y, vertex.position.z),
@@ -268,9 +320,12 @@ function UnfoldCamera({
 export const Scene3D = forwardRef<Scene3DHandle, Scene3DProps>(function Scene3D({
   model,
   selectedObjectId,
+  hoveredObjectId,
   onObjectSelect,
+  onObjectHover,
   unfoldProgress,
   unfoldMode = 'closed',
+  unfoldNetId = 'cross',
   containerId = CONTAINER_ID,
   stepHighlight,
   stepVisibility,
@@ -291,12 +346,32 @@ export const Scene3D = forwardRef<Scene3DHandle, Scene3DProps>(function Scene3D(
   unit,
   formulaFaceLabels,
   volumeUnitCubeProgress,
+  showCubeDiagonals = false,
+  showCubeHeights = false,
   is2D = false,
   onToggle2D,
   showcaseItems,
   onShowcaseClick,
+  embedded = false,
+  background = '#f8fafc',
+  accentColor,
+  onCreated,
+  onError,
 }: Scene3DProps, ref: React.Ref<Scene3DHandle>) {
   const orbitRef = useRef<OrbitControlsRef>(null)
+  const [canvasReady, setCanvasReady] = useState(false)
+
+  useEffect(() => {
+    const container = document.getElementById(containerId)
+    const canvas = container?.querySelector('canvas')
+    if (!canvas) return
+    const handleContextLost = (event: Event) => {
+      event.preventDefault()
+      onError?.()
+    }
+    canvas.addEventListener('webglcontextlost', handleContextLost)
+    return () => canvas.removeEventListener('webglcontextlost', handleContextLost)
+  }, [canvasReady, containerId, onError])
 
   const handleResetCamera = useCallback(() => {
     if (orbitRef.current && model) fitCameraToModel(orbitRef.current, model)
@@ -334,8 +409,12 @@ export const Scene3D = forwardRef<Scene3DHandle, Scene3DProps>(function Scene3D(
   return (
     <div id={containerId} className="relative w-full h-full">
       <Canvas
-        style={{ background: '#f8fafc', display: 'block', width: '100%', height: '100%' }}
-        gl={{ localClippingEnabled: true, preserveDrawingBuffer: true }}
+        style={{ background, display: 'block', width: '100%', height: '100%' }}
+        gl={{ localClippingEnabled: true }}
+        onCreated={() => {
+          setCanvasReady(true)
+          onCreated?.()
+        }}
       >
         {is2D ? (
           <OrthographicCamera makeDefault position={(model?.spec?.shape === 'cylinder' || model?.spec?.shape === 'cone' || model?.spec?.shape === 'sphere') ? [0, 5, 10] : [-4, 5, 10]} near={0.1} far={1000} zoom={80} />
@@ -399,9 +478,12 @@ export const Scene3D = forwardRef<Scene3DHandle, Scene3DProps>(function Scene3D(
           <GeometryMesh
             model={model}
             selectedObjectId={selectedObjectId}
+            hoveredObjectId={hoveredObjectId}
             onObjectSelect={onObjectSelect}
+            onObjectHover={onObjectHover}
             unfoldProgress={unfoldProgress}
             unfoldMode={unfoldMode}
+            unfoldNetId={unfoldNetId}
             stepHighlight={stepHighlight}
             stepVisibility={stepVisibility}
             waterLevel={waterLevel}
@@ -416,11 +498,14 @@ export const Scene3D = forwardRef<Scene3DHandle, Scene3DProps>(function Scene3D(
             unit={unit}
             formulaFaceLabels={formulaFaceLabels}
             volumeUnitCubeProgress={volumeUnitCubeProgress}
+            showCubeDiagonals={showCubeDiagonals}
+            showCubeHeights={showCubeHeights}
+            accentColor={accentColor}
           />
         )}
       </Canvas>
 
-      {model && <ViewerToolbar onResetCamera={handleResetCamera} containerId={containerId} is2D={is2D} onToggle2D={onToggle2D} />}
+      {model && !embedded && <ViewerToolbar onResetCamera={handleResetCamera} containerId={containerId} is2D={is2D} onToggle2D={onToggle2D} />}
     </div>
   )
 })

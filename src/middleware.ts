@@ -1,6 +1,6 @@
 // src/middleware.ts
 // Server-side guards:
-// - /admin and /api/admin keep the existing HTTP Basic Auth.
+// - Legacy /admin tools keep HTTP Basic Auth only when explicitly enabled.
 // - learning pages/APIs require the signed learning session cookie so direct
 //   links cannot bypass the client login gate.
 //
@@ -9,6 +9,7 @@
 import { NextResponse } from 'next/server'
 import { checkAdminAuth, unauthorizedResponse } from '@/lib/adminAuth'
 import { isPublicPreview } from '@/core/config/appMode'
+import { areLegacyToolsEnabled } from '@/core/config/legacyTools'
 import { getSessionSecret, LEARNING_SESSION_COOKIE } from '@/core/security/sessionConfig'
 
 function base64UrlToBytes(value: string): Uint8Array {
@@ -72,6 +73,10 @@ function isAdminRoute(pathname: string) {
   return pathname === '/admin' || pathname.startsWith('/admin/') || pathname.startsWith('/api/admin/')
 }
 
+function isPublicPage(pathname: string) {
+  return pathname === '/' || pathname === '/privacy' || pathname === '/terms'
+}
+
 function isProtectedApi(pathname: string) {
   return pathname.startsWith('/api/curriculum/')
     || pathname.startsWith('/api/geo-ai/')
@@ -80,6 +85,8 @@ function isProtectedApi(pathname: string) {
     || pathname.startsWith('/api/student/')
     || pathname.startsWith('/api/classrooms')
     || pathname.startsWith('/api/assignments')
+    || pathname.startsWith('/api/management/')
+    || pathname.startsWith('/api/profile/')
     || pathname === '/api/dashboard'
 }
 
@@ -100,8 +107,17 @@ export async function middleware(request: Request): Promise<Response> {
   const { pathname } = url
 
   if (isAdminRoute(pathname)) {
-    const result = checkAdminAuth(request)
-    return result.ok ? NextResponse.next() : unauthorizedResponse(result.status)
+    if (areLegacyToolsEnabled()) {
+      const result = checkAdminAuth(request)
+      return result.ok ? NextResponse.next() : unauthorizedResponse(result.status)
+    }
+
+    // Retired mutation APIs must not become reachable through learning auth.
+    // The /admin page itself continues below as an authenticated alias and its
+    // server component redirects authorized users to the new management area.
+    if (pathname.startsWith('/api/admin/')) {
+      return NextResponse.json({ error: 'Tính năng này không khả dụng.' }, { status: 404 })
+    }
   }
 
   if (isAuthRoute(pathname)) return NextResponse.next()
@@ -112,7 +128,7 @@ export async function middleware(request: Request): Promise<Response> {
     if (!pathname.startsWith('/api/') || isPreviewReadRoute(request, pathname)) {
       return NextResponse.next()
     }
-    return NextResponse.json({ error: 'Tính năng này bị tắt trong bản xem thử.' }, { status: 403 })
+    return NextResponse.json({ error: 'Tính năng này không khả dụng ở chế độ công khai.' }, { status: 403 })
   }
 
   if (isProtectedApi(pathname) && !getSessionSecret()) {
@@ -125,12 +141,42 @@ export async function middleware(request: Request): Promise<Response> {
     return NextResponse.json({ error: 'Bạn cần đăng nhập.' }, { status: 401 })
   }
 
-  // The home page itself renders the login screen. Any exact/deep page link is
-  // redirected home first when unauthenticated, so content cannot be shown.
-  if (pathname !== '/' && !pathname.startsWith('/api/') && !ok) {
+  // Deep links return to the public landing page and open authentication there.
+  if (!isPublicPage(pathname) && !pathname.startsWith('/api/') && !ok) {
     const loginUrl = new URL('/', request.url)
-    loginUrl.searchParams.set('next', pathname)
+    loginUrl.searchParams.set('auth', '1')
+    loginUrl.searchParams.set('next', `${pathname}${url.search}`)
     return NextResponse.redirect(loginUrl)
+  }
+
+  if (pathname.startsWith('/learning-admin') && ok) {
+    try {
+      const header = request.headers.get('cookie') ?? ''
+      const token = header.split(';').map((item) => item.trim())
+        .find((item) => item.startsWith(`${LEARNING_SESSION_COOKIE}=`))
+        ?.slice(LEARNING_SESSION_COOKIE.length + 1)
+      const payload = token?.split('.')[0]
+      const parsed = payload ? JSON.parse(new TextDecoder().decode(base64UrlToBytes(payload))) as { role?: string } : null
+      if (parsed?.role !== 'admin') return NextResponse.redirect(new URL('/dashboard', request.url))
+    } catch {
+      return NextResponse.redirect(new URL('/dashboard', request.url))
+    }
+  }
+
+  if (ok && !isPublicPage(pathname) && !pathname.startsWith('/api/') && !pathname.startsWith('/learning-admin')) {
+    try {
+      const header = request.headers.get('cookie') ?? ''
+      const token = header.split(';').map((item) => item.trim())
+        .find((item) => item.startsWith(`${LEARNING_SESSION_COOKIE}=`))
+        ?.slice(LEARNING_SESSION_COOKIE.length + 1)
+      const payload = token?.split('.')[0]
+      const parsed = payload ? JSON.parse(new TextDecoder().decode(base64UrlToBytes(payload))) as { mustChangePassword?: boolean } : null
+      if (parsed?.mustChangePassword && pathname !== '/change-password') {
+        return NextResponse.redirect(new URL('/change-password', request.url))
+      }
+    } catch {
+      return NextResponse.redirect(new URL('/', request.url))
+    }
   }
 
   return NextResponse.next()
@@ -141,6 +187,6 @@ export const config = {
     '/admin/:path*',
     '/api/:path*',
     '/geo-v1/:path*',
-    '/((?!_next/static|_next/image|favicon.ico|icon.svg|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|css|js|map|txt|csv|json)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|icon.svg|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|css|js|map|txt|csv|json|mp3|wav|ogg)$).*)',
   ],
 }

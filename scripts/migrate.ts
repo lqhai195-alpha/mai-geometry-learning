@@ -1,12 +1,5 @@
-/**
- * Apply Drizzle migrations through libSQL's HTTP driver.
- *
- * This avoids loading the optional native libSQL binary, which is unnecessary
- * for a remote Turso database and can fail on unsupported local Node runtimes.
- */
-
-import { createClient } from '@libsql/client/http'
-import { drizzle } from 'drizzle-orm/libsql/http'
+import { createClient } from '@libsql/client'
+import { drizzle } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
 
 const url = process.env.TURSO_URL?.trim()

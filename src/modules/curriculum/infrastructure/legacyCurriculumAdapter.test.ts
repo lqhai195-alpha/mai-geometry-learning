@@ -62,6 +62,121 @@ describe('legacyCurriculumAdapter', () => {
     expect(cuboid?.band).toBe('grade-7')
   })
 
+  it('places guided examples before the cube assessment', () => {
+    const cube = legacyCurriculumAdapter.getCoreLesson('cube')
+    expect(cube?.examples).toHaveLength(3)
+    expect(cube?.examples.filter((example) => example.required)).toHaveLength(3)
+    expect(cube?.steps.map((step) => step.kind).slice(-2)).toEqual(['examples', 'practice'])
+    expect(cube?.formulas.map((formula) => formula.id)).toEqual([
+      'face-area',
+      'lateral-area',
+      'total-area',
+      'volume',
+    ])
+  })
+
+  it('exposes the quadrilateral prism as a complete guided lesson', () => {
+    const lesson = legacyCurriculumAdapter.getCoreLesson('quadrilateral_prism')
+
+    expect(lesson?.examples).toHaveLength(3)
+    expect(lesson?.examples.every((example) => example.required)).toBe(true)
+    expect(lesson?.formulas.map((formula) => formula.id)).toEqual(['lateral-area', 'total-area', 'volume'])
+    expect(lesson?.geometry.vertices).toHaveProperty('D1')
+    expect(lesson?.geometry.faces).toHaveLength(6)
+  })
+
+  it('exposes the triangular pyramid as a complete guided lesson', () => {
+    const lesson = legacyCurriculumAdapter.getCoreLesson('triangular_pyramid')
+
+    expect(lesson?.band).toBe('grade-8')
+    expect(lesson?.examples).toHaveLength(3)
+    expect(lesson?.examples.every((example) => example.required)).toBe(true)
+    expect(lesson?.formulas.map((formula) => formula.id)).toEqual(['lateral-area', 'volume'])
+    expect(lesson?.topology).toEqual({ vertices: 4, edges: 6, faces: 4 })
+    expect(lesson?.geometry.specialPoints.map((point) => point.id)).toEqual(['O', 'H'])
+    expect(lesson?.geometry.edges.filter((edge) => edge.type === 'radius' || edge.type === 'special').map((edge) => edge.id))
+      .toEqual(['SO', 'SH'])
+    expect(lesson?.steps.find((step) => step.kind === 'examples'))
+      .toMatchObject({ requiredExampleIds: [
+        'triangular-pyramid-example-recognition',
+        'triangular-pyramid-example-lateral-area',
+        'triangular-pyramid-example-volume',
+      ] })
+  })
+
+  it('exposes the square pyramid as a complete guided lesson', () => {
+    const lesson = legacyCurriculumAdapter.getCoreLesson('square_pyramid')
+
+    expect(lesson?.band).toBe('grade-8')
+    expect(lesson?.examples).toHaveLength(3)
+    expect(lesson?.examples.every((example) => example.required)).toBe(true)
+    expect(lesson?.formulas.map((formula) => formula.id)).toEqual(['lateral-area', 'volume'])
+    expect(lesson?.topology).toEqual({ vertices: 5, edges: 8, faces: 5 })
+    expect(lesson?.geometry.specialPoints.map((point) => point.id)).toEqual(['O', 'H'])
+    expect(lesson?.geometry.edges.filter((edge) => edge.type === 'radius' || edge.type === 'special').map((edge) => edge.id))
+      .toEqual(['SO', 'SH'])
+    expect(lesson?.steps.find((step) => step.kind === 'examples'))
+      .toMatchObject({ requiredExampleIds: [
+        'square-pyramid-example-recognition',
+        'square-pyramid-example-lateral-area',
+        'square-pyramid-example-volume',
+      ] })
+  })
+
+  it('exposes the cylinder as a complete guided lesson without polyhedron topology', () => {
+    const lesson = legacyCurriculumAdapter.getCoreLesson('cylinder')
+
+    expect(lesson?.band).toBe('grade-9')
+    expect(lesson?.examples).toHaveLength(3)
+    expect(lesson?.examples.every((example) => example.required)).toBe(true)
+    expect(lesson?.formulas.map((formula) => formula.id)).toEqual(['lateral-area', 'volume'])
+    expect(lesson?.topology).toEqual({ vertices: 0, edges: 0, faces: 3 })
+    expect(lesson?.geometry.specialPoints.map((point) => point.id)).toEqual(['O', 'O1', 'A', 'B', 'C', 'D'])
+    expect(lesson?.geometry.edges.map((edge) => edge.id)).toEqual(['OO1', 'O1A', 'OC', 'AB', 'CD'])
+    expect(lesson?.steps.find((step) => step.kind === 'examples'))
+      .toMatchObject({ requiredExampleIds: [
+        'cylinder-example-recognition',
+        'cylinder-example-lateral-area',
+        'cylinder-example-volume',
+      ] })
+  })
+
+  it('exposes the cone as a complete guided lesson with its reference geometry', () => {
+    const lesson = legacyCurriculumAdapter.getCoreLesson('cone')
+
+    expect(lesson?.band).toBe('grade-9')
+    expect(lesson?.examples).toHaveLength(3)
+    expect(lesson?.examples.every((example) => example.required)).toBe(true)
+    expect(lesson?.formulas.map((formula) => formula.id)).toEqual(['lateral-area', 'volume'])
+    expect(lesson?.topology).toEqual({ vertices: 1, edges: 0, faces: 2 })
+    expect(lesson?.geometry.specialPoints.map((point) => point.id)).toEqual(['O', 'A', 'B'])
+    expect(lesson?.geometry.edges.map((edge) => edge.id)).toEqual(['SO', 'OA', 'SA', 'SB'])
+    expect(lesson?.steps.find((step) => step.kind === 'examples'))
+      .toMatchObject({ requiredExampleIds: [
+        'cone-example-recognition',
+        'cone-example-lateral-area',
+        'cone-example-volume',
+      ] })
+  })
+
+  it('exposes the sphere as a complete guided lesson without fake polyhedron vertices', () => {
+    const lesson = legacyCurriculumAdapter.getCoreLesson('sphere')
+
+    expect(lesson?.band).toBe('grade-9')
+    expect(lesson?.examples).toHaveLength(3)
+    expect(lesson?.examples.every((example) => example.required)).toBe(true)
+    expect(lesson?.formulas.map((formula) => formula.id)).toEqual(['surface-area', 'volume'])
+    expect(lesson?.topology).toEqual({ vertices: 0, edges: 0, faces: 1 })
+    expect(lesson?.geometry.specialPoints.map((point) => point.id)).toEqual(['O', 'A', 'B', 'M'])
+    expect(lesson?.geometry.edges.map((edge) => edge.id)).toEqual(['OM', 'AB'])
+    expect(lesson?.steps.find((step) => step.kind === 'examples'))
+      .toMatchObject({ requiredExampleIds: [
+        'sphere-example-recognition',
+        'sphere-example-surface-area',
+        'sphere-example-volume',
+      ] })
+  })
+
   it('does not leak arbitrary legacy shapes into the new product core', () => {
     expect(legacyCurriculumAdapter.getCoreLesson('hyperboloid')).toBeNull()
     expect(legacyCurriculumAdapter.getCoreLesson('unknown')).toBeNull()

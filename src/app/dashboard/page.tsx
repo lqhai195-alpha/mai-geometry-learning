@@ -1,6 +1,18 @@
+import type { Metadata } from 'next'
 import { LearningDashboard } from '@/components/dashboard/LearningDashboard'
-import { GeoAIHeader } from '@/components/geo-ai/layout/GeoAIHeader'
+import { StudentShell } from '@/components/student/StudentShell'
+import { getLearningSession } from '@/lib/learningAuth'
+import { redirect } from 'next/navigation'
 
-export default function DashboardPage() {
-  return <><GeoAIHeader /><LearningDashboard /></>
+export const metadata: Metadata = {
+  title: 'Hôm nay học gì - Hình học 3D',
+  description: 'Chọn bài học hình học theo đúng hành trình Khối 7-9.',
+  robots: { index: false, follow: false },
+}
+
+export default async function DashboardPage() {
+  const session = await getLearningSession()
+  if (!session) redirect('/')
+  if (session.mustChangePassword) redirect('/change-password')
+  return <StudentShell user={session}><LearningDashboard /></StudentShell>
 }

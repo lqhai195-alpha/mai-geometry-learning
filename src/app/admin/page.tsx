@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import { AdminShapesClient } from '@/components/admin/AdminShapesClient'
+import { areLegacyToolsEnabled } from '@/core/config/legacyTools'
 
 export const runtime = 'nodejs'
 
@@ -10,12 +12,12 @@ export const metadata: Metadata = {
 }
 
 export default function AdminPage() {
+  if (!areLegacyToolsEnabled()) redirect('/management')
+
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-dvh items-center justify-center bg-slate-50 text-slate-800">
-          Đang tải...
-        </div>
+        <div className="auth-gate-shell auth-gate-loading"><span aria-hidden="true" /><p>Đang tải thư viện quản trị...</p></div>
       }
     >
       <AdminShapesClient />

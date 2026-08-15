@@ -30,13 +30,64 @@ export type GeometryExampleInsert = typeof geometryExamples.$inferInsert
 export const learningUsers = sqliteTable('learning_users', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
+  username: text('username').notNull().unique(),
+  // Retained as an internal legacy-compatible identifier. Student UI and
+  // authentication use username and never require an email address.
   email: text('email').notNull().unique(),
   passwordHash: text('password_hash').notNull(),
-  role: text('role').notNull(), // 'teacher' | 'student'
+  role: text('role').notNull(), // 'admin' | 'teacher' | 'student'
+  status: text('status').notNull().default('active'),
+  passwordVersion: integer('password_version').notNull().default(1),
+  mustChangePassword: integer('must_change_password').notNull().default(0),
+  temporaryPasswordExpiresAt: integer('temporary_password_expires_at'),
   phoneNumber: text('phone_number'), // Optional: for SMS notifications
   parentEmail: text('parent_email'), // Optional: for parent notifications
   createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
 })
+
+export const adminAuditEvents = sqliteTable('admin_audit_events', {
+  id: text('id').primaryKey(),
+  actorId: text('actor_id').notNull(),
+  targetUserId: text('target_user_id').references(() => learningUsers.id, { onDelete: 'set null' }),
+  action: text('action').notNull(),
+  metadata: text('metadata').notNull().default('{}'),
+  createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
+}, (table) => [
+  index('admin_audit_actor_created_idx').on(table.actorId, table.createdAt),
+  index('admin_audit_target_created_idx').on(table.targetUserId, table.createdAt),
+])
+
+export const teacherProfiles = sqliteTable('teacher_profiles', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => learningUsers.id, { onDelete: 'cascade' }),
+  teacherCode: text('teacher_code').notNull(),
+  teacherTitle: text('teacher_title').notNull().default('unknown'),
+  codeStatus: text('code_status').notNull().default('active'),
+  createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
+  updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
+}, (table) => [
+  uniqueIndex('teacher_profiles_code_unique').on(table.teacherCode),
+  index('teacher_profiles_status_idx').on(table.codeStatus),
+])
+
+export const studentProfiles = sqliteTable('student_profiles', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => learningUsers.id, { onDelete: 'cascade' }),
+  teacherId: text('teacher_id')
+    .notNull()
+    .references(() => learningUsers.id, { onDelete: 'restrict' }),
+  createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
+  updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
+}, (table) => [index('student_profiles_teacher_idx').on(table.teacherId)])
+
+export const securityRateLimits = sqliteTable('security_rate_limits', {
+  key: text('key').primaryKey(),
+  count: integer('count').notNull().default(0),
+  resetAt: integer('reset_at').notNull(),
+  updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
+}, (table) => [index('security_rate_limits_reset_idx').on(table.resetAt)])
 
 export const exerciseBank = sqliteTable('exercise_bank', {
   id: text('id').primaryKey(),
@@ -57,6 +108,7 @@ export const classrooms = sqliteTable('classrooms', {
     .notNull()
     .references(() => learningUsers.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
+  joinCode: text('join_code').unique(),
   status: text('status').notNull().default('active'),
   createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
 }, (table) => [index('classrooms_teacher_idx').on(table.teacherId)])
@@ -180,6 +232,10 @@ export const studentSubmissions = sqliteTable('student_submissions', {
 ])
 
 export type LearningUserRow = typeof learningUsers.$inferSelect
+export type AdminAuditEventRow = typeof adminAuditEvents.$inferSelect
+export type TeacherProfileRow = typeof teacherProfiles.$inferSelect
+export type StudentProfileRow = typeof studentProfiles.$inferSelect
+export type SecurityRateLimitRow = typeof securityRateLimits.$inferSelect
 export type ClassroomRow = typeof classrooms.$inferSelect
 export type AssignmentRow = typeof assignments.$inferSelect
 export type ExerciseBankRow = typeof exerciseBank.$inferSelect

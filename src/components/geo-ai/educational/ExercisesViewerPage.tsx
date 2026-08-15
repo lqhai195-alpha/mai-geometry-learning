@@ -24,9 +24,7 @@ export function ExercisesViewerPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[80vh] items-center justify-center bg-slate-950 text-white">
-        Đang tải...
-      </div>
+      <div className="exercise-library-loading page"><span aria-hidden="true" /><p>Đang tải kho bài tập...</p></div>
     )
   }
 

@@ -233,7 +233,7 @@ export function AdminShapesClient() {
       setEditingIsNew(!exists)
       setSelectedKey(exists ? result.record.shapeKey : null)
       setShowGen(false)
-      const note = result.usedAI ? 'AI đã tạo nội dung. ' : 'Dùng nội dung mẫu (không có AI). '
+      const note = result.usedAI ? 'AI đã tạo nội dung. ' : 'Dùng nội dung mặc định (không có AI). '
       setBanner({
         kind: 'ok',
         text: note + 'Kiểm tra & chỉnh sửa rồi bấm Lưu.' + (result.warnings.length ? ' ⚠ ' + result.warnings.join(' ') : ''),

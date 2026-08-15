@@ -1,45 +1,30 @@
 import { createHmac, pbkdf2Sync, randomBytes, timingSafeEqual } from 'node:crypto'
 import { cookies } from 'next/headers'
 import { eq } from 'drizzle-orm'
-import { db } from '@/db/client'
-import { learningUsers, type LearningUserRow } from '@/db/schema'
+import { db, isDbConfigured } from '@/db/client'
+import { learningUsers, teacherProfiles, type LearningUserRow } from '@/db/schema'
 import {
   getSessionSecret,
   LEARNING_SESSION_COOKIE,
   LEARNING_SESSION_MAX_AGE_SECONDS,
 } from '@/core/security/sessionConfig'
+import { formatTeacherName, isTeacherTitle, type TeacherTitle } from './teacherIdentity'
 
 export type LearningRole = 'admin' | 'teacher' | 'student'
 
 export type LearningSession = {
   id: string
   name: string
-  email: string
+  username: string
   role: LearningRole
+  teacherTitle: TeacherTitle | null
+  passwordVersion: number
+  mustChangePassword: boolean
 }
 
-function configuredAdmin(): LearningSession | null {
-  const username = process.env.ADMIN_USERNAME?.trim()
-  const password = process.env.ADMIN_PASSWORD?.trim()
-  if (!username || !password) return null
-  return {
-    id: 'env-admin',
-    name: 'Admin',
-    email: username,
-    role: 'admin',
-  }
-}
-
-export function verifyEnvAdmin(identifier: string, password: string): LearningSession | null {
-  const admin = configuredAdmin()
-  if (!admin) return null
-  if (identifier.trim().toLowerCase() !== admin.email.toLowerCase()) return null
-  const configuredPassword = process.env.ADMIN_PASSWORD
-  if (!configuredPassword) return null
-  const supplied = Buffer.from(password)
-  const expected = Buffer.from(configuredPassword)
-  return supplied.length === expected.length && timingSafeEqual(supplied, expected) ? admin : null
-}
+const PASSWORD_HASH_SCHEME = 'pbkdf2-sha256'
+const PASSWORD_HASH_ITERATIONS = 100_000
+const LEGACY_PASSWORD_HASH_ITERATIONS = 120_000
 
 function base64url(input: string | Buffer) {
   return Buffer.from(input).toString('base64url')
@@ -53,16 +38,33 @@ function sign(payload: string) {
 
 export function hashPassword(password: string) {
   const salt = randomBytes(16).toString('base64url')
-  const hash = pbkdf2Sync(password, salt, 120_000, 32, 'sha256').toString('base64url')
-  return `${salt}.${hash}`
+  const hash = pbkdf2Sync(password, salt, PASSWORD_HASH_ITERATIONS, 32, 'sha256').toString('base64url')
+  return `${PASSWORD_HASH_SCHEME}$${PASSWORD_HASH_ITERATIONS}$${salt}$${hash}`
 }
 
 export function verifyPassword(password: string, stored: string) {
-  const [salt, hash] = stored.split('.')
-  if (!salt || !hash) return false
-  const next = pbkdf2Sync(password, salt, 120_000, 32, 'sha256')
-  const original = Buffer.from(hash, 'base64url')
-  return original.length === next.length && timingSafeEqual(original, next)
+  const versioned = stored.split('$')
+  const legacy = stored.split('.')
+  const isVersioned = versioned.length === 4 && versioned[0] === PASSWORD_HASH_SCHEME
+  const iterations = isVersioned ? Number(versioned[1]) : LEGACY_PASSWORD_HASH_ITERATIONS
+  const salt = isVersioned ? versioned[2] : legacy[0]
+  const hash = isVersioned ? versioned[3] : legacy[1]
+  if (!salt || !hash || !Number.isSafeInteger(iterations) || iterations < 1) return false
+
+  try {
+    const next = pbkdf2Sync(password, salt, iterations, 32, 'sha256')
+    const original = Buffer.from(hash, 'base64url')
+    return original.length === next.length && timingSafeEqual(original, next)
+  } catch {
+    // Legacy hashes above a runtime's PBKDF2 limit must be reset by an admin.
+    return false
+  }
+}
+
+export function sessionMatchesUser(session: LearningSession, user: Pick<LearningUserRow, 'role' | 'status' | 'passwordVersion'>): boolean {
+  return user.role === session.role
+    && user.status === 'active'
+    && user.passwordVersion === session.passwordVersion
 }
 
 export function createSessionToken(user: LearningSession) {
@@ -82,7 +84,16 @@ export function parseSessionToken(token?: string): LearningSession | null {
     const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as LearningSession & { exp?: number }
     if (!parsed.exp || parsed.exp < Math.floor(Date.now() / 1000)) return null
     if (parsed.role !== 'admin' && parsed.role !== 'teacher' && parsed.role !== 'student') return null
-    return { id: parsed.id, name: parsed.name, email: parsed.email, role: parsed.role }
+    if (typeof parsed.username !== 'string' || typeof parsed.passwordVersion !== 'number') return null
+    return {
+      id: parsed.id,
+      name: parsed.name,
+      username: parsed.username,
+      role: parsed.role,
+      teacherTitle: isTeacherTitle(parsed.teacherTitle) ? parsed.teacherTitle : null,
+      passwordVersion: parsed.passwordVersion,
+      mustChangePassword: Boolean(parsed.mustChangePassword),
+    }
   } catch {
     return null
   }
@@ -107,16 +118,24 @@ export async function clearLearningCookie() {
 export async function getLearningSession(): Promise<LearningSession | null> {
   const cookieStore = await cookies()
   const session = parseSessionToken(cookieStore.get(LEARNING_SESSION_COOKIE)?.value)
-  if (!session || session.id === 'env-admin') return session
-  if (!db) return null
+  if (!session) return null
+  if (!isDbConfigured()) return null
 
   const [currentUser] = await db
-    .select({ id: learningUsers.id, name: learningUsers.name, email: learningUsers.email, role: learningUsers.role })
+    .select({
+      id: learningUsers.id,
+      name: learningUsers.name,
+      username: learningUsers.username,
+      role: learningUsers.role,
+      status: learningUsers.status,
+      passwordVersion: learningUsers.passwordVersion,
+      mustChangePassword: learningUsers.mustChangePassword,
+    })
     .from(learningUsers)
     .where(eq(learningUsers.id, session.id))
     .limit(1)
 
-  if (!currentUser || currentUser.role !== session.role) return null
+  if (!currentUser || !sessionMatchesUser(session, currentUser)) return null
   return publicUser(currentUser)
 }
 
@@ -128,16 +147,31 @@ export async function requireLearningRole(role?: LearningRole) {
   return { ok: true as const, status: 200 as const, session }
 }
 
-export function publicUser(row: Pick<LearningUserRow, 'id' | 'name' | 'email' | 'role'>): LearningSession {
-  return { id: row.id, name: row.name, email: row.email, role: row.role as LearningRole }
+export async function publicUser(row: Pick<LearningUserRow, 'id' | 'name' | 'username' | 'role' | 'passwordVersion' | 'mustChangePassword'>): Promise<LearningSession> {
+  const teacherTitle = row.role === 'teacher' && isDbConfigured()
+    ? (await db.select({ teacherTitle: teacherProfiles.teacherTitle })
+        .from(teacherProfiles)
+        .where(eq(teacherProfiles.userId, row.id))
+        .limit(1))[0]?.teacherTitle
+    : null
+  const normalizedTeacherTitle = isTeacherTitle(teacherTitle) ? teacherTitle : null
+  return {
+    id: row.id,
+    name: row.role === 'teacher' ? formatTeacherName(row.name, normalizedTeacherTitle) : row.name,
+    username: row.username,
+    role: row.role as LearningRole,
+    teacherTitle: normalizedTeacherTitle,
+    passwordVersion: row.passwordVersion,
+    mustChangePassword: Boolean(row.mustChangePassword),
+  }
 }
 
-export async function findLearningUserByEmail(email: string) {
-  if (!db) return null
+export async function findLearningUserByUsername(username: string) {
+  if (!isDbConfigured()) return null
   const [user] = await db
     .select()
     .from(learningUsers)
-    .where(eq(learningUsers.email, email.toLowerCase()))
+    .where(eq(learningUsers.username, username.toLowerCase()))
     .limit(1)
   return user ?? null
 }

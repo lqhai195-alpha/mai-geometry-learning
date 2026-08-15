@@ -21,9 +21,34 @@ import {
   type CoreLessonKey,
   type CoreLessonSummary,
   type CurriculumPort,
+  type GuidedExample,
   type LessonStep,
 } from '../domain/lesson'
 import { GRADE_7_9_LESSON_PROFILES } from '../domain/grade79Curriculum'
+import { CUBE_GUIDED_EXAMPLES, REQUIRED_CUBE_EXAMPLE_IDS } from '../domain/cubeExamples'
+import { RECTANGULAR_PRISM_GUIDED_EXAMPLES, REQUIRED_RECTANGULAR_PRISM_EXAMPLE_IDS } from '../domain/rectangularPrismExamples'
+import { TRIANGULAR_PRISM_GUIDED_EXAMPLES, REQUIRED_TRIANGULAR_PRISM_EXAMPLE_IDS } from '../domain/triangularPrismExamples'
+import { QUADRILATERAL_PRISM_GUIDED_EXAMPLES, REQUIRED_QUADRILATERAL_PRISM_EXAMPLE_IDS } from '../domain/quadrilateralPrismExamples'
+import { TRIANGULAR_PYRAMID_GUIDED_EXAMPLES, REQUIRED_TRIANGULAR_PYRAMID_EXAMPLE_IDS } from '../domain/triangularPyramidExamples'
+import { SQUARE_PYRAMID_GUIDED_EXAMPLES, REQUIRED_SQUARE_PYRAMID_EXAMPLE_IDS } from '../domain/squarePyramidExamples'
+import {
+  CYLINDER_GUIDED_EXAMPLES,
+  CYLINDER_OBJECTS,
+  CYLINDER_RECOGNITION,
+  REQUIRED_CYLINDER_EXAMPLE_IDS,
+} from '../domain/cylinderLessonContent'
+import {
+  CONE_GUIDED_EXAMPLES,
+  CONE_OBJECTS,
+  CONE_RECOGNITION,
+  REQUIRED_CONE_EXAMPLE_IDS,
+} from '../domain/coneLessonContent'
+import {
+  REQUIRED_SPHERE_EXAMPLE_IDS,
+  SPHERE_GUIDED_EXAMPLES,
+  SPHERE_OBJECTS,
+  SPHERE_RECOGNITION,
+} from '../domain/sphereLessonContent'
 
 type LegacyDatabase = {
   shapes: Record<string, ShapeData>
@@ -31,6 +56,48 @@ type LegacyDatabase = {
 }
 
 const legacyDatabase = shapesDatabase as unknown as LegacyDatabase
+
+const GUIDED_EXAMPLES: Partial<Record<CoreLessonKey, readonly GuidedExample[]>> = {
+  cube: CUBE_GUIDED_EXAMPLES,
+  rectangular_prism: RECTANGULAR_PRISM_GUIDED_EXAMPLES,
+  triangular_prism: TRIANGULAR_PRISM_GUIDED_EXAMPLES,
+  quadrilateral_prism: QUADRILATERAL_PRISM_GUIDED_EXAMPLES,
+  triangular_pyramid: TRIANGULAR_PYRAMID_GUIDED_EXAMPLES,
+  square_pyramid: SQUARE_PYRAMID_GUIDED_EXAMPLES,
+  cylinder: CYLINDER_GUIDED_EXAMPLES,
+  cone: CONE_GUIDED_EXAMPLES,
+  sphere: SPHERE_GUIDED_EXAMPLES,
+}
+
+const REQUIRED_GUIDED_EXAMPLE_IDS: Partial<Record<CoreLessonKey, readonly string[]>> = {
+  cube: REQUIRED_CUBE_EXAMPLE_IDS,
+  rectangular_prism: REQUIRED_RECTANGULAR_PRISM_EXAMPLE_IDS,
+  triangular_prism: REQUIRED_TRIANGULAR_PRISM_EXAMPLE_IDS,
+  quadrilateral_prism: REQUIRED_QUADRILATERAL_PRISM_EXAMPLE_IDS,
+  triangular_pyramid: REQUIRED_TRIANGULAR_PYRAMID_EXAMPLE_IDS,
+  square_pyramid: REQUIRED_SQUARE_PYRAMID_EXAMPLE_IDS,
+  cylinder: REQUIRED_CYLINDER_EXAMPLE_IDS,
+  cone: REQUIRED_CONE_EXAMPLE_IDS,
+  sphere: REQUIRED_SPHERE_EXAMPLE_IDS,
+}
+
+const CURATED_RECOGNITION: Partial<Record<CoreLessonKey, readonly string[]>> = {
+  cylinder: CYLINDER_RECOGNITION,
+  cone: CONE_RECOGNITION,
+  sphere: SPHERE_RECOGNITION,
+}
+
+const CURATED_OBJECTS: Partial<Record<CoreLessonKey, readonly { label: string; items: readonly string[] }[]>> = {
+  cylinder: CYLINDER_OBJECTS,
+  cone: CONE_OBJECTS,
+  sphere: SPHERE_OBJECTS,
+}
+
+const CURATED_TOPOLOGY: Partial<Record<CoreLessonKey, CoreLesson['topology']>> = {
+  cylinder: { vertices: 0, edges: 0, faces: 3 },
+  cone: { vertices: 1, edges: 0, faces: 2 },
+  sphere: { vertices: 0, edges: 0, faces: 1 },
+}
 
 const EXPERIMENTS: Partial<Record<CoreLessonKey, VirtualExperiment>> = {
   rectangular_prism: RECTANGULAR_PRISM_VOLUME_EXPERIMENT,
@@ -70,7 +137,7 @@ function buildLessonSteps(input: {
       id: lessonStepId(input.key, 'manipulate'),
       kind: 'manipulate',
       title: 'Thao tác với mô hình',
-      prompt: 'Xoay, phóng to và chọn từng thành phần để kiểm tra nhận định vừa nêu.',
+      prompt: `Xoay, phóng to và chọn từng thành phần của ${input.title.toLowerCase()} để kiểm tra nhận định vừa nêu.`,
       tool: 'geometry-viewer',
       goal: 'Nhận diện đúng các thành phần và quan hệ hình học trước khi dùng công thức.',
     },
@@ -102,6 +169,13 @@ function buildLessonSteps(input: {
       formulaIds: input.formulas.map((formula) => formula.id),
     },
     {
+      id: lessonStepId(input.key, 'examples'),
+      kind: 'examples',
+      title: 'Ví dụ có hướng dẫn',
+      prompt: 'Đi từng bước qua các ví dụ rồi tự nói lại điều em vừa hiểu.',
+      requiredExampleIds: [...(REQUIRED_GUIDED_EXAMPLE_IDS[input.key] ?? [])],
+    },
+    {
       id: lessonStepId(input.key, 'practice'),
       kind: 'practice',
       title: 'Luyện tập và tự kiểm tra',
@@ -126,19 +200,24 @@ function buildLesson(key: CoreLessonKey): CoreLesson | null {
   if (!shape || !shape.lessonContent) return null
 
   const defaultSpec = specFromFallback(shape.fallbackSpec)
-  const examples = normalizeStudentExamples(legacyDatabase.examples)
-    .filter((example) => example.shapeKey === key)
-    .map((example) => ({
-      id: example.id,
-      title: example.title,
-      description: example.description,
-      difficulty: example.level,
-      prompt: example.prompt,
-      params: example.params ?? {},
-      givenParams: example.givenParams ?? [],
-    }))
+  const curatedExamples = GUIDED_EXAMPLES[key]
+  const examples = curatedExamples
+    ? [...curatedExamples]
+    : normalizeStudentExamples(legacyDatabase.examples)
+      .filter((example) => example.shapeKey === key)
+      .map((example) => ({
+        id: example.id,
+        title: example.title,
+        description: example.description,
+        difficulty: example.level,
+        prompt: example.prompt,
+        params: example.params ?? {},
+        givenParams: example.givenParams ?? [],
+      }))
   const experiment = EXPERIMENTS[key] ?? null
-  const recognition = [...shape.lessonContent.recognition]
+  const recognition = [...(CURATED_RECOGNITION[key] ?? shape.lessonContent.recognition)]
+  const lessonObjects = CURATED_OBJECTS[key]
+    ?? shape.lessonContent.objects.map((group) => ({ label: group.category, items: group.items }))
   const formulas = meta.formulas.map((formula) => ({ ...formula }))
   const steps = buildLessonSteps({ key, title: meta.title, recognition, formulas, experiment })
 
@@ -156,14 +235,14 @@ function buildLesson(key: CoreLessonKey): CoreLesson | null {
     exampleCount: examples.length,
     hasExperiment: experiment !== null,
     stepCount: steps.length,
-    topology: {
+    topology: CURATED_TOPOLOGY[key] ?? {
       vertices: shape.topology.vertices,
       edges: shape.topology.edges,
       faces: shape.topology.faces,
     },
     recognition,
-    objects: shape.lessonContent.objects.map((group) => ({
-      label: group.category,
+    objects: lessonObjects.map((group) => ({
+      label: group.label,
       items: [...group.items],
     })),
     formulas,

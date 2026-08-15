@@ -15,6 +15,6 @@ describe('getPreviewDashboard', () => {
       'cylinder',
     ])
     expect(dashboard.submissions.every((submission) => !submission.studentName)).toBe(true)
-    expect(dashboard.resume?.href).toContain('/learn/triangular_prism?step=')
+    expect(dashboard.resume?.href).toContain('/learn/cube?step=')
   })
 })

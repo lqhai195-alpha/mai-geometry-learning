@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm'
-import { db } from '@/db/client'
+import { db, isDbConfigured } from '@/db/client'
 import { assignments, classroomStudents } from '@/db/schema'
 
 export async function studentCanAccessAssignment(input: {
@@ -7,7 +7,7 @@ export async function studentCanAccessAssignment(input: {
   assignmentId: string
   lessonKey: string
 }): Promise<boolean> {
-  if (!db) return false
+  if (!isDbConfigured()) return false
   const [assigned] = await db
     .select({ shapeKey: assignments.shapeKey })
     .from(assignments)

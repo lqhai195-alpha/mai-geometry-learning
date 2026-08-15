@@ -11,12 +11,11 @@ export function CoreLessonCatalog({ lessons }: { lessons: CoreLessonSummary[] })
     <main id="main-content" className="lesson-catalog-shell">
       <header className="lesson-catalog-hero">
         <div>
-          <p className="lesson-eyebrow">Thư viện lõi · bản chọn lọc</p>
-          <h1>Chín bài học đầu tiên cho lõi sản phẩm mới.</h1>
+          <p className="lesson-eyebrow">Thư viện Hình học 3D</p>
+          <h1>Chín bài học theo hành trình Khối 7–9.</h1>
         </div>
         <p>
-          Nội dung tốt từ hệ thống cũ được đưa qua một lớp chuyển đổi riêng. Từng bài vẫn cần
-          giáo viên duyệt trước khi trở thành nội dung chính thức.
+          Quan sát mô hình, hình thành công thức, xem ví dụ và luyện tập theo từng chủ đề.
         </p>
       </header>
 

@@ -1,0 +1,19 @@
+{
+  "legalContentApproved": false,
+  "privacyContactRouteApproved": true,
+  "backupAndRestoreVerified": false,
+  "globalPracticeHubEnabled": false,
+  "curriculum": {
+    "rectangular_prism": "pending",
+    "cube": "pending",
+    "triangular_prism": "pending",
+    "quadrilateral_prism": "pending",
+    "triangular_pyramid": "pending",
+    "square_pyramid": "pending",
+    "cylinder": "pending",
+    "cone": "pending",
+    "sphere": "pending"
+  },
+  "approvedBy": null,
+  "approvedAt": null
+}

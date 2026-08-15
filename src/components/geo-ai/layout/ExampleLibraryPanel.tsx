@@ -158,7 +158,7 @@ export function ExampleLibraryPanel({ onSelectExample, selectedId, isResolving =
   )
 
   return (
-    <section aria-label="Thư viện ví dụ" className="flex h-full flex-col gap-3 p-4">
+    <section aria-label="Thư viện ví dụ" className="geo-example-library flex h-full flex-col gap-3 p-4">
       {/* Search */}
       <div className="relative">
         <svg
