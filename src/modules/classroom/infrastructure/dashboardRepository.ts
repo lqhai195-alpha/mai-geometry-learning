@@ -82,6 +82,7 @@ export async function getTeacherDashboard(session: LearningSession): Promise<Lea
     : [[], []]
 
   const studentIds = managedStudents.map((student) => student.id)
+  const managedStudentIds = new Set(studentIds)
   const [practiceSummaries, submissionRows] = await Promise.all([
     getStudentPracticeSummaries(studentIds),
     studentIds.length > 0
@@ -105,6 +106,7 @@ export async function getTeacherDashboard(session: LearningSession): Promise<Lea
     const classStudentIds = memberships
       .filter((membership) => membership.classroomId === classroom.id)
       .map((membership) => membership.studentId)
+      .filter((studentId) => managedStudentIds.has(studentId))
     const classAverage = averageStudentScores(
       classStudentIds.flatMap((studentId) => {
         const summary = practiceSummaries.get(studentId)

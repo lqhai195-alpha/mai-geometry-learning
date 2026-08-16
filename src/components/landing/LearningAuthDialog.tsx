@@ -54,10 +54,10 @@ export function LearningAuthDialog({
           <GeometryBrandMark className="landing-brand-mark" />
           <div>
             <p>Hình học 3D</p>
-            <h2 id="landing-auth-title">Sẵn sàng vào phòng học?</h2>
+            <h2 id="landing-auth-title">Đăng nhập để bắt đầu</h2>
           </div>
         </div>
-        <p id="landing-auth-description" className="landing-auth-description">Đăng nhập hoặc tạo tài khoản học sinh bằng mã giáo viên.</p>
+        <p id="landing-auth-description" className="landing-auth-description">Thầy cô và quản trị viên đăng nhập bằng tài khoản đã cấp. Học sinh có thể đăng ký bằng mã giáo viên.</p>
         <AuthRolePanel
           user={currentUser}
           onUserChange={setCurrentUser}

@@ -42,7 +42,7 @@ export default function TermsPage() {
 
       <section>
         <h2>6. Tạm khóa hoặc chấm dứt tài khoản</h2>
-        <p>Giáo viên hoặc quản trị viên có thể tạm khóa, đặt lại mật khẩu hoặc chấm dứt tài khoản khi phát hiện hành vi gây mất an toàn, sử dụng sai mục đích hoặc khi tài khoản không còn thuộc phạm vi quản lý.</p>
+        <p>Giáo viên hoặc quản trị viên có thể đặt lại mật khẩu hoặc lưu trữ tài khoản học sinh trong đúng phạm vi quản lý khi phát hiện hành vi gây mất an toàn, sử dụng sai mục đích hoặc khi tài khoản không còn cần thiết. Chỉ quản trị viên được chuyển học sinh giữa các giáo viên, quản lý vòng đời tài khoản giáo viên và xóa vĩnh viễn dữ liệu sau thời gian có thể khôi phục.</p>
       </section>
 
       <section>

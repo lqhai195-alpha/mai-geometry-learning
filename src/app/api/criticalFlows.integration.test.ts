@@ -84,6 +84,13 @@ describe('critical account, learning, and management flows', () => {
     const teacherUpdateRoute = await import('@/app/api/management/teachers/[teacherId]/route')
     const studentRoute = await import('@/app/api/management/students/route')
     const studentDetailsRoute = await import('@/app/api/management/students/[studentId]/route')
+    const studentArchiveRoute = await import('@/app/api/management/students/[studentId]/archive/route')
+    const studentRestoreRoute = await import('@/app/api/management/students/[studentId]/restore/route')
+    const studentTransferRoute = await import('@/app/api/management/students/[studentId]/transfer/route')
+    const teacherArchiveRoute = await import('@/app/api/management/teachers/[teacherId]/archive/route')
+    const teacherRestoreRoute = await import('@/app/api/management/teachers/[teacherId]/restore/route')
+    const classroomStudentRoute = await import('@/app/api/classrooms/[classroomId]/students/route')
+    const teacherResultsRoute = await import('@/app/api/teacher/results/route')
     const registerRoute = await import('@/app/api/auth/register/route')
     const progressRoute = await import('@/app/api/student/progress/route')
     const learningRecordRoute = await import('@/app/api/student/learning-record/route')
@@ -264,7 +271,10 @@ describe('critical account, learning, and management flows', () => {
       phoneNumber: '0912 345 678',
     }))
     expect(createSecondTeacher.status).toBe(201)
-    const secondTeacher = await createSecondTeacher.json() as { teacher: { id: string; name: string } }
+    const secondTeacher = await createSecondTeacher.json() as {
+      teacher: { id: string; name: string }
+      temporaryPassword: string
+    }
 
     const createManagedStudent = await studentRoute.POST(await jsonRequest('http://test/api/management/students', {
       name: 'Học sinh do quản trị tạo',
@@ -284,7 +294,6 @@ describe('critical account, learning, and management flows', () => {
       await jsonRequest('http://test/api/management/students/student-id', {
         name: 'Học sinh đã cập nhật',
         username: 'student.managed.updated',
-        teacherId: secondTeacher.teacher.id,
       }, 'PATCH'),
       { params: Promise.resolve({ studentId: managedStudentCreated.student.id }) },
     )
@@ -294,10 +303,96 @@ describe('critical account, learning, and management flows', () => {
         id: managedStudentCreated.student.id,
         name: 'Học sinh đã cập nhật',
         username: 'student.managed.updated',
-        teacherId: secondTeacher.teacher.id,
-        teacherName: 'Thầy Nam phụ trách',
       },
     })
+
+    const oldClassroomId = crypto.randomUUID()
+    await database.insert(schema.classrooms).values({
+      id: oldClassroomId,
+      teacherId: createdTeacher.teacher.id,
+      name: 'Lớp cũ cần dọn quyền',
+      joinCode: 'OLD001',
+      status: 'active',
+    })
+    await database.insert(schema.classroomStudents).values({
+      id: crypto.randomUUID(),
+      classroomId: oldClassroomId,
+      studentId: managedStudentCreated.student.id,
+    })
+
+    const transferManagedStudent = await studentTransferRoute.POST(
+      await jsonRequest('http://test/api/management/students/student-id/transfer', {
+        newTeacherId: secondTeacher.teacher.id,
+        reason: 'Điều chỉnh giáo viên phụ trách',
+      }),
+      { params: Promise.resolve({ studentId: managedStudentCreated.student.id }) },
+    )
+    expect(transferManagedStudent.status).toBe(200)
+    await expect(transferManagedStudent.json()).resolves.toMatchObject({
+      transferred: true,
+      teacher: { id: secondTeacher.teacher.id, name: 'Thầy Nam phụ trách' },
+      removedClassroomCount: 1,
+    })
+    const [transferredProfile] = await database.select().from(schema.studentProfiles)
+      .where(eq(schema.studentProfiles.userId, managedStudentCreated.student.id)).limit(1)
+    expect(transferredProfile?.teacherId).toBe(secondTeacher.teacher.id)
+    const oldMembership = await database.select().from(schema.classroomStudents)
+      .where(eq(schema.classroomStudents.studentId, managedStudentCreated.student.id))
+    expect(oldMembership).toHaveLength(0)
+
+    state.sessionCookie = undefined
+    const secondTeacherLogin = await loginRoute.POST(await jsonRequest('http://test/api/auth/login', {
+      identifier: 'teacher.second',
+      password: secondTeacher.temporaryPassword,
+    }))
+    expect(secondTeacherLogin.status).toBe(200)
+    expect((await changePasswordRoute.POST(await jsonRequest('http://test/api/auth/change-password', {
+      password: 'second-teacher-safe-password',
+    }))).status).toBe(200)
+
+    const secondClassroomId = crypto.randomUUID()
+    await database.insert(schema.classrooms).values({
+      id: secondClassroomId,
+      teacherId: secondTeacher.teacher.id,
+      name: 'Lớp giáo viên thứ hai',
+      joinCode: 'NEW001',
+      status: 'active',
+    })
+    const cannotAddAnotherTeachersStudent = await classroomStudentRoute.POST(
+      await jsonRequest('http://test/api/classrooms/classroom-id/students', { username: 'student.e2e' }),
+      { params: Promise.resolve({ classroomId: secondClassroomId }) },
+    )
+    expect(cannotAddAnotherTeachersStudent.status).toBe(404)
+
+    await database.insert(schema.classroomStudents).values({
+      id: crypto.randomUUID(),
+      classroomId: secondClassroomId,
+      studentId: registered.user.id,
+    })
+    const staleMembershipResults = await teacherResultsRoute.GET(new Request('http://test/api/teacher/results'))
+    expect(staleMembershipResults.status).toBe(200)
+    await expect(staleMembershipResults.json()).resolves.toEqual({ results: [] })
+
+    const teacherArchivesOwnStudent = await studentArchiveRoute.POST(
+      await jsonRequest('http://test/api/management/students/student-id/archive', { reason: 'Không còn thuộc phạm vi quản lý' }),
+      { params: Promise.resolve({ studentId: managedStudentCreated.student.id }) },
+    )
+    expect(teacherArchivesOwnStudent.status).toBe(200)
+    const archivedManagedStudentLogin = await loginRoute.POST(await jsonRequest('http://test/api/auth/login', {
+      identifier: 'student.managed.updated',
+      password: managedStudentCreated.temporaryPassword,
+    }))
+    expect(archivedManagedStudentLogin.status).toBe(401)
+    expect((await studentRestoreRoute.POST(
+      await jsonRequest('http://test/api/management/students/student-id/restore'),
+      { params: Promise.resolve({ studentId: managedStudentCreated.student.id }) },
+    )).status).toBe(200)
+
+    state.sessionCookie = undefined
+    await loginRoute.POST(await jsonRequest('http://test/api/auth/login', {
+      identifier: 'admin.e2e',
+      password: 'admin-safe-password',
+    }))
 
     const overview = await overviewRoute.GET()
     expect(overview.status).toBe(200)
@@ -349,5 +444,77 @@ describe('critical account, learning, and management flows', () => {
     const currentSession = await meRoute.GET()
     const currentSessionPayload = await currentSession.json() as { user: { mustChangePassword: boolean } }
     expect(currentSessionPayload.user.mustChangePassword).toBe(false)
-  }, 20_000)
+
+    state.sessionCookie = undefined
+    await loginRoute.POST(await jsonRequest('http://test/api/auth/login', {
+      identifier: 'admin.e2e',
+      password: 'admin-safe-password',
+    }))
+    const archiveTeacherWithTransfer = await teacherArchiveRoute.POST(
+      await jsonRequest('http://test/api/management/teachers/teacher-id/archive', {
+        reason: 'Ngừng tham gia hệ thống',
+        replacementTeacherId: secondTeacher.teacher.id,
+      }),
+      { params: Promise.resolve({ teacherId: createdTeacher.teacher.id }) },
+    )
+    expect(archiveTeacherWithTransfer.status).toBe(200)
+    await expect(archiveTeacherWithTransfer.json()).resolves.toMatchObject({
+      archived: true,
+      transferredStudentCount: 1,
+      archivedClassroomCount: 1,
+    })
+    const [archivedTeacher] = await database.select().from(schema.learningUsers)
+      .where(eq(schema.learningUsers.id, createdTeacher.teacher.id)).limit(1)
+    const [archivedTeacherProfile] = await database.select().from(schema.teacherProfiles)
+      .where(eq(schema.teacherProfiles.userId, createdTeacher.teacher.id)).limit(1)
+    expect(archivedTeacher?.status).toBe('archived')
+    expect(archivedTeacherProfile?.codeStatus).toBe('inactive')
+    const [studentAfterTeacherArchive] = await database.select().from(schema.studentProfiles)
+      .where(eq(schema.studentProfiles.userId, registered.user.id)).limit(1)
+    expect(studentAfterTeacherArchive?.teacherId).toBe(secondTeacher.teacher.id)
+    const archivedTeacherLogin = await loginRoute.POST(await jsonRequest('http://test/api/auth/login', {
+      identifier: 'teacher.updated',
+      password: 'teacher-new-safe-password',
+    }))
+    expect(archivedTeacherLogin.status).toBe(401)
+
+    const learningRecordAfterTransfer = await studentDetailsRoute.GET(
+      new Request(`http://test/api/management/students/${registered.user.id}`),
+      { params: Promise.resolve({ studentId: registered.user.id }) },
+    )
+    expect(learningRecordAfterTransfer.status).toBe(200)
+    await expect(learningRecordAfterTransfer.json()).resolves.toMatchObject({
+      details: { learningRecord: { summary: { mainAttemptCount: 1 } } },
+    })
+    expect((await teacherRestoreRoute.POST(
+      await jsonRequest('http://test/api/management/teachers/teacher-id/restore'),
+      { params: Promise.resolve({ teacherId: createdTeacher.teacher.id }) },
+    )).status).toBe(200)
+
+    expect((await studentArchiveRoute.POST(
+      await jsonRequest('http://test/api/management/students/student-id/archive', { reason: 'Theo yêu cầu của người dùng' }),
+      { params: Promise.resolve({ studentId: managedStudentCreated.student.id }) },
+    )).status).toBe(200)
+    const prematurePermanentDeletion = await studentDetailsRoute.DELETE(
+      await jsonRequest('http://test/api/management/students/student-id', { confirmation: 'student.managed.updated' }, 'DELETE'),
+      { params: Promise.resolve({ studentId: managedStudentCreated.student.id }) },
+    )
+    expect(prematurePermanentDeletion.status).toBe(409)
+    await expect(prematurePermanentDeletion.json()).resolves.toMatchObject({
+      error: 'Tài khoản vẫn đang trong thời gian có thể khôi phục.',
+    })
+    await database.update(schema.learningUsers).set({
+      archivedAt: Math.floor(Date.now() / 1000) - (31 * 24 * 60 * 60),
+    }).where(eq(schema.learningUsers.id, managedStudentCreated.student.id))
+    const permanentDeletion = await studentDetailsRoute.DELETE(
+      await jsonRequest('http://test/api/management/students/student-id', { confirmation: 'student.managed.updated' }, 'DELETE'),
+      { params: Promise.resolve({ studentId: managedStudentCreated.student.id }) },
+    )
+    expect(permanentDeletion.status).toBe(200)
+    await expect(permanentDeletion.json()).resolves.toEqual({ deleted: true })
+    expect(await database.select().from(schema.learningUsers)
+      .where(eq(schema.learningUsers.id, managedStudentCreated.student.id))).toHaveLength(0)
+    expect(await database.select().from(schema.adminAuditEvents)
+      .where(eq(schema.adminAuditEvents.action, 'student_account_permanently_deleted'))).toHaveLength(1)
+  }, 30_000)
 })

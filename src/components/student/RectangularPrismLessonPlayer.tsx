@@ -15,7 +15,7 @@ import {
   type CubeLessonSectionId,
 } from '@/modules/curriculum/domain/cubeLessonJourney'
 import type { LessonProgressDto } from '@/modules/learning/domain/progress'
-import { createInitialLessonPlayerState, lessonPlayerReducer, nextLessonProgress } from '@/modules/learning/presentation/lessonPlayerState'
+import { createInitialLessonPlayerState, lessonPlayerReducer, nextLessonProgress, practiceCompletionMode } from '@/modules/learning/presentation/lessonPlayerState'
 import {
   lessonSectionActionLabel,
   lessonSectionCompletionMessage,
@@ -231,9 +231,24 @@ export function PolyhedronLessonPlayer({
   }
 
   async function completePracticeSection() {
-    if (staffPreview) return
+    const workshopSection = CUBE_LESSON_SECTIONS.find((section) => section.id === 'workshop')
+    const continueToWorkshop = () => {
+      if (!workshopSection) return
+      setActiveSectionId(workshopSection.id)
+      window.history.replaceState(null, '', sectionHref(lesson, workshopSection, assignmentId))
+    }
+    if (staffPreview) {
+      continueToWorkshop()
+      return
+    }
     const practiceStep = lesson.steps.find((step) => step.kind === 'practice')
-    if (!practiceStep || state.completedStepIds.includes(practiceStep.id)) return
+    const completionMode = practiceCompletionMode(practiceStep?.id, state.completedStepIds)
+    if (completionMode === 'unavailable') return
+    if (completionMode === 'already-complete') {
+      continueToWorkshop()
+      return
+    }
+    if (!practiceStep) return
     const next = nextLessonProgress({ steps: lesson.steps, completedStepIds: state.completedStepIds, currentStepId: practiceStep.id })
     if (!next) return
     const saved = await persistProgress(next.currentStepId, next.completedStepIds)
@@ -244,6 +259,7 @@ export function PolyhedronLessonPlayer({
       preview: PREVIEW_MODE,
       message: lessonSectionCompletionMessage('Luyện tập', learnerName),
     })
+    continueToWorkshop()
   }
 
   if (practiceOpen) {
@@ -365,7 +381,7 @@ export function PolyhedronLessonPlayer({
               </span>
               <button type="button" disabled={state.saveState === 'saving' || !examplesReady || (!staffPreview && sectionComplete && !sectionRepeatable)} onClick={() => void completeSection(activeSection)}>
                 {staffPreview
-                  ? 'Xem phần tiếp theo'
+                  ? activeSection.id === 'practice' ? 'Mở 10 câu luyện tập' : 'Xem phần tiếp theo'
                   : lessonSectionActionLabel(activeSection.id, sectionComplete)}
                 <span aria-hidden="true">→</span>
               </button>
@@ -484,7 +500,7 @@ function PolyhedronSectionContent({ lesson, sectionId, formulaMode, onFormulaMod
   if (sectionId === 'formula-memory') return <div className="cube-memory"><div className="student-formula-stack">{lesson.formulas.map((formula, index) => <section key={formula.id} className={index < 2 ? 'is-main' : ''}><span>{formula.label}</span><strong>{formula.plainText}</strong><p>{formula.description}</p><FormulaListenButton narration={narration} lessonKey={lesson.key} formulaId={formula.id} /></section>)}</div><div className="cube-unit-note">{profile.memoryNotes.map((note) => <p key={note}>{note}</p>)}</div></div>
   if (sectionId === 'examples') return <PrismExampleReader examples={lesson.examples} completedExampleIds={completedExampleIds} onCompleteExample={onCompleteExample} />
   if (sectionId === 'workshop') return <div className="student-practice-preview"><strong>Thực hành mở rộng</strong><p>{profile.workshopText}</p></div>
-  return <div className="student-practice-preview"><strong>10 câu kiến thức · chấm điểm tại máy chủ</strong><p>Mỗi lượt học nhận một bộ câu khác nhau. Sau khi nộp, em xem điểm, đáp án và lời giải từng câu.</p></div>
+  return <div className="student-practice-preview"><strong>10 câu kiến thức · chấm điểm sau khi nộp</strong><p>Mỗi lượt học nhận một bộ câu khác nhau. Sau khi nộp, em xem điểm, đáp án và lời giải từng câu.</p></div>
 }
 
 function SphereVolumeComparison({ progress }: { progress: number }) {

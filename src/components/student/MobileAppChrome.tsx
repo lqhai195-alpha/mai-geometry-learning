@@ -27,6 +27,13 @@ export function MobileAppChrome({
 }) {
   const pathname = usePathname()
   const isHome = pathname === '/dashboard'
+  const profileLabel = user?.role === 'admin'
+    ? 'Quản trị hệ thống'
+    : user?.role === 'teacher'
+      ? 'Hồ sơ giáo viên'
+      : user?.role === 'student'
+        ? 'Hồ sơ học tập'
+        : 'Tài khoản'
 
   if (immersive) return null
 
@@ -49,12 +56,12 @@ export function MobileAppChrome({
           <AnimatePresence>
             <ModalOverlay isDismissable className="student-mobile-account-overlay">
               <Modal className="student-mobile-account-modal">
-                <Dialog aria-label="Tài khoản học tập" className="student-mobile-account-dialog">
+                <Dialog aria-label="Tài khoản" className="student-mobile-account-dialog">
                   {({ close }) => (
                     <motion.div initial={{ y: 44, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 44, opacity: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 38 }}>
                       <div className="student-mobile-sheet-heading">
                         <span aria-hidden="true" />
-                        <div><small>Hồ sơ học tập</small><h2>Tài khoản</h2></div>
+                        <div><small>{profileLabel}</small><h2>Tài khoản</h2></div>
                         <Button onPress={close} aria-label="Đóng bảng tài khoản">×</Button>
                       </div>
                       <AuthRolePanel user={user} onUserChange={onUserChange} onOpenLearningRecord={close} />

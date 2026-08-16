@@ -42,7 +42,7 @@ export default function PrivacyPage() {
 
       <section>
         <h2>6. Thời gian lưu giữ</h2>
-        <p>Dữ liệu được lưu trong thời gian tài khoản còn phục vụ việc học và quản lý lớp. Khi tài khoản không còn cần thiết hoặc có yêu cầu hợp lệ, quản trị viên sẽ xóa hoặc ẩn danh dữ liệu trong phạm vi hệ thống vận hành; bản sao lưu có thể được giữ thêm một thời gian giới hạn để bảo đảm khả năng khôi phục.</p>
+        <p>Dữ liệu được lưu trong thời gian tài khoản còn phục vụ việc học và quản lý lớp. Tài khoản ngừng sử dụng được chuyển vào trạng thái lưu trữ để khóa đăng nhập nhưng vẫn bảo toàn lịch sử học tập. Thông thường, tài khoản học sinh được giữ trong khu vực có thể khôi phục ít nhất 30 ngày trước khi quản trị viên được phép xóa vĩnh viễn; bản sao lưu có thể được giữ thêm một thời gian giới hạn để bảo đảm khả năng khôi phục và xử lý sự cố.</p>
       </section>
 
       <section>

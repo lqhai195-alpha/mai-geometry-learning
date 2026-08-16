@@ -20,6 +20,7 @@ import {
   createInitialLessonPlayerState,
   lessonPlayerReducer,
   nextLessonProgress,
+  practiceCompletionMode,
 } from '@/modules/learning/presentation/lessonPlayerState'
 import {
   lessonSectionActionLabel,
@@ -210,9 +211,24 @@ export function CubeLessonPlayer({
   }
 
   async function completePracticeSection() {
-    if (staffPreview) return
+    const workshopSection = CUBE_LESSON_SECTIONS.find((section) => section.id === 'workshop')
+    const continueToWorkshop = () => {
+      if (!workshopSection) return
+      setActiveSectionId(workshopSection.id)
+      window.history.replaceState(null, '', sectionHref(lesson.key, workshopSection, lesson, assignmentId))
+    }
+    if (staffPreview) {
+      continueToWorkshop()
+      return
+    }
     const practiceStep = lesson.steps.find((step) => step.kind === 'practice')
-    if (!practiceStep || state.completedStepIds.includes(practiceStep.id)) return
+    const completionMode = practiceCompletionMode(practiceStep?.id, state.completedStepIds)
+    if (completionMode === 'unavailable') return
+    if (completionMode === 'already-complete') {
+      continueToWorkshop()
+      return
+    }
+    if (!practiceStep) return
     const next = nextLessonProgress({
       steps: lesson.steps,
       completedStepIds: state.completedStepIds,
@@ -230,6 +246,7 @@ export function CubeLessonPlayer({
         preview: PREVIEW_MODE,
         message: lessonSectionCompletionMessage('Luyện tập', learnerName),
       })
+      continueToWorkshop()
     } catch (reason) {
       dispatch({
         type: 'save-failed',
@@ -446,7 +463,7 @@ export function CubeLessonPlayer({
                 onClick={() => void completeSection(activeSection)}
               >
                 {staffPreview
-                  ? 'Xem phần tiếp theo'
+                  ? activeSection.id === 'practice' ? 'Mở 10 câu luyện tập' : 'Xem phần tiếp theo'
                   : lessonSectionActionLabel(activeSection.id, sectionComplete)}
                 <span aria-hidden="true">→</span>
               </button>
@@ -530,7 +547,7 @@ function CubeSectionContent({
   }
   return (
     <div className="student-practice-preview">
-      <strong>10 câu kiến thức · chấm điểm tại máy chủ</strong>
+      <strong>10 câu kiến thức · chấm điểm sau khi nộp</strong>
       <p>Mỗi lượt học nhận một bộ câu khác nhau. Sau khi nộp, em xem được đáp án, giải thích và phần luyện bù theo lỗi sai.</p>
     </div>
   )

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { db, isDbConfigured } from '@/db/client'
-import { classroomStudents, classrooms, learningUsers } from '@/db/schema'
+import { classroomStudents, classrooms, learningUsers, studentProfiles } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 
 export const runtime = 'nodejs'
@@ -15,14 +15,25 @@ export async function POST(request: Request, ctx: Ctx) {
   if (!auth.ok) return NextResponse.json({ error: 'Chỉ giáo viên được thêm học sinh.' }, { status: auth.status })
   const { classroomId } = await ctx.params
   const [ownedClassroom] = await db.select({ id: classrooms.id }).from(classrooms)
-    .where(and(eq(classrooms.id, classroomId), eq(classrooms.teacherId, auth.session.id))).limit(1)
+    .where(and(
+      eq(classrooms.id, classroomId),
+      eq(classrooms.teacherId, auth.session.id),
+      eq(classrooms.status, 'active'),
+    )).limit(1)
   if (!ownedClassroom) return NextResponse.json({ error: 'Không tìm thấy lớp thuộc tài khoản này.' }, { status: 404 })
   const parsed = schema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: 'Tên đăng nhập học sinh không hợp lệ.' }, { status: 400 })
   const [student] = await db.select({ id: learningUsers.id, name: learningUsers.name, role: learningUsers.role })
-    .from(learningUsers).where(eq(learningUsers.username, parsed.data.username)).limit(1)
-  if (!student || student.role !== 'student') {
-    return NextResponse.json({ error: 'Không tìm thấy tài khoản học sinh.' }, { status: 404 })
+    .from(learningUsers)
+    .innerJoin(studentProfiles, eq(studentProfiles.userId, learningUsers.id))
+    .where(and(
+      eq(learningUsers.username, parsed.data.username),
+      eq(learningUsers.role, 'student'),
+      eq(learningUsers.status, 'active'),
+      eq(studentProfiles.teacherId, auth.session.id),
+    )).limit(1)
+  if (!student) {
+    return NextResponse.json({ error: 'Không tìm thấy học sinh đang thuộc phạm vi quản lý của giáo viên.' }, { status: 404 })
   }
   const [existing] = await db.select({ id: classroomStudents.id }).from(classroomStudents)
     .where(and(eq(classroomStudents.classroomId, classroomId), eq(classroomStudents.studentId, student.id))).limit(1)

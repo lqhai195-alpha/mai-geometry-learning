@@ -36,6 +36,9 @@ export async function POST(_request: Request, context: Context) {
   if (!target || (target.role !== 'student' && target.role !== 'teacher' && target.role !== 'admin')) {
     return NextResponse.json({ error: 'Không tìm thấy tài khoản.' }, { status: 404 })
   }
+  if (target.status !== 'active') {
+    return NextResponse.json({ error: 'Cần khôi phục tài khoản trước khi đặt lại mật khẩu.' }, { status: 409 })
+  }
   const [studentProfile] = target.role === 'student'
     ? await db.select().from(studentProfiles).where(eq(studentProfiles.userId, target.id)).limit(1)
     : []

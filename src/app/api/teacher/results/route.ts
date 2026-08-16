@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { and, desc, eq, inArray } from 'drizzle-orm'
 import { db, isDbConfigured } from '@/db/client'
-import { classrooms, classroomStudents, learningUsers, studentSubmissions } from '@/db/schema'
+import { classrooms, classroomStudents, learningUsers, studentProfiles, studentSubmissions } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 
 export const runtime = 'nodejs'
@@ -18,7 +18,14 @@ export async function GET(request: Request) {
     .select({ studentId: classroomStudents.studentId })
     .from(classroomStudents)
     .innerJoin(classrooms, eq(classroomStudents.classroomId, classrooms.id))
-    .where(and(eq(classrooms.teacherId, auth.session.id), eq(classrooms.status, 'active')))
+    .innerJoin(studentProfiles, eq(studentProfiles.userId, classroomStudents.studentId))
+    .innerJoin(learningUsers, eq(learningUsers.id, classroomStudents.studentId))
+    .where(and(
+      eq(classrooms.teacherId, auth.session.id),
+      eq(classrooms.status, 'active'),
+      eq(studentProfiles.teacherId, auth.session.id),
+      eq(learningUsers.status, 'active'),
+    ))
   const studentIds = Array.from(new Set(memberships.map((membership) => membership.studentId)))
   if (studentIds.length === 0) return NextResponse.json({ results: [] })
 

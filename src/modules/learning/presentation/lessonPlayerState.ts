@@ -89,6 +89,14 @@ export function canCompleteLessonStep(input: {
   return true
 }
 
+export function practiceCompletionMode(
+  practiceStepId: string | undefined,
+  completedStepIds: string[],
+): 'unavailable' | 'already-complete' | 'needs-save' {
+  if (!practiceStepId) return 'unavailable'
+  return completedStepIds.includes(practiceStepId) ? 'already-complete' : 'needs-save'
+}
+
 export function nextLessonProgress(input: {
   steps: LessonStep[]
   completedStepIds: string[]

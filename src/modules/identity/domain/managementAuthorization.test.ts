@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { canAccessManagement, canManageStudent, canResetManagedPassword } from './managementAuthorization'
+import {
+  canAccessManagement,
+  canManageStudent,
+  canManageTeacherLifecycle,
+  canResetManagedPassword,
+  canTransferStudent,
+} from './managementAuthorization'
 
 describe('account management authorization', () => {
   it('requires staff to replace a temporary password before using management APIs', () => {
@@ -27,5 +33,12 @@ describe('account management authorization', () => {
     expect(canResetManagedPassword(teacher, { role: 'student', supervisingTeacherId: 'teacher-1' })).toBe(true)
     expect(canResetManagedPassword(teacher, { role: 'student', supervisingTeacherId: 'teacher-2' })).toBe(false)
     expect(canResetManagedPassword(teacher, { role: 'teacher', supervisingTeacherId: null })).toBe(false)
+  })
+
+  it('reserves transfers and teacher lifecycle changes for administrators', () => {
+    expect(canTransferStudent({ role: 'admin' })).toBe(true)
+    expect(canTransferStudent({ role: 'teacher' })).toBe(false)
+    expect(canManageTeacherLifecycle({ role: 'admin' })).toBe(true)
+    expect(canManageTeacherLifecycle({ role: 'teacher' })).toBe(false)
   })
 })

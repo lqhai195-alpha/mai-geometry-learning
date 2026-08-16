@@ -34,6 +34,8 @@ export async function getManagementOverview(session: LearningSession) {
       name: learningUsers.name,
       username: learningUsers.username,
       status: learningUsers.status,
+      archivedAt: learningUsers.archivedAt,
+      archiveReason: learningUsers.archiveReason,
       mustChangePassword: learningUsers.mustChangePassword,
       createdAt: learningUsers.createdAt,
     }).from(learningUsers)
@@ -45,6 +47,8 @@ export async function getManagementOverview(session: LearningSession) {
       name: learningUsers.name,
       username: learningUsers.username,
       status: learningUsers.status,
+      archivedAt: learningUsers.archivedAt,
+      archiveReason: learningUsers.archiveReason,
       mustChangePassword: learningUsers.mustChangePassword,
       phoneNumber: learningUsers.phoneNumber,
       createdAt: learningUsers.createdAt,
@@ -57,6 +61,7 @@ export async function getManagementOverview(session: LearningSession) {
   const studentProfileById = new Map(allStudentProfiles.map((profile) => [profile.userId, profile]))
   const teacherProfileById = new Map(allTeacherProfiles.map((profile) => [profile.userId, profile]))
   const teacherById = new Map(allTeachers.map((teacher) => [teacher.id, teacher]))
+  const studentById = new Map(allStudents.map((student) => [student.id, student]))
   const students = session.role === 'admin'
     ? allStudents
     : allStudents.filter((student) => studentProfileById.get(student.id)?.teacherId === session.id)
@@ -85,8 +90,16 @@ export async function getManagementOverview(session: LearningSession) {
     progressByStudent.set(row.studentId, rows)
   }
   const studentCountByTeacher = new Map<string, number>()
+  const archivedStudentCountByTeacher = new Map<string, number>()
+  const linkedStudentCountByTeacher = new Map<string, number>()
   for (const profile of allStudentProfiles) {
-    studentCountByTeacher.set(profile.teacherId, (studentCountByTeacher.get(profile.teacherId) ?? 0) + 1)
+    linkedStudentCountByTeacher.set(profile.teacherId, (linkedStudentCountByTeacher.get(profile.teacherId) ?? 0) + 1)
+    const student = studentById.get(profile.userId)
+    if (student?.status === 'active') {
+      studentCountByTeacher.set(profile.teacherId, (studentCountByTeacher.get(profile.teacherId) ?? 0) + 1)
+    } else if (student?.status === 'archived') {
+      archivedStudentCountByTeacher.set(profile.teacherId, (archivedStudentCountByTeacher.get(profile.teacherId) ?? 0) + 1)
+    }
   }
 
   const visibleTeachers = session.role === 'admin'
@@ -109,6 +122,8 @@ export async function getManagementOverview(session: LearningSession) {
         phoneNumber: teacher.phoneNumber,
         displayPhone: teacher.phoneNumber ? formatVietnamMobileNumber(teacher.phoneNumber) : null,
         studentCount: studentCountByTeacher.get(teacher.id) ?? 0,
+        archivedStudentCount: archivedStudentCountByTeacher.get(teacher.id) ?? 0,
+        linkedStudentCount: linkedStudentCountByTeacher.get(teacher.id) ?? 0,
       }
     }),
     students: students.map((student) => {

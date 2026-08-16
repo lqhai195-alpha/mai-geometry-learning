@@ -217,7 +217,7 @@ export function AuthRolePanel({
             aria-pressed={mode === item}
             className={mode === item ? 'is-active' : ''}
           >
-            {item === 'login' ? 'Đăng nhập' : 'Đăng ký'}
+            {item === 'login' ? 'Đăng nhập' : 'Đăng ký học sinh'}
           </button>
         ))}
       </div>
@@ -241,7 +241,7 @@ export function AuthRolePanel({
           )}
           <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-username`}>
             <span>Tên đăng nhập</span>
-            <input id={`${formId}-username`} value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Tên em đã đăng ký" autoCapitalize="none" autoComplete="username" autoFocus={variant === 'dialog' && mode === 'login'} required />
+            <input id={`${formId}-username`} value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Nhập tên đăng nhập" autoCapitalize="none" autoComplete="username" autoFocus={variant === 'dialog' && mode === 'login'} required />
           </label>
           <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-password`}>
             <span>Mật khẩu</span>
@@ -264,7 +264,7 @@ export function AuthRolePanel({
           disabled={loading || (mode === 'register' && !registrationReady)}
           className={variant === 'dialog' ? 'landing-auth-submit' : 'account-auth-submit'}
         >
-          {loading ? 'Đang xử lý...' : mode === 'login' ? 'Vào học' : 'Tạo tài khoản'}
+          {loading ? 'Đang xử lý...' : mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản học sinh'}
         </button>
       </div>
     </form>

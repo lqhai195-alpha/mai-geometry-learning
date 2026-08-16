@@ -1,4 +1,4 @@
-export type ManagementAccountStatus = 'all' | 'active' | 'password_pending'
+export type ManagementAccountStatus = 'all' | 'active' | 'password_pending' | 'archived'
 export type StudentResultLevel = 'all' | 'none' | 'support' | 'steady' | 'strong'
 
 type TeacherFilterRecord = {
@@ -39,8 +39,9 @@ function matchesQuery(query: string, values: Array<string | null>) {
 }
 
 function matchesAccountStatus(status: string, mustChangePassword: boolean, filter: ManagementAccountStatus) {
-  if (filter === 'password_pending') return mustChangePassword
-  if (filter === 'active') return status === 'active' && !mustChangePassword
+  if (filter === 'password_pending') return status === 'active' && mustChangePassword
+  if (filter === 'active') return status === 'active'
+  if (filter === 'archived') return status === 'archived'
   return true
 }
 

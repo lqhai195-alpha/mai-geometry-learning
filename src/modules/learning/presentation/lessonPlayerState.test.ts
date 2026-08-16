@@ -6,6 +6,7 @@ import {
   createInitialLessonPlayerState,
   lessonPlayerReducer,
   nextLessonProgress,
+  practiceCompletionMode,
 } from './lessonPlayerState'
 
 const steps = [
@@ -128,5 +129,11 @@ describe('lesson player state', () => {
       prediction: '',
       completedExampleIds: [],
     })).toBe(false)
+  })
+
+  it('continues after a repeated practice attempt without saving progress again', () => {
+    expect(practiceCompletionMode('cube:practice', ['cube:practice'])).toBe('already-complete')
+    expect(practiceCompletionMode('cube:practice', [])).toBe('needs-save')
+    expect(practiceCompletionMode(undefined, [])).toBe('unavailable')
   })
 })

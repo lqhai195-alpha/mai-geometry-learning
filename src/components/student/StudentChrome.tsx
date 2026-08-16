@@ -6,7 +6,7 @@ import type { LearningUser } from '@/components/geo-ai/auth/AuthRolePanel'
 import { StudentLearningRecordProvider } from '@/components/learning/StudentLearningRecordTrigger'
 import { MobileAppChrome } from './MobileAppChrome'
 import { StudentHeader } from './StudentHeader'
-import { POLYHEDRON_LESSON_KEYS } from '@/modules/learning/presentation/polyhedronLessonProfile'
+import { isImmersiveLessonPath } from '@/modules/learning/presentation/lessonViewerMode'
 
 const PREVIEW_MODE = process.env.NEXT_PUBLIC_APP_MODE === 'preview'
 
@@ -32,9 +32,7 @@ export function StudentChrome({
   const pathname = usePathname()
   const [user, setUser] = useState<LearningUser | null>(initialUser)
   const [resolved, setResolved] = useState(Boolean(initialUser) || PREVIEW_MODE)
-  const lessonKey = pathname.startsWith('/learn/') ? pathname.slice('/learn/'.length) : null
-  const immersive = lessonKey === 'cube'
-    || (lessonKey !== null && (POLYHEDRON_LESSON_KEYS as readonly string[]).includes(lessonKey))
+  const immersive = isImmersiveLessonPath(pathname)
 
   useEffect(() => {
     if (!PREVIEW_MODE && !initialUser) {

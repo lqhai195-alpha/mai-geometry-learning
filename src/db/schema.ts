@@ -40,10 +40,16 @@ export const learningUsers = sqliteTable('learning_users', {
   passwordVersion: integer('password_version').notNull().default(1),
   mustChangePassword: integer('must_change_password').notNull().default(0),
   temporaryPasswordExpiresAt: integer('temporary_password_expires_at'),
+  archivedAt: integer('archived_at'),
+  archivedBy: text('archived_by'),
+  archiveReason: text('archive_reason'),
   phoneNumber: text('phone_number'), // Optional: for SMS notifications
   parentEmail: text('parent_email'), // Optional: for parent notifications
   createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
-})
+}, (table) => [
+  index('learning_users_role_status_idx').on(table.role, table.status),
+  index('learning_users_archived_at_idx').on(table.archivedAt),
+])
 
 export const adminAuditEvents = sqliteTable('admin_audit_events', {
   id: text('id').primaryKey(),

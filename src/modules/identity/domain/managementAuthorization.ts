@@ -12,6 +12,14 @@ export function canManageStudent(
     || (actor.role === 'teacher' && supervisingTeacherId === actor.id)
 }
 
+export function canTransferStudent(actor: { role: LearningRole }): boolean {
+  return actor.role === 'admin'
+}
+
+export function canManageTeacherLifecycle(actor: { role: LearningRole }): boolean {
+  return actor.role === 'admin'
+}
+
 export function canResetManagedPassword(
   actor: { id: string; role: LearningRole },
   target: { role: LearningRole; supervisingTeacherId: string | null },

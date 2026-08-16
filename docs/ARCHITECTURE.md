@@ -100,6 +100,16 @@ khoản giáo viên; teacher chỉ được đọc kết quả hoặc reset mậ
 `teacher_id` trùng với session hiện tại. Reset luôn tạo mật khẩu tạm, tăng
 `password_version`, bắt buộc đổi ở lần đăng nhập kế tiếp và ghi audit event.
 
+Vòng đời tài khoản dùng `active → archived → permanently deleted` thay vì xóa
+cứng ngay. Archive tăng `password_version`, khóa phiên hiện tại và giữ nguyên
+tiến trình/kết quả. Giáo viên chỉ archive/restore học sinh có `teacher_id` của
+mình; admin có thể chuyển học sinh, quản lý vòng đời giáo viên và xóa vĩnh viễn
+học sinh sau cửa sổ khôi phục 30 ngày. Chuyển giáo viên chạy trong transaction,
+gỡ membership khỏi mọi classroom không thuộc giáo viên mới và ghi cả owner cũ,
+owner mới vào audit metadata. Mọi truy vấn kết quả dành cho giáo viên phải kiểm
+đồng thời classroom membership, `student_profiles.teacher_id` và trạng thái
+active; membership đơn lẻ không tạo quyền truy cập.
+
 ## Assessment session contract
 
 Mỗi lượt đánh giá có một `assessment_sessions` riêng:

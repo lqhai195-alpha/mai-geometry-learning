@@ -35,7 +35,7 @@ export function PublicLanding({
         <section className="landing-hero" aria-labelledby="landing-hero-title">
           <div className="landing-hero-copy">
             <p>Hình học tương tác cho Khối 7-9</p>
-            <h1 id="landing-hero-title"><span>Chạm vào hình.</span><span>Hiểu bằng mắt.</span></h1>
+            <h1 id="landing-hero-title" aria-label="Chạm vào hình. Hiểu bằng mắt."><span>Chạm vào hình.</span><span>Hiểu bằng mắt.</span></h1>
             <p>Xoay, nghe và thử để hình học trở nên rõ ràng hơn.</p>
             <div className="landing-hero-actions">
               <LandingAuthButton className="landing-primary-cta" />
@@ -48,7 +48,7 @@ export function PublicLanding({
 
         <section id="cach-hoc" className="landing-learning-story" aria-labelledby="learning-story-title">
           <header>
-            <h2 id="learning-story-title">Một hành trình học<br />có thể chạm vào.</h2>
+            <h2 id="learning-story-title" aria-label="Một hành trình học có thể chạm vào.">Một hành trình học<br />có thể chạm vào.</h2>
             <p>Không học thuộc trước. Em quan sát, tự phát hiện, rồi luyện tập để nhớ lâu.</p>
           </header>
           <div className="landing-story-flow">
@@ -74,7 +74,7 @@ export function PublicLanding({
 
         <section className="landing-final-cta" aria-labelledby="landing-final-title">
           <div>
-            <h2 id="landing-final-title">Mỗi lần hiểu thêm<br />một điều nhỏ.</h2>
+            <h2 id="landing-final-title" aria-label="Mỗi lần hiểu thêm một điều nhỏ.">Mỗi lần hiểu thêm<br />một điều nhỏ.</h2>
             <p>Tiến trình và kết quả được lưu theo tài khoản học sinh. Thầy cô theo dõi trong khu vực quản trị riêng.</p>
           </div>
           <LandingAuthButton className="landing-primary-cta" />
