@@ -2,6 +2,8 @@
 
 Cập nhật: 15/08/2026 (Asia/Ho_Chi_Minh)
 
+> Đây là snapshot bàn giao hạ tầng trước kiến trúc Management V2 ngày 16/08/2026. Không dùng số migration hoặc trạng thái quản trị trong tài liệu này để kết luận Management V2 đã triển khai. Nguồn chuẩn mới là MANAGEMENT_WORKSPACE_ARCHITECTURE.md, MANAGEMENT_DOMAIN_DATA_API_CONTRACT.md và MANAGEMENT_MIGRATION_ACCEPTANCE_PLAN.md.
+
 ## Trạng thái
 
 Bản nghiệm thu kỹ thuật đã được triển khai thành công. Đây chưa phải xác nhận go-live cuối, vì nội dung chín bài học, trang pháp lý và người duyệt vẫn đang ở trạng thái chờ chủ sở hữu xác nhận.

@@ -1,7 +1,8 @@
 # Architecture Decision Record: Modular Product Foundation
 
-**Status:** Active  
+**Status:** Active foundation; Management V2 production expand/backfill complete, dual-write/read cutover/UI pending
 **Date:** 2026-08-12
+**Last updated:** 2026-08-16
 
 ## Context
 
@@ -26,7 +27,7 @@ modules/<domain>/
 | Module | Trách nhiệm |
 |---|---|
 | `identity` | Account lifecycle, session, RBAC, guardian relationship |
-| `classroom` | School/class membership, assignment, deadline, ownership |
+| `classroom` | Class lifecycle, academic year, membership history, assignment, deadline, ownership |
 | `curriculum` | Shape/lesson revision, publish, rollback, content provenance |
 | `assessment` | Blueprint, question version, session, grading, remediation |
 | `notification` | Outbox, consent, provider status, retry/dedup |
@@ -59,7 +60,7 @@ clean curriculum domain <--- legacy curriculum adapter ---> legacy data/engine
 
 Vertical slice đầu tiên gồm 9 bài học: hình hộp chữ nhật, lập phương, lăng trụ tam giác, lăng trụ đứng tứ giác, chóp tam giác, chóp tứ giác, trụ, nón và cầu. Trạng thái nội dung luôn là `needs-pedagogy-review` cho đến khi giáo viên duyệt.
 
-Phạm vi sản phẩm hiện tại chỉ là **Khối 7–9** và chỉ có một hành trình sản phẩm dành cho học sinh. Classroom/teacher code cũ được giữ để tham khảo và migration dữ liệu nhưng không phải UX đích đang phát triển. Dữ liệu Lớp 6 được giữ trong legacy source để rollback, song bị loại khỏi API, cache và bộ lọc dành cho học sinh.
+Phạm vi chương trình học hiện tại chỉ là **Khối 7–9** và có một hành trình học dành cho học sinh. Teacher code và classroom là các khái niệm nghiệp vụ chính thức của không gian quản trị đã được duyệt: mã giáo viên gắn học sinh với giáo viên phụ trách; classroom tổ chức học sinh theo lớp, khối và năm học để giao bài, theo dõi kết quả. Kiến trúc quản trị này chưa được triển khai đầy đủ; hành vi hiện tại vẫn là lớp chuyển tiếp. Dữ liệu Lớp 6 được giữ trong legacy source để rollback, song bị loại khỏi API, cache và bộ lọc dành cho học sinh.
 
 Tài liệu giáo viên cung cấp xác nhận 9 chủ đề: 4 chủ đề Khối 7, 2 chủ đề Khối 8 và 3 chủ đề Khối 9. “Lăng trụ đứng tứ giác” có builder riêng với đáy tứ giác lồi, diện tích đáy tính theo đa giác và không bị đánh đồng với hình hộp chữ nhật.
 
@@ -83,10 +84,12 @@ Các ngân hàng câu hỏi đã biên soạn được đăng ký một lần t�
 
 ## Account ownership and management
 
-Sản phẩm dùng chung một hệ thống đăng nhập và một application shell cho ba vai trò
-`admin`, `teacher` và `student`. Giáo viên và quản trị viên mở khu vực
-`/management` từ menu hồ sơ; đăng nhập không tự chuyển họ khỏi không gian học tập
-chung.
+Sản phẩm dùng chung một hệ thống đăng nhập cho ba vai trò `admin`, `teacher`
+và `student`, nhưng không dùng chung application shell. Hành trình học dùng
+`StudentShell`; kiến trúc đích đã duyệt dành cho admin/teacher dùng
+`ManagementShell` và navigation theo vai trò. Hiện tại `/management` vẫn render
+`LearningAdminDashboard` trong `StudentShell`; đây là trạng thái chuyển tiếp,
+không phải kiến trúc đích.
 
 Mỗi giáo viên có một `teacher_profiles.teacher_code` duy nhất. Mã chỉ dùng để
 resolve giáo viên đang hoạt động khi học sinh đăng ký; quan hệ sở hữu được lưu
@@ -94,21 +97,52 @@ bằng `student_profiles.teacher_id`, không lưu bằng chuỗi mã. Vì vậy 
 trong tương lai không làm thay đổi quyền sở hữu học sinh cũ.
 
 Học sinh đăng ký bằng họ tên, tên đăng nhập duy nhất, mã giáo viên và mật khẩu
-nhập hai lần. Classroom vẫn là nhóm phục vụ giao bài và migration, không còn là
-nguồn xác định giáo viên quản lý tài khoản. Admin xem toàn bộ dữ liệu và tạo tài
-khoản giáo viên; teacher chỉ được đọc kết quả hoặc reset mật khẩu cho student có
-`teacher_id` trùng với session hiện tại. Reset luôn tạo mật khẩu tạm, tăng
-`password_version`, bắt buộc đổi ở lần đăng nhập kế tiếp và ghi audit event.
+nhập hai lần. Sau khi mã giáo viên hợp lệ, hệ thống trả các classroom active đang
+mở nhận học sinh của giáo viên đó. Nếu có lớp, học sinh bắt buộc chọn một lớp và
+membership được tạo cùng tài khoản; nếu chưa có lớp, đăng ký vẫn thành công và
+học sinh vào nhóm “Chưa xếp lớp”. Quan hệ `student_profiles.teacher_id` vẫn là
+nguồn xác định giáo viên quản lý tài khoản và server phải kiểm lớp được chọn thuộc
+đúng giáo viên. Classroom là aggregate cấp một phục vụ tổ chức lớp, bài giao và
+báo cáo; trong MVP, mỗi học sinh có tối đa một lớp chính đang hoạt động trong một
+năm học. Admin xem toàn bộ dữ liệu và tạo tài khoản giáo viên; teacher
+chỉ được đọc kết quả hoặc reset mật khẩu cho student có `teacher_id` trùng với
+session hiện tại. Reset luôn tạo mật khẩu tạm, tăng `password_version`, bắt buộc
+đổi ở lần đăng nhập kế tiếp và ghi audit event.
 
 Vòng đời tài khoản dùng `active → archived → permanently deleted` thay vì xóa
 cứng ngay. Archive tăng `password_version`, khóa phiên hiện tại và giữ nguyên
 tiến trình/kết quả. Giáo viên chỉ archive/restore học sinh có `teacher_id` của
-mình; admin có thể chuyển học sinh, quản lý vòng đời giáo viên và xóa vĩnh viễn
-học sinh sau cửa sổ khôi phục 30 ngày. Chuyển giáo viên chạy trong transaction,
-gỡ membership khỏi mọi classroom không thuộc giáo viên mới và ghi cả owner cũ,
-owner mới vào audit metadata. Mọi truy vấn kết quả dành cho giáo viên phải kiểm
-đồng thời classroom membership, `student_profiles.teacher_id` và trạng thái
-active; membership đơn lẻ không tạo quyền truy cập.
+mình; admin có thể chuyển học sinh, chuyển nguyên lớp, quản lý vòng đời giáo viên
+và xóa vĩnh viễn học sinh sau cửa sổ khôi phục 30 ngày.
+
+Kiến trúc đích không xóa classroom membership khi chuyển lớp, chuyển giáo viên
+hoặc archive. Membership lưu vòng đời active/ended bằng
+`joined_at/ended_at/end_reason`; submission lưu
+snapshot teacher/class/năm học tại thời điểm nộp. Chuyển ownership chạy trong
+transaction và ghi owner cũ, owner mới, lớp nguồn/lớp đích vào audit metadata.
+Mọi truy vấn hiện tại dành cho giáo viên vẫn phải kiểm
+`student_profiles.teacher_id`, ownership classroom và trạng thái tài khoản;
+membership lịch sử đơn lẻ không tạo quyền truy cập.
+
+Đặc tả route, quyền, metric, dữ liệu và rollout của kiến trúc đã duyệt nằm tại
+`docs/MANAGEMENT_WORKSPACE_ARCHITECTURE.md`. ADR tương ứng là
+`docs/adr/0002-role-based-management-workspace-and-first-class-classrooms.md`.
+Hợp đồng implementation nằm tại
+`docs/MANAGEMENT_DOMAIN_DATA_API_CONTRACT.md`; migration/rollback/test gate tại
+`docs/MANAGEMENT_MIGRATION_ACCEPTANCE_PLAN.md`. Chính sách attribution và
+privacy deletion được ghi ở
+`docs/adr/0003-historical-attribution-and-privacy-deletion.md`.
+
+Academic year là entity có trạng thái riêng. Active primary membership mang
+academic-year key để Turso bảo vệ invariant một lớp chính/năm. Classroom owner
+được lưu theo ownership period; assignment tách immutable creator khỏi current
+class owner. Assessment attribution được chụp khi session bắt đầu; progress lịch
+sử dùng activity event thay vì current resume row.
+
+Archive giữ person-level data trong cửa sổ khôi phục. Permanent deletion học sinh
+xóa dữ liệu cấp cá nhân; closed classroom report chỉ giữ aggregate snapshot không
+có student row. Vì vậy privacy purge là ngoại lệ có chủ đích đối với nguyên tắc
+giữ lịch sử cấp cá nhân.
 
 ## Assessment session contract
 
@@ -131,7 +165,10 @@ Mỗi `CoreLesson` có `revision` và một chuỗi bước ổn định, độc
 
 ## UI/UX mới và Canvas
 
-UI mới chỉ có một hành trình học sinh. Không kế thừa layout studio cũ.
+UI học tập mới chỉ có một hành trình học sinh và không kế thừa layout studio cũ.
+Không gian quản trị là sản phẩm hỗ trợ riêng cho admin/teacher, dùng shell và
+information architecture riêng; không tạo thêm một “hành trình giáo viên” bên
+trong Lesson Player.
 
 - `AmbientCanvas`: Canvas 2D trang trí, không semantic, không pointer, reduced-motion/static fallback.
 - `GeometryViewerAdapter`: biên độc lập bao Three.js/R3F hiện tại hoặc renderer khác trong tương lai.

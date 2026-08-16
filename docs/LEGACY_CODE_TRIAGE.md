@@ -1,7 +1,7 @@
 # Legacy Code Triage
 
 **Status:** Active
-**Updated:** 2026-08-13
+**Updated:** 2026-08-16
 
 Tài liệu này xác định phần nào của code kế thừa được dùng làm nguyên liệu cho sản phẩm mới. Đây không phải cam kết giữ toàn bộ hệ thống cũ và cũng không xác nhận nội dung đã đạt chuẩn sư phạm.
 
@@ -23,7 +23,7 @@ Tài liệu này xác định phần nào của code kế thừa được dùng 
 | Reuse | Virtual experiments cho thể tích | Giữ nội dung/frame data | Review lời dẫn; viewer mới phải có fallback text và mobile/a11y |
 | Rewrite | Identity, session, account lifecycle và RBAC | Viết theo domain mới | Session revoke, rate limit, CSRF/origin check, role/tenant tests |
 | Rewrite | Assessment lifecycle | Viết mới | Blueprint 10 câu, question snapshot/version, server-side grading, attempt history |
-| Rewrite | Teacher/account management journey | Dùng mã giáo viên và ownership trực tiếp; classroom chỉ còn là nhóm giao bài | Kiểm tra tenant scope, migration học sinh cũ và audit reset mật khẩu |
+| Rewrite | Teacher/account/classroom management journey | Dùng mã giáo viên cho ownership tài khoản; classroom là aggregate theo năm học, membership, assignment và kết quả | Theo MANAGEMENT_DOMAIN_DATA_API_CONTRACT.md, migration rehearsal và RBAC contract tests |
 | Rewrite | Student dashboard và learning workflow | Chỉ tập trung một hành trình học sinh | Learning state, resume, mastery và next-best-action dữ liệu thật |
 | Rewrite | Design system và lesson UX | Xây shell/token/component mới | Responsive 320px, keyboard flow, contrast và visual regression |
 | Retire later | Các component studio trên 1.000 dòng | Giữ chỉ để so sánh trong giai đoạn chuyển đổi | Tách viewer contract, behavior tests và thay thế theo từng vertical slice |

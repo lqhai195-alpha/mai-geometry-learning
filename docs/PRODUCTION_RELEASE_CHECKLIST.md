@@ -10,7 +10,7 @@ Tài liệu này là cổng chặn phát hành. Không đánh dấu hoàn tất 
 
 ## 2. Tài khoản và pháp lý
 
-- [ ] Chủ sở hữu duyệt trang Quyền riêng tư và Điều khoản sử dụng.
+- [x] Chủ sở hữu đã duyệt baseline Quyền riêng tư và Điều khoản sử dụng; phải bổ sung policy Management V2 trước cutover dữ liệu mới.
 - [x] Chốt email hỗ trợ công khai: `hinhhoc3d.dn@gmail.com`.
 - [x] Xoay token Turso, `AUTH_SECRET` và mật khẩu quản trị; vô hiệu hóa token Turso cũ.
 - [x] Không đưa credential Vbee vào Worker; production chỉ phục vụ các file audio đã tạo sẵn.
@@ -19,7 +19,12 @@ Tài liệu này là cổng chặn phát hành. Không đánh dấu hoàn tất 
 ## 3. Database production
 
 - [x] Tạo database Turso riêng cho production; không dùng database local hoặc preview.
-- [x] Chạy đủ 15 migration trên database production.
+- [x] Chạy đủ 15 migration của baseline hiện tại trên database production.
+- [x] Management V2: rehearsal additive migration trên database clone, restore đạt và verification V1-V7 đạt.
+- [x] Management V2: migration 0016 + backfill Turso production và verification V1-V7 đạt; owner chủ động bỏ backup vì toàn bộ dữ liệu hiện tại là dữ liệu test.
+- [ ] Management V2: triển khai dual-write, so sánh legacy/V2 rồi mới bật V2_READ và V2_UI.
+- [ ] Management V2: backfill academic year/class/membership/attribution có conflict report bằng 0.
+- [ ] Management V2: chưa contract/drop bảng cũ trước khi dual-write pilot đạt.
 - [ ] Tạo tài khoản giáo viên/chốt mã giáo viên cho chủ sở hữu; gán các tài khoản học sinh chuyển từ dữ liệu cũ vào đúng giáo viên.
 - [ ] Chốt người phụ trách dữ liệu production.
 
@@ -36,7 +41,7 @@ Tài liệu này là cổng chặn phát hành. Không đánh dấu hoàn tất 
 
 ## 5. Phát hành
 
-- [ ] Điền `approvedBy`, `approvedAt` và các xác nhận thật trong `docs/production-release-status.json`.
+- [x] Đã điền `approvedBy`, `approvedAt` và trạng thái curriculum trong `docs/production-release-status.json`.
 - [x] Cấu hình secret cho Worker production, không ghi secret vào Git.
 - [ ] Chỉ chạy `pnpm deploy:production` sau khi cổng kiểm tra trả về `Production release gate: sẵn sàng.`
 - [x] Kiểm tra smoke test kỹ thuật trên Worker production: trang công khai, auth, Turso, redirect đổi mật khẩu và phân quyền đều hoạt động.

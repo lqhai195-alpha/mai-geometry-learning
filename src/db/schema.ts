@@ -55,12 +55,17 @@ export const adminAuditEvents = sqliteTable('admin_audit_events', {
   id: text('id').primaryKey(),
   actorId: text('actor_id').notNull(),
   targetUserId: text('target_user_id').references(() => learningUsers.id, { onDelete: 'set null' }),
+  resourceType: text('resource_type'),
+  resourceId: text('resource_id'),
+  requestId: text('request_id'),
   action: text('action').notNull(),
   metadata: text('metadata').notNull().default('{}'),
   createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
 }, (table) => [
   index('admin_audit_actor_created_idx').on(table.actorId, table.createdAt),
   index('admin_audit_target_created_idx').on(table.targetUserId, table.createdAt),
+  index('admin_audit_resource_created_idx').on(table.resourceType, table.resourceId, table.createdAt),
+  index('admin_audit_request_idx').on(table.requestId),
 ])
 
 export const teacherProfiles = sqliteTable('teacher_profiles', {
@@ -108,6 +113,27 @@ export const exerciseBank = sqliteTable('exercise_bank', {
   createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
 })
 
+export const academicYears = sqliteTable('academic_years', {
+  id: text('id').primaryKey(),
+  label: text('label').notNull(),
+  startAt: integer('start_at').notNull(),
+  endAt: integer('end_at').notNull(),
+  status: text('status').notNull().default('planning'),
+  registrationOpen: integer('registration_open').notNull().default(0),
+  createdBy: text('created_by')
+    .notNull()
+    .references(() => learningUsers.id, { onDelete: 'restrict' }),
+  createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
+  updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
+  closedAt: integer('closed_at'),
+}, (table) => [
+  uniqueIndex('academic_years_label_unique').on(table.label),
+  uniqueIndex('academic_years_registration_open_unique')
+    .on(table.registrationOpen)
+    .where(sql`${table.registrationOpen} = 1`),
+  index('academic_years_status_start_idx').on(table.status, table.startAt),
+])
+
 export const classrooms = sqliteTable('classrooms', {
   id: text('id').primaryKey(),
   teacherId: text('teacher_id')
@@ -115,9 +141,31 @@ export const classrooms = sqliteTable('classrooms', {
     .references(() => learningUsers.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   joinCode: text('join_code').unique(),
+  academicYearId: text('academic_year_id')
+    .references(() => academicYears.id, { onDelete: 'restrict' }),
+  currentTeacherId: text('current_teacher_id')
+    .references(() => learningUsers.id, { onDelete: 'restrict' }),
+  normalizedName: text('normalized_name'),
+  gradeLevel: integer('grade_level'),
   status: text('status').notNull().default('active'),
+  enrollmentOpen: integer('enrollment_open').notNull().default(0),
+  previousStatus: text('previous_status'),
+  legacyJoinCode: text('legacy_join_code'),
+  createdBy: text('created_by')
+    .references(() => learningUsers.id, { onDelete: 'restrict' }),
   createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
-}, (table) => [index('classrooms_teacher_idx').on(table.teacherId)])
+  updatedAt: integer('updated_at'),
+  closedAt: integer('closed_at'),
+  archivedAt: integer('archived_at'),
+}, (table) => [
+  index('classrooms_teacher_idx').on(table.teacherId),
+  index('classrooms_academic_year_status_idx').on(table.academicYearId, table.status),
+  index('classrooms_current_teacher_status_idx').on(table.currentTeacherId, table.status),
+  index('classrooms_registration_lookup_idx').on(table.academicYearId, table.enrollmentOpen, table.status),
+  uniqueIndex('classrooms_teacher_year_name_unique')
+    .on(table.currentTeacherId, table.academicYearId, table.normalizedName)
+    .where(sql`${table.status} <> 'archived'`),
+])
 
 export const classroomStudents = sqliteTable('classroom_students', {
   id: text('id').primaryKey(),
@@ -133,6 +181,58 @@ export const classroomStudents = sqliteTable('classroom_students', {
   index('classroom_students_student_idx').on(table.studentId),
 ])
 
+export const classroomTeacherAssignments = sqliteTable('classroom_teacher_assignments', {
+  id: text('id').primaryKey(),
+  classroomId: text('classroom_id')
+    .notNull()
+    .references(() => classrooms.id, { onDelete: 'restrict' }),
+  teacherId: text('teacher_id')
+    .notNull()
+    .references(() => learningUsers.id, { onDelete: 'restrict' }),
+  startedAt: integer('started_at').notNull(),
+  endedAt: integer('ended_at'),
+  changeReason: text('change_reason').notNull(),
+  changedBy: text('changed_by')
+    .notNull()
+    .references(() => learningUsers.id, { onDelete: 'restrict' }),
+}, (table) => [
+  uniqueIndex('classroom_teacher_assignments_current_unique')
+    .on(table.classroomId)
+    .where(sql`${table.endedAt} IS NULL`),
+  index('classroom_teacher_assignments_teacher_started_idx').on(table.teacherId, table.startedAt),
+])
+
+export const classroomMemberships = sqliteTable('classroom_memberships', {
+  id: text('id').primaryKey(),
+  classroomId: text('classroom_id')
+    .notNull()
+    .references(() => classrooms.id, { onDelete: 'restrict' }),
+  studentId: text('student_id')
+    .notNull()
+    .references(() => learningUsers.id, { onDelete: 'cascade' }),
+  academicYearId: text('academic_year_id')
+    .notNull()
+    .references(() => academicYears.id, { onDelete: 'restrict' }),
+  isPrimary: integer('is_primary').notNull().default(1),
+  status: text('status').notNull().default('active'),
+  joinedAt: integer('joined_at').notNull(),
+  endedAt: integer('ended_at'),
+  endReason: text('end_reason'),
+  membershipSource: text('membership_source').notNull(),
+  addedBy: text('added_by').references(() => learningUsers.id, { onDelete: 'set null' }),
+  createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
+  updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
+}, (table) => [
+  uniqueIndex('classroom_memberships_primary_year_unique')
+    .on(table.studentId, table.academicYearId)
+    .where(sql`${table.status} = 'active' AND ${table.isPrimary} = 1`),
+  uniqueIndex('classroom_memberships_active_class_student_unique')
+    .on(table.classroomId, table.studentId)
+    .where(sql`${table.status} = 'active'`),
+  index('classroom_memberships_classroom_status_idx').on(table.classroomId, table.status),
+  index('classroom_memberships_student_joined_idx').on(table.studentId, table.joinedAt),
+])
+
 export const assignments = sqliteTable('assignments', {
   id: text('id').primaryKey(),
   classroomId: text('classroom_id')
@@ -141,12 +241,20 @@ export const assignments = sqliteTable('assignments', {
   teacherId: text('teacher_id')
     .notNull()
     .references(() => learningUsers.id, { onDelete: 'cascade' }),
+  createdBy: text('created_by').references(() => learningUsers.id, { onDelete: 'restrict' }),
   title: text('title').notNull(),
   shapeKey: text('shape_key').notNull(),
+  lessonKey: text('lesson_key'),
+  lessonRevision: integer('lesson_revision'),
+  assessmentBlueprint: text('assessment_blueprint'),
   instructions: text('instructions'),
   dueAt: integer('due_at'),
   status: text('status').notNull().default('published'),
   createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
+  updatedAt: integer('updated_at'),
+  publishedAt: integer('published_at'),
+  closedAt: integer('closed_at'),
+  archivedAt: integer('archived_at'),
 }, (table) => [
   index('assignments_classroom_status_idx').on(table.classroomId, table.status),
   index('assignments_teacher_created_idx').on(table.teacherId, table.createdAt),
@@ -201,6 +309,10 @@ export const assessmentSessions = sqliteTable('assessment_sessions', {
   source: text('source').notNull(),
   blueprint: text('blueprint').notNull().default('standard'),
   assignmentId: text('assignment_id').references(() => assignments.id, { onDelete: 'set null' }),
+  teacherIdAtStart: text('teacher_id_at_start').references(() => learningUsers.id, { onDelete: 'restrict' }),
+  classroomIdAtStart: text('classroom_id_at_start').references(() => classrooms.id, { onDelete: 'restrict' }),
+  academicYearIdAtStart: text('academic_year_id_at_start').references(() => academicYears.id, { onDelete: 'restrict' }),
+  attributionSource: text('attribution_source'),
   questionSnapshot: text('question_snapshot').notNull(),
   status: text('status').notNull().default('active'),
   expiresAt: integer('expires_at').notNull(),
@@ -209,6 +321,7 @@ export const assessmentSessions = sqliteTable('assessment_sessions', {
 }, (table) => [
   index('assessment_sessions_student_status_idx').on(table.studentId, table.status),
   index('assessment_sessions_expires_idx').on(table.expiresAt),
+  index('assessment_sessions_attribution_idx').on(table.academicYearIdAtStart, table.classroomIdAtStart, table.createdAt),
 ])
 
 export const studentSubmissions = sqliteTable('student_submissions', {
@@ -223,6 +336,10 @@ export const studentSubmissions = sqliteTable('student_submissions', {
   // Nullable only for legacy rows created before assessment sessions existed.
   assessmentSessionId: text('assessment_session_id')
     .references(() => assessmentSessions.id, { onDelete: 'restrict' }),
+  teacherIdAtSubmission: text('teacher_id_at_submission').references(() => learningUsers.id, { onDelete: 'restrict' }),
+  classroomIdAtSubmission: text('classroom_id_at_submission').references(() => classrooms.id, { onDelete: 'restrict' }),
+  academicYearIdAtSubmission: text('academic_year_id_at_submission').references(() => academicYears.id, { onDelete: 'restrict' }),
+  attributionSource: text('attribution_source'),
   score: integer('score').notNull(),
   total: integer('total').notNull(),
   weakTopics: text('weak_topics').notNull(), // JSON string[]
@@ -235,6 +352,57 @@ export const studentSubmissions = sqliteTable('student_submissions', {
   uniqueIndex('student_submissions_assessment_session_unique').on(table.assessmentSessionId),
   index('student_submissions_student_created_idx').on(table.studentId, table.createdAt),
   index('student_submissions_shape_created_idx').on(table.shapeKey, table.createdAt),
+  index('student_submissions_attribution_idx').on(table.academicYearIdAtSubmission, table.classroomIdAtSubmission, table.createdAt),
+])
+
+export const learningActivityEvents = sqliteTable('learning_activity_events', {
+  id: text('id').primaryKey(),
+  studentId: text('student_id')
+    .notNull()
+    .references(() => learningUsers.id, { onDelete: 'cascade' }),
+  eventType: text('event_type').notNull(),
+  lessonKey: text('lesson_key'),
+  stepId: text('step_id'),
+  assignmentId: text('assignment_id').references(() => assignments.id, { onDelete: 'set null' }),
+  assessmentSessionId: text('assessment_session_id').references(() => assessmentSessions.id, { onDelete: 'set null' }),
+  teacherIdAtEvent: text('teacher_id_at_event').references(() => learningUsers.id, { onDelete: 'restrict' }),
+  classroomIdAtEvent: text('classroom_id_at_event').references(() => classrooms.id, { onDelete: 'restrict' }),
+  academicYearIdAtEvent: text('academic_year_id_at_event').references(() => academicYears.id, { onDelete: 'restrict' }),
+  attributionSource: text('attribution_source').notNull(),
+  dedupeKey: text('dedupe_key'),
+  occurredAt: integer('occurred_at').notNull(),
+}, (table) => [
+  uniqueIndex('learning_activity_events_dedupe_unique').on(table.dedupeKey),
+  index('learning_activity_events_student_occurred_idx').on(table.studentId, table.occurredAt),
+  index('learning_activity_events_reporting_idx').on(table.academicYearIdAtEvent, table.classroomIdAtEvent, table.occurredAt),
+])
+
+export const classroomReportingSnapshots = sqliteTable('classroom_reporting_snapshots', {
+  id: text('id').primaryKey(),
+  classroomId: text('classroom_id')
+    .notNull()
+    .references(() => classrooms.id, { onDelete: 'restrict' }),
+  academicYearId: text('academic_year_id')
+    .notNull()
+    .references(() => academicYears.id, { onDelete: 'restrict' }),
+  teacherIdAtClose: text('teacher_id_at_close')
+    .notNull()
+    .references(() => learningUsers.id, { onDelete: 'restrict' }),
+  metricVersion: integer('metric_version').notNull(),
+  activeMemberCount: integer('active_member_count').notNull(),
+  learnerWithDataCount: integer('learner_with_data_count').notNull(),
+  submissionCount: integer('submission_count').notNull(),
+  studentAverageSum: real('student_average_sum').notNull(),
+  studentAverageCount: integer('student_average_count').notNull(),
+  scoreDistribution: text('score_distribution').notNull(),
+  progressSum: real('progress_sum').notNull(),
+  progressCount: integer('progress_count').notNull(),
+  completionCount: integer('completion_count').notNull(),
+  generatedAt: integer('generated_at').notNull(),
+}, (table) => [
+  uniqueIndex('classroom_reporting_snapshots_version_unique')
+    .on(table.classroomId, table.academicYearId, table.metricVersion),
+  index('classroom_reporting_snapshots_teacher_year_idx').on(table.teacherIdAtClose, table.academicYearId),
 ])
 
 export type LearningUserRow = typeof learningUsers.$inferSelect
@@ -243,6 +411,9 @@ export type TeacherProfileRow = typeof teacherProfiles.$inferSelect
 export type StudentProfileRow = typeof studentProfiles.$inferSelect
 export type SecurityRateLimitRow = typeof securityRateLimits.$inferSelect
 export type ClassroomRow = typeof classrooms.$inferSelect
+export type AcademicYearRow = typeof academicYears.$inferSelect
+export type ClassroomTeacherAssignmentRow = typeof classroomTeacherAssignments.$inferSelect
+export type ClassroomMembershipRow = typeof classroomMemberships.$inferSelect
 export type AssignmentRow = typeof assignments.$inferSelect
 export type ExerciseBankRow = typeof exerciseBank.$inferSelect
 export type ExerciseBankInsert = typeof exerciseBank.$inferInsert
@@ -250,6 +421,8 @@ export type TeacherExerciseRow = typeof teacherExercises.$inferSelect
 export type AssessmentSessionRow = typeof assessmentSessions.$inferSelect
 export type StudentSubmissionRow = typeof studentSubmissions.$inferSelect
 export type StudentLessonProgressRow = typeof studentLessonProgress.$inferSelect
+export type LearningActivityEventRow = typeof learningActivityEvents.$inferSelect
+export type ClassroomReportingSnapshotRow = typeof classroomReportingSnapshots.$inferSelect
 
 // ── Shape library (persisted geometry shapes) ──────────────────────────────
 // 1 row per library shape + normalized related tables. Source of truth for the
