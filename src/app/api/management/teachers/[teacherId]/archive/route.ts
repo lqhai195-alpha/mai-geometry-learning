@@ -1,6 +1,7 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
+import { isManagementV2WriteEnabled } from '@/core/config/managementV2'
 import { consumeRateLimit } from '@/core/security/rateLimit'
 import { db, isDbConfigured } from '@/db/client'
 import {
@@ -11,6 +12,7 @@ import {
   learningUsers,
   studentProfiles,
   teacherProfiles,
+  classroomTeacherAssignments,
 } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { canAccessManagement, canManageTeacherLifecycle } from '@/modules/identity/domain/managementAuthorization'
@@ -71,11 +73,17 @@ export async function POST(request: Request, context: Context) {
   const linkedProfiles = await db.select({ studentId: studentProfiles.userId })
     .from(studentProfiles).where(eq(studentProfiles.teacherId, teacherId))
   const studentIds = linkedProfiles.map((profile) => profile.studentId)
+  const v2WriteEnabled = isManagementV2WriteEnabled()
+  const ownedClassrooms = await db.select({ id: classrooms.id }).from(classrooms)
+    .where(v2WriteEnabled
+      ? and(eq(classrooms.currentTeacherId, teacherId), inArray(classrooms.status, ['planning', 'active', 'closed']))
+      : eq(classrooms.teacherId, teacherId))
   const replacementTeacherId = parsed.data.replacementTeacherId ?? null
-  if (studentIds.length > 0 && !replacementTeacherId) {
+  if ((studentIds.length > 0 || (v2WriteEnabled && ownedClassrooms.length > 0)) && !replacementTeacherId) {
     return NextResponse.json({
-      error: `Giáo viên còn ${studentIds.length} học sinh. Cần chọn giáo viên tiếp nhận trước khi lưu trữ.`,
+      error: 'Cần chọn giáo viên tiếp nhận toàn bộ học sinh và lớp học trước khi lưu trữ.',
       studentCount: studentIds.length,
+      classroomCount: ownedClassrooms.length,
     }, { status: 409 })
   }
   if (replacementTeacherId === teacherId) {
@@ -96,11 +104,15 @@ export async function POST(request: Request, context: Context) {
 
   const archivedAt = Math.floor(Date.now() / 1000)
   let archivedClassroomIds: string[] = []
+  let transferredClassroomIds: string[] = []
   let removedMembershipCount = 0
   await db.transaction(async (tx) => {
-    const ownedClassrooms = await tx.select({ id: classrooms.id }).from(classrooms)
-      .where(eq(classrooms.teacherId, teacherId))
-    archivedClassroomIds = ownedClassrooms.map((classroom) => classroom.id)
+    const currentOwnedClassrooms = await tx.select({ id: classrooms.id }).from(classrooms)
+      .where(v2WriteEnabled
+        ? and(eq(classrooms.currentTeacherId, teacherId), inArray(classrooms.status, ['planning', 'active', 'closed']))
+        : eq(classrooms.teacherId, teacherId))
+    if (v2WriteEnabled) transferredClassroomIds = currentOwnedClassrooms.map((classroom) => classroom.id)
+    else archivedClassroomIds = currentOwnedClassrooms.map((classroom) => classroom.id)
 
     if (studentIds.length > 0 && replacementTeacherId) {
       // Keep each statement comfortably below SQLite/Turso parameter limits.
@@ -114,9 +126,9 @@ export async function POST(request: Request, context: Context) {
         const membershipIdsToRemove = memberships
           .filter((membership) => membership.classroomTeacherId !== replacementTeacherId)
           .map((membership) => membership.id)
-        removedMembershipCount += membershipIdsToRemove.length
+        if (!v2WriteEnabled) removedMembershipCount += membershipIdsToRemove.length
         for (const membershipBatch of batches(membershipIdsToRemove)) {
-          await tx.delete(classroomStudents).where(inArray(classroomStudents.id, membershipBatch))
+          if (!v2WriteEnabled) await tx.delete(classroomStudents).where(inArray(classroomStudents.id, membershipBatch))
         }
         await tx.update(studentProfiles).set({
           teacherId: replacementTeacherId,
@@ -136,8 +148,39 @@ export async function POST(request: Request, context: Context) {
       }
     }
 
-    await tx.update(assignments).set({ status: 'archived' }).where(eq(assignments.teacherId, teacherId))
-    await tx.update(classrooms).set({ status: 'archived' }).where(eq(classrooms.teacherId, teacherId))
+    if (v2WriteEnabled && replacementTeacherId) {
+      await tx.update(assignments).set({
+        teacherId: replacementTeacherId,
+        updatedAt: archivedAt,
+      }).where(eq(assignments.teacherId, teacherId))
+      for (const classroomId of transferredClassroomIds) {
+        await tx.update(classroomTeacherAssignments).set({ endedAt: archivedAt })
+          .where(and(
+            eq(classroomTeacherAssignments.classroomId, classroomId),
+            eq(classroomTeacherAssignments.teacherId, teacherId),
+            isNull(classroomTeacherAssignments.endedAt),
+          ))
+        await tx.insert(classroomTeacherAssignments).values({
+          id: crypto.randomUUID(),
+          classroomId,
+          teacherId: replacementTeacherId,
+          startedAt: archivedAt,
+          changeReason: 'teacher_archived_transfer',
+          changedBy: auth.session.id,
+        })
+      }
+      await tx.update(classrooms).set({
+        teacherId: replacementTeacherId,
+        currentTeacherId: replacementTeacherId,
+        updatedAt: archivedAt,
+      }).where(and(
+        eq(classrooms.currentTeacherId, teacherId),
+        inArray(classrooms.status, ['planning', 'active', 'closed']),
+      ))
+    } else {
+      await tx.update(assignments).set({ status: 'archived' }).where(eq(assignments.teacherId, teacherId))
+      await tx.update(classrooms).set({ status: 'archived' }).where(eq(classrooms.teacherId, teacherId))
+    }
     await tx.update(teacherProfiles).set({ codeStatus: 'inactive', updatedAt: archivedAt })
       .where(eq(teacherProfiles.userId, teacherId))
     await tx.update(learningUsers).set({
@@ -158,6 +201,7 @@ export async function POST(request: Request, context: Context) {
         transferredStudentCount: studentIds.length,
         removedMembershipCount,
         archivedClassroomIds,
+        transferredClassroomIds,
       }),
     })
   })
@@ -167,5 +211,6 @@ export async function POST(request: Request, context: Context) {
     archivedAt,
     transferredStudentCount: studentIds.length,
     archivedClassroomCount: archivedClassroomIds.length,
+    transferredClassroomCount: transferredClassroomIds.length,
   })
 }

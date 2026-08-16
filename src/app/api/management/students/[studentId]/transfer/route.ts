@@ -1,12 +1,14 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
+import { isManagementV2WriteEnabled } from '@/core/config/managementV2'
 import { consumeRateLimit } from '@/core/security/rateLimit'
 import { db, isDbConfigured } from '@/db/client'
 import { adminAuditEvents, classrooms, classroomStudents, learningUsers, studentProfiles, teacherProfiles } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { formatTeacherName, isTeacherTitle } from '@/lib/teacherIdentity'
 import { canAccessManagement, canTransferStudent } from '@/modules/identity/domain/managementAuthorization'
+import { endActiveStudentMembershipsDual } from '@/modules/management/infrastructure/managementV2Repository'
 
 export const runtime = 'nodejs'
 type Context = { params: Promise<{ studentId: string }> }
@@ -76,7 +78,13 @@ export async function POST(request: Request, context: Context) {
       .where(eq(classroomStudents.studentId, studentId))
     const membershipsToRemove = memberships.filter((membership) => membership.classroomTeacherId !== teacher.id)
     removedClassroomIds = membershipsToRemove.map((membership) => membership.classroomId)
-    if (membershipsToRemove.length > 0) {
+    if (isManagementV2WriteEnabled()) {
+      await endActiveStudentMembershipsDual(tx, {
+        studentId,
+        reason: 'transferred_teacher',
+        endedAt: updatedAt,
+      })
+    } else if (membershipsToRemove.length > 0) {
       await tx.delete(classroomStudents).where(inArray(classroomStudents.id, membershipsToRemove.map((membership) => membership.id)))
     }
     await tx.update(studentProfiles).set({ teacherId: teacher.id, updatedAt })

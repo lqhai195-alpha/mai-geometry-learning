@@ -47,6 +47,7 @@
     "management:backfill": "tsx --env-file=.env.local scripts/backfill-management-v2.ts",
     "management:rehearse": "tsx --env-file=.env.local scripts/rehearse-management-migration.ts",
     "management:verify": "tsx --env-file=.env.local scripts/verify-management-v2.ts",
+    "management:reconcile": "tsx --env-file=.env.local scripts/reconcile-management-v2.ts",
     "db:setup": "pnpm db:migrate && pnpm db:seed && pnpm db:seed-showcase",
     "config:check": "tsx --env-file=.env.local scripts/check-env.ts",
     "production:ready": "tsx scripts/check-production-ready.ts",

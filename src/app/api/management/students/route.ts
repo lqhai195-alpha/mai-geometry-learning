@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
+import { isManagementV2WriteEnabled } from '@/core/config/managementV2'
 import { consumeRateLimit } from '@/core/security/rateLimit'
 import { db, isDbConfigured } from '@/db/client'
 import { adminAuditEvents, learningUsers, studentProfiles, teacherProfiles } from '@/db/schema'
@@ -8,6 +9,7 @@ import { findLearningUserByUsername, hashPassword, requireLearningRole } from '@
 import { generateTemporaryPassword } from '@/lib/studentAccount'
 import { formatTeacherName, isTeacherTitle } from '@/lib/teacherIdentity'
 import { canAccessManagement } from '@/modules/identity/domain/managementAuthorization'
+import { assignStudentToClassroomDual } from '@/modules/management/infrastructure/managementV2Repository'
 
 export const runtime = 'nodejs'
 
@@ -15,6 +17,7 @@ const schema = z.object({
   name: z.string().trim().min(2).max(80),
   username: z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{3,32}$/),
   teacherId: z.string().uuid(),
+  classroomId: z.string().uuid().nullable().optional(),
 })
 
 export async function POST(request: Request) {
@@ -74,6 +77,15 @@ export async function POST(request: Request) {
   await db.transaction(async (tx) => {
     await tx.insert(learningUsers).values(student)
     await tx.insert(studentProfiles).values({ userId: student.id, teacherId: teacher.id })
+    if (isManagementV2WriteEnabled() && parsed.data.classroomId) {
+      await assignStudentToClassroomDual(tx, {
+        classroomId: parsed.data.classroomId,
+        studentId: student.id,
+        actorId: auth.session.id,
+        source: 'admin_assignment',
+        now: Math.floor(Date.now() / 1000),
+      })
+    }
     await tx.insert(adminAuditEvents).values({
       id: crypto.randomUUID(),
       actorId: auth.session.id,
@@ -93,6 +105,7 @@ export async function POST(request: Request) {
         teacher.name,
         isTeacherTitle(teacher.teacherTitle) ? teacher.teacherTitle : null,
       ),
+      classroomId: parsed.data.classroomId ?? null,
     },
     temporaryPassword,
     expiresAt,

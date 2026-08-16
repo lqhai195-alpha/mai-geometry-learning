@@ -15,6 +15,9 @@
   "vars": {
     "NEXT_PUBLIC_APP_MODE": "production",
     "ENABLE_LEGACY_TOOLS": "false",
+    "MANAGEMENT_V2_WRITE": "true",
+    "MANAGEMENT_V2_READ": "true",
+    "MANAGEMENT_V2_UI": "true",
     "NEXT_PUBLIC_SUPPORT_EMAIL": "hinhhoc3d.dn@gmail.com"
   },
   "observability": {

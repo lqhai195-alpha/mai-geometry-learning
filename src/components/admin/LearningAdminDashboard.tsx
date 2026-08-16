@@ -3,6 +3,9 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Button, Dialog, Menu, MenuItem, MenuTrigger, Modal, ModalOverlay, Popover } from 'react-aria-components'
 import { LearningRecordModal } from '@/components/learning/StudentLearningRecordView'
+import { ClassroomManagementView } from '@/components/management/ClassroomManagementView'
+import { ManagementSettingsView } from '@/components/management/ManagementSettingsView'
+import type { ManagementSection } from '@/components/management/types'
 import { normalizeVietnamMobileNumber } from '@/lib/vietnamPhone'
 import { permanentDeletionAvailableAt } from '@/modules/identity/domain/accountLifecycle'
 import type { StudentLearningRecord } from '@/modules/learning/domain/studentLearningRecord'
@@ -43,6 +46,7 @@ type ManagedStudent = {
   mustChangePassword: boolean
   teacherId: string | null
   teacherName: string | null
+  classroom: { id: string; name: string; gradeLevel: number | null; academicYearId: string; academicYearLabel: string | null } | null
   progress: Array<{ lessonKey: string; percent: number; lastActivityAt: number | null }>
   latestActivityAt: number | null
   completedQuizCount: number
@@ -243,7 +247,7 @@ function StudentTable({ students, canEdit, canTransfer, onViewResults, onEdit, o
       {students.map((student) => (
         <article key={student.id}>
           <div data-label="Học sinh"><strong>{student.name}</strong><small className={student.status === 'archived' ? 'is-archived' : ''}>{accountStatusLabel(student.status)}</small>{student.archivedAt && <small>Lưu trữ từ {formatDate(student.archivedAt)}</small>}</div>
-          <div data-label="Tài khoản / giáo viên"><b>@{student.username}</b><small>{student.teacherName ?? 'Chưa gán giáo viên'}</small>{student.mustChangePassword && <small>Cần đổi mật khẩu</small>}</div>
+          <div data-label="Tài khoản / giáo viên"><b>@{student.username}</b><small>{student.teacherName ?? 'Chưa gán giáo viên'} · {student.classroom?.name ?? 'Chưa xếp lớp'}</small>{student.mustChangePassword && <small>Cần đổi mật khẩu</small>}</div>
           <div data-label="Lộ trình học"><strong>{progressAverage(student)}%</strong><small>{student.progress.length} bài có tiến trình · {formatActivity(student.latestActivityAt)}</small></div>
           <div data-label="Kết quả"><strong>{formatScore10(student.averageScore10)}</strong><small>{student.completedQuizCount} đề đã hoàn thành · cao nhất {formatScore10(student.bestScore10)}</small></div>
           <div className="learning-admin-icon-actions" data-label="Thao tác">
@@ -324,7 +328,7 @@ function AccountLifecycleModal({
   const canSubmit = !busy
     && (!isArchive || reason.trim().length >= 2)
     && (!isTransfer || (replacementTeacherId.length > 0 && reason.trim().length >= 2))
-    && (dialog.kind !== 'teacher-archive' || linkedStudentCount === 0 || replacementTeacherId.length > 0)
+    && (dialog.kind !== 'teacher-archive' || replacementTeachers.length === 0 || replacementTeacherId.length > 0)
     && (!isPurge || (deletionReady && purgeConfirmation.toLowerCase() === dialog.student.username.toLowerCase()))
 
   return (
@@ -342,7 +346,7 @@ function AccountLifecycleModal({
               {dialog.kind === 'student-archive' && <><h3>Tạm ngừng tài khoản nhưng giữ nguyên kết quả học tập</h3><ul><li>Học sinh bị đăng xuất và không thể đăng nhập.</li><li>Quan hệ với các lớp hiện tại được gỡ bỏ.</li><li>Điểm, tiến trình và lịch sử luyện tập vẫn được bảo toàn.</li></ul></>}
               {dialog.kind === 'student-restore' && <><h3>Cho phép học sinh tiếp tục sử dụng tài khoản</h3><p>Tài khoản sẽ hoạt động lại dưới giáo viên phụ trách hiện tại. Các lớp cũ không tự động được thêm lại.</p></>}
               {dialog.kind === 'student-transfer' && <><h3>Giữ nguyên toàn bộ lịch sử học tập</h3><p>Giáo viên cũ mất quyền xem sau khi chuyển. Học sinh sẽ được gỡ khỏi những lớp không thuộc giáo viên mới.</p><label><span>Giáo viên hiện tại</span><input value={dialog.student.teacherName ?? 'Chưa gán giáo viên'} disabled /></label><label><span>Giáo viên tiếp nhận</span><select value={replacementTeacherId} onChange={(event) => onReplacementChange(event.target.value)}><option value="">Chọn giáo viên</option>{replacementTeachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name} · mã {teacher.teacherCode ?? '—'}</option>)}</select></label>{replacementTeachers.length === 0 && <p className="learning-admin-lifecycle-warning">Chưa có giáo viên đang hoạt động khác để tiếp nhận học sinh.</p>}</>}
-              {dialog.kind === 'teacher-archive' && <><h3>Khóa đăng nhập và vô hiệu mã giáo viên</h3><p>Lớp và bài giao của giáo viên được lưu trữ, không bị xóa. Học sinh đã chuyển sẽ không tự động quay lại nếu giáo viên được khôi phục.</p><div className="learning-admin-impact-row"><span>Học sinh cần chuyển</span><strong>{linkedStudentCount}</strong></div>{linkedStudentCount > 0 && <label><span>Giáo viên tiếp nhận toàn bộ học sinh</span><select value={replacementTeacherId} onChange={(event) => onReplacementChange(event.target.value)}><option value="">Chọn giáo viên</option>{replacementTeachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name} · mã {teacher.teacherCode ?? '—'}</option>)}</select></label>}{linkedStudentCount > 0 && replacementTeachers.length === 0 && <p className="learning-admin-lifecycle-warning">Cần tạo hoặc khôi phục một giáo viên khác trước khi lưu trữ tài khoản này.</p>}</>}
+              {dialog.kind === 'teacher-archive' && <><h3>Khóa đăng nhập và bàn giao phạm vi phụ trách</h3><p>Học sinh, lớp và bài giao được chuyển cho giáo viên tiếp nhận; lịch sử vận hành vẫn được giữ nguyên.</p><div className="learning-admin-impact-row"><span>Học sinh cần chuyển</span><strong>{linkedStudentCount}</strong></div><label><span>Giáo viên tiếp nhận</span><select value={replacementTeacherId} onChange={(event) => onReplacementChange(event.target.value)}><option value="">Chọn giáo viên</option>{replacementTeachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name} · mã {teacher.teacherCode ?? '—'}</option>)}</select></label>{replacementTeachers.length === 0 && <p className="learning-admin-lifecycle-warning">Nếu giáo viên còn học sinh hoặc lớp, cần tạo hay khôi phục một giáo viên khác trước khi lưu trữ.</p>}</>}
               {dialog.kind === 'teacher-restore' && <><h3>Mở lại tài khoản và mã giáo viên</h3><p>Giáo viên có thể đăng nhập và nhận học sinh mới. Lớp cũ vẫn ở trạng thái lưu trữ và học sinh đã chuyển không tự động quay lại.</p></>}
               {dialog.kind === 'student-purge' && <><h3>Thao tác này không thể hoàn tác</h3><p>Toàn bộ tiến trình, điểm, đáp án và lịch sử luyện tập của học sinh sẽ bị xóa khỏi hệ thống.</p><div className="learning-admin-impact-row"><span>Được phép xóa từ</span><strong>{formatDate(deletionAvailableAt)}</strong></div>{!deletionReady && <p className="learning-admin-lifecycle-warning">Tài khoản vẫn đang trong 30 ngày có thể khôi phục.</p>}<label><span>Nhập <b>{dialog.student.username}</b> để xác nhận</span><input value={purgeConfirmation} onChange={(event) => onPurgeConfirmationChange(event.target.value)} autoComplete="off" /></label></>}
 
@@ -357,9 +361,53 @@ function AccountLifecycleModal({
   )
 }
 
-export function LearningAdminDashboard({ initialRole }: { initialRole: 'admin' | 'teacher' }) {
+function ManagementOverviewPanel({ role, teachers, students }: { role: 'admin' | 'teacher'; teachers: ManagedTeacher[]; students: ManagedStudent[] }) {
+  const activeStudents = students.filter((student) => student.status === 'active')
+  const sevenDaysAgo = Math.floor(Date.now() / 1000) - 7 * 24 * 60 * 60
+  const recentlyActive = activeStudents.filter((student) => (student.latestActivityAt ?? 0) >= sevenDaysAgo)
+  const needsAttention = activeStudents
+    .filter((student) => student.averageScore10 !== null && student.averageScore10 < 5 || student.progress.length === 0)
+    .sort((left, right) => (left.averageScore10 ?? -1) - (right.averageScore10 ?? -1))
+    .slice(0, 5)
+  const recentStudents = [...activeStudents]
+    .sort((left, right) => (right.latestActivityAt ?? 0) - (left.latestActivityAt ?? 0))
+    .slice(0, 5)
+  const activeTeachers = teachers.filter((teacher) => teacher.status === 'active' && teacher.codeStatus === 'active')
+  const teacherRows = activeTeachers.map((teacher) => {
+    const managed = activeStudents.filter((student) => student.teacherId === teacher.id)
+    const scored = managed.filter((student) => student.averageScore10 !== null)
+    return {
+      ...teacher,
+      average: scored.length ? scored.reduce((sum, student) => sum + (student.averageScore10 ?? 0), 0) / scored.length : null,
+      completed: managed.reduce((sum, student) => sum + student.completedQuizCount, 0),
+    }
+  }).sort((left, right) => right.completed - left.completed).slice(0, 5)
+
+  return (
+    <div className="management-overview-layout">
+      <section className="management-overview-focus">
+        <header><div><span>Cần quan tâm</span><h2>Học sinh cần được hỗ trợ</h2></div><a href="/management?section=results">Xem toàn bộ kết quả</a></header>
+        {needsAttention.map((student) => <article key={student.id}><span aria-hidden="true">{student.name.slice(0, 1)}</span><div><strong>{student.name}</strong><small>{student.teacherName ?? 'Chưa có giáo viên'} · {student.progress.length === 0 ? 'chưa bắt đầu bài học' : `${progressAverage(student)}% tiến trình`}</small></div><b>{formatScore10(student.averageScore10)}</b></article>)}
+        {needsAttention.length === 0 && <div className="management-overview-empty"><strong>Chưa có trường hợp cần ưu tiên</strong><p>Khi học sinh có điểm thấp hoặc chưa bắt đầu học, hệ thống sẽ đưa vào danh sách này.</p></div>}
+      </section>
+      <section className="management-overview-activity">
+        <header><div><span>7 ngày gần đây</span><h2>{recentlyActive.length} học sinh có hoạt động</h2></div></header>
+        {recentStudents.map((student) => <article key={student.id}><div><strong>{student.name}</strong><small>{formatActivity(student.latestActivityAt)}</small></div><span>{student.completedQuizCount} đề</span><b>{progressAverage(student)}%</b></article>)}
+        {recentStudents.length === 0 && <div className="management-overview-empty"><strong>Chưa ghi nhận hoạt động học</strong><p>Dữ liệu xuất hiện sau khi học sinh bắt đầu bài học hoặc luyện tập.</p></div>}
+      </section>
+      {role === 'admin' && <section className="management-overview-teachers">
+        <header><div><span>Theo giáo viên</span><h2>Phạm vi đang quản lý</h2></div><a href="/management?section=teachers">Quản lý giáo viên</a></header>
+        <div className="management-overview-table-head"><span>Giáo viên</span><span>Học sinh</span><span>Lượt làm</span><span>Điểm TB</span></div>
+        {teacherRows.map((teacher) => <article key={teacher.id}><strong>{teacher.name}</strong><span>{teacher.studentCount}</span><span>{teacher.completed}</span><b>{formatScore10(teacher.average)}</b></article>)}
+        {teacherRows.length === 0 && <div className="management-overview-empty"><strong>Chưa có giáo viên đang hoạt động</strong><p>Tạo tài khoản giáo viên để bắt đầu tổ chức lớp học.</p></div>}
+      </section>}
+    </div>
+  )
+}
+
+export function LearningAdminDashboard({ initialRole, section }: { initialRole: 'admin' | 'teacher'; section: ManagementSection }) {
+  const activeTab: AdminTab = section === 'teachers' ? 'teachers' : 'students'
   const [overview, setOverview] = useState<ManagementOverview | null>(null)
-  const [activeTab, setActiveTab] = useState<AdminTab>(initialRole === 'admin' ? 'teachers' : 'students')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [temporaryCredential, setTemporaryCredential] = useState<TemporaryCredential | null>(null)
@@ -516,9 +564,7 @@ export function LearningAdminDashboard({ initialRole }: { initialRole: 'admin' |
         endpoint = `/api/management/teachers/${lifecycleDialog.teacher.id}/archive`
         body = {
           reason: lifecycleReason,
-          replacementTeacherId: lifecycleDialog.teacher.linkedStudentCount > 0
-            ? replacementTeacherId
-            : null,
+          replacementTeacherId: replacementTeacherId || null,
         }
         successMessage = `Đã lưu trữ tài khoản của ${lifecycleDialog.teacher.name}.`
       } else {
@@ -586,12 +632,6 @@ export function LearningAdminDashboard({ initialRole }: { initialRole: 'admin' |
     resetListSelection()
   }
 
-  function changeTab(tab: AdminTab) {
-    setActiveTab(tab)
-    setSelectedTeacherId(null)
-    clearListFilters()
-  }
-
   function selectTeacher(teacherId: string | null) {
     setSelectedTeacherId(teacherId)
     clearListFilters()
@@ -628,21 +668,34 @@ export function LearningAdminDashboard({ initialRole }: { initialRole: 'admin' |
   const teacherPhoneIsValid = Boolean(normalizeVietnamMobileNumber(teacherForm.phoneNumber))
   const teacherFormValid = teacherForm.name.trim().length >= 2 && teacherForm.username.trim().length >= 3 && teacherPhoneIsValid
   const studentFormValid = studentForm.name.trim().length >= 2 && studentForm.username.trim().length >= 3 && (editingStudent || Boolean(studentForm.teacherId))
+  const sectionCopy: Record<ManagementSection, { eyebrow: string; title: string; description: string }> = {
+    overview: { eyebrow: activeRole === 'admin' ? 'Quản trị hệ thống' : 'Không gian giáo viên', title: 'Tổng quan vận hành', description: 'Theo dõi nhịp học và những việc cần ưu tiên.' },
+    classrooms: { eyebrow: 'Tổ chức học tập', title: 'Lớp học', description: 'Quản lý lớp theo năm học, khối và giáo viên phụ trách.' },
+    teachers: { eyebrow: 'Đội ngũ giảng dạy', title: 'Giáo viên', description: 'Tài khoản, mã đăng ký và phạm vi học sinh phụ trách.' },
+    students: { eyebrow: 'Người học', title: activeRole === 'teacher' ? 'Học sinh của tôi' : 'Học sinh', description: 'Tài khoản, giáo viên phụ trách và trạng thái học tập.' },
+    results: { eyebrow: 'Chất lượng học tập', title: 'Kết quả học tập', description: 'Tiến trình và kết quả luyện tập gần nhất của từng học sinh.' },
+    settings: { eyebrow: 'Thiết lập vận hành', title: 'Năm học', description: 'Quản lý chu kỳ năm học và thời gian mở đăng ký.' },
+  }
+  const currentCopy = sectionCopy[section]
 
   return (
     <main id="main-content" className="learning-admin-shell">
-      <header className="learning-admin-heading"><div><span>{activeRole === 'teacher' ? 'Không gian giáo viên' : 'Quản trị hệ thống'}</span><h1>{activeRole === 'teacher' ? 'Học sinh của tôi' : 'Tài khoản và học tập'}</h1></div><a href="/dashboard">Trở lại không gian chung</a></header>
-
-      <section className="learning-admin-stats">{activeRole === 'admin' ? <><div><span>Giáo viên đang hoạt động</span><strong>{activeTeachers.length}</strong><small>{teachers.length - activeTeachers.length} tài khoản đã lưu trữ</small></div><div><span>Học sinh đang hoạt động</span><strong>{activeStudents.length}</strong><small>{students.length - activeStudents.length} tài khoản đã lưu trữ</small></div><div><span>Điểm luyện tập trung bình</span><strong>{formatScore10(averageScore10)}</strong><small>Lần làm gần nhất của mỗi đề</small></div></> : <><div><span>Học sinh đang quản lý</span><strong>{activeStudents.length}</strong><small>{students.length - activeStudents.length} tài khoản đã lưu trữ</small></div><div><span>Đề đã hoàn thành</span><strong>{totalCompletedQuizzes}</strong><small>Không tính trùng các lần làm lại</small></div><div><span>Điểm luyện tập trung bình</span><strong>{formatScore10(averageScore10)}</strong><small>Lần làm gần nhất của mỗi đề</small></div></>}</section>
-
-      {activeRole === 'admin' && <nav className="learning-admin-command-bar" aria-label="Nhóm tài khoản và thao tác tạo mới"><div className="learning-admin-tabs"><button type="button" className={activeTab === 'teachers' ? 'is-active' : ''} aria-pressed={activeTab === 'teachers'} onClick={() => changeTab('teachers')}><span>Giáo viên</span><b>{activeTeachers.length}</b></button><button type="button" className={activeTab === 'students' ? 'is-active' : ''} aria-pressed={activeTab === 'students'} onClick={() => changeTab('students')}><span>Học sinh</span><b>{activeStudents.length}</b></button></div><button type="button" className="learning-admin-create-trigger" disabled={activeTab === 'students' && activeTeachers.length === 0} onClick={() => openCreateDialog(activeTab === 'teachers' ? 'teacher' : 'student')}><span className="learning-admin-create-icon"><PlusIcon /></span><span><b>{activeTab === 'teachers' ? 'Thêm giáo viên mới' : 'Thêm học sinh mới'}</b><small>{activeTab === 'teachers' ? 'Tạo mã 4 số và mật khẩu tạm' : activeTeachers.length > 0 ? 'Gán ngay giáo viên phụ trách' : 'Cần có giáo viên đang hoạt động'}</small></span></button></nav>}
+      {!['classrooms', 'settings'].includes(section) && <header className="management-section-heading learning-admin-page-heading"><div><span>{currentCopy.eyebrow}</span><h1>{currentCopy.title}</h1><p>{currentCopy.description}</p></div>{activeRole === 'admin' && (section === 'teachers' || section === 'students') && <button type="button" disabled={section === 'students' && activeTeachers.length === 0} onClick={() => openCreateDialog(section === 'teachers' ? 'teacher' : 'student')}><PlusIcon />{section === 'teachers' ? 'Thêm giáo viên' : 'Thêm học sinh'}</button>}</header>}
 
       {temporaryCredential && <section className="learning-admin-temp-password" role="alert"><div><span>Thông tin tạm của {temporaryCredential.name}</span><strong>{temporaryCredential.password}</strong></div><p>Tên đăng nhập: <b>@{temporaryCredential.username}</b>{temporaryCredential.teacherCode ? <> · Mã giáo viên: <b>{temporaryCredential.teacherCode}</b></> : null}. Mật khẩu hết hạn sau 24 giờ và phải đổi ở lần đăng nhập đầu tiên.</p><button type="button" onClick={() => setTemporaryCredential(null)}>Đã ghi lại</button></section>}
       {notice && <p className="learning-admin-notice" role="status">{notice}<button type="button" onClick={() => setNotice(null)} aria-label="Đóng thông báo">×</button></p>}
       {error && <p className="learning-admin-error" role="alert">{error}</p>}
 
-      {loading ? <p className="learning-admin-loading">Đang tải dữ liệu...</p> : <>
-        {activeRole === 'admin' && activeTab === 'teachers' && !selectedTeacher && <>
+      {loading ? <div className="management-list-skeleton is-page" aria-label="Đang tải dữ liệu quản lý"><i /><i /><i /></div> : <>
+        {section === 'overview' && <>
+          <section className="learning-admin-stats">{activeRole === 'admin' ? <><div><span>Giáo viên đang hoạt động</span><strong>{activeTeachers.length}</strong><small>{teachers.length - activeTeachers.length} tài khoản đã lưu trữ</small></div><div><span>Học sinh đang hoạt động</span><strong>{activeStudents.length}</strong><small>{students.length - activeStudents.length} tài khoản đã lưu trữ</small></div><div><span>Hoạt động luyện tập</span><strong>{totalCompletedQuizzes}</strong><small>Số đề đã hoàn thành</small></div><div><span>Điểm luyện tập trung bình</span><strong>{formatScore10(averageScore10)}</strong><small>Lần làm gần nhất của mỗi đề</small></div></> : <><div><span>Học sinh đang quản lý</span><strong>{activeStudents.length}</strong><small>{students.length - activeStudents.length} tài khoản đã lưu trữ</small></div><div><span>Đề đã hoàn thành</span><strong>{totalCompletedQuizzes}</strong><small>Không tính trùng các lần làm lại</small></div><div><span>Điểm luyện tập trung bình</span><strong>{formatScore10(averageScore10)}</strong><small>Lần làm gần nhất của mỗi đề</small></div></>}</section>
+          <ManagementOverviewPanel role={activeRole} teachers={teachers} students={students} />
+        </>}
+
+        {section === 'classrooms' && <ClassroomManagementView role={activeRole} teachers={teachers} />}
+        {section === 'settings' && <ManagementSettingsView role={activeRole} />}
+
+        {section === 'teachers' && activeRole === 'admin' && !selectedTeacher && <>
           <ManagementFilterBar
             kind="teacher"
             query={searchQuery}
@@ -666,21 +719,21 @@ export function LearningAdminDashboard({ initialRole }: { initialRole: 'admin' |
           <ManagementPagination {...teacherPage} total={filteredTeachers.length} itemLabel="giáo viên" onPageChange={changeListPage} />
         </>}
 
-        {activeRole === 'admin' && activeTab === 'teachers' && selectedTeacher && <section className="learning-admin-teacher-detail-view">
+        {section === 'teachers' && activeRole === 'admin' && selectedTeacher && <section className="learning-admin-teacher-detail-view">
           <header><button type="button" className="learning-admin-back" onClick={() => selectTeacher(null)}>← Danh sách giáo viên</button><div><span>Học sinh do giáo viên quản lý</span><h2>{selectedTeacher.name}</h2><p>@{selectedTeacher.username} · {selectedTeacher.displayPhone ?? 'Chưa có số liên hệ'} · {selectedTeacherStudents.length} học sinh</p></div><div className="learning-admin-teacher-code"><small>Mã giáo viên</small><code>{selectedTeacher.teacherCode ?? '—'}</code>{selectedTeacher.teacherCode && <button type="button" className="learning-admin-copy" onClick={() => void copyCode(selectedTeacher.teacherCode!, `detail-${selectedTeacher.id}`)}><CopyIcon /><span>{copiedCode === `detail-${selectedTeacher.id}` ? 'Đã sao chép' : 'Sao chép mã'}</span></button>}</div></header>
           <ManagementFilterBar kind="student" query={searchQuery} status={accountStatusFilter} teacherId="all" teachers={teachers} result={resultFilter} resultCount={filteredStudents.length} showTeacherFilter={false} onQueryChange={(value) => { setSearchQuery(value); resetListSelection() }} onStatusChange={(value) => { setAccountStatusFilter(value); resetListSelection() }} onTeacherChange={() => undefined} onResultChange={(value) => { setResultFilter(value); resetListSelection() }} onClear={clearListFilters} />
           <StudentTable students={studentPage.items} canEdit canTransfer onViewResults={(studentId) => void openStudentResults(studentId)} onEdit={openStudentEdit} onResetPassword={(student) => { setModalError(null); setResetTarget(student) }} onLifecycle={openLifecycleDialog} emptyMessage={selectedTeacherStudents.length === 0 ? `Chưa có học sinh đăng ký bằng mã của ${selectedTeacher.name}.` : 'Không có học sinh phù hợp với điều kiện tìm kiếm.'} />
           <ManagementPagination {...studentPage} total={filteredStudents.length} itemLabel="học sinh" onPageChange={changeListPage} />
         </section>}
 
-        {activeRole === 'admin' && activeTab === 'students' && <>
+        {(section === 'students' || section === 'results') && activeRole === 'admin' && <>
           <ManagementFilterBar kind="student" query={searchQuery} status={accountStatusFilter} teacherId={teacherFilter} teachers={teachers} result={resultFilter} resultCount={filteredStudents.length} showTeacherFilter onQueryChange={(value) => { setSearchQuery(value); resetListSelection() }} onStatusChange={(value) => { setAccountStatusFilter(value); resetListSelection() }} onTeacherChange={(value) => { setTeacherFilter(value); resetListSelection() }} onResultChange={(value) => { setResultFilter(value); resetListSelection() }} onClear={clearListFilters} />
           <StudentTable students={studentPage.items} canEdit canTransfer onViewResults={(studentId) => void openStudentResults(studentId)} onEdit={openStudentEdit} onResetPassword={(student) => { setModalError(null); setResetTarget(student) }} onLifecycle={openLifecycleDialog} emptyMessage={students.length === 0 ? 'Chưa có tài khoản học sinh. Chọn “Thêm học sinh mới” để tạo tài khoản.' : 'Không có học sinh phù hợp với điều kiện tìm kiếm.'} />
           <ManagementPagination {...studentPage} total={filteredStudents.length} itemLabel="học sinh" onPageChange={changeListPage} />
         </>}
 
-        {activeRole === 'teacher' && <>
-          <section className="learning-admin-own-code" aria-label="Mã giáo viên của tôi"><div><span>Mã đăng ký học sinh</span><h2>Mã giáo viên của tôi</h2><p>Gửi 4 số này cho học sinh khi các em tạo tài khoản.</p></div>{teachers[0]?.teacherCode ? <div><code>{teachers[0].teacherCode}</code><button type="button" className="learning-admin-copy" onClick={() => void copyCode(teachers[0]!.teacherCode!, 'own-code')}><CopyIcon /><span>{copiedCode === 'own-code' ? 'Đã sao chép' : 'Sao chép mã'}</span></button></div> : <strong>Liên hệ quản trị viên để được cấp mã.</strong>}</section>
+        {(section === 'students' || section === 'results') && activeRole === 'teacher' && <>
+          {section === 'students' && <section className="learning-admin-own-code" aria-label="Mã giáo viên của tôi"><div><span>Mã đăng ký học sinh</span><h2>Mã giáo viên của tôi</h2><p>Gửi 4 số này cho học sinh khi các em tạo tài khoản.</p></div>{teachers[0]?.teacherCode ? <div><code>{teachers[0].teacherCode}</code><button type="button" className="learning-admin-copy" onClick={() => void copyCode(teachers[0]!.teacherCode!, 'own-code')}><CopyIcon /><span>{copiedCode === 'own-code' ? 'Đã sao chép' : 'Sao chép mã'}</span></button></div> : <strong>Liên hệ quản trị viên để được cấp mã.</strong>}</section>}
           <ManagementFilterBar kind="student" query={searchQuery} status={accountStatusFilter} teacherId="all" teachers={teachers} result={resultFilter} resultCount={filteredStudents.length} showTeacherFilter={false} onQueryChange={(value) => { setSearchQuery(value); resetListSelection() }} onStatusChange={(value) => { setAccountStatusFilter(value); resetListSelection() }} onTeacherChange={() => undefined} onResultChange={(value) => { setResultFilter(value); resetListSelection() }} onClear={clearListFilters} />
           <StudentTable students={studentPage.items} canEdit={false} canTransfer={false} onViewResults={(studentId) => void openStudentResults(studentId)} onEdit={() => undefined} onResetPassword={(student) => { setModalError(null); setResetTarget(student) }} onLifecycle={openLifecycleDialog} emptyMessage={students.length === 0 ? 'Chưa có học sinh đăng ký bằng mã giáo viên của tài khoản này.' : 'Không có học sinh phù hợp với điều kiện tìm kiếm.'} />
           <ManagementPagination {...studentPage} total={filteredStudents.length} itemLabel="học sinh" onPageChange={changeListPage} />

@@ -1,6 +1,9 @@
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import { db, isDbConfigured } from '@/db/client'
 import {
+  academicYears,
+  classroomMemberships,
+  classrooms,
   learningUsers,
   studentLessonProgress,
   studentProfiles,
@@ -19,6 +22,15 @@ type OverviewProgressRow = {
   lessonKey: string
   percent: number
   lastActivityAt: number | null
+}
+
+type OverviewMembershipRow = {
+  studentId: string
+  classroomId: string
+  classroomName: string
+  gradeLevel: number | null
+  academicYearId: string
+  academicYearLabel: string | null
 }
 
 function percentageFromScore10(value: number | null): number | null {
@@ -68,9 +80,10 @@ export async function getManagementOverview(session: LearningSession) {
   const studentIds = students.map((student) => student.id)
 
   let progressRows: OverviewProgressRow[] = []
+  let membershipRows: OverviewMembershipRow[] = []
   let practiceSummaries = new Map<string, StudentPracticeSummary>()
   if (studentIds.length > 0) {
-    [progressRows, practiceSummaries] = await Promise.all([
+    [progressRows, practiceSummaries, membershipRows] = await Promise.all([
       db.select({
         studentId: studentLessonProgress.studentId,
         lessonKey: studentLessonProgress.lessonKey,
@@ -80,6 +93,21 @@ export async function getManagementOverview(session: LearningSession) {
         .where(inArray(studentLessonProgress.studentId, studentIds))
         .groupBy(studentLessonProgress.studentId, studentLessonProgress.lessonKey),
       getStudentPracticeSummaries(studentIds),
+      db.select({
+        studentId: classroomMemberships.studentId,
+        classroomId: classrooms.id,
+        classroomName: classrooms.name,
+        gradeLevel: classrooms.gradeLevel,
+        academicYearId: classroomMemberships.academicYearId,
+        academicYearLabel: academicYears.label,
+      }).from(classroomMemberships)
+        .innerJoin(classrooms, eq(classrooms.id, classroomMemberships.classroomId))
+        .leftJoin(academicYears, eq(academicYears.id, classroomMemberships.academicYearId))
+        .where(and(
+          inArray(classroomMemberships.studentId, studentIds),
+          eq(classroomMemberships.status, 'active'),
+          eq(classroomMemberships.isPrimary, 1),
+        )),
     ])
   }
 
@@ -90,6 +118,7 @@ export async function getManagementOverview(session: LearningSession) {
     progressByStudent.set(row.studentId, rows)
   }
   const studentCountByTeacher = new Map<string, number>()
+  const membershipByStudent = new Map(membershipRows.map((membership) => [membership.studentId, membership]))
   const archivedStudentCountByTeacher = new Map<string, number>()
   const linkedStudentCountByTeacher = new Map<string, number>()
   for (const profile of allStudentProfiles) {
@@ -133,11 +162,19 @@ export async function getManagementOverview(session: LearningSession) {
       const teacherTitle = isTeacherTitle(teacherProfile?.teacherTitle) ? teacherProfile.teacherTitle : null
       const progress = progressByStudent.get(student.id) ?? []
       const practice = practiceSummaries.get(student.id)
+      const membership = membershipByStudent.get(student.id)
       return {
         ...student,
         mustChangePassword: Boolean(student.mustChangePassword),
         teacherId: profile?.teacherId ?? null,
         teacherName: teacher ? formatTeacherName(teacher.name, teacherTitle) : null,
+        classroom: membership ? {
+          id: membership.classroomId,
+          name: membership.classroomName,
+          gradeLevel: membership.gradeLevel,
+          academicYearId: membership.academicYearId,
+          academicYearLabel: membership.academicYearLabel,
+        } : null,
         progress: progress.map((item) => ({
           lessonKey: item.lessonKey,
           percent: item.percent,

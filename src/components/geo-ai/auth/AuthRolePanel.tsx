@@ -14,6 +14,20 @@ export type LearningUser = {
   mustChangePassword: boolean
 }
 
+type EnrollmentClassroom = {
+  id: string
+  name: string
+  gradeLevel: number
+}
+
+type TeacherLookup = {
+  status: 'idle' | 'loading' | 'found' | 'missing' | 'unavailable'
+  name?: string
+  academicYearLabel?: string
+  classrooms: EnrollmentClassroom[]
+  classSelectionEnabled: boolean
+}
+
 function ManagementIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -58,7 +72,12 @@ export function AuthRolePanel({
   const [password, setPassword] = useState('')
   const [passwordConfirmation, setPasswordConfirmation] = useState('')
   const [teacherCode, setTeacherCode] = useState('')
-  const [teacherLookup, setTeacherLookup] = useState<{ status: 'idle' | 'loading' | 'found' | 'missing'; name?: string }>({ status: 'idle' })
+  const [classroomId, setClassroomId] = useState('')
+  const [teacherLookup, setTeacherLookup] = useState<TeacherLookup>({
+    status: 'idle',
+    classrooms: [],
+    classSelectionEnabled: false,
+  })
   const [newPassword, setNewPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -67,29 +86,41 @@ export function AuthRolePanel({
     if (mode !== 'register') return
     const normalizedCode = teacherCode.trim().replace(/[\s-]+/g, '')
     if (!/^\d{4}$/.test(normalizedCode)) {
-      setTeacherLookup({ status: 'idle' })
+      setTeacherLookup({ status: 'idle', classrooms: [], classSelectionEnabled: false })
+      setClassroomId('')
       return
     }
 
     const controller = new AbortController()
     const timeout = window.setTimeout(async () => {
-      setTeacherLookup({ status: 'loading' })
+      setTeacherLookup({ status: 'loading', classrooms: [], classSelectionEnabled: false })
+      setClassroomId('')
       try {
-        const response = await fetch('/api/auth/teacher-code', {
+        const response = await fetch('/api/auth/enrollment-options', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code: normalizedCode }),
+          body: JSON.stringify({ teacherCode: normalizedCode }),
           signal: controller.signal,
         })
         const data = await response.json().catch(() => ({}))
         if (!response.ok) {
-          setTeacherLookup({ status: 'missing' })
+          setTeacherLookup({
+            status: data.code === 'REGISTRATION_YEAR_NOT_CONFIGURED' ? 'unavailable' : 'missing',
+            classrooms: [],
+            classSelectionEnabled: false,
+          })
           return
         }
-        setTeacherLookup({ status: 'found', name: data.teacher?.name })
+        setTeacherLookup({
+          status: 'found',
+          name: data.teacher?.displayName,
+          academicYearLabel: data.academicYear?.label,
+          classrooms: Array.isArray(data.classrooms) ? data.classrooms : [],
+          classSelectionEnabled: data.classSelectionEnabled === true,
+        })
       } catch (reason) {
         if (!(reason instanceof DOMException && reason.name === 'AbortError')) {
-          setTeacherLookup({ status: 'missing' })
+          setTeacherLookup({ status: 'missing', classrooms: [], classSelectionEnabled: false })
         }
       }
     }, 400)
@@ -116,7 +147,7 @@ export function AuthRolePanel({
         body: JSON.stringify(
           mode === 'login' 
             ? { identifier: username, password }
-            : { name, username, password, passwordConfirmation, teacherCode }
+            : { name, username, password, passwordConfirmation, teacherCode, classroomId: classroomId || null }
         ),
       })
       const data = await res.json()
@@ -167,6 +198,7 @@ export function AuthRolePanel({
     && password.length >= 6
     && password === passwordConfirmation
     && teacherLookup.status === 'found'
+    && (teacherLookup.classrooms.length === 0 || Boolean(classroomId))
 
   if (user) {
     const roleName = user.role === 'admin' ? 'Quản trị viên' : user.role === 'teacher' ? 'Giáo viên' : 'Học sinh'
@@ -237,8 +269,24 @@ export function AuthRolePanel({
                 {teacherLookup.status === 'loading' && <small>Đang kiểm tra mã giáo viên...</small>}
                 {teacherLookup.status === 'found' && <small className="auth-teacher-confirmed">Giáo viên: {teacherLookup.name}</small>}
                 {teacherLookup.status === 'missing' && <small className="auth-teacher-missing">Chưa tìm thấy giáo viên với mã này.</small>}
+                {teacherLookup.status === 'unavailable' && <small className="auth-teacher-missing">Năm học chưa mở đăng ký. Em vui lòng liên hệ giáo viên.</small>}
                 {teacherLookup.status === 'idle' && <small>Nhập 4 số để kiểm tra giáo viên.</small>}
               </label>
+              {teacherLookup.status === 'found' && teacherLookup.classSelectionEnabled && teacherLookup.classrooms.length > 0 && (
+                <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-classroom`}>
+                  <span>Lớp đang học</span>
+                  <select id={`${formId}-classroom`} value={classroomId} onChange={(event) => setClassroomId(event.target.value)} required>
+                    <option value="">Chọn đúng lớp của em</option>
+                    {teacherLookup.classrooms.map((classroom) => (
+                      <option key={classroom.id} value={classroom.id}>Khối {classroom.gradeLevel} · {classroom.name}</option>
+                    ))}
+                  </select>
+                  <small>Năm học {teacherLookup.academicYearLabel}</small>
+                </label>
+              )}
+              {teacherLookup.status === 'found' && teacherLookup.classSelectionEnabled && teacherLookup.classrooms.length === 0 && (
+                <p className="auth-classroom-note">Giáo viên chưa mở lớp. Tài khoản sẽ được tạo ở mục “Chưa xếp lớp”.</p>
+              )}
             </>
           )}
           <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-username`}>

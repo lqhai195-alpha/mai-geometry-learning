@@ -1,0 +1,17 @@
+export type ManagementSection = 'overview' | 'classrooms' | 'teachers' | 'students' | 'results' | 'settings'
+
+export const MANAGEMENT_SECTIONS: ManagementSection[] = [
+  'overview',
+  'classrooms',
+  'teachers',
+  'students',
+  'results',
+  'settings',
+]
+
+export function managementSectionFrom(value: string | string[] | undefined, role: 'admin' | 'teacher'): ManagementSection {
+  const candidate = Array.isArray(value) ? value[0] : value
+  if (!candidate || !MANAGEMENT_SECTIONS.includes(candidate as ManagementSection)) return 'overview'
+  if (role === 'teacher' && candidate === 'teachers') return 'students'
+  return candidate as ManagementSection
+}

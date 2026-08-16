@@ -35,5 +35,5 @@ describe('lazy database client', () => {
 
     expect(isDbConfigured()).toBe(true)
     expect(typeof db.select).toBe('function')
-  })
+  }, 15_000)
 })

@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server'
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
+import { isManagementV2ReadEnabled, isManagementV2WriteEnabled } from '@/core/config/managementV2'
 import { db, isDbConfigured } from '@/db/client'
 import { classroomStudents, classrooms, learningUsers, studentProfiles } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
+import { assignStudentToClassroomDual } from '@/modules/management/infrastructure/managementV2Repository'
 
 export const runtime = 'nodejs'
 type Ctx = { params: Promise<{ classroomId: string }> }
@@ -17,7 +19,7 @@ export async function POST(request: Request, ctx: Ctx) {
   const [ownedClassroom] = await db.select({ id: classrooms.id }).from(classrooms)
     .where(and(
       eq(classrooms.id, classroomId),
-      eq(classrooms.teacherId, auth.session.id),
+      eq(isManagementV2ReadEnabled() ? classrooms.currentTeacherId : classrooms.teacherId, auth.session.id),
       eq(classrooms.status, 'active'),
     )).limit(1)
   if (!ownedClassroom) return NextResponse.json({ error: 'Không tìm thấy lớp thuộc tài khoản này.' }, { status: 404 })
@@ -35,9 +37,22 @@ export async function POST(request: Request, ctx: Ctx) {
   if (!student) {
     return NextResponse.json({ error: 'Không tìm thấy học sinh đang thuộc phạm vi quản lý của giáo viên.' }, { status: 404 })
   }
-  const [existing] = await db.select({ id: classroomStudents.id }).from(classroomStudents)
-    .where(and(eq(classroomStudents.classroomId, classroomId), eq(classroomStudents.studentId, student.id))).limit(1)
-  if (existing) return NextResponse.json({ student, alreadyMember: true })
-  await db.insert(classroomStudents).values({ id: crypto.randomUUID(), classroomId, studentId: student.id })
+  if (isManagementV2WriteEnabled()) {
+    const assigned = await db.transaction(async (tx) => {
+      return assignStudentToClassroomDual(tx, {
+        classroomId,
+        studentId: student.id,
+        actorId: auth.session.id,
+        source: 'teacher_assignment',
+        now: Math.floor(Date.now() / 1000),
+      })
+    })
+    return NextResponse.json({ student, alreadyMember: assigned.alreadyMember }, { status: assigned.alreadyMember ? 200 : 201 })
+  } else {
+    const [existing] = await db.select({ id: classroomStudents.id }).from(classroomStudents)
+      .where(and(eq(classroomStudents.classroomId, classroomId), eq(classroomStudents.studentId, student.id))).limit(1)
+    if (existing) return NextResponse.json({ student, alreadyMember: true })
+    await db.insert(classroomStudents).values({ id: crypto.randomUUID(), classroomId, studentId: student.id })
+  }
   return NextResponse.json({ student }, { status: 201 })
 }

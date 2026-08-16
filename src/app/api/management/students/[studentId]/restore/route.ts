@@ -1,21 +1,27 @@
 import { and, eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
+import { z } from 'zod'
+import { isManagementV2WriteEnabled } from '@/core/config/managementV2'
 import { consumeRateLimit } from '@/core/security/rateLimit'
 import { db, isDbConfigured } from '@/db/client'
 import { adminAuditEvents, learningUsers, studentProfiles, teacherProfiles } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { canAccessManagement, canManageStudent } from '@/modules/identity/domain/managementAuthorization'
+import { assignStudentToClassroomDual } from '@/modules/management/infrastructure/managementV2Repository'
 
 export const runtime = 'nodejs'
 type Context = { params: Promise<{ studentId: string }> }
+const schema = z.object({ classroomId: z.string().uuid().nullable().optional() })
 
-export async function POST(_request: Request, context: Context) {
+export async function POST(request: Request, context: Context) {
   if (!isDbConfigured()) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
   const auth = await requireLearningRole()
   if (!auth.ok) return NextResponse.json({ error: 'Bạn cần đăng nhập.' }, { status: 401 })
   if (!canAccessManagement(auth.session)) {
     return NextResponse.json({ error: 'Tài khoản này không có quyền khôi phục học sinh.' }, { status: 403 })
   }
+  const parsed = schema.safeParse(await request.json().catch(() => ({})))
+  if (!parsed.success) return NextResponse.json({ error: 'Lớp khôi phục không hợp lệ.' }, { status: 400 })
 
   const rateLimit = await consumeRateLimit({
     key: `restore-student:${auth.session.id}`,
@@ -66,6 +72,15 @@ export async function POST(_request: Request, context: Context) {
       archivedBy: null,
       archiveReason: null,
     }).where(eq(learningUsers.id, studentId))
+    if (isManagementV2WriteEnabled() && parsed.data.classroomId) {
+      await assignStudentToClassroomDual(tx, {
+        classroomId: parsed.data.classroomId,
+        studentId,
+        actorId: auth.session.id,
+        source: 'restore_assignment',
+        now: Math.floor(Date.now() / 1000),
+      })
+    }
     await tx.insert(adminAuditEvents).values({
       id: crypto.randomUUID(),
       actorId: auth.session.id,

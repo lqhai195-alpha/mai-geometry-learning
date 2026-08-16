@@ -1,11 +1,13 @@
 import { and, eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
+import { isManagementV2WriteEnabled } from '@/core/config/managementV2'
 import { consumeRateLimit } from '@/core/security/rateLimit'
 import { db, isDbConfigured } from '@/db/client'
 import { adminAuditEvents, classroomStudents, learningUsers, studentProfiles } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { canAccessManagement, canManageStudent } from '@/modules/identity/domain/managementAuthorization'
+import { endActiveStudentMembershipsDual } from '@/modules/management/infrastructure/managementV2Repository'
 
 export const runtime = 'nodejs'
 type Context = { params: Promise<{ studentId: string }> }
@@ -59,7 +61,11 @@ export async function POST(request: Request, context: Context) {
       id: classroomStudents.id,
       classroomId: classroomStudents.classroomId,
     }).from(classroomStudents).where(eq(classroomStudents.studentId, studentId))
-    await tx.delete(classroomStudents).where(eq(classroomStudents.studentId, studentId))
+    if (isManagementV2WriteEnabled()) {
+      await endActiveStudentMembershipsDual(tx, { studentId, reason: 'student_archived', endedAt: archivedAt })
+    } else {
+      await tx.delete(classroomStudents).where(eq(classroomStudents.studentId, studentId))
+    }
     await tx.update(learningUsers).set({
       status: 'archived',
       passwordVersion: target.passwordVersion + 1,

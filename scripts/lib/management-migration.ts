@@ -676,6 +676,146 @@ export async function verifyManagementV2(client: Client) {
   }
 }
 
+export interface ManagementReconciliationItem {
+  id: string
+  passed: boolean
+  violations: number
+  note: string
+  samples: Array<Record<string, string | number | null>>
+}
+
+function reconciliationValue(value: unknown): string | number | null {
+  if (value === null || value === undefined) return null
+  if (typeof value === 'bigint') return Number(value)
+  if (typeof value === 'number' || typeof value === 'string') return value
+  return String(value)
+}
+
+export async function reconcileManagementV2(client: Client) {
+  const items: ManagementReconciliationItem[] = []
+  const addCheck = async (id: string, query: string, note: string) => {
+    const normalizedQuery = query.trim().replace(/;$/, '')
+    const violations = await scalar(client, `SELECT COUNT(*) AS value FROM (${normalizedQuery}) AS reconciliation_gap`)
+    const result = violations > 0
+      ? await client.execute(`${normalizedQuery} LIMIT 20`)
+      : { rows: [] as Row[] }
+    items.push({
+      id,
+      passed: violations === 0,
+      violations,
+      note,
+      samples: result.rows.map((row) => Object.fromEntries(
+        Object.entries(row).map(([key, value]) => [key, reconciliationValue(value)]),
+      )),
+    })
+  }
+
+  await addCheck('L1_OWNER_COLUMNS', `
+    SELECT id AS classroom_id, teacher_id AS legacy_teacher_id, current_teacher_id
+    FROM classrooms
+    WHERE current_teacher_id IS NULL OR teacher_id <> current_teacher_id
+  `, 'Legacy teacher_id và V2 current_teacher_id của lớp phải trùng nhau trong giai đoạn dual-write.')
+
+  await addCheck('L2_LEGACY_MEMBERSHIP_MISSING_V2', `
+    SELECT cs.classroom_id, cs.student_id
+    FROM classroom_students cs
+    JOIN classrooms c ON c.id = cs.classroom_id
+    JOIN learning_users u ON u.id = cs.student_id
+    LEFT JOIN classroom_memberships m
+      ON m.classroom_id = cs.classroom_id
+      AND m.student_id = cs.student_id
+      AND m.status = 'active'
+    WHERE c.status = 'active' AND u.status = 'active' AND m.id IS NULL
+  `, 'Mỗi membership legacy đang hoạt động phải có đúng membership V2 active tương ứng.')
+
+  await addCheck('L3_V2_MEMBERSHIP_MISSING_LEGACY', `
+    SELECT m.classroom_id, m.student_id, m.id AS membership_id
+    FROM classroom_memberships m
+    LEFT JOIN classroom_students cs
+      ON cs.classroom_id = m.classroom_id AND cs.student_id = m.student_id
+    WHERE m.status = 'active' AND cs.id IS NULL
+  `, 'Mỗi membership V2 active phải có membership legacy tương ứng trước read cutover.')
+
+  await addCheck('L4_CURRENT_OWNER_PERIOD', `
+    SELECT c.id AS classroom_id, c.current_teacher_id, COUNT(o.id) AS open_owner_count,
+      MIN(o.teacher_id) AS open_owner_teacher_id
+    FROM classrooms c
+    LEFT JOIN classroom_teacher_assignments o
+      ON o.classroom_id = c.id AND o.ended_at IS NULL
+    WHERE c.status IN ('planning', 'active', 'closed')
+    GROUP BY c.id, c.current_teacher_id
+    HAVING COUNT(o.id) <> 1 OR MIN(o.teacher_id) <> c.current_teacher_id
+  `, 'Lớp đang vận hành có đúng một owner period mở và trùng current_teacher_id.')
+
+  await addCheck('L5_ARCHIVED_OWNER_PERIOD', `
+    SELECT c.id AS classroom_id, o.id AS owner_assignment_id, o.teacher_id
+    FROM classrooms c
+    JOIN classroom_teacher_assignments o ON o.classroom_id = c.id AND o.ended_at IS NULL
+    WHERE c.status = 'archived'
+  `, 'Lớp archived không được còn owner period đang mở.')
+
+  await addCheck('L6_STUDENT_TEACHER_SCOPE', `
+    SELECT m.id AS membership_id, m.student_id, p.teacher_id AS profile_teacher_id,
+      c.id AS classroom_id, c.current_teacher_id AS classroom_teacher_id
+    FROM classroom_memberships m
+    JOIN classrooms c ON c.id = m.classroom_id
+    JOIN student_profiles p ON p.user_id = m.student_id
+    WHERE m.status = 'active' AND p.teacher_id <> c.current_teacher_id
+  `, 'Học sinh có membership active phải thuộc đúng giáo viên đang sở hữu lớp.')
+
+  await addCheck('L7_MEMBERSHIP_YEAR', `
+    SELECT m.id AS membership_id, m.academic_year_id AS membership_year_id,
+      c.id AS classroom_id, c.academic_year_id AS classroom_year_id
+    FROM classroom_memberships m
+    JOIN classrooms c ON c.id = m.classroom_id
+    WHERE m.academic_year_id <> c.academic_year_id OR c.academic_year_id IS NULL
+  `, 'Năm học của membership phải trùng năm học của lớp.')
+
+  await addCheck('L8_ACTIVE_MEMBERSHIP_LIFECYCLE', `
+    SELECT m.id AS membership_id, m.student_id, u.status AS student_status,
+      m.classroom_id, c.status AS classroom_status
+    FROM classroom_memberships m
+    JOIN learning_users u ON u.id = m.student_id
+    JOIN classrooms c ON c.id = m.classroom_id
+    WHERE m.status = 'active' AND (u.status <> 'active' OR c.status <> 'active')
+  `, 'Membership active chỉ được tồn tại khi học sinh và lớp đều active.')
+
+  await addCheck('L9_REQUIRED_CLASSROOM_FIELDS', `
+    SELECT id AS classroom_id, academic_year_id, current_teacher_id, normalized_name,
+      grade_level, created_by, status
+    FROM classrooms
+    WHERE status <> 'archived' AND (
+      academic_year_id IS NULL OR current_teacher_id IS NULL OR normalized_name IS NULL
+      OR grade_level NOT IN (7, 8, 9) OR created_by IS NULL
+    )
+  `, 'Lớp chưa archived phải có đủ year, owner, tên chuẩn hóa, khối và người tạo.')
+
+  await addCheck('L10_ASSIGNMENT_OWNER', `
+    SELECT a.id AS assignment_id, a.teacher_id AS legacy_teacher_id,
+      c.id AS classroom_id, c.current_teacher_id
+    FROM assignments a
+    JOIN classrooms c ON c.id = a.classroom_id
+    WHERE a.status <> 'archived' AND a.teacher_id <> c.current_teacher_id
+  `, 'Assignment đang sử dụng phải trùng owner hiện tại của lớp trong giai đoạn dual-write.')
+
+  await addCheck('L11_REGISTRATION_YEAR', `
+    SELECT registration_open, COUNT(*) AS open_year_count
+    FROM academic_years
+    WHERE registration_open = 1
+    GROUP BY registration_open
+    HAVING COUNT(*) > 1
+  `, 'Chỉ có tối đa một năm học được mở đăng ký.')
+
+  const foreignKeyViolations = (await client.execute('PRAGMA foreign_key_check')).rows.length
+  return {
+    generatedAt: new Date().toISOString(),
+    passed: items.every((item) => item.passed) && foreignKeyViolations === 0,
+    foreignKeyViolations,
+    totalViolations: items.reduce((sum, item) => sum + item.violations, 0) + foreignKeyViolations,
+    items,
+  }
+}
+
 export function databaseConfigFromEnv() {
   const url = process.env.TURSO_URL?.trim()
   const authToken = process.env.TURSO_AUTH_TOKEN?.trim()
