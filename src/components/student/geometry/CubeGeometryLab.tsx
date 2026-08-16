@@ -8,6 +8,7 @@ import type { Scene3DHandle } from '@/components/geo-ai/viewer/Scene3D'
 import type { UnfoldMode } from '@/types/geo-ai'
 import type { CubeNetId } from '@/modules/learning/presentation/cubeNetTemplate'
 import { useStaticNarration } from '@/components/student/audio/useStaticNarration'
+import { useColorTheme } from '@/components/theme/ColorThemeProvider'
 import {
   displayLessonGeometryLabel,
   getLessonGeometryNarration,
@@ -122,6 +123,7 @@ export function CubeGeometryLab({
   workshopFolded: boolean
   workshopNetId: CubeNetId
 }) {
+  const { visuals } = useColorTheme()
   const sceneRef = useRef<Scene3DHandle>(null)
   const adapter = useMemo(() => createGeometryViewerAdapter(lesson.geometry), [lesson.geometry])
   const [selection, setSelection] = useState<GeometrySelection | null>(null)
@@ -329,7 +331,7 @@ export function CubeGeometryLab({
                 unit={lesson.defaultSpec.params.unit ?? 'cm'}
                 embedded
                 background="transparent"
-                accentColor="#155a92"
+                accentColor={visuals.viewerAccent}
                 onCreated={() => setWebglState('ready')}
                 onError={() => setWebglState('error')}
               />

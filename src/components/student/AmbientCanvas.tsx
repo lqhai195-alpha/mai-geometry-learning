@@ -1,11 +1,13 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { useColorTheme } from '@/components/theme/ColorThemeProvider'
 
 type Point = { x: number; y: number; vx: number; vy: number }
 
 export function AmbientCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const { visuals } = useColorTheme()
 
   useEffect(() => {
     const element = canvasRef.current
@@ -45,8 +47,8 @@ export function AmbientCanvas() {
     function draw(animate: boolean) {
       context.clearRect(0, 0, width, height)
       context.lineWidth = 1
-      context.strokeStyle = 'rgba(21, 67, 119, 0.08)'
-      context.fillStyle = 'rgba(17, 92, 146, 0.15)'
+      context.strokeStyle = visuals.ambientStroke
+      context.fillStyle = visuals.ambientFill
 
       for (let index = 0; index < points.length; index++) {
         const point = points[index]!
@@ -98,7 +100,7 @@ export function AmbientCanvas() {
       document.removeEventListener('visibilitychange', syncMotion)
       reducedMotion.removeEventListener('change', syncMotion)
     }
-  }, [])
+  }, [visuals])
 
   return <canvas ref={canvasRef} className="student-ambient-canvas" aria-hidden="true" />
 }

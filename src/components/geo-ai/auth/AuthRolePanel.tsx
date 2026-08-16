@@ -3,6 +3,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { AccountContactPanel } from '@/components/account/AccountContactPanel'
 import { StudentLearningRecordTrigger } from '@/components/learning/StudentLearningRecordTrigger'
+import { ColorThemeSelector } from '@/components/theme/ColorThemeSelector'
 import { safeNextPath } from '@/lib/safeNextPath'
 
 export type LearningUser = {
@@ -190,6 +191,7 @@ export function AuthRolePanel({
         )}
         {user.role === 'student' && <StudentLearningRecordTrigger studentName={user.name} onBeforeOpen={onOpenLearningRecord} />}
         <AccountContactPanel user={user} />
+        <ColorThemeSelector />
         {user.mustChangePassword && (
           <div className="account-password-change">
             <p>Mật khẩu tạm cần được đổi trước khi tiếp tục.</p>
