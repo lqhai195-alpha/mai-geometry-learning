@@ -22,19 +22,19 @@ Tài liệu này là cổng chặn phát hành. Không đánh dấu hoàn tất 
 - [x] Chạy đủ 15 migration của baseline hiện tại trên database production.
 - [x] Management V2: rehearsal additive migration trên database clone, restore đạt và verification V1-V7 đạt.
 - [x] Management V2: migration 0016 + backfill Turso production và verification V1-V7 đạt; owner chủ động bỏ backup vì toàn bộ dữ liệu hiện tại là dữ liệu test.
-- [ ] Management V2: triển khai dual-write, so sánh legacy/V2 rồi mới bật V2_READ và V2_UI.
-- [ ] Management V2: backfill academic year/class/membership/attribution có conflict report bằng 0.
-- [ ] Management V2: chưa contract/drop bảng cũ trước khi dual-write pilot đạt.
+- [x] Management V2: dual-write, so sánh legacy/V2 và bật V2_READ + V2_UI trên production.
+- [x] Management V2: reconciliation 11/11 đạt, conflict report và foreign-key violation bằng 0 trước phát hành.
+- [x] Management V2: giữ nguyên bảng cũ trong giai đoạn pilot; chưa contract/drop để còn đường đối soát và rollback.
 - [ ] Tạo tài khoản giáo viên/chốt mã giáo viên cho chủ sở hữu; gán các tài khoản học sinh chuyển từ dữ liệu cũ vào đúng giáo viên.
 - [ ] Chốt người phụ trách dữ liệu production.
 
 ## 4. Kiểm thử phát hành
 
 - [x] `pnpm typecheck`
-- [x] `pnpm test` (268/268 bài kiểm tra)
+- [x] `pnpm test` (323/323 bài kiểm tra)
 - [x] Production/OpenNext build không nạp `.env.local` và qua quét rò rỉ secret.
-- [ ] `pnpm production:ready`
-- [ ] `pnpm cf:build:production`
+- [x] `pnpm production:ready`
+- [x] `pnpm cf:build:production`
 - [ ] Kiểm tra desktop, tablet và mobile: trang chủ, đăng ký, đăng nhập, chín bài học, nộp bài, trang quản trị, đặt lại mật khẩu, trang pháp lý.
 - [x] Trang chủ đã qua smoke test desktop, tablet và mobile, không tràn ngang.
 - [x] Xác nhận `/practice` và các công cụ cũ không xuất hiện trong production; API quản trị cũ trả `404`.
@@ -43,7 +43,7 @@ Tài liệu này là cổng chặn phát hành. Không đánh dấu hoàn tất 
 
 - [x] Đã điền `approvedBy`, `approvedAt` và trạng thái curriculum trong `docs/production-release-status.json`.
 - [x] Cấu hình secret cho Worker production, không ghi secret vào Git.
-- [ ] Chỉ chạy `pnpm deploy:production` sau khi cổng kiểm tra trả về `Production release gate: sẵn sàng.`
+- [x] `pnpm deploy:production` chỉ chạy sau khi cổng kiểm tra trả về `Production release gate: sẵn sàng.`
 - [x] Kiểm tra smoke test kỹ thuật trên Worker production: trang công khai, auth, Turso, redirect đổi mật khẩu và phân quyền đều hoạt động.
 
 ## 6. Sau khi phát hành

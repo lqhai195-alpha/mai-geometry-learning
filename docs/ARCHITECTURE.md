@@ -1,8 +1,8 @@
 # Architecture Decision Record: Modular Product Foundation
 
-**Status:** Active foundation; Management V2 production expand/backfill complete, dual-write/read cutover/UI pending
+**Status:** Active foundation; Management V2 dual-write, read cutover and role-based workspace are active in production
 **Date:** 2026-08-12
-**Last updated:** 2026-08-16
+**Last updated:** 2026-08-17
 
 ## Context
 
@@ -60,7 +60,7 @@ clean curriculum domain <--- legacy curriculum adapter ---> legacy data/engine
 
 Vertical slice đầu tiên gồm 9 bài học: hình hộp chữ nhật, lập phương, lăng trụ tam giác, lăng trụ đứng tứ giác, chóp tam giác, chóp tứ giác, trụ, nón và cầu. Trạng thái nội dung luôn là `needs-pedagogy-review` cho đến khi giáo viên duyệt.
 
-Phạm vi chương trình học hiện tại chỉ là **Khối 7–9** và có một hành trình học dành cho học sinh. Teacher code và classroom là các khái niệm nghiệp vụ chính thức của không gian quản trị đã được duyệt: mã giáo viên gắn học sinh với giáo viên phụ trách; classroom tổ chức học sinh theo lớp, khối và năm học để giao bài, theo dõi kết quả. Kiến trúc quản trị này chưa được triển khai đầy đủ; hành vi hiện tại vẫn là lớp chuyển tiếp. Dữ liệu Lớp 6 được giữ trong legacy source để rollback, song bị loại khỏi API, cache và bộ lọc dành cho học sinh.
+Phạm vi chương trình học hiện tại chỉ là **Khối 7–9** và có một hành trình học dành cho học sinh. Teacher code và classroom là các khái niệm nghiệp vụ chính thức của không gian quản trị: mã giáo viên gắn học sinh với giáo viên phụ trách; classroom tổ chức học sinh theo lớp, khối và năm học để theo dõi kết quả. Baseline Management V2 hiện đã chạy production với dual-write, membership theo năm học, phân quyền admin/teacher và workspace quản lý theo vai trò; bảng legacy vẫn được giữ trong giai đoạn pilot để đối soát và rollback. Dữ liệu Lớp 6 được giữ trong legacy source để rollback, song bị loại khỏi API, cache và bộ lọc dành cho học sinh.
 
 Tài liệu giáo viên cung cấp xác nhận 9 chủ đề: 4 chủ đề Khối 7, 2 chủ đề Khối 8 và 3 chủ đề Khối 9. “Lăng trụ đứng tứ giác” có builder riêng với đáy tứ giác lồi, diện tích đáy tính theo đa giác và không bị đánh đồng với hình hộp chữ nhật.
 

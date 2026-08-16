@@ -1,6 +1,6 @@
 # Hợp đồng domain, dữ liệu và API cho không gian quản trị
 
-**Trạng thái:** Phase 0 expand/backfill đã áp dụng production; dual-write, cutover read và UI chưa thực hiện
+**Trạng thái:** Baseline production đã hoàn tất expand/backfill, dual-write, read cutover và UI theo vai trò; legacy contract tiếp tục được giữ trong giai đoạn pilot
 **Ngày khóa:** 2026-08-16
 **Phạm vi:** Academic year, classroom, membership, ownership, assignment, attribution, deletion, RBAC và API
 **Tài liệu cha:** docs/MANAGEMENT_WORKSPACE_ARCHITECTURE.md

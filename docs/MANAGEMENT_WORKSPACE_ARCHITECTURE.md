@@ -1,13 +1,13 @@
 # Kiến trúc không gian quản trị và lớp học
 
-**Trạng thái:** Đã khóa kiến trúc; Phase 0 production expand/backfill đạt, chưa dual-write/cutover và chưa triển khai UI
+**Trạng thái:** Đã khóa kiến trúc; baseline năm học, lớp, membership và workspace theo vai trò đang chạy production; analytics nâng cao tiếp tục theo roadmap
 **Ngày chốt:** 2026-08-16
 **Phạm vi:** Quản trị viên, giáo viên, lớp học, học sinh, bài giao, kết quả và hoạt động
 **Tài liệu quyết định:** docs/adr/0002-role-based-management-workspace-and-first-class-classrooms.md
 **Hợp đồng kỹ thuật:** docs/MANAGEMENT_DOMAIN_DATA_API_CONTRACT.md
 **Migration và nghiệm thu:** docs/MANAGEMENT_MIGRATION_ACCEPTANCE_PLAN.md
 
-> Tài liệu này là nguồn chuẩn về sản phẩm và UX. Hợp đồng domain/data/API và migration plan là nguồn chuẩn cho implementation. Các mục ghi "kiến trúc đích" không mô tả chức năng đã có trên production.
+> Tài liệu này là nguồn chuẩn về sản phẩm và UX. Hợp đồng domain/data/API và migration plan là nguồn chuẩn cho implementation. Các mục ghi "kiến trúc đích" hoặc analytics nâng cao vẫn là roadmap; baseline vận hành được xác nhận trong trạng thái tài liệu và checklist phát hành.
 
 ## 1. Mục tiêu
 

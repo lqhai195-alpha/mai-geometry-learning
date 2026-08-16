@@ -1,11 +1,11 @@
 # Kế hoạch migration, rollback và nghiệm thu không gian quản trị
 
-**Trạng thái:** Production expand/backfill/verify đạt; dual-write và cutover read chưa thực hiện
+**Trạng thái:** Production expand/backfill/dual-write/verify/read cutover đạt; legacy schema được giữ nguyên trong giai đoạn pilot
 **Ngày khóa:** 2026-08-16
 **Phụ thuộc:** docs/MANAGEMENT_DOMAIN_DATA_API_CONTRACT.md
 **Nguyên tắc:** Expand -> backfill -> dual-write -> verify -> cutover -> contract
 
-Tài liệu này là runbook cho Giai đoạn 0. Không chạy production migration nếu chưa có backup, mapping legacy và kết quả rehearsal trên database tạm.
+Tài liệu này là runbook cho Giai đoạn 0. Chủ sở hữu đã chủ động miễn bước backup cho đợt chuyển đổi này vì toàn bộ dữ liệu hiện tại là dữ liệu kiểm thử; mapping legacy, rehearsal và verification vẫn là điều kiện bắt buộc.
 
 ## 1. Baseline được kiểm tra read-only
 
