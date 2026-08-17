@@ -567,6 +567,7 @@ Bulk mutation dùng Idempotency-Key và trả succeeded/failed theo từng stude
 - Mỗi classroom trong overview kèm `currentTeacherId` để client admin lọc theo chuỗi `giáo viên -> lớp` mà không suy luận owner từ cột legacy.
 - `GET /api/dashboard` của học sinh đọc primary membership active trong current academic year; owner lớp hiện tại là nguồn liên hệ giáo viên, còn `student_profiles.teacher_id` chỉ là fallback khi học sinh đang ở nhóm Unassigned.
 - Recent submission trên dashboard học sinh loại `remediation` và `classroom_exam`; hai nhóm này có màn hình và metric riêng, không được trộn vào lịch sử luyện tập.
+- `GET /api/management/students/[id]` trả hồ sơ, learning record và `examAttempts` đã authorize để workspace quản lý hiển thị năm tab hồ sơ mà không phải tải dữ liệu ngoài ownership scope.
 
 ### 7.7 Student learning analytics
 
@@ -575,7 +576,9 @@ Bulk mutation dùng Idempotency-Key và trả succeeded/failed theo từng stude
 - Query `view=topic|practice`.
 - `classroomId=all|unassigned|uuid`; mặc định `all`.
 - Với `view=topic`, `lessonKey` bắt buộc và phải thuộc danh sách chín bài học chuẩn.
+- Với `view=practice`, `lessonKey` là bộ lọc tùy chọn; bỏ trống để tổng hợp tất cả hình khối.
 - Admin nhận học sinh toàn hệ thống theo bộ lọc; teacher chỉ nhận học sinh có `student_profiles.teacher_id` trùng session và lớp thuộc own scope.
+- Mỗi row trả `teacherId` để client admin lọc giáo viên mà không suy luận từ classroom; trường này không mở rộng phạm vi dữ liệu đã authorize.
 - `topic` trả mỗi học sinh một hàng gồm progress của lesson đã chọn, latest valid `lesson_practice`, tổng số lượt `lesson_practice` và thời điểm hoạt động gần nhất.
 - `practice` chỉ tổng hợp `self_practice`: tổng số lượt, lượt gần nhất và điểm tốt nhất. Không tính `lesson_practice`, `classroom_exam` hoặc `remediation`.
 - Resource ngoài scope phải trả 404; vai trò không được phép trả 403.

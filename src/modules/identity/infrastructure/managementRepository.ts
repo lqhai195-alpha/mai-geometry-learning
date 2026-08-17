@@ -2,12 +2,15 @@ import { and, asc, desc, eq, inArray, notInArray, sql } from 'drizzle-orm'
 import { db, isDbConfigured } from '@/db/client'
 import {
   academicYears,
+  assessmentDefinitions,
+  assessmentDefinitionVersions,
   classroomExams,
   classroomMemberships,
   classrooms,
   learningUsers,
   studentLessonProgress,
   studentProfiles,
+  studentSubmissions,
   teacherProfiles,
 } from '@/db/schema'
 import type { LearningSession } from '@/lib/learningAuth'
@@ -245,7 +248,7 @@ export async function getManagedStudentDetails(session: LearningSession, student
     .limit(1)
   if (!canManageStudent(session, profile?.teacherId ?? null)) return 'forbidden' as const
 
-  const [teacher, learningRecord] = await Promise.all([
+  const [teacher, learningRecord, examAttempts] = await Promise.all([
     profile
       ? db.select({
           id: learningUsers.id,
@@ -256,6 +259,25 @@ export async function getManagedStudentDetails(session: LearningSession, student
           .where(eq(learningUsers.id, profile.teacherId)).limit(1)
       : Promise.resolve([]),
     getStudentLearningRecord(studentId),
+    db.select({
+      id: studentSubmissions.id,
+      examId: classroomExams.id,
+      title: assessmentDefinitions.title,
+      classroomName: classrooms.name,
+      score: studentSubmissions.score,
+      total: studentSubmissions.total,
+      createdAt: studentSubmissions.createdAt,
+      examStatus: classroomExams.status,
+    }).from(studentSubmissions)
+      .innerJoin(classroomExams, eq(classroomExams.id, studentSubmissions.classroomExamId))
+      .innerJoin(classrooms, eq(classrooms.id, classroomExams.classroomId))
+      .innerJoin(assessmentDefinitionVersions, eq(assessmentDefinitionVersions.id, classroomExams.definitionVersionId))
+      .innerJoin(assessmentDefinitions, eq(assessmentDefinitions.id, assessmentDefinitionVersions.definitionId))
+      .where(and(
+        eq(studentSubmissions.studentId, studentId),
+        eq(studentSubmissions.source, 'classroom_exam'),
+      ))
+      .orderBy(desc(studentSubmissions.createdAt)),
   ])
 
   return {
@@ -270,5 +292,6 @@ export async function getManagedStudentDetails(session: LearningSession, student
         : null,
     },
     learningRecord,
+    examAttempts: examAttempts.filter((attempt) => attempt.total > 0),
   }
 }

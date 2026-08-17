@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { ClassroomExamManagement } from './ClassroomExamManagement'
+import { ClassroomLearningProgress } from './ClassroomLearningProgress'
 
 type AcademicYear = {
   id: string
@@ -55,7 +56,7 @@ function ClassroomActionButton({ label, tone = 'default', onClick, children }: {
   return <button type="button" className={`management-classroom-icon-action is-${tone}`} aria-label={label} data-tooltip={label} onClick={onClick}>{children}</button>
 }
 
-export function ClassroomManagementView({ role, teachers }: { role: 'admin' | 'teacher'; teachers: TeacherOption[] }) {
+export function ClassroomManagementView({ role, teachers, onViewStudent }: { role: 'admin' | 'teacher'; teachers: TeacherOption[]; onViewStudent?: (studentId: string) => void }) {
   const activeTeachers = teachers.filter((teacher) => teacher.status === 'active' && teacher.codeStatus === 'active')
   const [academicYears, setAcademicYears] = useState<AcademicYear[]>([])
   const [classrooms, setClassrooms] = useState<ClassroomRow[]>([])
@@ -72,7 +73,7 @@ export function ClassroomManagementView({ role, teachers }: { role: 'admin' | 't
   const [selectedClassroomId, setSelectedClassroomId] = useState<string | null>(null)
   const [classroomStudents, setClassroomStudents] = useState<ClassroomStudent[]>([])
   const [detailLoading, setDetailLoading] = useState(false)
-  const [detailTab, setDetailTab] = useState<'overview' | 'students' | 'exams'>('overview')
+  const [detailTab, setDetailTab] = useState<'overview' | 'students' | 'learning' | 'exams' | 'settings'>('overview')
   const [form, setForm] = useState({ name: '', academicYearId: '', gradeLevel: '7', teacherId: activeTeachers[0]?.id ?? '', enrollmentOpen: true })
 
   async function loadData() {
@@ -199,15 +200,18 @@ export function ClassroomManagementView({ role, teachers }: { role: 'admin' | 't
     return (
       <section className="management-classroom-detail-view">
         <header className="management-classroom-detail-heading">
-          <button type="button" onClick={() => { setSelectedClassroomId(null); setClassroomStudents([]) }}>← Danh sách lớp</button>
+          <button type="button" onClick={() => { setSelectedClassroomId(null); setClassroomStudents([]); setConfirmAction(null) }}>← Danh sách lớp</button>
           <div><span>Khối {selectedClassroom.gradeLevel} · {selectedClassroom.academicYearLabel ?? 'Năm học hiện tại'}</span><h1>{selectedClassroom.name}</h1><p>{selectedClassroom.teacherName ?? 'Chưa gán giáo viên'} · {classroomStatusLabel(selectedClassroom.status)}</p></div>
           <div><strong>{selectedClassroom.activeStudentCount}</strong><span>học sinh đang trong lớp</span></div>
         </header>
         <nav className="management-classroom-tabs" aria-label="Khu vực quản lý lớp">
           <button type="button" className={detailTab === 'overview' ? 'is-active' : ''} onClick={() => setDetailTab('overview')}>Tổng quan</button>
           <button type="button" className={detailTab === 'students' ? 'is-active' : ''} onClick={() => setDetailTab('students')}>Học sinh <span>{selectedClassroom.activeStudentCount}</span></button>
+          <button type="button" className={detailTab === 'learning' ? 'is-active' : ''} onClick={() => setDetailTab('learning')}>Tiến độ học tập</button>
           <button type="button" className={detailTab === 'exams' ? 'is-active' : ''} onClick={() => setDetailTab('exams')}>Bài kiểm tra</button>
+          <button type="button" className={detailTab === 'settings' ? 'is-active' : ''} onClick={() => setDetailTab('settings')}>Thiết lập</button>
         </nav>
+        {notice && <p className="management-inline-notice" role="status">{notice}</p>}
         {error && <p className="management-inline-error" role="alert">{error}</p>}
         {detailLoading ? <div className="management-list-skeleton is-page" aria-label="Đang tải chi tiết lớp"><i /><i /><i /></div> : <>
           {detailTab === 'overview' && <div className="management-classroom-overview">
@@ -215,7 +219,9 @@ export function ClassroomManagementView({ role, teachers }: { role: 'admin' | 't
             <section className="management-classroom-focus"><header><span>Nhịp học của lớp</span><h2>Nhìn nhanh trước khi giao bài</h2></header>{classroomStudents.length === 0 ? <p>Chưa có học sinh trong lớp. Học sinh có thể chọn lớp khi đăng ký hoặc được phân lớp từ trang Học sinh.</p> : <><div><span>Đã có hoạt động</span><b>{classroomStudents.filter((student) => student.submissionCount > 0).length}/{classroomStudents.length}</b></div><div><span>Chưa có bài làm</span><b>{classroomStudents.filter((student) => student.submissionCount === 0).length}</b></div><p>Dùng tab Bài kiểm tra để tạo đề theo số câu, thời lượng, độ khó và nội dung phù hợp riêng cho lớp {selectedClassroom.name}.</p></>}</section>
           </div>}
           {detailTab === 'students' && <section className="management-classroom-students"><header><div><span>Thành viên lớp</span><h2>Học sinh</h2></div><a href="/management?section=students">Quản lý tài khoản học sinh →</a></header><div><header><span>Học sinh</span><span>Hoạt động</span><span>Điểm trung bình</span></header>{classroomStudents.map((student) => <article key={student.id}><div data-label="Học sinh"><strong>{student.name}</strong><small>@{student.username}</small></div><div data-label="Hoạt động"><strong>{student.submissionCount}</strong><small>lượt làm bài</small></div><div data-label="Điểm trung bình"><strong>{student.averageScore10 === null ? '—' : `${student.averageScore10}/10`}</strong></div></article>)}{classroomStudents.length === 0 && <p>Chưa có học sinh trong lớp.</p>}</div></section>}
+          {detailTab === 'learning' && <ClassroomLearningProgress classroomId={selectedClassroom.id} gradeLevel={selectedClassroom.gradeLevel} onViewStudent={onViewStudent} />}
           {detailTab === 'exams' && <ClassroomExamManagement classroom={selectedClassroom} />}
+          {detailTab === 'settings' && <section className="management-classroom-settings"><header><div><span>Thiết lập lớp</span><h2>Vận hành {selectedClassroom.name}</h2><p>Điều chỉnh trạng thái nhận học sinh và vòng đời của lớp. Kết quả học tập hiện có luôn được giữ lại.</p></div></header><dl><div><dt>Năm học</dt><dd>{selectedClassroom.academicYearLabel ?? 'Chưa xác định'}</dd></div><div><dt>Khối</dt><dd>Khối {selectedClassroom.gradeLevel}</dd></div><div><dt>Giáo viên phụ trách</dt><dd>{selectedClassroom.teacherName ?? 'Chưa gán giáo viên'}</dd></div><div><dt>Trạng thái</dt><dd>{classroomStatusLabel(selectedClassroom.status)}</dd></div></dl><section><div><strong>Cho học sinh chọn lớp khi đăng ký</strong><p>Chỉ áp dụng khi lớp đang hoạt động.</p></div><button type="button" className={`management-enrollment-toggle ${selectedClassroom.enrollmentOpen ? 'is-open' : ''}`} disabled={busy || selectedClassroom.status !== 'active'} onClick={() => void updateClassroom(selectedClassroom, { enrollmentOpen: !selectedClassroom.enrollmentOpen })}><i />{selectedClassroom.enrollmentOpen ? 'Đang mở' : 'Đang đóng'}</button></section><footer>{selectedClassroom.status === 'planning' && <button type="button" disabled={busy} onClick={() => void updateClassroom(selectedClassroom, { status: 'active' })}>Kích hoạt lớp</button>}{selectedClassroom.status === 'active' && <button type="button" disabled={busy} onClick={() => setConfirmAction({ classroom: selectedClassroom, status: 'closed' })}>Kết thúc lớp</button>}{selectedClassroom.status === 'closed' && <button type="button" disabled={busy} onClick={() => setConfirmAction({ classroom: selectedClassroom, status: 'archived' })}>Lưu trữ lớp</button>}</footer>{confirmAction?.classroom.id === selectedClassroom.id && <div className="management-inline-confirm is-detail"><p><strong>{confirmAction.status === 'closed' ? 'Kết thúc lớp?' : 'Lưu trữ lớp?'}</strong><span>Học sinh được gỡ khỏi lớp nhưng lịch sử học tập vẫn được giữ.</span></p><button type="button" onClick={() => setConfirmAction(null)}>Hủy</button><button type="button" className="is-confirm" disabled={busy} onClick={() => void updateClassroom(selectedClassroom, { status: confirmAction.status })}>Xác nhận</button></div>}</section>}
         </>}
       </section>
     )

@@ -162,12 +162,19 @@ export async function getManagedStudentLearningAnalytics(
         studentId: student.id,
         name: student.name,
         username: student.username,
+        teacherId: student.teacherId,
         classroom: membershipByStudent.get(student.id) ?? null,
         progress: progressByStudent.get(student.id) ?? null,
         practice: attemptsByStudent.get(student.id) ?? emptyAttemptSummary(),
       })),
     }
   }
+
+  const practiceConditions = studentIds.length === 0 ? [] : [
+    inArray(studentSubmissions.studentId, studentIds),
+    eq(studentSubmissions.source, 'self_practice'),
+  ]
+  if (studentIds.length > 0 && input.lessonKey) practiceConditions.push(eq(studentSubmissions.shapeKey, input.lessonKey))
 
   const attemptRows = studentIds.length === 0 ? [] : await db.select({
     id: studentSubmissions.id,
@@ -176,10 +183,7 @@ export async function getManagedStudentLearningAnalytics(
     total: studentSubmissions.total,
     createdAt: studentSubmissions.createdAt,
   }).from(studentSubmissions)
-    .where(and(
-      inArray(studentSubmissions.studentId, studentIds),
-      eq(studentSubmissions.source, 'self_practice'),
-    ))
+    .where(and(...practiceConditions))
   const attemptsByStudent = summarizeLearningAnalyticsAttempts(attemptRows)
 
   return {
@@ -188,6 +192,7 @@ export async function getManagedStudentLearningAnalytics(
       studentId: student.id,
       name: student.name,
       username: student.username,
+      teacherId: student.teacherId,
       classroom: membershipByStudent.get(student.id) ?? null,
       practice: attemptsByStudent.get(student.id) ?? emptyAttemptSummary(),
     })),

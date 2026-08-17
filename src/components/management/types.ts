@@ -15,5 +15,6 @@ export function managementSectionFrom(value: string | string[] | undefined, role
   if (candidate === 'results') return 'students'
   if (!candidate || !MANAGEMENT_SECTIONS.includes(candidate as ManagementSection)) return 'overview'
   if (role === 'teacher' && candidate === 'teachers') return 'students'
+  if (role === 'teacher' && candidate === 'settings') return 'overview'
   return candidate as ManagementSection
 }

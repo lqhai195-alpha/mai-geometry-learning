@@ -85,7 +85,7 @@ function studentExamState(row: ExamRosterRow) {
   return 'Chưa bắt đầu'
 }
 
-export function ClassroomExamManagement({ classroom }: { classroom: ClassroomSummary }) {
+export function ClassroomExamManagement({ classroom, initialCreateOpen = false }: { classroom: ClassroomSummary; initialCreateOpen?: boolean }) {
   const availableLessons = LESSONS.filter((lesson) => lesson.grade === classroom.gradeLevel)
   const schedule = useMemo(initialSchedule, [])
   const [exams, setExams] = useState<ExamRow[]>([])
@@ -94,7 +94,7 @@ export function ClassroomExamManagement({ classroom }: { classroom: ClassroomSum
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const [createOpen, setCreateOpen] = useState(false)
+  const [createOpen, setCreateOpen] = useState(initialCreateOpen)
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null)
   const [detail, setDetail] = useState<ExamDetail | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)

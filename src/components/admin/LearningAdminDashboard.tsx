@@ -4,8 +4,10 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 're
 import { Button, Dialog, Menu, MenuItem, MenuTrigger, Modal, ModalOverlay, Popover } from 'react-aria-components'
 import { LearningRecordModal } from '@/components/learning/StudentLearningRecordView'
 import { ClassroomManagementView } from '@/components/management/ClassroomManagementView'
+import { ExamManagementWorkspace } from '@/components/management/ExamManagementWorkspace'
 import { ManagementSettingsView } from '@/components/management/ManagementSettingsView'
-import { TeacherStudentManagementView } from '@/components/management/TeacherStudentManagementView'
+import { PracticeManagementWorkspace } from '@/components/management/PracticeManagementWorkspace'
+import { StudentManagementWorkspace } from '@/components/management/StudentManagementWorkspace'
 import type { ManagementSection } from '@/components/management/types'
 import { normalizeVietnamMobileNumber } from '@/lib/vietnamPhone'
 import { permanentDeletionAvailableAt } from '@/modules/identity/domain/accountLifecycle'
@@ -77,8 +79,9 @@ type ManagementOverview = {
 }
 
 type StudentDetails = {
-  student: { id: string; name: string; username: string; teacherName: string | null }
+  student: { id: string; name: string; username: string; status: string; teacherName: string | null }
   learningRecord: StudentLearningRecord
+  examAttempts: Array<{ id: string; examId: string; title: string; classroomName: string; score: number; total: number; createdAt: number; examStatus: string }>
 }
 
 type TemporaryCredential = { name: string; username: string; password: string; teacherCode?: string }
@@ -750,6 +753,10 @@ export function LearningAdminDashboard({ initialRole, section }: { initialRole: 
   const activeTeachers = teachers.filter((teacher) => teacher.status === 'active' && teacher.codeStatus === 'active')
   const activeRole = overview?.role ?? initialRole
   const managedClassrooms = overview?.classrooms ?? []
+  const workspaceClassrooms = managedClassrooms.map((classroom) => ({
+    ...classroom,
+    activeStudentCount: activeStudents.filter((student) => student.classroom?.id === classroom.id).length,
+  }))
   const managedClassroomCount = managedClassrooms.filter((classroom) => classroom.status !== 'archived').length
   const deployedExamCount = overview?.deployedExamCount ?? 0
   const selectedStudent = students.find((student) => student.id === selectedStudentId) ?? null
@@ -778,8 +785,8 @@ export function LearningAdminDashboard({ initialRole, section }: { initialRole: 
     classrooms: { eyebrow: 'Tổ chức học tập', title: 'Lớp học', description: 'Quản lý lớp theo năm học, khối và giáo viên phụ trách.' },
     teachers: { eyebrow: 'Đội ngũ giảng dạy', title: 'Giáo viên', description: 'Tài khoản, mã đăng ký và phạm vi học sinh phụ trách.' },
     students: { eyebrow: 'Người học', title: activeRole === 'teacher' ? 'Học sinh của tôi' : 'Học sinh', description: 'Theo dõi theo danh sách, lớp, chủ đề, luyện tập và từng bài kiểm tra.' },
-    exams: { eyebrow: 'Theo dõi kiểm tra', title: 'Vào thi', description: 'Theo dõi tiến độ tham gia và kết quả bài kiểm tra trên các lớp.' },
-    practice: { eyebrow: 'Tự học có định hướng', title: 'Luyện tập', description: 'Theo dõi số lượt, kết quả gần nhất và lịch sử tự luyện của học sinh.' },
+    exams: { eyebrow: 'Đánh giá theo lớp', title: 'Bài kiểm tra', description: 'Tạo đề, theo dõi tiến độ và công bố kết quả trên các lớp.' },
+    practice: { eyebrow: 'Tự học có định hướng', title: 'Tự luyện', description: 'Theo dõi lượt làm, kết quả và những học sinh cần hỗ trợ.' },
     settings: { eyebrow: 'Thiết lập vận hành', title: 'Năm học', description: 'Quản lý chu kỳ năm học và thời gian mở đăng ký.' },
   }
   const currentCopy = sectionCopy[section]
@@ -798,7 +805,7 @@ export function LearningAdminDashboard({ initialRole, section }: { initialRole: 
           <ManagementOverviewPanel role={activeRole} teachers={teachers} students={students} classrooms={managedClassrooms} />
         </>}
 
-        {section === 'classrooms' && <ClassroomManagementView role={activeRole} teachers={teachers} />}
+        {section === 'classrooms' && <ClassroomManagementView role={activeRole} teachers={teachers} onViewStudent={(studentId) => void openStudentResults(studentId)} />}
         {section === 'settings' && <ManagementSettingsView role={activeRole} />}
 
         {section === 'teachers' && activeRole === 'admin' && !selectedTeacher && <>
@@ -832,11 +839,10 @@ export function LearningAdminDashboard({ initialRole, section }: { initialRole: 
           <ManagementPagination {...studentPage} total={filteredStudents.length} itemLabel="học sinh" onPageChange={changeListPage} />
         </section>}
 
-        {(section === 'students' || section === 'exams' || section === 'practice') && <TeacherStudentManagementView
+        {section === 'students' && <StudentManagementWorkspace
           role={activeRole}
           students={students}
-          classrooms={managedClassrooms}
-          initialView={section === 'exams' ? 'exam' : section === 'practice' ? 'practice' : 'all'}
+          classrooms={workspaceClassrooms}
           onViewResults={(studentId) => void openStudentResults(studentId)}
           onEdit={activeRole === 'admin' ? (studentId) => {
             const student = students.find((item) => item.id === studentId)
@@ -864,6 +870,20 @@ export function LearningAdminDashboard({ initialRole, section }: { initialRole: 
           } : undefined}
           onDataChanged={loadOverview}
         />}
+
+        {section === 'exams' && <ExamManagementWorkspace
+          role={activeRole}
+          classrooms={workspaceClassrooms}
+          teachers={teachers}
+          onViewResults={(studentId) => void openStudentResults(studentId)}
+        />}
+
+        {section === 'practice' && <PracticeManagementWorkspace
+          role={activeRole}
+          classrooms={workspaceClassrooms}
+          teachers={teachers}
+          onViewResults={(studentId) => void openStudentResults(studentId)}
+        />}
       </>}
 
       <LearningRecordModal
@@ -873,6 +893,8 @@ export function LearningAdminDashboard({ initialRole, section }: { initialRole: 
           ? `Giáo viên phụ trách: ${details.student.teacherName}. Kết quả hiển thị theo từng bài và từng lần luyện tập.`
           : 'Kết quả hiển thị theo từng bài và từng lần luyện tập.'}
         record={details?.learningRecord ?? null}
+        managementProfile={details?.student ?? null}
+        examAttempts={details?.examAttempts ?? []}
         loading={detailsLoading}
         error={detailsError}
         onClose={closeStudentResults}

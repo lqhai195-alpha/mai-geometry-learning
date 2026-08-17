@@ -62,21 +62,20 @@ Không gian quản trị mới phải giúp:
 ### 5.1 Menu quản trị viên
 
 1. Tổng quan
-2. Lớp học
-3. Giáo viên
+2. Giáo viên
+3. Lớp học
 4. Học sinh
-5. Vào thi
-6. Luyện tập
-7. Thiết lập
+5. Bài kiểm tra
+6. Tự luyện
+7. Năm học & thiết lập
 
 ### 5.2 Menu giáo viên
 
 1. Tổng quan
 2. Lớp học
 3. Học sinh
-4. Vào thi
-5. Luyện tập
-6. Thiết lập
+4. Bài kiểm tra
+5. Tự luyện
 
 ### 5.3 Route
 
@@ -101,9 +100,10 @@ Không gian quản trị mới phải giúp:
 - Route không có quyền phải fail closed ở server, không chỉ redirect bằng client.
 - Teacher mở resource của giáo viên/lớp/học sinh ngoài ownership scope sẽ nhận 404; hành động mà vai trò teacher không được phép thực hiện sẽ nhận 403.
 - Khu học vẫn mở cho admin/teacher để duyệt nội dung, nhưng không ghi progress hay submission của học sinh.
-- Không tạo menu `Kết quả học tập` toàn cục. Kết quả lớp nằm trong chi tiết lớp; kết quả cá nhân và các lát cắt theo chủ đề nằm trong workspace học sinh.
-- `Vào thi` là lối tắt theo dõi bài kiểm tra trên nhiều lớp và mở trực tiếp lát cắt `Theo kết quả kiểm tra`; tạo, lên lịch, chỉnh sửa và công bố đề vẫn nằm trong chi tiết lớp để giữ đúng ownership.
-- `Luyện tập` là lối tắt theo dõi tự luyện trên nhiều lớp và mở trực tiếp lát cắt `Theo luyện tập`; không tạo thêm engine chấm điểm hoặc bảng dữ liệu luyện tập thứ hai.
+- Không tạo menu `Kết quả học tập` toàn cục. Tiến độ theo chủ đề nằm trong chi tiết lớp; lịch sử cá nhân nằm trong hồ sơ học sinh; bài kiểm tra và tự luyện có workspace riêng.
+- `Bài kiểm tra` là workspace vận hành độc lập trên nhiều lớp: tạo đề, theo dõi trạng thái, mở chi tiết danh sách thi và công bố kết quả. Tạo đề luôn bắt đầu bằng việc chọn lớp; điểm vào từ chi tiết lớp và từ workspace này dùng chung một quy trình.
+- `Tự luyện` là workspace phân tích riêng cho `self_practice`, có bộ lọc giáo viên, lớp, hình khối và mức kết quả. Không trộn `lesson_practice`, `classroom_exam` hoặc `remediation`.
+- Tên `Vào thi` và `Luyện tập` chỉ dùng ở không gian học sinh. Trong không gian quản lý, nhãn phải phản ánh công việc của giáo viên và quản trị viên.
 
 ## 6. Cấu trúc màn hình
 
@@ -151,24 +151,19 @@ Trang chủ học sinh đọc lớp hiện tại từ primary membership active 
 - Danh sách giáo viên: xưng hô, họ tên, tên đăng nhập, mã giáo viên, số điện thoại, số lớp, số học sinh, hoạt động gần nhất, trạng thái, thao tác.
 - Chi tiết giáo viên: tổng quan, các lớp, học sinh và lịch sử quản trị; kết quả drill-down qua lớp/học sinh tương ứng.
 - Danh sách học sinh: họ tên, tên đăng nhập, giáo viên, lớp chính, tiến độ, lần nộp gần nhất, điểm gần nhất, trạng thái, thao tác.
-- Chi tiết học sinh dùng ba vùng `Tổng quan / Học tập / Tài khoản và lịch sử`; phần Học tập chứa bài đã học, luyện trong bài, tự luyện, bài kiểm tra và các lần nộp.
+- Hồ sơ học sinh dùng năm tab `Tổng quan / Tiến độ bài học / Luyện tập / Bài kiểm tra / Tài khoản`. Các nguồn điểm vẫn tách theo ngữ cảnh; thao tác tài khoản nguy hiểm tiếp tục nằm ở danh sách học sinh thay vì đặt cạnh kết quả.
 - Danh sách lớp: tên lớp, khối, năm học, giáo viên, sĩ số, mức hoạt động, tiến độ, điểm trung bình và trạng thái.
-- Chi tiết lớp dùng tab nội bộ `Tổng quan / Học sinh / Bài kiểm tra / Kết quả lớp / Thiết lập lớp`; không đẩy tất cả vào một trang.
-- `Kết quả lớp` hợp nhất tiến độ bài học, luyện tập tự do và kết quả kiểm tra nhưng vẫn tách metric theo đúng ngữ cảnh, không trộn điểm thi vào điểm luyện tập.
+- Chi tiết lớp dùng tab nội bộ `Tổng quan / Học sinh / Tiến độ học tập / Bài kiểm tra / Thiết lập`; không đẩy tất cả vào một trang.
+- `Tiến độ học tập` tập trung vào tiến độ từng hình khối và kết quả luyện tập trong chuỗi bài học. Tự luyện và bài kiểm tra vẫn được xem ở workspace riêng để không trộn các nguồn điểm khác ngữ cảnh.
 
 ### 6.5 Không gian Học sinh của quản trị viên và giáo viên
 
-Menu `Học sinh` là một workspace theo dõi và hỗ trợ dùng chung cho admin/teacher, không tách thêm menu kết quả. Admin có phạm vi toàn hệ thống; teacher chỉ thấy học sinh, lớp, đề và lượt làm thuộc own scope. Giao diện có năm tab:
+Menu `Học sinh` là workspace quản lý tài khoản và mở hồ sơ cá nhân, không còn chứa báo cáo bài kiểm tra hoặc tự luyện toàn cục. Admin có phạm vi toàn hệ thống; teacher chỉ thấy học sinh thuộc own scope. Giao diện có hai cách xem cùng một danh sách nghiệp vụ:
 
-1. `Tất cả học sinh`: hiển thị họ tên, tên đăng nhập, lớp hiện tại, điểm luyện tập trung bình, kết quả kiểm tra và thao tác.
-2. `Theo lớp`: nhóm lớp theo khối và tên, nhóm học sinh trong từng lớp chính hiện tại, có nhóm `Chưa xếp lớp`; cho phép xếp hạng theo điểm luyện tập hoặc sắp xếp theo họ tên. Ranking chỉ hiển thị nội bộ cho giáo viên, không công khai cho học sinh.
-3. `Theo chủ đề`: chọn một hình khối và một lớp; mỗi hàng hiển thị tiến độ bài học, trạng thái hoàn thành, kết quả luyện tập trong chuỗi bài học, số lần luyện và hoạt động gần nhất của học sinh.
-4. `Theo luyện tập`: chọn lớp; mỗi hàng hiển thị số lượt tự luyện, kết quả gần nhất, kết quả tốt nhất và thao tác xem toàn bộ lịch sử tự luyện theo hình khối/thời gian.
-5. `Theo kết quả kiểm tra`: chọn một bài kiểm tra trong phạm vi được quản lý, sau đó xem danh sách thi, trạng thái tham gia, thời điểm và kết quả từng học sinh.
+1. `Danh sách`: họ tên, tên đăng nhập, lớp hiện tại, điểm luyện tập trung bình, kết quả kiểm tra và thao tác tài khoản.
+2. `Phân theo lớp`: nhóm lớp theo khối và tên, có nhóm `Chưa xếp lớp`; cho phép sắp xếp theo điểm luyện tập hoặc họ tên. Ranking chỉ hiển thị nội bộ cho giáo viên, không công khai cho học sinh.
 
-Hai nguồn luyện tập phải tách rõ: `Theo chủ đề` chỉ đọc `lesson_practice`, còn `Theo luyện tập` chỉ đọc `self_practice`. Không trộn `classroom_exam` hoặc `remediation` vào hai bảng này.
-
-Section sidebar `Vào thi` và `Luyện tập` tái sử dụng chính workspace trên với tab khởi tạo tương ứng. Người dùng vẫn có thể chuyển giữa năm tab mà không tải một ứng dụng quản trị khác.
+Tiến độ theo hình khối chuyển về `Lớp học -> Chi tiết lớp -> Tiến độ học tập`. Lịch sử đầy đủ của một học sinh được mở từ hồ sơ học tập cá nhân. Báo cáo chéo nhiều lớp nằm trong hai workspace độc lập `Bài kiểm tra` và `Tự luyện`, vì vậy sidebar và nội dung không thể rơi vào hai trạng thái khác nhau.
 
 Nguyên tắc UI:
 

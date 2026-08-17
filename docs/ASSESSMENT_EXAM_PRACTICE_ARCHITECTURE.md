@@ -116,7 +116,7 @@ Trang `Luyện tập` là nơi tự ôn. Trang `Vào thi` chỉ chứa bài ki�
 
 ### 5.2 Giáo viên và quản trị viên
 
-Sidebar quản lý có `Vào thi` và `Luyện tập` như hai lối tắt giám sát chéo nhiều lớp. Đây là view báo cáo, không phải nơi tạo thêm loại đề hoặc một engine đánh giá mới. Bài kiểm tra vẫn được tạo và quản lý vòng đời trong ngữ cảnh lớp:
+Sidebar quản lý có hai workspace độc lập `Bài kiểm tra` và `Tự luyện`. Đây vẫn là hai lát cắt trên cùng Assessment Engine, không phải hai engine chấm điểm mới. Bài kiểm tra luôn thuộc một lớp; khi tạo từ workspace toàn cục, người dùng bắt buộc chọn lớp trước:
 
 ```text
 Lớp học
@@ -130,11 +130,11 @@ Lớp học
 
 Kết quả tự luyện được xem tại:
 
-- `Luyện tập` trong sidebar quản lý, mở workspace học sinh ở tab `Theo luyện tập`.
-- `Lớp học -> Chi tiết lớp -> Kết quả lớp`.
+- `Tự luyện` trong sidebar quản lý, có bộ lọc giáo viên, lớp, hình khối và mức kết quả.
+- `Lớp học -> Chi tiết lớp -> Tiến độ học tập` đối với luyện tập trong chuỗi bài học; lịch sử `self_practice` đầy đủ nằm ở workspace `Tự luyện`.
 - `Học sinh -> Chi tiết học sinh -> Học tập`.
 
-Menu `Học sinh` dùng chung cho admin/teacher có các tab `Theo chủ đề`, `Theo luyện tập` và `Theo kết quả kiểm tra`. Section `Vào thi` mở trực tiếp tab kiểm tra; section `Luyện tập` mở trực tiếp tab tự luyện. Các lối tắt này không thay đổi quy tắc: tạo, lên lịch, công bố và quản lý đề vẫn nằm trong chi tiết lớp.
+Menu `Học sinh` chỉ quản lý danh sách và hồ sơ cá nhân. Tiến độ theo chủ đề nằm trong chi tiết lớp; bài kiểm tra và tự luyện có workspace riêng để tránh trùng trạng thái điều hướng. Tạo, lên lịch và công bố đề vẫn giữ classroom ownership dù điểm vào nằm ở chi tiết lớp hay workspace `Bài kiểm tra`.
 
 Admin có cùng khả năng tạo bài kiểm tra trong chế độ hỗ trợ, nhưng phải chọn một lớp và hệ thống luôn ghi actor thực tế.
 
@@ -255,9 +255,9 @@ Nếu giáo viên chọn chỉ công bố điểm, expected answer và explanati
 
 ### 8.1 Điểm vào
 
-`Lớp học -> Chọn lớp -> Bài kiểm tra -> Tạo bài kiểm tra`.
+`Bài kiểm tra -> Tạo bài kiểm tra -> Chọn lớp` hoặc `Lớp học -> Chọn lớp -> Bài kiểm tra -> Tạo bài kiểm tra`.
 
-Menu `Vào thi` chỉ tổng hợp và điều hướng đến kết quả; không có thao tác tạo đề khi chưa chọn lớp vì lớp là nơi xác định ownership, đối tượng tham gia, báo cáo và lịch sử.
+Workspace `Bài kiểm tra` cho phép bắt đầu luồng tạo đề nhưng không mở biểu mẫu cấu hình trước khi người dùng chọn lớp. Lớp tiếp tục xác định ownership, đối tượng tham gia, ngân hàng câu hỏi, báo cáo và lịch sử.
 
 ### 8.2 Cấu hình tạo đề
 
@@ -662,7 +662,7 @@ Có thể tái sử dụng:
 - `/exams` và `/exams/[examId]` có danh sách theo trạng thái, server timer, autosave, nộp sớm, tự nộp và resume.
 - Classroom exam có definition/version snapshot, roster freeze, mặc định một lượt, ẩn kết quả và công bố `score_only` hoặc `full_review`.
 - `Lớp học -> Chọn lớp -> Bài kiểm tra` cho phép cấu hình số câu, số phút, độ khó, một hoặc nhiều hình đúng khối; sau đó lên lịch, xem tiến độ, điểm từng học sinh và công bố kết quả.
-- Navigation học sinh có `Vào thi` và `Luyện tập`; sidebar quản lý cũng có hai lối tắt giám sát tương ứng nhưng không có menu `Kết quả học tập` tách rời.
+- Navigation học sinh có `Vào thi` và `Luyện tập`; sidebar quản lý dùng nhãn nghiệp vụ `Bài kiểm tra` và `Tự luyện`, mỗi mục là một workspace độc lập và không tạo thêm menu `Kết quả học tập` chung chung.
 - Migration `0017_assessment_practice_and_exams` và `0018_configurable_classroom_exams` đã rehearsal trên database rỗng; integration test kiểm chuỗi tạo đề nhiều hình -> làm bài -> ẩn điểm -> công bố -> xem lời giải.
 
 Phần còn ở roadmap sau MVP:

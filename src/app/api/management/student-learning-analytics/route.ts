@@ -21,7 +21,10 @@ export async function GET(request: Request) {
   if ((view !== 'topic' && view !== 'practice') || !classroomId.success) {
     return NextResponse.json({ error: 'Bộ lọc thống kê không hợp lệ.' }, { status: 400 })
   }
-  if (view === 'topic' && (!lessonKey || !isCoreLessonKey(lessonKey))) {
+  if (view === 'topic' && !lessonKey) {
+    return NextResponse.json({ error: 'Chủ đề hình khối không hợp lệ.' }, { status: 400 })
+  }
+  if (lessonKey && !isCoreLessonKey(lessonKey)) {
     return NextResponse.json({ error: 'Chủ đề hình khối không hợp lệ.' }, { status: 400 })
   }
 
