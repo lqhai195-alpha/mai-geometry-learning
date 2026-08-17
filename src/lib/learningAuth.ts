@@ -22,9 +22,18 @@ export type LearningSession = {
   mustChangePassword: boolean
 }
 
+type CachedLearningSession = {
+  expiresAt: number
+  user: LearningSession
+}
+
 const PASSWORD_HASH_SCHEME = 'pbkdf2-sha256'
 const PASSWORD_HASH_ITERATIONS = 100_000
 const LEGACY_PASSWORD_HASH_ITERATIONS = 120_000
+const SESSION_VALIDATION_CACHE_TTL_MS = 5_000
+const SESSION_VALIDATION_CACHE_MAX_ENTRIES = 128
+const sessionValidationCache = new Map<string, CachedLearningSession>()
+const sessionValidationInFlight = new Map<string, Promise<LearningSession | null>>()
 
 function base64url(input: string | Buffer) {
   return Buffer.from(input).toString('base64url')
@@ -108,6 +117,7 @@ export async function setLearningCookie(user: LearningSession) {
     path: '/',
     maxAge: LEARNING_SESSION_MAX_AGE_SECONDS,
   })
+  cacheValidatedSession(user)
 }
 
 export async function clearLearningCookie() {
@@ -115,28 +125,76 @@ export async function clearLearningCookie() {
   cookieStore.delete(LEARNING_SESSION_COOKIE)
 }
 
-export async function getLearningSession(): Promise<LearningSession | null> {
+function sessionCacheKey(session: LearningSession) {
+  return `${session.id}:${session.role}:${session.passwordVersion}`
+}
+
+function cacheValidatedSession(user: LearningSession) {
+  if (sessionValidationCache.size >= SESSION_VALIDATION_CACHE_MAX_ENTRIES) {
+    const oldestKey = sessionValidationCache.keys().next().value
+    if (oldestKey) sessionValidationCache.delete(oldestKey)
+  }
+  sessionValidationCache.set(sessionCacheKey(user), {
+    expiresAt: Date.now() + SESSION_VALIDATION_CACHE_TTL_MS,
+    user,
+  })
+}
+
+export function invalidateLearningSessionCache(userId: string) {
+  for (const key of sessionValidationCache.keys()) {
+    if (key.startsWith(`${userId}:`)) sessionValidationCache.delete(key)
+  }
+}
+
+export async function getSignedLearningSession(): Promise<LearningSession | null> {
   const cookieStore = await cookies()
-  const session = parseSessionToken(cookieStore.get(LEARNING_SESSION_COOKIE)?.value)
+  return parseSessionToken(cookieStore.get(LEARNING_SESSION_COOKIE)?.value)
+}
+
+async function validateLearningSession(session: LearningSession): Promise<LearningSession | null> {
   if (!session) return null
   if (!isDbConfigured()) return null
 
-  const [currentUser] = await db
-    .select({
-      id: learningUsers.id,
-      name: learningUsers.name,
-      username: learningUsers.username,
-      role: learningUsers.role,
-      status: learningUsers.status,
-      passwordVersion: learningUsers.passwordVersion,
-      mustChangePassword: learningUsers.mustChangePassword,
-    })
-    .from(learningUsers)
-    .where(eq(learningUsers.id, session.id))
-    .limit(1)
+  const cacheKey = sessionCacheKey(session)
+  const cached = sessionValidationCache.get(cacheKey)
+  if (cached && cached.expiresAt > Date.now()) return cached.user
+  if (cached) sessionValidationCache.delete(cacheKey)
 
-  if (!currentUser || !sessionMatchesUser(session, currentUser)) return null
-  return publicUser(currentUser)
+  const existingValidation = sessionValidationInFlight.get(cacheKey)
+  if (existingValidation) return existingValidation
+
+  const validation = (async () => {
+    const [currentUser] = await db
+      .select({
+        id: learningUsers.id,
+        name: learningUsers.name,
+        username: learningUsers.username,
+        role: learningUsers.role,
+        status: learningUsers.status,
+        passwordVersion: learningUsers.passwordVersion,
+        mustChangePassword: learningUsers.mustChangePassword,
+      })
+      .from(learningUsers)
+      .where(eq(learningUsers.id, session.id))
+      .limit(1)
+
+    if (!currentUser || !sessionMatchesUser(session, currentUser)) return null
+    const user = await publicUser(currentUser)
+    cacheValidatedSession(user)
+    return user
+  })()
+
+  sessionValidationInFlight.set(cacheKey, validation)
+  try {
+    return await validation
+  } finally {
+    sessionValidationInFlight.delete(cacheKey)
+  }
+}
+
+export async function getLearningSession(): Promise<LearningSession | null> {
+  const session = await getSignedLearningSession()
+  return session ? validateLearningSession(session) : null
 }
 
 export async function requireLearningRole(role?: LearningRole) {

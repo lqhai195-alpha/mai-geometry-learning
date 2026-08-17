@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 import { consumeRateLimit } from '@/core/security/rateLimit'
 import { db, isDbConfigured } from '@/db/client'
 import { adminAuditEvents, learningUsers, studentProfiles } from '@/db/schema'
-import { hashPassword, requireLearningRole, type LearningRole } from '@/lib/learningAuth'
+import { hashPassword, invalidateLearningSessionCache, requireLearningRole, type LearningRole } from '@/lib/learningAuth'
 import { generateTemporaryPassword } from '@/lib/studentAccount'
 import { canAccessManagement, canResetManagedPassword } from '@/modules/identity/domain/managementAuthorization'
 
@@ -65,6 +65,7 @@ export async function POST(_request: Request, context: Context) {
       metadata: JSON.stringify({ actorRole: auth.session.role, expiresAt }),
     })
   })
+  invalidateLearningSessionCache(target.id)
 
   return NextResponse.json({ temporaryPassword, expiresAt })
 }

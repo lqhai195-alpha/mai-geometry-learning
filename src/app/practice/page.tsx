@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { SelfPracticeWorkspace } from '@/components/practice/SelfPracticeWorkspace'
 import { StudentShell } from '@/components/student/StudentShell'
-import { getLearningSession } from '@/lib/learningAuth'
+import { getSignedLearningSession } from '@/lib/learningAuth'
 import { isCoreLessonKey } from '@/modules/curriculum/domain/lesson'
 
 export const metadata: Metadata = {
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 }
 
 export default async function PracticePage({ searchParams }: { searchParams: Promise<{ lesson?: string | string[] }> }) {
-  const session = await getLearningSession()
+  const session = await getSignedLearningSession()
   if (!session) redirect('/?auth=1&next=%2Fpractice')
   if (session.mustChangePassword) redirect('/change-password')
   if (session.role !== 'student') redirect('/dashboard')

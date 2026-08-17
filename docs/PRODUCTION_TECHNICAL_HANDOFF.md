@@ -18,6 +18,13 @@ Bản nghiệm thu kỹ thuật đã được triển khai thành công. Đây c
 - Công cụ legacy: tắt; API quản trị cũ trả `404`
 - Observability: đã bật log và trace lấy mẫu trong `wrangler.production.jsonc`
 
+### Giới hạn CPU trong giai đoạn phát triển
+
+- Tài khoản đang dùng Workers Free với giới hạn 10 ms CPU cho mỗi request. Trang server chỉ đọc session đã ký để dựng shell; không gọi Turso chỉ để hiển thị điều hướng và hồ sơ cơ bản.
+- API dữ liệu vẫn xác minh trạng thái tài khoản trên Turso. Kết quả xác minh được giữ tối đa 5 giây trong từng Worker isolate và các request đồng thời dùng chung một truy vấn; reset mật khẩu hoặc lưu trữ tài khoản sẽ xóa cache ngay.
+- Khi hệ thống bắt đầu có người dùng thật hoặc lưu lượng đồng thời, chuyển Workers Paid vẫn là phương án vận hành chuẩn; tối ưu hiện tại chỉ giúp giai đoạn phát triển ổn định hơn trên Free.
+- Không dùng `wrangler rollback` độc lập cho bản OpenNext đã thay đổi assets. Worker version và `.open-next/assets` phải được build/deploy cùng một commit để tránh lệch `BUILD_ID` hoặc chunk JavaScript.
+
 ## Turso
 
 - Tổ chức: `hinhhoc3d`

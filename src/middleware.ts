@@ -12,6 +12,9 @@ import { isPublicPreview } from '@/core/config/appMode'
 import { areLegacyToolsEnabled } from '@/core/config/legacyTools'
 import { getSessionSecret, LEARNING_SESSION_COOKIE } from '@/core/security/sessionConfig'
 
+let cachedSessionSecret: string | null = null
+let cachedSessionKey: Promise<CryptoKey> | null = null
+
 function base64UrlToBytes(value: string): Uint8Array {
   const base64 = value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=')
   const binary = atob(base64)
@@ -23,13 +26,17 @@ function base64UrlToBytes(value: string): Uint8Array {
 async function isValidSignature(payload: string, signature: string): Promise<boolean> {
   const secret = getSessionSecret()
   if (!secret) return false
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['verify'],
-  )
+  if (cachedSessionSecret !== secret || !cachedSessionKey) {
+    cachedSessionSecret = secret
+    cachedSessionKey = crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(secret),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['verify'],
+    )
+  }
+  const key = await cachedSessionKey
   try {
     const signatureBytes = Uint8Array.from(base64UrlToBytes(signature))
     return await crypto.subtle.verify(
@@ -55,6 +62,25 @@ async function hasLearningSession(request: Request): Promise<boolean> {
   const [payload, signature] = token.split('.')
   if (!payload || !signature) return false
   if (!(await isValidSignature(payload, signature))) return false
+
+  try {
+    const parsed = JSON.parse(new TextDecoder().decode(base64UrlToBytes(payload))) as { exp?: number; role?: string }
+    if (!parsed.exp || parsed.exp < Math.floor(Date.now() / 1000)) return false
+    return parsed.role === 'admin' || parsed.role === 'teacher' || parsed.role === 'student'
+  } catch {
+    return false
+  }
+}
+
+function hasLearningSessionPayload(request: Request): boolean {
+  const header = request.headers.get('cookie') ?? ''
+  const token = header
+    .split(';')
+    .map((item) => item.trim())
+    .find((item) => item.startsWith(`${LEARNING_SESSION_COOKIE}=`))
+    ?.slice(LEARNING_SESSION_COOKIE.length + 1)
+  const payload = token?.split('.')[0]
+  if (!payload) return false
 
   try {
     const parsed = JSON.parse(new TextDecoder().decode(base64UrlToBytes(payload))) as { exp?: number; role?: string }
@@ -135,7 +161,11 @@ export async function middleware(request: Request): Promise<Response> {
     return NextResponse.json({ error: 'Hệ thống xác thực chưa được cấu hình.' }, { status: 503 })
   }
 
-  const ok = await hasLearningSession(request)
+  // Page components verify the HMAC again before rendering private content.
+  // Parsing the payload here avoids paying WebCrypto startup cost on every navigation.
+  const ok = pathname.startsWith('/api/')
+    ? await hasLearningSession(request)
+    : hasLearningSessionPayload(request)
 
   if (isProtectedApi(pathname) && !ok) {
     return NextResponse.json({ error: 'Bạn cần đăng nhập.' }, { status: 401 })

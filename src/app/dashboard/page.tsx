@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { LearningDashboard } from '@/components/dashboard/LearningDashboard'
 import { StudentShell } from '@/components/student/StudentShell'
-import { getLearningSession } from '@/lib/learningAuth'
+import { getSignedLearningSession } from '@/lib/learningAuth'
 import { redirect } from 'next/navigation'
 
 export const metadata: Metadata = {
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 }
 
 export default async function DashboardPage() {
-  const session = await getLearningSession()
+  const session = await getSignedLearningSession()
   if (!session) redirect('/')
   if (session.mustChangePassword) redirect('/change-password')
   return <StudentShell user={session}><LearningDashboard /></StudentShell>

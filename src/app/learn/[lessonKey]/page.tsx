@@ -5,7 +5,7 @@ import { InteractiveLessonPlayer } from '@/components/student/InteractiveLessonP
 import { StudentShell } from '@/components/student/StudentShell'
 import { getCoreLesson } from '@/modules/curriculum/application/getLesson'
 import { legacyCurriculumAdapter } from '@/modules/curriculum/infrastructure/legacyCurriculumAdapter'
-import { getLearningSession } from '@/lib/learningAuth'
+import { getSignedLearningSession } from '@/lib/learningAuth'
 import { isPublicPreview } from '@/core/config/appMode'
 import { isInteractiveLessonKey } from '@/modules/learning/presentation/interactiveLessonProfile'
 
@@ -19,7 +19,7 @@ export default async function CoreLessonPage({ params, searchParams }: PageProps
   const query = await searchParams
   const lesson = getCoreLesson(legacyCurriculumAdapter, lessonKey)
   if (!lesson) notFound()
-  const user = await getLearningSession()
+  const user = await getSignedLearningSession()
   if (!isPublicPreview() && !user) {
     const next = `/learn/${lessonKey}${query.step || query.assignment
       ? `?${new URLSearchParams({

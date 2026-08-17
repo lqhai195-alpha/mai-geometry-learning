@@ -14,7 +14,7 @@ import {
   teacherProfiles,
   classroomTeacherAssignments,
 } from '@/db/schema'
-import { requireLearningRole } from '@/lib/learningAuth'
+import { invalidateLearningSessionCache, requireLearningRole } from '@/lib/learningAuth'
 import { canAccessManagement, canManageTeacherLifecycle } from '@/modules/identity/domain/managementAuthorization'
 
 export const runtime = 'nodejs'
@@ -205,6 +205,7 @@ export async function POST(request: Request, context: Context) {
       }),
     })
   })
+  invalidateLearningSessionCache(teacherId)
 
   return NextResponse.json({
     archived: true,

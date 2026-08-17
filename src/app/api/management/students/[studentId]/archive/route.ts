@@ -5,7 +5,7 @@ import { isManagementV2WriteEnabled } from '@/core/config/managementV2'
 import { consumeRateLimit } from '@/core/security/rateLimit'
 import { db, isDbConfigured } from '@/db/client'
 import { adminAuditEvents, classroomStudents, learningUsers, studentProfiles } from '@/db/schema'
-import { requireLearningRole } from '@/lib/learningAuth'
+import { invalidateLearningSessionCache, requireLearningRole } from '@/lib/learningAuth'
 import { canAccessManagement, canManageStudent } from '@/modules/identity/domain/managementAuthorization'
 import { endActiveStudentMembershipsDual } from '@/modules/management/infrastructure/managementV2Repository'
 
@@ -86,6 +86,7 @@ export async function POST(request: Request, context: Context) {
       }),
     })
   })
+  invalidateLearningSessionCache(studentId)
 
   return NextResponse.json({ archived: true, archivedAt })
 }

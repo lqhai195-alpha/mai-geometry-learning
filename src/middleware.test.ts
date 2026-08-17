@@ -113,4 +113,29 @@ describe('learning page redirects', () => {
     expect(response.status).toBe(401)
     await expect(response.json()).resolves.toEqual({ error: 'Bạn cần đăng nhập.' })
   })
+
+  it('defers page signature verification to the server component', async () => {
+    const payload = Buffer.from(JSON.stringify({
+      exp: Math.floor(Date.now() / 1000) + 60,
+      role: 'admin',
+    })).toString('base64url')
+    const response = await middleware(new Request('http://localhost/management', {
+      headers: { cookie: `mai_learning_session=${payload}.invalid-signature` },
+    }))
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('x-middleware-next')).toBe('1')
+  })
+
+  it('still requires a valid signature before protected APIs run', async () => {
+    const payload = Buffer.from(JSON.stringify({
+      exp: Math.floor(Date.now() / 1000) + 60,
+      role: 'admin',
+    })).toString('base64url')
+    const response = await middleware(new Request('http://localhost/api/management/overview', {
+      headers: { cookie: `mai_learning_session=${payload}.invalid-signature` },
+    }))
+
+    expect(response.status).toBe(401)
+  })
 })

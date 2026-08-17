@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { db, isDbConfigured } from '@/db/client'
 import { learningUsers } from '@/db/schema'
-import { hashPassword, publicUser, requireLearningRole, setLearningCookie } from '@/lib/learningAuth'
+import { hashPassword, invalidateLearningSessionCache, publicUser, requireLearningRole, setLearningCookie } from '@/lib/learningAuth'
 
 export const runtime = 'nodejs'
 
@@ -23,6 +23,7 @@ export async function POST(request: Request) {
     temporaryPasswordExpiresAt: null,
   }).where(eq(learningUsers.id, auth.session.id)).returning()
   if (!updated) return NextResponse.json({ error: 'Không tìm thấy tài khoản.' }, { status: 404 })
+  invalidateLearningSessionCache(auth.session.id)
   await setLearningCookie(await publicUser(updated))
   return NextResponse.json({ ok: true })
 }

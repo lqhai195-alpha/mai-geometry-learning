@@ -4,10 +4,10 @@ import { ManagementShell } from '@/components/management/ManagementShell'
 import { managementSectionFrom } from '@/components/management/types'
 import { StudentShell } from '@/components/student/StudentShell'
 import { isManagementV2UiEnabled } from '@/core/config/managementV2'
-import { getLearningSession } from '@/lib/learningAuth'
+import { getSignedLearningSession } from '@/lib/learningAuth'
 
 export default async function ManagementPage({ searchParams }: { searchParams: Promise<{ section?: string | string[] }> }) {
-  const session = await getLearningSession()
+  const session = await getSignedLearningSession()
   if (!session) redirect('/')
   if (session.mustChangePassword) redirect('/change-password')
   if (session.role !== 'admin' && session.role !== 'teacher') redirect('/dashboard')

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { eq } from 'drizzle-orm'
 import { db, isDbConfigured } from '@/db/client'
 import { adminAuditEvents, learningUsers } from '@/db/schema'
-import { hashPassword, requireLearningRole } from '@/lib/learningAuth'
+import { hashPassword, invalidateLearningSessionCache, requireLearningRole } from '@/lib/learningAuth'
 import { generateTemporaryPassword } from '@/lib/studentAccount'
 
 export const runtime = 'nodejs'
@@ -38,6 +38,7 @@ export async function POST(_request: Request, context: { params: Promise<{ userI
       metadata: JSON.stringify({ expiresAt }),
     })
   })
+  invalidateLearningSessionCache(student.id)
 
   return NextResponse.json({ temporaryPassword, expiresAt })
 }
