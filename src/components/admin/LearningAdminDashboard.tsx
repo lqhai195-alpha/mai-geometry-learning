@@ -777,7 +777,9 @@ export function LearningAdminDashboard({ initialRole, section }: { initialRole: 
     overview: { eyebrow: activeRole === 'admin' ? 'Quản trị hệ thống' : 'Không gian giáo viên', title: 'Tổng quan vận hành', description: 'Theo dõi nhịp học và những việc cần ưu tiên.' },
     classrooms: { eyebrow: 'Tổ chức học tập', title: 'Lớp học', description: 'Quản lý lớp theo năm học, khối và giáo viên phụ trách.' },
     teachers: { eyebrow: 'Đội ngũ giảng dạy', title: 'Giáo viên', description: 'Tài khoản, mã đăng ký và phạm vi học sinh phụ trách.' },
-    students: { eyebrow: 'Người học', title: activeRole === 'teacher' ? 'Học sinh của tôi' : 'Học sinh', description: activeRole === 'teacher' ? 'Theo dõi học sinh theo danh sách, lớp và từng bài kiểm tra.' : 'Tài khoản, giáo viên phụ trách và trạng thái học tập.' },
+    students: { eyebrow: 'Người học', title: activeRole === 'teacher' ? 'Học sinh của tôi' : 'Học sinh', description: 'Theo dõi theo danh sách, lớp, chủ đề, luyện tập và từng bài kiểm tra.' },
+    exams: { eyebrow: 'Theo dõi kiểm tra', title: 'Vào thi', description: 'Theo dõi tiến độ tham gia và kết quả bài kiểm tra trên các lớp.' },
+    practice: { eyebrow: 'Tự học có định hướng', title: 'Luyện tập', description: 'Theo dõi số lượt, kết quả gần nhất và lịch sử tự luyện của học sinh.' },
     settings: { eyebrow: 'Thiết lập vận hành', title: 'Năm học', description: 'Quản lý chu kỳ năm học và thời gian mở đăng ký.' },
   }
   const currentCopy = sectionCopy[section]
@@ -830,15 +832,20 @@ export function LearningAdminDashboard({ initialRole, section }: { initialRole: 
           <ManagementPagination {...studentPage} total={filteredStudents.length} itemLabel="học sinh" onPageChange={changeListPage} />
         </section>}
 
-        {section === 'students' && activeRole === 'admin' && <>
-          <ManagementFilterBar kind="student" query={searchQuery} status={accountStatusFilter} teacherId={teacherFilter} teachers={teachers} result={resultFilter} resultCount={filteredStudents.length} showTeacherFilter onQueryChange={(value) => { setSearchQuery(value); resetListSelection() }} onStatusChange={(value) => { setAccountStatusFilter(value); resetListSelection() }} onTeacherChange={(value) => { setTeacherFilter(value); resetListSelection() }} onResultChange={(value) => { setResultFilter(value); resetListSelection() }} onClear={clearListFilters} />
-          <StudentTable students={studentPage.items} canEdit canTransfer onViewResults={(studentId) => void openStudentResults(studentId)} onEdit={openStudentEdit} onResetPassword={(student) => { setModalError(null); setResetTarget(student) }} onLifecycle={openLifecycleDialog} emptyMessage={students.length === 0 ? 'Chưa có tài khoản học sinh. Chọn “Thêm học sinh mới” để tạo tài khoản.' : 'Không có học sinh phù hợp với điều kiện tìm kiếm.'} />
-          <ManagementPagination {...studentPage} total={filteredStudents.length} itemLabel="học sinh" onPageChange={changeListPage} />
-        </>}
-
-        {section === 'students' && activeRole === 'teacher' && <TeacherStudentManagementView
+        {(section === 'students' || section === 'exams' || section === 'practice') && <TeacherStudentManagementView
+          role={activeRole}
           students={students}
+          classrooms={managedClassrooms}
+          initialView={section === 'exams' ? 'exam' : section === 'practice' ? 'practice' : 'all'}
           onViewResults={(studentId) => void openStudentResults(studentId)}
+          onEdit={activeRole === 'admin' ? (studentId) => {
+            const student = students.find((item) => item.id === studentId)
+            if (student) openStudentEdit(student)
+          } : undefined}
+          onTransferTeacher={activeRole === 'admin' ? (studentId) => {
+            const student = students.find((item) => item.id === studentId)
+            if (student) openLifecycleDialog({ kind: 'student-transfer', student })
+          } : undefined}
           onResetPassword={(studentId) => {
             const student = students.find((item) => item.id === studentId)
             if (student) { setModalError(null); setResetTarget(student) }
@@ -851,6 +858,11 @@ export function LearningAdminDashboard({ initialRole, section }: { initialRole: 
             const student = students.find((item) => item.id === studentId)
             if (student) openLifecycleDialog({ kind: 'student-restore', student })
           }}
+          onPurge={activeRole === 'admin' ? (studentId) => {
+            const student = students.find((item) => item.id === studentId)
+            if (student) openLifecycleDialog({ kind: 'student-purge', student })
+          } : undefined}
+          onDataChanged={loadOverview}
         />}
       </>}
 

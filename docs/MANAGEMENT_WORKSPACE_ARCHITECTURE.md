@@ -65,14 +65,18 @@ Không gian quản trị mới phải giúp:
 2. Lớp học
 3. Giáo viên
 4. Học sinh
-5. Thiết lập
+5. Vào thi
+6. Luyện tập
+7. Thiết lập
 
 ### 5.2 Menu giáo viên
 
 1. Tổng quan
 2. Lớp học
 3. Học sinh
-4. Thiết lập
+4. Vào thi
+5. Luyện tập
+6. Thiết lập
 
 ### 5.3 Route
 
@@ -83,6 +87,8 @@ Không gian quản trị mới phải giúp:
     /management/students/[id]/overview
     /management/students/[id]/learning
     /management/students/[id]/account-history
+    /management/exams
+    /management/practice
     /management/classrooms
     /management/classrooms/[id]/overview
     /management/classrooms/[id]/students
@@ -95,8 +101,9 @@ Không gian quản trị mới phải giúp:
 - Route không có quyền phải fail closed ở server, không chỉ redirect bằng client.
 - Teacher mở resource của giáo viên/lớp/học sinh ngoài ownership scope sẽ nhận 404; hành động mà vai trò teacher không được phép thực hiện sẽ nhận 403.
 - Khu học vẫn mở cho admin/teacher để duyệt nội dung, nhưng không ghi progress hay submission của học sinh.
-- Không tạo menu `Kết quả học tập` toàn cục. Kết quả lớp nằm trong chi tiết lớp; kết quả cá nhân nằm trong chi tiết học sinh.
-- Bài kiểm tra được tạo trong chi tiết lớp, không tách thành một menu mất ngữ cảnh ownership.
+- Không tạo menu `Kết quả học tập` toàn cục. Kết quả lớp nằm trong chi tiết lớp; kết quả cá nhân và các lát cắt theo chủ đề nằm trong workspace học sinh.
+- `Vào thi` là lối tắt theo dõi bài kiểm tra trên nhiều lớp và mở trực tiếp lát cắt `Theo kết quả kiểm tra`; tạo, lên lịch, chỉnh sửa và công bố đề vẫn nằm trong chi tiết lớp để giữ đúng ownership.
+- `Luyện tập` là lối tắt theo dõi tự luyện trên nhiều lớp và mở trực tiếp lát cắt `Theo luyện tập`; không tạo thêm engine chấm điểm hoặc bảng dữ liệu luyện tập thứ hai.
 
 ## 6. Cấu trúc màn hình
 
@@ -149,19 +156,26 @@ Trang chủ học sinh đọc lớp hiện tại từ primary membership active 
 - Chi tiết lớp dùng tab nội bộ `Tổng quan / Học sinh / Bài kiểm tra / Kết quả lớp / Thiết lập lớp`; không đẩy tất cả vào một trang.
 - `Kết quả lớp` hợp nhất tiến độ bài học, luyện tập tự do và kết quả kiểm tra nhưng vẫn tách metric theo đúng ngữ cảnh, không trộn điểm thi vào điểm luyện tập.
 
-### 6.5 Không gian Học sinh của giáo viên
+### 6.5 Không gian Học sinh của quản trị viên và giáo viên
 
-Menu `Học sinh` là một workspace theo dõi và hỗ trợ, không tách thêm menu kết quả. Giao diện có ba tab:
+Menu `Học sinh` là một workspace theo dõi và hỗ trợ dùng chung cho admin/teacher, không tách thêm menu kết quả. Admin có phạm vi toàn hệ thống; teacher chỉ thấy học sinh, lớp, đề và lượt làm thuộc own scope. Giao diện có năm tab:
 
 1. `Tất cả học sinh`: hiển thị họ tên, tên đăng nhập, lớp hiện tại, điểm luyện tập trung bình, kết quả kiểm tra và thao tác.
 2. `Theo lớp`: nhóm lớp theo khối và tên, nhóm học sinh trong từng lớp chính hiện tại, có nhóm `Chưa xếp lớp`; cho phép xếp hạng theo điểm luyện tập hoặc sắp xếp theo họ tên. Ranking chỉ hiển thị nội bộ cho giáo viên, không công khai cho học sinh.
-3. `Theo kết quả kiểm tra`: giáo viên chọn một bài kiểm tra trong phạm vi các lớp mình quản lý, sau đó xem danh sách thi, trạng thái tham gia, thời điểm và kết quả từng học sinh.
+3. `Theo chủ đề`: chọn một hình khối và một lớp; mỗi hàng hiển thị tiến độ bài học, trạng thái hoàn thành, kết quả luyện tập trong chuỗi bài học, số lần luyện và hoạt động gần nhất của học sinh.
+4. `Theo luyện tập`: chọn lớp; mỗi hàng hiển thị số lượt tự luyện, kết quả gần nhất, kết quả tốt nhất và thao tác xem toàn bộ lịch sử tự luyện theo hình khối/thời gian.
+5. `Theo kết quả kiểm tra`: chọn một bài kiểm tra trong phạm vi được quản lý, sau đó xem danh sách thi, trạng thái tham gia, thời điểm và kết quả từng học sinh.
+
+Hai nguồn luyện tập phải tách rõ: `Theo chủ đề` chỉ đọc `lesson_practice`, còn `Theo luyện tập` chỉ đọc `self_practice`. Không trộn `classroom_exam` hoặc `remediation` vào hai bảng này.
+
+Section sidebar `Vào thi` và `Luyện tập` tái sử dụng chính workspace trên với tab khởi tạo tương ứng. Người dùng vẫn có thể chuyển giữa năm tab mà không tải một ứng dụng quản trị khác.
 
 Nguyên tắc UI:
 
 - Thanh tìm kiếm là một control gọn, luôn gắn với tab đang xem; bộ lọc chỉ xuất hiện khi có tác dụng trong ngữ cảnh đó.
 - Bảng desktop chuyển thành các hàng có nhãn trên mobile, không bắt cuộn ngang cho tác vụ chính.
 - Thao tác dùng icon có accessible name và tooltip; không dùng dãy nút chữ dài trong mỗi hàng.
+- Học sinh active có thao tác `Chuyển lớp`; modal hiển thị lớp hiện tại và chỉ cho chọn lớp active cùng giáo viên phụ trách. Sau khi xác nhận, membership cũ được đóng và membership mới được tạo trong transaction.
 - Điểm luyện tập và điểm kiểm tra luôn là hai cột/metric độc lập. `classroom_exam` không được tính vào điểm luyện tập trung bình.
 
 Trong menu `Lớp học`, cột giáo viên phụ trách chỉ hiển thị cho admin. Teacher đã ở trong own scope nên bảng chỉ cần lớp, sĩ số, trạng thái đăng ký và các icon thao tác.
@@ -195,6 +209,8 @@ Admin tạo lớp trong chế độ hỗ trợ phải chọn một giáo viên a
 2. Danh sách chỉ gồm học sinh active của giáo viên đang ở "Chưa xếp lớp" trong năm học đó.
 3. Có thể chọn nhiều học sinh; server xử lý trong transaction.
 4. Nếu học sinh đang có lớp chính, đây là luồng "Chuyển lớp", cần xác nhận và đóng membership cũ.
+
+Ngoài chi tiết lớp, thao tác `Chuyển lớp` cũng xuất hiện ở mỗi hàng học sinh trong workspace. Admin và teacher đều dùng cùng endpoint; teacher chỉ chọn được lớp mình sở hữu, admin chỉ chọn được lớp active thuộc đúng giáo viên đang phụ trách học sinh. Chuyển giáo viên và chuyển lớp là hai thao tác độc lập để tránh thay đổi ownership ngoài ý muốn.
 
 ### 7.4 Chuyển giáo viên
 
@@ -243,13 +259,14 @@ Học sinh đang thuộc giáo viên nhưng chưa xếp lớp phải xuất hi�
 | Tạo/sửa/reset/lưu trữ giáo viên; xóa teacher chưa sử dụng | Có | Không | Không |
 | Xem học sinh | Tất cả | Học sinh do mình phụ trách | Bản thân qua hồ sơ học tập |
 | Tạo/sửa/reset/lưu trữ học sinh | Có | Học sinh do mình phụ trách | Không |
-| Chuyển học sinh/giáo viên chủ quản | Có | Không | Không |
+| Chuyển học sinh sang giáo viên chủ quản khác | Có | Không | Không |
 | Tạo/sửa/lưu trữ lớp | Toàn hệ thống; tạo phải chọn owner teacher | Lớp do mình sở hữu | Không |
 | Xếp/chuyển học sinh trong lớp | Tất cả | Trong phạm vi học sinh và lớp của mình | Không |
 | Chọn lớp khi đăng ký | Không áp dụng | Cấu hình lớp được phép nhận | Lớp active của đúng giáo viên; bắt buộc nếu có lựa chọn |
 | Tạo/giao bài | Có; created_by là admin, quyền quản lý theo owner lớp | Lớp do mình sở hữu | Không |
 | Tạo/lên lịch/công bố bài kiểm tra | Có; phải chọn lớp và ghi actor thực tế | Lớp do mình sở hữu | Không |
 | Xem kết quả | Tất cả | Học sinh/lớp của mình | Kết quả của mình |
+| Xem lát cắt theo chủ đề/tự luyện | Tất cả | Học sinh/lớp của mình | Bản thân qua hồ sơ học tập |
 | Xem audit log | Global audit | Chỉ resource history của lớp/học sinh mình quản lý | Không |
 
 Admin có thể thực hiện nghiệp vụ thay giáo viên, nhưng mọi bản ghi phải lưu actorId thực tế; không giả mạo người tạo.
@@ -438,7 +455,7 @@ Mỗi trang và mutation cần có:
 | Classroom schema | Đã có academic year, primary membership, khối, vòng đời và ownership hiện tại | Tốt | Tiếp tục giữ verification khi scale dữ liệu |
 | Classroom API | Tạo/list/sửa/đóng/lưu trữ, membership, move class và exam scope đã có | Khá | Bổ sung pagination server và bulk operation nâng cao |
 | UI quản lý lớp | Đã có danh sách, chi tiết lớp, học sinh, tổng quan và bài kiểm tra | Khá | Bổ sung biểu đồ xu hướng và thao tác nâng cao |
-| Báo cáo kết quả | Đã có progress/submission, learning record và workspace học sinh ba tab cho giáo viên | Khá | Snapshot attribution, class aggregate và phân tích theo câu/kỹ năng |
+| Báo cáo kết quả | Đã có progress/submission, learning record và workspace năm tab dùng chung cho admin/teacher | Khá | Snapshot attribution, class aggregate và phân tích theo câu/kỹ năng |
 | Thống kê truy cập | Chưa có phiên/sự kiện đáng tin cậy | Chưa đạt | Tạo minimal activity/session model và privacy gate |
 | Shell quản trị | `ManagementShell` theo vai trò, desktop/mobile nav và section riêng đã có | Tốt | Tiếp tục tách `LearningAdminDashboard` thành feature nhỏ hơn |
 | Hiệu năng danh sách | Overview tải tập dữ liệu rộng, lọc/phân trang ở client | Chưa đạt khi scale | Query theo scope, aggregate và pagination ở server |

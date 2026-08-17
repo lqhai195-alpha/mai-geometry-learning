@@ -568,6 +568,30 @@ Bulk mutation dùng Idempotency-Key và trả succeeded/failed theo từng stude
 - `GET /api/dashboard` của học sinh đọc primary membership active trong current academic year; owner lớp hiện tại là nguồn liên hệ giáo viên, còn `student_profiles.teacher_id` chỉ là fallback khi học sinh đang ở nhóm Unassigned.
 - Recent submission trên dashboard học sinh loại `remediation` và `classroom_exam`; hai nhóm này có màn hình và metric riêng, không được trộn vào lịch sử luyện tập.
 
+### 7.7 Student learning analytics
+
+`GET /api/management/student-learning-analytics`
+
+- Query `view=topic|practice`.
+- `classroomId=all|unassigned|uuid`; mặc định `all`.
+- Với `view=topic`, `lessonKey` bắt buộc và phải thuộc danh sách chín bài học chuẩn.
+- Admin nhận học sinh toàn hệ thống theo bộ lọc; teacher chỉ nhận học sinh có `student_profiles.teacher_id` trùng session và lớp thuộc own scope.
+- `topic` trả mỗi học sinh một hàng gồm progress của lesson đã chọn, latest valid `lesson_practice`, tổng số lượt `lesson_practice` và thời điểm hoạt động gần nhất.
+- `practice` chỉ tổng hợp `self_practice`: tổng số lượt, lượt gần nhất và điểm tốt nhất. Không tính `lesson_practice`, `classroom_exam` hoặc `remediation`.
+- Resource ngoài scope phải trả 404; vai trò không được phép trả 403.
+
+`GET /api/management/students/[id]/practice-history`
+
+- Chỉ admin hoặc giáo viên đang phụ trách học sinh được đọc.
+- Trả toàn bộ submission `self_practice` hợp lệ theo thứ tự mới nhất trước, gồm hình khối, điểm, tổng số câu và thời điểm nộp.
+- Không trả answers hoặc expected answer trong API lịch sử tổng hợp.
+
+`POST /api/management/students/[id]/move-class`
+
+- UI gửi `classroomId` của lớp đích; server kiểm tra lớp active và cùng giáo viên phụ trách với học sinh.
+- Mutation đóng primary membership cũ, tạo primary membership mới, đồng bộ bảng legacy trong transaction và ghi audit event.
+- Đây là chuyển lớp trong cùng teacher; chuyển giáo viên dùng endpoint/wizard riêng.
+
 ## 8. Metric contract bổ sung
 
 - Latest attempt identity dùng assessment_unit_key: assignment id, teacher exercise id, lesson practice + lesson key, self-practice + lesson key hoặc classroom exam id.
