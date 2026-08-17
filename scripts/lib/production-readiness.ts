@@ -42,10 +42,6 @@ export function productionReadinessErrors(
   if (!hasValidEmail(env.NEXT_PUBLIC_SUPPORT_EMAIL) && !status.privacyContactRouteApproved) {
     errors.push('Chưa duyệt kênh tiếp nhận yêu cầu về dữ liệu.')
   }
-  if (status.globalPracticeHubEnabled) {
-    errors.push('Trung tâm Luyện tập toàn cục phải được tắt khi go-live.')
-  }
-
   for (const lessonKey of CORE_LESSON_KEYS) {
     if (status.curriculum[lessonKey] !== 'approved') {
       errors.push(`Bài ${lessonKey} chưa được chủ sở hữu/giáo viên duyệt.`)

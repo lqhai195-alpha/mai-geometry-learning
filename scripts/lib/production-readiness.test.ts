@@ -7,7 +7,7 @@ function approvedStatus(): ProductionReleaseStatus {
     legalContentApproved: true,
     privacyContactRouteApproved: true,
     backupAndRestoreVerified: true,
-    globalPracticeHubEnabled: false,
+    globalPracticeHubEnabled: true,
     curriculum: Object.fromEntries(CORE_LESSON_KEYS.map((key) => [key, 'approved'])),
     approvedBy: 'Chủ sở hữu',
     approvedAt: '2026-08-14T09:00:00+07:00',

@@ -19,7 +19,7 @@ Tài liệu này là cổng chặn phát hành. Không đánh dấu hoàn tất 
 ## 3. Database production
 
 - [x] Tạo database Turso riêng cho production; không dùng database local hoặc preview.
-- [x] Chạy đủ 15 migration của baseline hiện tại trên database production.
+- [x] Chạy đủ 19 migration của baseline hiện tại trên database production.
 - [x] Management V2: rehearsal additive migration trên database clone, restore đạt và verification V1-V7 đạt.
 - [x] Management V2: migration 0016 + backfill Turso production và verification V1-V7 đạt; owner chủ động bỏ backup vì toàn bộ dữ liệu hiện tại là dữ liệu test.
 - [x] Management V2: dual-write, so sánh legacy/V2 và bật V2_READ + V2_UI trên production.
@@ -37,7 +37,7 @@ Tài liệu này là cổng chặn phát hành. Không đánh dấu hoàn tất 
 - [x] `pnpm cf:build:production`
 - [ ] Kiểm tra desktop, tablet và mobile: trang chủ, đăng ký, đăng nhập, chín bài học, nộp bài, trang quản trị, đặt lại mật khẩu, trang pháp lý.
 - [x] Trang chủ đã qua smoke test desktop, tablet và mobile, không tràn ngang.
-- [x] Xác nhận `/practice` và các công cụ cũ không xuất hiện trong production; API quản trị cũ trả `404`.
+- [x] Xác nhận `/practice` và `/exams` hoạt động trong production; API quản trị cũ trả `404`.
 
 ## 5. Phát hành
 

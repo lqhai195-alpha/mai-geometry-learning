@@ -2,7 +2,7 @@
   "legalContentApproved": true,
   "privacyContactRouteApproved": true,
   "backupAndRestoreVerified": false,
-  "globalPracticeHubEnabled": false,
+  "globalPracticeHubEnabled": true,
   "curriculum": {
     "rectangular_prism": "approved",
     "cube": "approved",
