@@ -2,10 +2,11 @@
 
 **Trạng thái:** Đã khóa kiến trúc; baseline năm học, lớp, membership và workspace theo vai trò đang chạy production; analytics nâng cao tiếp tục theo roadmap
 **Ngày chốt:** 2026-08-16
-**Phạm vi:** Quản trị viên, giáo viên, lớp học, học sinh, bài giao, kết quả và hoạt động
+**Phạm vi:** Quản trị viên, giáo viên, lớp học, học sinh, bài giao, bài kiểm tra, kết quả và hoạt động
 **Tài liệu quyết định:** docs/adr/0002-role-based-management-workspace-and-first-class-classrooms.md
 **Hợp đồng kỹ thuật:** docs/MANAGEMENT_DOMAIN_DATA_API_CONTRACT.md
 **Migration và nghiệm thu:** docs/MANAGEMENT_MIGRATION_ACCEPTANCE_PLAN.md
+**Đánh giá, tự luyện và bài kiểm tra:** docs/ASSESSMENT_EXAM_PRACTICE_ARCHITECTURE.md
 
 > Tài liệu này là nguồn chuẩn về sản phẩm và UX. Hợp đồng domain/data/API và migration plan là nguồn chuẩn cho implementation. Các mục ghi "kiến trúc đích" hoặc analytics nâng cao vẫn là roadmap; baseline vận hành được xác nhận trong trạng thái tài liệu và checklist phát hành.
 
@@ -45,6 +46,8 @@ Không gian quản trị mới phải giúp:
                 -> có nhiều Student membership
                 -> có nhiều Assignment
                      -> có Assessment session và Submission
+                -> có nhiều Classroom exam
+                     -> có Participant, Assessment session và Submission
 
 - teacher_code gồm 4 chữ số, dùng để học sinh đăng ký đúng giáo viên phụ trách. Đây không phải mã lớp.
 - Sau khi mã giáo viên hợp lệ, form đăng ký tải danh sách lớp active đang mở nhận học sinh của giáo viên đó.
@@ -59,20 +62,17 @@ Không gian quản trị mới phải giúp:
 ### 5.1 Menu quản trị viên
 
 1. Tổng quan
-2. Giáo viên
-3. Học sinh
-4. Lớp học
-5. Bài giao
-6. Kết quả
-7. Hoạt động
+2. Lớp học
+3. Giáo viên
+4. Học sinh
+5. Thiết lập
 
 ### 5.2 Menu giáo viên
 
 1. Tổng quan
 2. Lớp học
 3. Học sinh
-4. Bài giao
-5. Kết quả
+4. Thiết lập
 
 ### 5.3 Route
 
@@ -80,20 +80,23 @@ Không gian quản trị mới phải giúp:
     /management/teachers
     /management/teachers/[id]
     /management/students
-    /management/students/[id]
+    /management/students/[id]/overview
+    /management/students/[id]/learning
+    /management/students/[id]/account-history
     /management/classrooms
     /management/classrooms/[id]/overview
     /management/classrooms/[id]/students
-    /management/classrooms/[id]/assignments
+    /management/classrooms/[id]/exams
     /management/classrooms/[id]/results
-    /management/assignments
-    /management/results
-    /management/activity
+    /management/classrooms/[id]/settings
+    /management/settings
 
 - /management chuyển hướng theo vai trò đến /management/overview.
 - Route không có quyền phải fail closed ở server, không chỉ redirect bằng client.
 - Teacher mở resource của giáo viên/lớp/học sinh ngoài ownership scope sẽ nhận 404; hành động mà vai trò teacher không được phép thực hiện sẽ nhận 403.
 - Khu học vẫn mở cho admin/teacher để duyệt nội dung, nhưng không ghi progress hay submission của học sinh.
+- Không tạo menu `Kết quả học tập` toàn cục. Kết quả lớp nằm trong chi tiết lớp; kết quả cá nhân nằm trong chi tiết học sinh.
+- Bài kiểm tra được tạo trong chi tiết lớp, không tách thành một menu mất ngữ cảnh ownership.
 
 ## 6. Cấu trúc màn hình
 
@@ -125,16 +128,17 @@ Thứ tự ưu tiên:
 2. Học sinh có hoạt động trong kỳ, lượt nộp bài, điểm trung bình.
 3. Tiến độ theo lớp và theo chủ đề hình học.
 4. Danh sách cần hỗ trợ: ít hoạt động, tiến độ đứng lâu, kết quả gần nhất thấp.
-5. Bài giao sắp đến hạn/chưa có người nộp.
+5. Bài kiểm tra sắp diễn ra, đang mở hoặc có học sinh chưa tham gia.
 
 ### 6.4 Danh sách và trang chi tiết
 
 - Danh sách giáo viên: xưng hô, họ tên, tên đăng nhập, mã giáo viên, số điện thoại, số lớp, số học sinh, hoạt động gần nhất, trạng thái, thao tác.
-- Chi tiết giáo viên: tổng quan, các lớp, học sinh, kết quả, lịch sử quản trị.
+- Chi tiết giáo viên: tổng quan, các lớp, học sinh và lịch sử quản trị; kết quả drill-down qua lớp/học sinh tương ứng.
 - Danh sách học sinh: họ tên, tên đăng nhập, giáo viên, lớp chính, tiến độ, lần nộp gần nhất, điểm gần nhất, trạng thái, thao tác.
-- Chi tiết học sinh: hồ sơ gọn, bài đã học, các lần luyện tập, bài giao, lịch sử chuyển lớp/giáo viên và tác vụ tài khoản.
+- Chi tiết học sinh dùng ba vùng `Tổng quan / Học tập / Tài khoản và lịch sử`; phần Học tập chứa bài đã học, luyện trong bài, tự luyện, bài kiểm tra và các lần nộp.
 - Danh sách lớp: tên lớp, khối, năm học, giáo viên, sĩ số, mức hoạt động, tiến độ, điểm trung bình và trạng thái.
-- Chi tiết lớp dùng tab nội bộ "Tổng quan / Học sinh / Bài giao / Kết quả"; không đẩy tất cả vào một trang.
+- Chi tiết lớp dùng tab nội bộ `Tổng quan / Học sinh / Bài kiểm tra / Kết quả lớp / Thiết lập lớp`; không đẩy tất cả vào một trang.
+- `Kết quả lớp` hợp nhất tiến độ bài học, luyện tập tự do và kết quả kiểm tra nhưng vẫn tách metric theo đúng ngữ cảnh, không trộn điểm thi vào điểm luyện tập.
 
 ## 7. Luồng lớp học
 
@@ -218,6 +222,7 @@ Học sinh đang thuộc giáo viên nhưng chưa xếp lớp phải xuất hi�
 | Xếp/chuyển học sinh trong lớp | Tất cả | Trong phạm vi học sinh và lớp của mình | Không |
 | Chọn lớp khi đăng ký | Không áp dụng | Cấu hình lớp được phép nhận | Lớp active của đúng giáo viên; bắt buộc nếu có lựa chọn |
 | Tạo/giao bài | Có; created_by là admin, quyền quản lý theo owner lớp | Lớp do mình sở hữu | Không |
+| Tạo/lên lịch/công bố bài kiểm tra | Có; phải chọn lớp và ghi actor thực tế | Lớp do mình sở hữu | Không |
 | Xem kết quả | Tất cả | Học sinh/lớp của mình | Kết quả của mình |
 | Xem audit log | Global audit | Chỉ resource history của lớp/học sinh mình quản lý | Không |
 
@@ -237,7 +242,7 @@ Admin có thể thực hiện nghiệp vụ thay giáo viên, nhưng mọi bản
 | Tiến độ lớp | Trung bình tỷ lệ hoàn thành của học sinh active trên các bài thuộc khối/lớp đang lọc |
 | Tỷ lệ hoàn thành | Số học sinh hoàn thành / số học sinh active được giao hoặc thuộc phạm vi tính; luôn hiện mẫu số |
 
-"Đơn vị bài/ngữ cảnh" được khóa bằng lesson practice, assignment hoặc teacher exercise cụ thể. Điểm headline không tính self-assessment và không trộn remediation thành một bài độc lập; lượt remediation được hiển thị riêng. Mọi điểm trung bình phải kèm độ phủ, ví dụ "7,6/10 · 24/30 học sinh có dữ liệu", để tránh hiểu sai lớp chưa có đủ lượt làm.
+"Đơn vị bài/ngữ cảnh" được khóa bằng assessment unit key: lesson practice, self-practice, assignment hoặc teacher exercise cụ thể. Điểm headline không tính self-assessment và không trộn remediation thành một bài độc lập; lượt remediation được hiển thị riêng. Classroom exam báo cáo thành nhóm kiểm tra riêng, không trộn vào điểm luyện tập trung bình. Mọi điểm trung bình phải kèm độ phủ, ví dụ "7,6/10 · 24/30 học sinh có dữ liệu", để tránh hiểu sai lớp chưa có đủ lượt làm.
 
 ### Nhóm "Cần hỗ trợ"
 
@@ -305,6 +310,8 @@ Báo cáo lịch sử dùng snapshot, không suy ra từ student_profiles.teache
 ### 10.6 assignments
 
 Chuẩn hóa trạng thái draft, published, closed, archived; tách created_by bất biến khỏi owner hiện tại của lớp. Assignment tham chiếu lesson/content revision đã phát hành.
+
+Classroom exam không mở rộng từ assignment. Definition/version, lịch thi, participant roster, thời gian server và result release policy dùng contract riêng tại `docs/ASSESSMENT_EXAM_PRACTICE_ARCHITECTURE.md`.
 
 ### 10.7 Hoạt động, tiến độ và reporting snapshot
 
@@ -377,9 +384,9 @@ Mỗi trang và mutation cần có:
 - Danh sách/chi tiết giáo viên, chuyển học sinh, chuyển nguyên lớp, archive/restore.
 - Gate: không mất lịch sử và không để lại ownership mồ côi.
 
-### Giai đoạn 4 - Bài giao và kết quả
+### Giai đoạn 4 - Bài kiểm tra và hiệu quả học tập
 
-- Quản lý assignment, kết quả lớp/học sinh, drill-down đến submission.
+- Quản lý bài kiểm tra trong từng lớp, kết quả lớp/học sinh và drill-down đến submission; tự luyện dùng Assessment Engine chung theo tài liệu đánh giá riêng.
 - Gate: metric đối chiếu đúng với dữ liệu mẫu và quy tắc "lần mới nhất".
 
 ### Giai đoạn 5 - Tổng quan và activity analytics
@@ -400,14 +407,14 @@ Mỗi trang và mutation cần có:
 | Mã giáo viên 4 số | Đã có và gắn ownership học sinh | Tốt | Giữ tách biệt với mã lớp |
 | Quản lý tài khoản | Tạo/sửa/reset/archive/restore/transfer đã có | Khá | Đưa vào trang riêng, pagination server, luồng bàn giao lớp |
 | Audit tài khoản | Đã có admin_audit_events | Khá | Thêm audit cho lớp, membership, assignment và export |
-| Classroom schema | Đã có lớp, join code, membership | Một phần | Thêm khối, năm học, vòng đời và invariant lớp chính |
-| Classroom API | Mới tạo/list và thêm học sinh theo username | Thấp | CRUD đầy đủ, public registration lookup, bulk assign, move, archive, admin scope, pagination |
-| UI quản lý lớp | Chưa có workspace đầy đủ | Chưa đạt | Xây theo route và flow tài liệu này |
+| Classroom schema | Đã có academic year, primary membership, khối, vòng đời và ownership hiện tại | Tốt | Tiếp tục giữ verification khi scale dữ liệu |
+| Classroom API | Tạo/list/sửa/đóng/lưu trữ, membership, move class và exam scope đã có | Khá | Bổ sung pagination server và bulk operation nâng cao |
+| UI quản lý lớp | Đã có danh sách, chi tiết lớp, học sinh, tổng quan và bài kiểm tra | Khá | Bổ sung biểu đồ xu hướng và thao tác nâng cao |
 | Báo cáo kết quả | Đã có progress/submission và learning record | Khá | Snapshot attribution, class aggregate, filter và drill-down |
 | Thống kê truy cập | Chưa có phiên/sự kiện đáng tin cậy | Chưa đạt | Tạo minimal activity/session model và privacy gate |
-| Shell quản trị | Đang tải dashboard 710 dòng trong StudentShell | Chưa đạt | Tạo ManagementShell và tách feature/page |
+| Shell quản trị | `ManagementShell` theo vai trò, desktop/mobile nav và section riêng đã có | Tốt | Tiếp tục tách `LearningAdminDashboard` thành feature nhỏ hơn |
 | Hiệu năng danh sách | Overview tải tập dữ liệu rộng, lọc/phân trang ở client | Chưa đạt khi scale | Query theo scope, aggregate và pagination ở server |
-| Dữ liệu UAT | Production hiện có rất ít tài khoản và chưa có lớp | Chưa đủ | Bộ dữ liệu QA có nhiều giáo viên/lớp/học sinh/lịch sử |
+| Dữ liệu UAT | Đã có fixture và integration test cục bộ; dữ liệu production vẫn nhỏ | Một phần | Tạo bộ QA nhiều lớp/học sinh trước pilot thật |
 
 ## 16. Kết luận phù hợp vận hành
 
@@ -417,5 +424,7 @@ Các điều kiện P0 về academic year, membership invariant, ownership histo
 
 Trạng thái hiện tại:
 
-- **Go:** bắt đầu code Giai đoạn 0 theo chiến lược additive/expand.
-- **No-Go:** chưa xây dashboard biểu đồ hoặc cutover production trước khi migration rehearsal, dual-write verification và test matrix đạt.
+- **Đã triển khai local:** baseline Management V2, chi tiết lớp, danh sách học sinh trong lớp, bài kiểm tra theo lớp, tiến độ nộp và công bố kết quả.
+- **Đã kiểm thử:** migration rehearsal, typecheck, integration test Assessment/Exam, full test suite, production build và QA trực quan desktop/mobile.
+- **Chưa phát hành trong đợt này:** chưa commit, push hoặc deploy; production cần bật đúng các flag Management V2 và chạy migration 0017 trước cutover.
+- **Roadmap:** analytics truy cập, biểu đồ xu hướng, pagination server quy mô lớn, exam invalidate/retake và production observability.

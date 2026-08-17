@@ -39,7 +39,10 @@ function statusText(lesson: LearningRecordLesson) {
 }
 
 function sourceText(source: string) {
-  return source === 'teacher_exercise' ? 'Bài giáo viên giao' : 'Luyện trong bài học'
+  if (source === 'teacher_exercise') return 'Bài giáo viên giao'
+  if (source === 'self_practice') return 'Tự luyện'
+  if (source === 'classroom_exam') return 'Bài kiểm tra'
+  return 'Luyện trong bài học'
 }
 
 function topicText(topic: string) {

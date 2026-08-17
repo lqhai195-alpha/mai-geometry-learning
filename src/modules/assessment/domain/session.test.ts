@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  assessmentUnitKey,
   getAssessmentSessionAccess,
   getAssessmentSessionState,
   parseAssessmentSnapshot,
@@ -22,6 +23,8 @@ describe('assessment session snapshot', () => {
     expect(getAssessmentSessionState({ status: 'active', expiresAt: 99, now: 100 })).toBe('expired')
     expect(getAssessmentSessionState({ status: 'submitted', expiresAt: 999, now: 100 })).toBe('submitted')
     expect(getAssessmentSessionState({ status: 'active', expiresAt: 999, now: 100 })).toBe('active')
+    expect(getAssessmentSessionState({ source: 'self_practice', status: 'active', expiresAt: 99, now: 100 })).toBe('active')
+    expect(getAssessmentSessionState({ source: 'classroom_exam', status: 'active', expiresAt: 999, deadlineAt: 100, now: 100 })).toBe('expired')
   })
 
   it('hides sessions owned by another student', () => {
@@ -32,5 +35,11 @@ describe('assessment session snapshot', () => {
       expiresAt: 999,
       now: 100,
     })).toBe('not_found')
+  })
+
+  it('creates stable reporting identities for each assessment context', () => {
+    expect(assessmentUnitKey({ source: 'self_practice', shapeKey: 'cube' })).toBe('self_practice:cube')
+    expect(assessmentUnitKey({ source: 'classroom_exam', shapeKey: 'cube', classroomExamId: 'exam-1' })).toBe('classroom_exam:exam-1')
+    expect(assessmentUnitKey({ source: 'lesson_practice', shapeKey: 'cube', assignmentId: 'assignment-1' })).toBe('assignment:assignment-1')
   })
 })

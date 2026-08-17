@@ -12,6 +12,14 @@ function TodayIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5 12 4l8 5.5v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1Z" /></svg>
 }
 
+function ExamIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 8h6M9 12h6M9 16h3" /><path d="m15 16 1.5 1.5L20 14" /></svg>
+}
+
+function PracticeIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM8 9h8M8 13h5" /><path d="m14.5 16 1.5 1.5 3-3" /></svg>
+}
+
 function AccountIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" /><path d="M4.5 20c.8-3.8 3.3-5.7 7.5-5.7s6.7 1.9 7.5 5.7" /></svg>
 }
@@ -27,6 +35,9 @@ export function MobileAppChrome({
 }) {
   const pathname = usePathname()
   const isHome = pathname === '/dashboard'
+  const isExams = pathname.startsWith('/exams')
+  const isPractice = pathname.startsWith('/practice')
+  const pageLabel = isHome ? 'Hôm nay học gì' : isExams ? 'Vào thi' : isPractice ? 'Luyện tập' : 'Không gian học tập'
   const profileLabel = user?.role === 'admin'
     ? 'Quản trị hệ thống'
     : user?.role === 'teacher'
@@ -42,7 +53,7 @@ export function MobileAppChrome({
       <header className="student-mobile-appbar">
         <a href="/dashboard" className="student-mobile-brand" aria-label="Hình học 3D">
           <GeometryBrandMark className="student-brand-mark" />
-          <span><small>Hình học 3D</small><b>{isHome ? 'Hôm nay học gì' : 'Không gian học tập'}</b></span>
+          <span><small>Hình học 3D</small><b>{pageLabel}</b></span>
         </a>
         {PREVIEW_MODE ? <span className="student-mobile-preview">Công khai</span> : <span className="student-mobile-avatar" aria-hidden="true">{user?.name.trim().slice(0, 1).toUpperCase() || '?'}</span>}
       </header>
@@ -51,6 +62,12 @@ export function MobileAppChrome({
         <a href="/dashboard" className={isHome ? 'is-active' : ''} aria-current={isHome ? 'page' : undefined}>
           <TodayIcon /><span>Hôm nay học gì</span>
         </a>
+        {user?.role === 'student' && <a href="/exams" className={isExams ? 'is-active' : ''} aria-current={isExams ? 'page' : undefined}>
+          <ExamIcon /><span>Vào thi</span>
+        </a>}
+        {user?.role === 'student' && <a href="/practice" className={isPractice ? 'is-active' : ''} aria-current={isPractice ? 'page' : undefined}>
+          <PracticeIcon /><span>Luyện tập</span>
+        </a>}
         <DialogTrigger>
           <Button className="student-mobile-account-tab"><AccountIcon /><span>Tài khoản</span></Button>
           <AnimatePresence>

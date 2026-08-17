@@ -1,0 +1,160 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createClient, type Client } from '@libsql/client'
+import { drizzle } from 'drizzle-orm/libsql'
+import { migrate } from 'drizzle-orm/libsql/migrator'
+import { eq } from 'drizzle-orm'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import * as schema from '@/db/schema'
+
+const state = vi.hoisted(() => ({
+  database: null as unknown,
+  sessionCookie: undefined as string | undefined,
+}))
+
+vi.mock('@/db/client', () => ({
+  get db() { return state.database },
+  getDb: () => state.database,
+  isDbConfigured: () => Boolean(state.database),
+}))
+
+vi.mock('next/headers', () => ({
+  cookies: async () => ({
+    get: () => state.sessionCookie ? { name: 'mai_learning_session', value: state.sessionCookie } : undefined,
+    set: (_name: string, value: string) => { state.sessionCookie = value },
+    delete: () => { state.sessionCookie = undefined },
+  }),
+}))
+
+let client: Client
+let database: ReturnType<typeof drizzle<typeof schema>>
+let testDirectory: string
+const originalAuthSecret = process.env.AUTH_SECRET
+const originalAppMode = process.env.NEXT_PUBLIC_APP_MODE
+
+function jsonRequest(url: string, body?: unknown, method = 'POST') {
+  return new Request(url, {
+    method,
+    headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+}
+
+describe('self-practice and classroom exam flows', () => {
+  const teacherId = crypto.randomUUID()
+  const studentId = crypto.randomUUID()
+  const yearId = crypto.randomUUID()
+  const classroomId = crypto.randomUUID()
+
+  beforeAll(async () => {
+    process.env.AUTH_SECRET = 'assessment-exam-flow-secret-with-at-least-32-characters'
+    process.env.NEXT_PUBLIC_APP_MODE = 'development'
+    testDirectory = await mkdtemp(join(tmpdir(), 'mai-assessment-exams-'))
+    client = createClient({ url: `file:${join(testDirectory, 'flows.db')}` })
+    database = drizzle(client, { schema })
+    await migrate(database, { migrationsFolder: './drizzle' })
+    state.database = database
+    const { hashPassword } = await import('@/lib/learningAuth')
+    const now = Math.floor(Date.now() / 1000)
+    await database.insert(schema.learningUsers).values([
+      { id: teacherId, name: 'Cô Mai kiểm thử', username: 'teacher.exam', email: 'teacher.exam@example.invalid', passwordHash: hashPassword('teacher-exam-password'), role: 'teacher' },
+      { id: studentId, name: 'Học sinh kiểm thử', username: 'student.exam', email: 'student.exam@example.invalid', passwordHash: hashPassword('student-exam-password'), role: 'student' },
+    ])
+    await database.insert(schema.teacherProfiles).values({ userId: teacherId, teacherCode: '3272', teacherTitle: 'co' })
+    await database.insert(schema.studentProfiles).values({ userId: studentId, teacherId })
+    await database.insert(schema.academicYears).values({ id: yearId, label: '2026-2027 exam test', startAt: now - 86_400, endAt: now + 31_536_000, status: 'active', registrationOpen: 1, createdBy: teacherId })
+    await database.insert(schema.classrooms).values({ id: classroomId, teacherId, currentTeacherId: teacherId, name: '7A exam test', normalizedName: '7a exam test', joinCode: 'EXAM01', academicYearId: yearId, gradeLevel: 7, status: 'active', enrollmentOpen: 1, createdBy: teacherId })
+    await database.insert(schema.classroomMemberships).values({ id: crypto.randomUUID(), classroomId, studentId, academicYearId: yearId, isPrimary: 1, status: 'active', joinedAt: now, membershipSource: 'admin_assignment', addedBy: teacherId })
+  })
+
+  afterAll(async () => {
+    state.database = null
+    state.sessionCookie = undefined
+    client.close()
+    await rm(testDirectory, { recursive: true, force: true })
+    if (originalAuthSecret === undefined) delete process.env.AUTH_SECRET
+    else process.env.AUTH_SECRET = originalAuthSecret
+    if (originalAppMode === undefined) delete process.env.NEXT_PUBLIC_APP_MODE
+    else process.env.NEXT_PUBLIC_APP_MODE = originalAppMode
+  })
+
+  it('resumes self-practice and keeps one active draft', async () => {
+    const loginRoute = await import('@/app/api/auth/login/route')
+    const sessionsRoute = await import('@/app/api/student/assessment-sessions/route')
+    const sessionRoute = await import('@/app/api/student/assessment-sessions/[sessionId]/route')
+    expect((await loginRoute.POST(jsonRequest('http://test/api/auth/login', { identifier: 'student.exam', password: 'student-exam-password' }))).status).toBe(200)
+    const first = await sessionsRoute.POST(jsonRequest('http://test/api/student/assessment-sessions', { shapeKey: 'cube', source: 'self_practice', blueprint: 'self-practice-standard-10-v1' }))
+    expect(first.status).toBe(201)
+    const firstPayload = await first.json() as { session: { id: string; questions: Array<{ id: string }> } }
+    expect(firstPayload.session.questions).toHaveLength(10)
+    const questionId = firstPayload.session.questions[0]!.id
+    const saved = await sessionRoute.PUT(jsonRequest('http://test/api/student/assessment-sessions/session', { answers: { [questionId]: 'A' }, currentQuestionId: questionId, revision: 0 }, 'PUT'), { params: Promise.resolve({ sessionId: firstPayload.session.id }) })
+    expect(saved.status).toBe(200)
+    const resumed = await sessionsRoute.POST(jsonRequest('http://test/api/student/assessment-sessions', { shapeKey: 'cube', source: 'self_practice', blueprint: 'self-practice-standard-10-v1' }))
+    expect(resumed.status).toBe(200)
+    await expect(resumed.json()).resolves.toMatchObject({ session: { id: firstPayload.session.id, draft: { answers: { [questionId]: 'A' }, revision: 1 } }, resumed: true })
+  })
+
+  it('runs an exam, hides the score, then releases the full review', async () => {
+    const loginRoute = await import('@/app/api/auth/login/route')
+    const managementExamsRoute = await import('@/app/api/management/classrooms/[classroomId]/exams/route')
+    const publishRoute = await import('@/app/api/management/classrooms/[classroomId]/exams/[examId]/publish-results/route')
+    const studentExamsRoute = await import('@/app/api/student/exams/route')
+    const startRoute = await import('@/app/api/student/exams/[examId]/start/route')
+    const sessionRoute = await import('@/app/api/student/assessment-sessions/[sessionId]/route')
+    const submissionsRoute = await import('@/app/api/student/submissions/route')
+    const resultRoute = await import('@/app/api/student/exams/[examId]/route')
+    const now = Math.floor(Date.now() / 1000)
+
+    state.sessionCookie = undefined
+    expect((await loginRoute.POST(jsonRequest('http://test/api/auth/login', { identifier: 'teacher.exam', password: 'teacher-exam-password' }))).status).toBe(200)
+    const created = await managementExamsRoute.POST(jsonRequest('http://test/api/management/classrooms/classroom/exams', {
+      title: 'Kiểm tra hình lập phương',
+      instructions: 'Đọc kỹ từng câu.',
+      shapeKeys: ['cube', 'rectangular_prism'],
+      questionCount: 15,
+      difficulty: 'hard',
+      openAt: now - 5,
+      closeAt: now + 600,
+      durationMinutes: 10,
+      resultDetailLevel: 'full_review',
+    }), { params: Promise.resolve({ classroomId }) })
+    if (!created) throw new Error('Exam creation route did not return a response.')
+    expect(created.status).toBe(201)
+    const { exam } = await created.json() as { exam: { id: string; shapeKeys: string[]; questionCount: number; difficulty: string } }
+    expect(exam).toMatchObject({ shapeKeys: ['cube', 'rectangular_prism'], questionCount: 15, difficulty: 'hard' })
+
+    state.sessionCookie = undefined
+    expect((await loginRoute.POST(jsonRequest('http://test/api/auth/login', { identifier: 'student.exam', password: 'student-exam-password' }))).status).toBe(200)
+    const listing = await studentExamsRoute.GET()
+    expect(listing.status).toBe(200)
+    expect((await listing.json() as { exams: Array<{ id: string; status: string }> }).exams).toEqual(expect.arrayContaining([expect.objectContaining({ id: exam.id, status: 'open' })]))
+    const started = await startRoute.POST(jsonRequest(`http://test/api/student/exams/${exam.id}/start`), { params: Promise.resolve({ examId: exam.id }) })
+    expect(started.status).toBe(201)
+    const startedPayload = await started.json() as { session: { id: string; questions: Array<{ id: string; options?: string[] }> } }
+    expect(startedPayload.session.questions).toHaveLength(15)
+    const answers = Object.fromEntries(startedPayload.session.questions.map((question) => [question.id, question.options?.[0] ?? '']))
+    expect((await sessionRoute.PUT(jsonRequest('http://test/api/student/assessment-sessions/session', { answers, currentQuestionId: startedPayload.session.questions.at(-1)!.id, revision: 0 }, 'PUT'), { params: Promise.resolve({ sessionId: startedPayload.session.id }) })).status).toBe(200)
+    const submitted = await submissionsRoute.POST(jsonRequest('http://test/api/student/submissions', { sessionId: startedPayload.session.id, answers, selfAssessment: null }))
+    expect(submitted.status).toBe(200)
+    await expect(submitted.json()).resolves.toMatchObject({ result: null, resultPending: true })
+    const hiddenListing = await studentExamsRoute.GET()
+    const hiddenExam = (await hiddenListing.json() as { exams: Array<{ id: string; submission: { score: number | null } | null }> }).exams.find((item) => item.id === exam.id)
+    expect(hiddenExam?.submission?.score).toBeNull()
+
+    await database.update(schema.classroomExams).set({ closeAt: now - 1, status: 'closed', closedAt: now }).where(eq(schema.classroomExams.id, exam.id))
+    state.sessionCookie = undefined
+    expect((await loginRoute.POST(jsonRequest('http://test/api/auth/login', { identifier: 'teacher.exam', password: 'teacher-exam-password' }))).status).toBe(200)
+    expect((await publishRoute.POST(jsonRequest('http://test/api/publish'), { params: Promise.resolve({ classroomId, examId: exam.id }) })).status).toBe(200)
+
+    state.sessionCookie = undefined
+    expect((await loginRoute.POST(jsonRequest('http://test/api/auth/login', { identifier: 'student.exam', password: 'student-exam-password' }))).status).toBe(200)
+    const releasedListing = await studentExamsRoute.GET()
+    const releasedExam = (await releasedListing.json() as { exams: Array<{ id: string; submission: { score: number | null } | null }> }).exams.find((item) => item.id === exam.id)
+    expect(releasedExam?.submission?.score).toEqual(expect.any(Number))
+    const result = await resultRoute.GET(jsonRequest(`http://test/api/student/exams/${exam.id}`, undefined, 'GET'), { params: Promise.resolve({ examId: exam.id }) })
+    expect(result.status).toBe(200)
+    await expect(result.json()).resolves.toMatchObject({ detailLevel: 'full_review', questions: expect.arrayContaining([expect.objectContaining({ id: expect.any(String) })]), feedback: expect.any(Array) })
+  })
+})

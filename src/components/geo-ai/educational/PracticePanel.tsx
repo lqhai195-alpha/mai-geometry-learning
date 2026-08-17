@@ -5,7 +5,7 @@ import type { GeometrySpec } from '@/types/geo-ai'
 import { getShape } from '@/lib/geo-ai/data'
 import type { LessonContent } from '@/lib/geo-ai/data/types'
 import type { LearningUser } from '@/components/geo-ai/auth/AuthRolePanel'
-import type { PublicAssessmentQuestion } from '@/modules/assessment/domain/question'
+import type { ExerciseSource, PublicAssessmentQuestion } from '@/modules/assessment/domain/question'
 import type { AssessmentQuestion } from '@/modules/assessment/domain/question'
 import { buildLessonAssessment } from '@/modules/assessment/domain/lessonQuestions'
 import { toPublicQuestions } from '@/modules/assessment/domain/publicQuestion'
@@ -24,7 +24,7 @@ import { useStudentSession } from '@/components/student/StudentChrome'
 import { learnerDisplayName } from '@/modules/learning/presentation/learnerFeedback'
 
 type Topic = 'recognition' | 'objects' | 'formulas' | 'matching' | 'custom' | 'self'
-type PracticeStage = 'answering' | 'submitting' | 'summary' | 'submitted-answers' | 'review' | 'remediation'
+type PracticeStage = 'answering' | 'submitting' | 'summary' | 'submitted-answers' | 'review' | 'remediation' | 'result-pending'
 type Question = {
   id: string
   type: 'choice' | 'blank' | 'matching'
@@ -68,6 +68,13 @@ function practiceResultMessage(result: ServerAssessmentResult, learnerName: stri
   return `${subject} đã xác định được phần cần ôn: ${weakTopics}. Hãy bắt đầu từ lời giải của từng câu.`
 }
 
+function formatExamCountdown(seconds: number | null) {
+  if (seconds === null) return '--:--'
+  const minutes = Math.floor(seconds / 60)
+  const remainder = seconds % 60
+  return `${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`
+}
+
 function publicQuestionToUi(question: PublicAssessmentQuestion): Question {
   return {
     ...question,
@@ -106,17 +113,26 @@ export function PracticePanel({
   onClose,
   onAssessmentSubmitted,
   viewerMode = false,
+  source = 'lesson_practice',
+  examId,
+  examTitle,
+  examInstructions,
 }: {
   shape: GeometrySpec['shape']
   onClose?: () => void
   onAssessmentSubmitted?: () => void | Promise<void>
   viewerMode?: boolean
+  source?: Extract<ExerciseSource, 'lesson_practice' | 'self_practice' | 'classroom_exam'>
+  examId?: string
+  examTitle?: string
+  examInstructions?: string | null
 }) {
   const studentSession = useStudentSession()
   const [user, setUser] = useState<LearningUser | null>(null)
   const [authResolved, setAuthResolved] = useState(false)
   const [questionsLoading, setQuestionsLoading] = useState(true)
   const [assessmentSessionId, setAssessmentSessionId] = useState<string | null>(null)
+  const [draftHydrated, setDraftHydrated] = useState(false)
   const [issuedQuestions, setIssuedQuestions] = useState<Question[] | null>(null)
   const [localQuestions, setLocalQuestions] = useState<AssessmentQuestion[]>([])
   const [answers, setAnswers] = useState<Record<string, string>>({})
@@ -138,9 +154,15 @@ export function PracticePanel({
   const [remediationLoading, setRemediationLoading] = useState(false)
   const [remediationError, setRemediationError] = useState<string | null>(null)
   const [activeQuestionIndex, setActiveQuestionIndex] = useState(0)
+  const [examDeadlineAt, setExamDeadlineAt] = useState<number | null>(null)
+  const [examSecondsLeft, setExamSecondsLeft] = useState<number | null>(null)
+  const [serverClockOffsetMs, setServerClockOffsetMs] = useState(0)
+  const [confirmExamSubmit, setConfirmExamSubmit] = useState(false)
   const scrollRootRef = useRef<HTMLDivElement>(null)
   const stagePanelRef = useRef<HTMLDivElement>(null)
   const previousStageRef = useRef<PracticeStage | null>(null)
+  const draftRevisionRef = useRef(0)
+  const examFinalizingRef = useRef(false)
   const shapeData = useMemo(() => getShape(shape), [shape])
   const curriculumLesson = useMemo(
     () => getCoreLesson(legacyCurriculumAdapter, shape),
@@ -204,6 +226,7 @@ export function PracticePanel({
     if ((!PREVIEW_MODE && !viewerMode) || !lesson) return
     setQuestionsLoading(true)
     setAssessmentSessionId(null)
+    setDraftHydrated(false)
     const selected = selectCuratedLessonAssessment(shape)
       ?? buildLessonAssessment(shape, lesson)
     setLocalQuestions(selected)
@@ -226,16 +249,26 @@ export function PracticePanel({
     let cancelled = false
     setQuestionsLoading(true)
     setAssessmentSessionId(null)
+    setDraftHydrated(false)
     setSaveStatus('Đang chuẩn bị bộ câu hỏi an toàn...')
-    fetch('/api/student/assessment-sessions', {
+    if (source === 'classroom_exam' && !examId) {
+      setIssuedQuestions([])
+      setSaveStatus('Thiếu thông tin bài kiểm tra.')
+      setQuestionsLoading(false)
+      return
+    }
+    const endpoint = source === 'classroom_exam'
+      ? `/api/student/exams/${examId}/start`
+      : '/api/student/assessment-sessions'
+    fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        shapeKey: shape,
-        source: 'lesson_practice',
-        blueprint: 'standard',
-        assignmentId,
-      }),
+      body: source === 'classroom_exam' ? undefined : JSON.stringify({
+          shapeKey: shape,
+          source,
+          blueprint: source === 'self_practice' ? 'self-practice-standard-10-v1' : 'standard',
+          assignmentId: source === 'lesson_practice' ? assignmentId : null,
+        }),
     })
       .then(async (res) => ({ ok: res.ok, data: await res.json().catch(() => ({})) }))
       .then(({ ok, data }) => {
@@ -243,6 +276,21 @@ export function PracticePanel({
         if (!ok) throw new Error(data.error || 'Không tạo được phiên làm bài.')
         setAssessmentSessionId(data.session.id)
         setIssuedQuestions((data.session.questions as PublicAssessmentQuestion[]).map(publicQuestionToUi))
+        setAnswers(data.session.draft?.answers ?? {})
+        if (source === 'classroom_exam') {
+          const serverNow = Number(data.serverNow)
+          const deadlineAt = Number(data.session.deadlineAt)
+          setServerClockOffsetMs(Number.isFinite(serverNow) ? serverNow * 1000 - Date.now() : 0)
+          setExamDeadlineAt(Number.isFinite(deadlineAt) ? deadlineAt : null)
+        }
+        draftRevisionRef.current = data.session.draft?.revision ?? 0
+        const currentQuestionId = data.session.draft?.currentQuestionId as string | null | undefined
+        if (currentQuestionId) {
+          const currentIndex = (data.session.questions as PublicAssessmentQuestion[])
+            .findIndex((question) => question.id === currentQuestionId)
+          if (currentIndex >= 0) requestAnimationFrame(() => setActiveQuestionIndex(currentIndex))
+        }
+        setDraftHydrated(true)
         setSaveStatus(null)
         setQuestionsLoading(false)
       })
@@ -253,7 +301,44 @@ export function PracticePanel({
         setQuestionsLoading(false)
       })
     return () => { cancelled = true }
-  }, [shape, user?.role, assignmentId, attemptRevision, viewerMode, authResolved])
+  }, [shape, user?.role, assignmentId, attemptRevision, viewerMode, authResolved, source, examId])
+
+  useEffect(() => {
+    if (PREVIEW_MODE || viewerMode || user?.role !== 'student' || !assessmentSessionId || !draftHydrated || stage !== 'answering') return
+    const currentQuestionId = questions[activeQuestionIndex]?.id ?? null
+    const timer = window.setTimeout(async () => {
+      try {
+        const response = await fetch(`/api/student/assessment-sessions/${assessmentSessionId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ answers, currentQuestionId, revision: draftRevisionRef.current }),
+        })
+        const data = await response.json().catch(() => ({}))
+        if (response.status === 409) {
+          setSaveStatus('Lượt này vừa được mở ở thiết bị khác. Hãy tải lại để lấy bản mới nhất.')
+          return
+        }
+        if (!response.ok) throw new Error(data.error || 'Chưa lưu được bài đang làm.')
+        draftRevisionRef.current = data.revision
+      } catch {
+        setSaveStatus('Kết nối chưa ổn định. Câu trả lời vẫn còn trên màn hình và sẽ được lưu lại.')
+      }
+    }, source === 'classroom_exam' ? 180 : 800)
+    return () => window.clearTimeout(timer)
+  }, [activeQuestionIndex, answers, assessmentSessionId, draftHydrated, questions, source, stage, user?.role, viewerMode])
+
+  useEffect(() => {
+    if (source !== 'classroom_exam' || !examDeadlineAt || !assessmentSessionId) return
+    function updateCountdown() {
+      const serverNowMs = Date.now() + serverClockOffsetMs
+      const secondsLeft = Math.max(0, Math.ceil(examDeadlineAt! - serverNowMs / 1000))
+      setExamSecondsLeft(secondsLeft)
+      if (secondsLeft === 0 && stage === 'answering') void finalizeExamAtTimeout()
+    }
+    updateCountdown()
+    const timer = window.setInterval(updateCountdown, 1000)
+    return () => window.clearInterval(timer)
+  }, [assessmentSessionId, examDeadlineAt, serverClockOffsetMs, source, stage])
 
   const matchingRightOptions = useMemo(() => {
     const result: Record<string, string[]> = {}
@@ -300,6 +385,32 @@ export function PracticePanel({
       .join('; ')
   }
 
+  async function finalizeExamAtTimeout() {
+    if (source !== 'classroom_exam' || !assessmentSessionId || examFinalizingRef.current) return
+    examFinalizingRef.current = true
+    setConfirmExamSubmit(false)
+    setStage('submitting')
+    setSaveStatus(null)
+    try {
+      const response = await fetch(`/api/student/assessment-sessions/${assessmentSessionId}/finalize`, { method: 'POST' })
+      const data = await response.json().catch(() => ({}))
+      if (response.status === 409) {
+        examFinalizingRef.current = false
+        setStage('answering')
+        setSaveStatus('Hệ thống đang đồng bộ thời gian. Bài sẽ tự nộp ngay sau ít giây.')
+        window.setTimeout(() => void finalizeExamAtTimeout(), 1200)
+        return
+      }
+      if (!response.ok) throw new Error(data.error || 'Chưa thể kết thúc bài kiểm tra.')
+      setStage('result-pending')
+      await onAssessmentSubmitted?.()
+    } catch (reason) {
+      examFinalizingRef.current = false
+      setSaveStatus(reason instanceof Error ? reason.message : 'Kết nối bị gián đoạn khi nộp bài.')
+      setStage('answering')
+    }
+  }
+
   async function submit() {
     if (stage === 'submitting') return
     setStage('submitting')
@@ -336,12 +447,23 @@ export function PracticePanel({
           selfAssessment: selfAssessment || null,
         }),
       })
+      if (res.status === 410 && source === 'classroom_exam') {
+        examFinalizingRef.current = false
+        await finalizeExamAtTimeout()
+        return
+      }
       if (!res.ok) {
         setSaveStatus('Chưa lưu được kết quả. Bài làm của em vẫn được giữ nguyên để nộp lại.')
         setStage('answering')
         return
       }
       const data = await res.json()
+      if (!data.result) {
+        setSaveStatus(null)
+        setStage('result-pending')
+        await onAssessmentSubmitted?.()
+        return
+      }
       setServerResult(data.result)
       setSubmissionId(data.submissionId)
       setSaveStatus(`Đã lưu kết quả ${data.result.score}/${data.result.total} do hệ thống chấm.`)
@@ -473,6 +595,8 @@ export function PracticePanel({
     setSaveStatus(null)
     setServerResult(null)
     setAssessmentSessionId(null)
+    draftRevisionRef.current = 0
+    setDraftHydrated(false)
     setQuestionsLoading(true)
     setActiveQuestionIndex(0)
     setAttemptRevision((value) => value + 1)
@@ -513,6 +637,8 @@ export function PracticePanel({
     : activeQuestion
       ? [{ question: activeQuestion, index: activeQuestionIndex }]
       : []
+  const isExam = source === 'classroom_exam'
+  const examTimeIsLow = isExam && examSecondsLeft !== null && examSecondsLeft <= 300
 
   if (stage === 'remediation') {
     const remediationUsesLocalGrading = PREVIEW_MODE || viewerMode
@@ -788,11 +914,11 @@ export function PracticePanel({
       <div ref={stagePanelRef} tabIndex={-1} className="mx-auto max-w-3xl outline-none">
         {stage === 'answering' && <div className="practice-heading mb-4 flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">Luyện tập · 10 câu</p>
-            <h2 className="mt-1 text-xl font-bold text-slate-900">{shapeData?.nameVi ?? curriculumLesson?.title ?? shape}</h2>
-            <p className="mt-1 text-sm text-slate-550">Làm bài, chấm điểm và xem phần kiến thức cần luyện tiếp.</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">{isExam ? 'Bài kiểm tra trên lớp' : source === 'self_practice' ? 'Tự luyện · 10 câu' : 'Luyện tập · 10 câu'}</p>
+            <h2 className="mt-1 text-xl font-bold text-slate-900">{isExam ? examTitle : shapeData?.nameVi ?? curriculumLesson?.title ?? shape}</h2>
+            <p className="mt-1 text-sm text-slate-550">{isExam ? examInstructions || `${shapeData?.nameVi ?? curriculumLesson?.title ?? shape} · ${questions.length || 10} câu. Bài được tự động lưu và sẽ nộp khi hết giờ.` : source === 'self_practice' ? 'Không giới hạn thời gian. Bài đang làm được tự động lưu để em tiếp tục khi cần.' : 'Làm bài, chấm điểm và xem phần kiến thức cần luyện tiếp.'}</p>
           </div>
-          {onClose && (
+          {isExam ? <div className={`practice-exam-clock ${examTimeIsLow ? 'is-low' : ''}`} role="timer" aria-live={examTimeIsLow ? 'polite' : 'off'}><span>Thời gian còn lại</span><strong>{formatExamCountdown(examSecondsLeft)}</strong><small>Bài tự nộp khi về 00:00</small></div> : onClose && (
             <button type="button" onClick={onClose} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-100">
               Đóng
             </button>
@@ -802,9 +928,20 @@ export function PracticePanel({
         {stage === 'submitting' && (
           <section className="practice-submitting-screen" role="status" aria-live="polite">
             <div className="practice-submitting-mark" aria-hidden="true"><i /><i /><span>✓</span></div>
-            <p>Đang chấm bài</p>
-            <h2>Hệ thống đang kiểm tra 10 câu trả lời của em.</h2>
+            <p>{isExam ? 'Đang nộp bài' : 'Đang chấm bài'}</p>
+            <h2>{isExam ? 'Hệ thống đang khóa và lưu bài kiểm tra của em.' : 'Hệ thống đang kiểm tra 10 câu trả lời của em.'}</h2>
             <span>Giữ nguyên màn hình trong giây lát.</span>
+          </section>
+        )}
+
+        {stage === 'result-pending' && (
+          <section className="practice-exam-pending" aria-labelledby="exam-pending-title">
+            <div className="practice-exam-pending-mark" aria-hidden="true"><i /><span>✓</span></div>
+            <p>Đã ghi nhận bài làm</p>
+            <h2 id="exam-pending-title">Em đã nộp bài kiểm tra.</h2>
+            <span>Giáo viên sẽ công bố điểm sau khi thời gian làm bài kết thúc.</span>
+            <dl><div><dt>Bài kiểm tra</dt><dd>{examTitle ?? shapeData?.nameVi ?? curriculumLesson?.title ?? shape}</dd></div><div><dt>Trạng thái</dt><dd>Đã nộp · chờ công bố kết quả</dd></div></dl>
+            <button type="button" onClick={onClose}>Về danh sách bài kiểm tra <span aria-hidden="true">→</span></button>
           </section>
         )}
 
@@ -868,7 +1005,7 @@ export function PracticePanel({
             {saveStatus && <p className="practice-save-status" role="status">{saveStatus}</p>}
             <footer className="practice-summary-footer">
               <button type="button" onClick={startNewAttempt}>Làm lượt mới</button>
-              {onClose && <button type="button" className="is-continue" onClick={onClose}>Tiếp tục bài học <span aria-hidden="true">→</span></button>}
+              {onClose && <button type="button" className="is-continue" onClick={onClose}>{source === 'self_practice' ? 'Về trang luyện tập' : 'Tiếp tục bài học'} <span aria-hidden="true">→</span></button>}
             </footer>
           </section>
         )}
@@ -886,7 +1023,7 @@ export function PracticePanel({
             <span><i style={{ width: `${questions.length > 0 ? ((activeQuestionIndex + 1) / questions.length) * 100 : 0}%` }} /></span>
           </div>
 
-          <nav className={`practice-mobile-question-map ${isReadOnlyStage ? 'is-stage-map' : ''}`} aria-label="Chuyển nhanh giữa 10 câu hỏi">
+          <nav className={`practice-mobile-question-map ${isReadOnlyStage ? 'is-stage-map' : ''}`} aria-label={`Chuyển nhanh giữa ${questions.length} câu hỏi`}>
             {questions.map((question, index) => {
               const feedback = serverResult?.feedback.find((item) => item.questionId === question.id)
               const statusClass = stage === 'review' && feedback
@@ -985,7 +1122,7 @@ export function PracticePanel({
 
         {stage === 'answering' && <>
           <div className="practice-desktop-actions mt-4 flex gap-2">
-            <button type="button" disabled={questions.length === 0 || !allAnswered || questionsLoading} onClick={() => void submit()} className="flex-1 rounded-xl bg-indigo-600 px-4 py-3 font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400">Nộp bài</button>
+            <button type="button" disabled={questions.length === 0 || (!isExam && !allAnswered) || questionsLoading} onClick={() => isExam ? setConfirmExamSubmit(true) : void submit()} className="flex-1 rounded-xl bg-indigo-600 px-4 py-3 font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400">Nộp bài{isExam && unansweredCount > 0 ? ` · còn ${unansweredCount} câu trống` : ''}</button>
           </div>
           {saveStatus && <p className="practice-save-status" role="status">{saveStatus}</p>}
         </>}
@@ -1004,16 +1141,17 @@ export function PracticePanel({
         <div className="practice-mobile-actionbar">
           <button type="button" className="is-secondary" disabled={activeQuestionIndex === 0} onClick={() => setActiveQuestionIndex((index) => Math.max(0, index - 1))}>Câu trước</button>
           {stage === 'answering' ? (
-            <button type="button" disabled={!activeQuestionAnswered || questionsLoading} onClick={() => {
+            <button type="button" disabled={(!isExam && !activeQuestionAnswered) || questionsLoading} onClick={() => {
               if (activeQuestionIndex < questions.length - 1) { setActiveQuestionIndex((index) => index + 1); return }
-              if (!allAnswered) {
+              if (!isExam && !allAnswered) {
                 const firstMissingIndex = questions.findIndex((question) => !isQuestionAnswered(question))
                 if (firstMissingIndex >= 0) setActiveQuestionIndex(firstMissingIndex)
                 return
               }
-              void submit()
+              if (isExam) setConfirmExamSubmit(true)
+              else void submit()
             }}>
-              {activeQuestionIndex < questions.length - 1 ? 'Câu tiếp theo' : unansweredCount > 0 ? `Còn ${unansweredCount} câu` : 'Nộp bài'} <span aria-hidden="true">→</span>
+              {activeQuestionIndex < questions.length - 1 ? 'Câu tiếp theo' : !isExam && unansweredCount > 0 ? `Còn ${unansweredCount} câu` : 'Nộp bài'} <span aria-hidden="true">→</span>
             </button>
           ) : (
             <button type="button" onClick={() => {
@@ -1025,6 +1163,7 @@ export function PracticePanel({
         </div>
           </>}
       </div>
+      {confirmExamSubmit && <div className="practice-exam-confirm" role="dialog" aria-modal="true" aria-labelledby="confirm-exam-title"><div><span>Xác nhận nộp bài</span><h2 id="confirm-exam-title">Em muốn kết thúc bài kiểm tra?</h2><p>{unansweredCount > 0 ? `Em còn ${unansweredCount} câu chưa trả lời. Sau khi nộp, em không thể quay lại sửa bài.` : 'Sau khi nộp, em không thể quay lại sửa bài. Kết quả sẽ hiển thị khi giáo viên công bố.'}</p><footer><button type="button" onClick={() => setConfirmExamSubmit(false)}>Tiếp tục làm bài</button><button type="button" className="is-confirm" onClick={() => { setConfirmExamSubmit(false); void submit() }}>Nộp bài ngay</button></footer></div></div>}
     </div>
   )
 }

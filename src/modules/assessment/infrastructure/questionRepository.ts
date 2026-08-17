@@ -19,12 +19,12 @@ function parseOptions(value: string | null): AssessmentQuestion['options'] {
 export async function selectQuestionsForSession(input: {
   source: ExerciseSource
   shapeKey: string
-  blueprint: 'standard' | 'formula-discovery'
+  blueprint: 'standard' | 'self-practice-standard-10-v1' | 'formula-discovery'
   remediationTopic?: GradedTopic
   excludeQuestionIds?: string[]
 }): Promise<AssessmentQuestion[]> {
-  if (input.source === 'lesson_practice') {
-    if (input.blueprint === 'standard') {
+  if (input.source === 'lesson_practice' || input.source === 'self_practice') {
+    if (input.blueprint === 'standard' || input.blueprint === 'self-practice-standard-10-v1') {
       const curated = selectCuratedLessonAssessment(input.shapeKey)
       if (curated) return curated
     }
@@ -33,7 +33,7 @@ export async function selectQuestionsForSession(input: {
     const builtIn = buildLessonAssessment(
       record.fallbackSpec.shape as Parameters<typeof buildLessonAssessment>[0],
       record.lessonContent,
-      input.blueprint,
+      input.blueprint === 'self-practice-standard-10-v1' ? 'standard' : input.blueprint,
     )
     if (!isDbConfigured()) return builtIn
 

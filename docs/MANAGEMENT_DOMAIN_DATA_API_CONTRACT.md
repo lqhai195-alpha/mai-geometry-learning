@@ -5,6 +5,7 @@
 **Phạm vi:** Academic year, classroom, membership, ownership, assignment, attribution, deletion, RBAC và API
 **Tài liệu cha:** docs/MANAGEMENT_WORKSPACE_ARCHITECTURE.md
 **ADR liên quan:** docs/adr/0002-role-based-management-workspace-and-first-class-classrooms.md và docs/adr/0003-historical-attribution-and-privacy-deletion.md
+**Assessment mở rộng:** docs/ASSESSMENT_EXAM_PRACTICE_ARCHITECTURE.md
 
 Tài liệu này chuyển kiến trúc sản phẩm thành hợp đồng có thể viết migration, domain test và API contract test. Khi có khác biệt, tài liệu này là nguồn chuẩn cho implementation; tài liệu cha vẫn là nguồn chuẩn về mục tiêu và UX.
 
@@ -21,6 +22,7 @@ Tài liệu này chuyển kiến trúc sản phẩm thành hợp đồng có th�
 | Current authorization | Quyền được tính từ owner/membership/tài khoản hiện tại |
 | Event-time attribution | Giáo viên, lớp và năm học được chụp tại thời điểm sự kiện xảy ra |
 | Legacy inferred | Attribution được suy luận khi migrate dữ liệu cũ và không được coi là bằng chứng tuyệt đối |
+| Assessment unit | Đơn vị ổn định dùng để chọn lượt mới nhất khi tính metric, ví dụ self_practice:cube hoặc classroom_exam:&lt;id&gt; |
 
 ## 2. Domain invariants
 
@@ -106,6 +108,15 @@ Mọi mutation phải bảo vệ các invariant sau trong transaction. UI không
 - Register, bulk assign, move class, transfer owner, archive và purge phải chống bấm lặp.
 - Unique index là lớp bảo vệ cuối cùng; transaction phải trả conflict rõ thay vì tự động ghi đè.
 - Mọi danh sách mutation trả kết quả từng item khi bulk operation có lỗi một phần.
+
+### I13. Tự luyện và bài kiểm tra
+
+- Self-practice luôn có đúng 10 câu, không có deadline sư phạm và cho phép nhiều lượt.
+- Classroom exam là entity riêng với assignment; luôn thuộc một classroom, một definition version bất biến và một cửa sổ thời gian do server kiểm soát.
+- Question snapshot là nguồn chấm điểm. Public DTO không có đáp án trước khi result policy cho phép.
+- Autosave draft không phải submission và không được tính vào báo cáo điểm.
+- Không tham gia, hết giờ không có đáp án, điểm 0 và attempt bị hủy là bốn trạng thái khác nhau.
+- Mọi submission có assessment_unit_key và attribution snapshot do server tạo.
 
 ## 3. State machines
 
@@ -549,11 +560,13 @@ Bulk mutation dùng Idempotency-Key và trả succeeded/failed theo từng stude
 - Results endpoint luôn yêu cầu academicYearId và hỗ trợ classroomId/teacherId/lessonKey/source.
 - Current report dùng current rows; historical closed report dùng reporting snapshot và event attribution.
 - Activity endpoint chỉ admin; teacher nhận activity summary của own scope trong overview/results, không truy cập raw global events.
+- Self-practice và classroom exam API/state machine dùng contract tại `docs/ASSESSMENT_EXAM_PRACTICE_ARCHITECTURE.md`; classroom exam không được nhét vào assignment chỉ bằng các cột nullable.
 
 ## 8. Metric contract bổ sung
 
-- Latest attempt identity: assignment id, teacher exercise id hoặc lesson practice + lesson key.
+- Latest attempt identity dùng assessment_unit_key: assignment id, teacher exercise id, lesson practice + lesson key, self-practice + lesson key hoặc classroom exam id.
 - Remediation không tạo thêm một headline unit; hiển thị riêng.
+- Classroom exam không trộn vào điểm luyện tập trung bình; báo cáo thành nhóm kiểm tra riêng.
 - Student average: trung bình latest unit scores.
 - Classroom average: trung bình student averages, mỗi student có trọng số bằng nhau.
 - Coverage luôn trả numerator và denominator.

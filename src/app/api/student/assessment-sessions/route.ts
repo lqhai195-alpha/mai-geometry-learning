@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server'
+import { and, desc, eq } from 'drizzle-orm'
 import { db, isDbConfigured } from '@/db/client'
-import { assessmentSessions } from '@/db/schema'
+import { assessmentSessionDrafts, assessmentSessions } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { isCoreLessonKey } from '@/modules/curriculum/domain/lesson'
 import { studentCanAccessAssignment } from '@/modules/classroom/infrastructure/studentAssignmentAccess'
-import { toPublicQuestions } from '@/modules/assessment/domain/publicQuestion'
-import { assessmentSessionStartSchema, serializeAssessmentSnapshot } from '@/modules/assessment/domain/session'
+import { assessmentSessionStartSchema, assessmentUnitKey, serializeAssessmentSnapshot } from '@/modules/assessment/domain/session'
+import { resolveAssessmentAttribution } from '@/modules/assessment/infrastructure/assessmentAttribution'
 import { selectQuestionsForSession } from '@/modules/assessment/infrastructure/questionRepository'
+import { assessmentSessionDto } from '@/modules/assessment/infrastructure/sessionDto'
 
 export const runtime = 'nodejs'
 
@@ -18,6 +20,9 @@ export async function POST(request: Request) {
   const parsed = assessmentSessionStartSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: 'Yêu cầu bài đánh giá không hợp lệ.' }, { status: 400 })
   const data = parsed.data
+  if (data.source === 'classroom_exam') {
+    return NextResponse.json({ error: 'Bài kiểm tra phải được bắt đầu từ trang Vào thi.' }, { status: 400 })
+  }
   if (!isCoreLessonKey(data.shapeKey)) {
     return NextResponse.json({ error: 'Bài học không thuộc chương trình Khối 7-9.' }, { status: 400 })
   }
@@ -32,40 +37,95 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Bài giao không thuộc tài khoản học sinh này.' }, { status: 403 })
   }
 
+  if (data.source === 'self_practice') {
+    const [active] = await db.select().from(assessmentSessions)
+      .where(and(
+        eq(assessmentSessions.studentId, auth.session.id),
+        eq(assessmentSessions.source, 'self_practice'),
+        eq(assessmentSessions.status, 'active'),
+      ))
+      .orderBy(desc(assessmentSessions.createdAt))
+      .limit(1)
+    if (active) {
+      const [draft] = await db.select().from(assessmentSessionDrafts)
+        .where(eq(assessmentSessionDrafts.sessionId, active.id)).limit(1)
+      const activeDto = assessmentSessionDto(active, draft)
+      if (!activeDto) return NextResponse.json({ error: 'Dữ liệu lượt tự luyện đang làm bị lỗi.' }, { status: 500 })
+      if (active.shapeKey === data.shapeKey) {
+        return NextResponse.json({ session: activeDto, resumed: true })
+      }
+      return NextResponse.json({
+        error: 'Em đang có một lượt tự luyện chưa hoàn thành.',
+        code: 'ACTIVE_SELF_PRACTICE',
+        activeSession: {
+          id: active.id,
+          shapeKey: active.shapeKey,
+          updatedAt: draft?.updatedAt ?? active.createdAt,
+        },
+      }, { status: 409 })
+    }
+  }
+
   const questions = await selectQuestionsForSession({
     source: data.source,
     shapeKey: data.shapeKey,
-    blueprint: data.blueprint,
+    blueprint: data.source === 'self_practice' ? 'self-practice-standard-10-v1' : data.blueprint,
     remediationTopic: data.remediationTopic,
     excludeQuestionIds: data.excludeQuestionIds,
   })
   if (questions.length === 0) {
     return NextResponse.json({ error: 'Chưa có bộ câu hỏi phù hợp.' }, { status: 422 })
   }
+  if (data.source === 'self_practice' && questions.length !== 10) {
+    return NextResponse.json({ error: 'Chủ đề này chưa có đủ 10 câu hỏi đã được duyệt.' }, { status: 422 })
+  }
 
   const now = Math.floor(Date.now() / 1000)
+  const attribution = await resolveAssessmentAttribution({
+    studentId: auth.session.id,
+    assignmentId: data.assignmentId,
+  })
   const session = {
     id: crypto.randomUUID(),
     studentId: auth.session.id,
     shapeKey: data.shapeKey,
     source: data.source,
-    blueprint: data.blueprint,
+    blueprint: data.source === 'self_practice' ? 'self-practice-standard-10-v1' : data.blueprint,
+    assessmentUnitKey: assessmentUnitKey({
+      source: data.source,
+      shapeKey: data.shapeKey,
+      assignmentId: data.assignmentId,
+      remediationTopic: data.remediationTopic,
+    }),
     assignmentId: data.assignmentId ?? null,
+    definitionVersionId: null,
+    classroomExamId: null,
+    teacherIdAtStart: attribution.teacherId,
+    classroomIdAtStart: attribution.classroomId,
+    academicYearIdAtStart: attribution.academicYearId,
+    attributionSource: attribution.source,
     questionSnapshot: serializeAssessmentSnapshot(questions),
     status: 'active',
-    expiresAt: now + 2 * 60 * 60,
+    startedAt: now,
+    deadlineAt: null,
+    attemptNumber: 1,
+    idempotencyKey: null,
+    expiresAt: data.source === 'self_practice' ? now + 10 * 365 * 24 * 60 * 60 : now + 2 * 60 * 60,
   }
-  await db.insert(assessmentSessions).values(session)
+  const draft = {
+    sessionId: session.id,
+    answers: '{}',
+    currentQuestionId: null,
+    answeredCount: 0,
+    revision: 0,
+    updatedAt: now,
+  }
+  await db.transaction(async (tx) => {
+    await tx.insert(assessmentSessions).values(session)
+    await tx.insert(assessmentSessionDrafts).values(draft)
+  })
 
   return NextResponse.json({
-    session: {
-      id: session.id,
-      shapeKey: session.shapeKey,
-      source: session.source,
-      blueprint: session.blueprint,
-      assignmentId: session.assignmentId,
-      expiresAt: session.expiresAt,
-      questions: toPublicQuestions(questions),
-    },
+    session: assessmentSessionDto({ ...session, submittedAt: null, createdAt: now }, draft),
   }, { status: 201 })
 }

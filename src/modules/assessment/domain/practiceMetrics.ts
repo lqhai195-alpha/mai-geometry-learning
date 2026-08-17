@@ -3,6 +3,7 @@ export type PracticeAttempt = {
   studentId: string
   shapeKey: string
   source: string
+  assessmentUnitKey?: string | null
   exerciseId: string | null
   assignmentId: string | null
   score: number
@@ -23,6 +24,7 @@ function roundOneDecimal(value: number): number {
 }
 
 function practiceIdentity(attempt: PracticeAttempt): string {
+  if (attempt.assessmentUnitKey) return attempt.assessmentUnitKey
   if (attempt.assignmentId) return `assignment:${attempt.assignmentId}`
   if (attempt.exerciseId) return `exercise:${attempt.exerciseId}`
   return `${attempt.source}:${attempt.shapeKey}`

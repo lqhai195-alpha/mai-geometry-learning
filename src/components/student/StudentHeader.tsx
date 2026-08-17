@@ -16,6 +16,8 @@ export function StudentHeader({
 }) {
   const pathname = usePathname()
   const isHome = pathname === '/dashboard'
+  const isExams = pathname.startsWith('/exams')
+  const isPractice = pathname.startsWith('/practice')
 
   return (
     <header className="student-header">
@@ -29,6 +31,10 @@ export function StudentHeader({
 
       <nav className="student-nav" aria-label="Điều hướng chính">
         <a href="/dashboard" className={isHome ? 'is-active' : ''} aria-current={isHome ? 'page' : undefined}>Hôm nay học gì</a>
+        {user?.role === 'student' && <>
+          <a href="/exams" className={isExams ? 'is-active' : ''} aria-current={isExams ? 'page' : undefined}>Vào thi</a>
+          <a href="/practice" className={isPractice ? 'is-active' : ''} aria-current={isPractice ? 'page' : undefined}>Luyện tập</a>
+        </>}
       </nav>
 
       {PREVIEW_MODE ? (

@@ -120,6 +120,20 @@
       "when": 1786896000000,
       "tag": "0016_management_workspace_expand",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1786957200000,
+      "tag": "0017_assessment_practice_and_exams",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1786960800000,
+      "tag": "0018_configurable_classroom_exams",
+      "breakpoints": true
     }
   ]
 }

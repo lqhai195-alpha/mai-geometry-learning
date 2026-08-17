@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { exerciseSourceSchema, gradedTopicSchema, type AssessmentQuestion } from './question'
 
-export const assessmentBlueprintSchema = z.enum(['standard', 'formula-discovery'])
+export const assessmentBlueprintSchema = z.enum(['standard', 'self-practice-standard-10-v1', 'formula-discovery'])
 export type AssessmentBlueprint = z.infer<typeof assessmentBlueprintSchema>
 
 export const assessmentSessionStartSchema = z.object({
@@ -20,6 +20,15 @@ export const assessmentSubmissionSchema = z.object({
     z.record(z.string().max(160), z.string().max(160)),
   ])).refine((answers) => JSON.stringify(answers).length <= 30_000, 'Payload quá lớn.'),
   selfAssessment: z.string().max(120).optional().nullable(),
+})
+
+export const assessmentDraftSchema = z.object({
+  answers: z.record(z.string().min(1).max(120), z.union([
+    z.string().max(2000),
+    z.record(z.string().max(160), z.string().max(160)),
+  ])).refine((answers) => JSON.stringify(answers).length <= 30_000, 'Payload quá lớn.'),
+  currentQuestionId: z.string().min(1).max(120).optional().nullable(),
+  revision: z.number().int().min(0),
 })
 
 export type AssessmentSessionSnapshot = {
@@ -42,23 +51,45 @@ export function parseAssessmentSnapshot(value: string): AssessmentSessionSnapsho
 }
 
 export function getAssessmentSessionState(input: {
+  source?: string
   status: string
   expiresAt: number
+  deadlineAt?: number | null
   now: number
 }) {
   if (input.status === 'submitted') return 'submitted' as const
+  if (input.status === 'auto_submitted') return 'submitted' as const
   if (input.status !== 'active') return 'invalid' as const
-  if (input.expiresAt <= input.now) return 'expired' as const
+  if (input.source === 'self_practice') return 'active' as const
+  const effectiveDeadline = input.deadlineAt ?? input.expiresAt
+  if (effectiveDeadline <= input.now) return 'expired' as const
   return 'active' as const
 }
 
 export function getAssessmentSessionAccess(input: {
   ownerStudentId: string
   requestingStudentId: string
+  source?: string
   status: string
   expiresAt: number
+  deadlineAt?: number | null
   now: number
 }) {
   if (input.ownerStudentId !== input.requestingStudentId) return 'not_found' as const
   return getAssessmentSessionState(input)
+}
+
+export function assessmentUnitKey(input: {
+  source: string
+  shapeKey: string
+  assignmentId?: string | null
+  classroomExamId?: string | null
+  exerciseId?: string | null
+  remediationTopic?: string | null
+}) {
+  if (input.classroomExamId) return `classroom_exam:${input.classroomExamId}`
+  if (input.assignmentId) return `assignment:${input.assignmentId}`
+  if (input.exerciseId) return `teacher_exercise:${input.exerciseId}`
+  if (input.source === 'remediation') return `remediation:${input.shapeKey}:${input.remediationTopic ?? 'mixed'}`
+  return `${input.source}:${input.shapeKey}`
 }

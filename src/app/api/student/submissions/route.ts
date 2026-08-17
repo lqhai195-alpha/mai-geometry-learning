@@ -1,6 +1,12 @@
 import { NextResponse } from 'next/server'
 import { db, isDbConfigured } from '@/db/client'
-import { assessmentSessions, learningUsers, studentSubmissions } from '@/db/schema'
+import {
+  assessmentSessionDrafts,
+  assessmentSessions,
+  classroomExams,
+  learningUsers,
+  studentSubmissions,
+} from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { sendParentNotification } from '@/services/notification'
 import { and, desc, eq } from 'drizzle-orm'
@@ -29,8 +35,10 @@ export async function POST(request: Request) {
   const sessionAccess = getAssessmentSessionAccess({
     ownerStudentId: session.studentId,
     requestingStudentId: auth.session.id,
+    source: session.source,
     status: session.status,
     expiresAt: session.expiresAt,
+    deadlineAt: session.deadlineAt,
     now: Math.floor(Date.now() / 1000),
   })
   if (sessionAccess === 'not_found') {
@@ -39,10 +47,22 @@ export async function POST(request: Request) {
   if (sessionAccess === 'submitted') {
     const [existing] = await db.select().from(studentSubmissions)
       .where(eq(studentSubmissions.assessmentSessionId, session.id)).limit(1)
+    const existingSnapshot = parseAssessmentSnapshot(session.questionSnapshot)
+    let existingResult = null
+    if (existing && existingSnapshot) {
+      try {
+        existingResult = gradeAssessment(existingSnapshot.questions, JSON.parse(existing.answers))
+      } catch {
+        existingResult = null
+      }
+    }
     return NextResponse.json({
-      error: 'Phiên làm bài này đã được nộp.',
+      ok: true,
+      repeated: true,
       submissionId: existing?.id ?? null,
-    }, { status: 409 })
+      result: existing?.resultReleaseState === 'hidden' ? null : existingResult,
+      resultPending: existing?.resultReleaseState === 'hidden',
+    })
   }
   if (sessionAccess === 'expired') {
     await db.update(assessmentSessions).set({ status: 'expired' }).where(eq(assessmentSessions.id, session.id))
@@ -59,6 +79,16 @@ export async function POST(request: Request) {
   const questions = snapshot.questions
 
   const result = gradeAssessment(questions, data.answers)
+  let resultReleaseState = 'full_review'
+  if (session.classroomExamId) {
+    const [exam] = await db.select({
+      status: classroomExams.status,
+      resultDetailLevel: classroomExams.resultDetailLevel,
+    }).from(classroomExams).where(eq(classroomExams.id, session.classroomExamId)).limit(1)
+    resultReleaseState = exam?.status === 'results_published'
+      ? exam.resultDetailLevel
+      : 'hidden'
+  }
 
   // Get remediationAttempts count if this is a remediation submission
   let remediationAttempts = 0
@@ -92,17 +122,27 @@ export async function POST(request: Request) {
         studentId: auth.session.id,
         shapeKey: session.shapeKey,
         source: session.source,
+        assessmentUnitKey: session.assessmentUnitKey,
         exerciseId: null,
         assignmentId: session.assignmentId,
+        definitionVersionId: session.definitionVersionId,
+        classroomExamId: session.classroomExamId,
         assessmentSessionId: session.id,
+        teacherIdAtSubmission: session.teacherIdAtStart,
+        classroomIdAtSubmission: session.classroomIdAtStart,
+        academicYearIdAtSubmission: session.academicYearIdAtStart,
+        attributionSource: session.attributionSource,
         score: result.score,
         total: result.total,
         weakTopics: JSON.stringify(result.weakTopics),
         answers: JSON.stringify(data.answers),
         selfAssessment: data.selfAssessment || null,
+        submissionReason: 'manual',
+        resultReleaseState,
         remediationAttempts,
         parentNotified: 0,
       })
+      await tx.delete(assessmentSessionDrafts).where(eq(assessmentSessionDrafts.sessionId, session.id))
     })
   } catch (error) {
     if (error instanceof Error && error.message === 'ASSESSMENT_SESSION_ALREADY_CLOSED') {
@@ -150,5 +190,10 @@ export async function POST(request: Request) {
     }
   }
 
-  return NextResponse.json({ ok: true, submissionId, result })
+  return NextResponse.json({
+    ok: true,
+    submissionId,
+    result: resultReleaseState === 'hidden' ? null : result,
+    resultPending: resultReleaseState === 'hidden',
+  })
 }

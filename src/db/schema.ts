@@ -260,6 +260,98 @@ export const assignments = sqliteTable('assignments', {
   index('assignments_teacher_created_idx').on(table.teacherId, table.createdAt),
 ])
 
+export const assessmentDefinitions = sqliteTable('assessment_definitions', {
+  id: text('id').primaryKey(),
+  ownerTeacherId: text('owner_teacher_id')
+    .notNull()
+    .references(() => learningUsers.id, { onDelete: 'restrict' }),
+  createdBy: text('created_by')
+    .notNull()
+    .references(() => learningUsers.id, { onDelete: 'restrict' }),
+  title: text('title').notNull(),
+  instructions: text('instructions'),
+  gradeLevel: integer('grade_level').notNull(),
+  status: text('status').notNull().default('draft'),
+  currentVersionId: text('current_version_id'),
+  createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
+  updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
+  archivedAt: integer('archived_at'),
+}, (table) => [
+  index('assessment_definitions_owner_status_idx').on(table.ownerTeacherId, table.status),
+])
+
+export const assessmentDefinitionVersions = sqliteTable('assessment_definition_versions', {
+  id: text('id').primaryKey(),
+  definitionId: text('definition_id')
+    .notNull()
+    .references(() => assessmentDefinitions.id, { onDelete: 'restrict' }),
+  version: integer('version').notNull(),
+  blueprintVersion: text('blueprint_version').notNull(),
+  shapeKey: text('shape_key').notNull(),
+  shapeKeys: text('shape_keys'),
+  difficulty: text('difficulty').notNull().default('medium'),
+  questionSnapshot: text('question_snapshot').notNull(),
+  questionCount: integer('question_count').notNull(),
+  checksum: text('checksum').notNull(),
+  publishedBy: text('published_by')
+    .notNull()
+    .references(() => learningUsers.id, { onDelete: 'restrict' }),
+  publishedAt: integer('published_at').notNull(),
+}, (table) => [
+  uniqueIndex('assessment_definition_versions_number_unique').on(table.definitionId, table.version),
+  index('assessment_definition_versions_shape_idx').on(table.shapeKey, table.publishedAt),
+])
+
+export const classroomExams = sqliteTable('classroom_exams', {
+  id: text('id').primaryKey(),
+  classroomId: text('classroom_id')
+    .notNull()
+    .references(() => classrooms.id, { onDelete: 'restrict' }),
+  definitionVersionId: text('definition_version_id')
+    .notNull()
+    .references(() => assessmentDefinitionVersions.id, { onDelete: 'restrict' }),
+  createdBy: text('created_by')
+    .notNull()
+    .references(() => learningUsers.id, { onDelete: 'restrict' }),
+  openAt: integer('open_at').notNull(),
+  closeAt: integer('close_at').notNull(),
+  durationSeconds: integer('duration_seconds').notNull(),
+  attemptLimit: integer('attempt_limit').notNull().default(1),
+  resultReleaseMode: text('result_release_mode').notNull().default('manual_after_close'),
+  resultDetailLevel: text('result_detail_level').notNull().default('full_review'),
+  deliveryMode: text('delivery_mode').notNull().default('same_set'),
+  status: text('status').notNull().default('scheduled'),
+  rosterFrozenAt: integer('roster_frozen_at'),
+  createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
+  updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
+  closedAt: integer('closed_at'),
+  resultsPublishedAt: integer('results_published_at'),
+  archivedAt: integer('archived_at'),
+}, (table) => [
+  index('classroom_exams_classroom_status_idx').on(table.classroomId, table.status, table.openAt),
+  index('classroom_exams_window_idx').on(table.openAt, table.closeAt),
+])
+
+export const classroomExamParticipants = sqliteTable('classroom_exam_participants', {
+  id: text('id').primaryKey(),
+  classroomExamId: text('classroom_exam_id')
+    .notNull()
+    .references(() => classroomExams.id, { onDelete: 'restrict' }),
+  studentId: text('student_id')
+    .notNull()
+    .references(() => learningUsers.id, { onDelete: 'cascade' }),
+  membershipId: text('membership_id')
+    .references(() => classroomMemberships.id, { onDelete: 'set null' }),
+  status: text('status').notNull().default('eligible'),
+  addedBy: text('added_by').references(() => learningUsers.id, { onDelete: 'set null' }),
+  addedAt: integer('added_at').default(sql`(unixepoch())`).notNull(),
+  statusReason: text('status_reason'),
+  updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
+}, (table) => [
+  uniqueIndex('classroom_exam_participants_student_unique').on(table.classroomExamId, table.studentId),
+  index('classroom_exam_participants_student_status_idx').on(table.studentId, table.status),
+])
+
 export const studentLessonProgress = sqliteTable('student_lesson_progress', {
   id: text('id').primaryKey(),
   studentId: text('student_id')
@@ -308,13 +400,20 @@ export const assessmentSessions = sqliteTable('assessment_sessions', {
   shapeKey: text('shape_key').notNull(),
   source: text('source').notNull(),
   blueprint: text('blueprint').notNull().default('standard'),
+  assessmentUnitKey: text('assessment_unit_key'),
   assignmentId: text('assignment_id').references(() => assignments.id, { onDelete: 'set null' }),
+  definitionVersionId: text('definition_version_id').references(() => assessmentDefinitionVersions.id, { onDelete: 'restrict' }),
+  classroomExamId: text('classroom_exam_id').references(() => classroomExams.id, { onDelete: 'restrict' }),
   teacherIdAtStart: text('teacher_id_at_start').references(() => learningUsers.id, { onDelete: 'restrict' }),
   classroomIdAtStart: text('classroom_id_at_start').references(() => classrooms.id, { onDelete: 'restrict' }),
   academicYearIdAtStart: text('academic_year_id_at_start').references(() => academicYears.id, { onDelete: 'restrict' }),
   attributionSource: text('attribution_source'),
   questionSnapshot: text('question_snapshot').notNull(),
   status: text('status').notNull().default('active'),
+  startedAt: integer('started_at'),
+  deadlineAt: integer('deadline_at'),
+  attemptNumber: integer('attempt_number').notNull().default(1),
+  idempotencyKey: text('idempotency_key'),
   expiresAt: integer('expires_at').notNull(),
   createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
   submittedAt: integer('submitted_at'),
@@ -322,7 +421,20 @@ export const assessmentSessions = sqliteTable('assessment_sessions', {
   index('assessment_sessions_student_status_idx').on(table.studentId, table.status),
   index('assessment_sessions_expires_idx').on(table.expiresAt),
   index('assessment_sessions_attribution_idx').on(table.academicYearIdAtStart, table.classroomIdAtStart, table.createdAt),
+  index('assessment_sessions_exam_student_idx').on(table.classroomExamId, table.studentId, table.status),
+  uniqueIndex('assessment_sessions_idempotency_unique').on(table.idempotencyKey),
 ])
+
+export const assessmentSessionDrafts = sqliteTable('assessment_session_drafts', {
+  sessionId: text('session_id')
+    .primaryKey()
+    .references(() => assessmentSessions.id, { onDelete: 'cascade' }),
+  answers: text('answers').notNull().default('{}'),
+  currentQuestionId: text('current_question_id'),
+  answeredCount: integer('answered_count').notNull().default(0),
+  revision: integer('revision').notNull().default(0),
+  updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
+})
 
 export const studentSubmissions = sqliteTable('student_submissions', {
   id: text('id').primaryKey(),
@@ -331,8 +443,11 @@ export const studentSubmissions = sqliteTable('student_submissions', {
     .references(() => learningUsers.id, { onDelete: 'cascade' }),
   shapeKey: text('shape_key').notNull(),
   source: text('source').notNull(), // 'lesson_practice' | 'teacher_exercise' | 'remediation'
+  assessmentUnitKey: text('assessment_unit_key'),
   exerciseId: text('exercise_id'),
   assignmentId: text('assignment_id').references(() => assignments.id, { onDelete: 'set null' }),
+  definitionVersionId: text('definition_version_id').references(() => assessmentDefinitionVersions.id, { onDelete: 'restrict' }),
+  classroomExamId: text('classroom_exam_id').references(() => classroomExams.id, { onDelete: 'restrict' }),
   // Nullable only for legacy rows created before assessment sessions existed.
   assessmentSessionId: text('assessment_session_id')
     .references(() => assessmentSessions.id, { onDelete: 'restrict' }),
@@ -345,6 +460,8 @@ export const studentSubmissions = sqliteTable('student_submissions', {
   weakTopics: text('weak_topics').notNull(), // JSON string[]
   answers: text('answers').notNull(), // JSON payload
   selfAssessment: text('self_assessment'),
+  submissionReason: text('submission_reason').notNull().default('manual'),
+  resultReleaseState: text('result_release_state').notNull().default('full_review'),
   remediationAttempts: integer('remediation_attempts').default(0), // Track how many times student practiced weak topics
   parentNotified: integer('parent_notified').default(0), // 0 = not sent, 1 = sent
   createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
@@ -353,6 +470,8 @@ export const studentSubmissions = sqliteTable('student_submissions', {
   index('student_submissions_student_created_idx').on(table.studentId, table.createdAt),
   index('student_submissions_shape_created_idx').on(table.shapeKey, table.createdAt),
   index('student_submissions_attribution_idx').on(table.academicYearIdAtSubmission, table.classroomIdAtSubmission, table.createdAt),
+  index('student_submissions_unit_created_idx').on(table.assessmentUnitKey, table.createdAt),
+  index('student_submissions_exam_student_idx').on(table.classroomExamId, table.studentId, table.createdAt),
 ])
 
 export const learningActivityEvents = sqliteTable('learning_activity_events', {
@@ -415,10 +534,15 @@ export type AcademicYearRow = typeof academicYears.$inferSelect
 export type ClassroomTeacherAssignmentRow = typeof classroomTeacherAssignments.$inferSelect
 export type ClassroomMembershipRow = typeof classroomMemberships.$inferSelect
 export type AssignmentRow = typeof assignments.$inferSelect
+export type AssessmentDefinitionRow = typeof assessmentDefinitions.$inferSelect
+export type AssessmentDefinitionVersionRow = typeof assessmentDefinitionVersions.$inferSelect
+export type ClassroomExamRow = typeof classroomExams.$inferSelect
+export type ClassroomExamParticipantRow = typeof classroomExamParticipants.$inferSelect
 export type ExerciseBankRow = typeof exerciseBank.$inferSelect
 export type ExerciseBankInsert = typeof exerciseBank.$inferInsert
 export type TeacherExerciseRow = typeof teacherExercises.$inferSelect
 export type AssessmentSessionRow = typeof assessmentSessions.$inferSelect
+export type AssessmentSessionDraftRow = typeof assessmentSessionDrafts.$inferSelect
 export type StudentSubmissionRow = typeof studentSubmissions.$inferSelect
 export type StudentLessonProgressRow = typeof studentLessonProgress.$inferSelect
 export type LearningActivityEventRow = typeof learningActivityEvents.$inferSelect

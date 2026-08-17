@@ -133,6 +133,11 @@ Hợp đồng implementation nằm tại
 privacy deletion được ghi ở
 `docs/adr/0003-historical-attribution-and-privacy-deletion.md`.
 
+Kiến trúc đánh giá mở rộng cho trang `Luyện tập` tự do và `Vào thi` theo lớp nằm
+tại `docs/ASSESSMENT_EXAM_PRACTICE_ARCHITECTURE.md`. Hai luồng dùng chung
+Assessment Engine hiện có nhưng tách rõ mục đích, thời gian, số lượt và chính
+sách công bố kết quả; bài kiểm tra chính thức không bị gộp vào assignment học tập.
+
 Academic year là entity có trạng thái riêng. Active primary membership mang
 academic-year key để Turso bảo vệ invariant một lớp chính/năm. Classroom owner
 được lưu theo ownership period; assignment tách immutable creator khỏi current
@@ -156,6 +161,13 @@ Mỗi lượt đánh giá có một `assessment_sessions` riêng:
 6. Snapshot version 1 bảo đảm lịch sử vẫn chấm/giải thích được sau khi ngân hàng câu hỏi thay đổi.
 
 Legacy submissions trước migration có thể chưa có `assessment_session_id`; các submission mới bắt buộc đi qua session API.
+
+Contract mở rộng giữ cùng nguyên tắc snapshot/chấm điểm nhưng bổ sung hai source
+`self_practice` và `classroom_exam`, autosave draft, deadline theo ngữ cảnh và
+`assessment_unit_key` phục vụ báo cáo. Self-practice không có deadline sư phạm;
+classroom exam dùng thời gian server, tự nộp và result release policy. Chi tiết
+schema, API, state machine và test gate nằm tại
+`docs/ASSESSMENT_EXAM_PRACTICE_ARCHITECTURE.md`.
 
 ## Lesson-step và progress/resume contract
 

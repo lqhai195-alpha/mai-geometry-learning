@@ -386,7 +386,7 @@ function ManagementOverviewPanel({ role, teachers, students }: { role: 'admin' |
   return (
     <div className="management-overview-layout">
       <section className="management-overview-focus">
-        <header><div><span>Cần quan tâm</span><h2>Học sinh cần được hỗ trợ</h2></div><a href="/management?section=results">Xem toàn bộ kết quả</a></header>
+        <header><div><span>Cần quan tâm</span><h2>Học sinh cần được hỗ trợ</h2></div><a href="/management?section=students">Xem danh sách học sinh</a></header>
         {needsAttention.map((student) => <article key={student.id}><span aria-hidden="true">{student.name.slice(0, 1)}</span><div><strong>{student.name}</strong><small>{student.teacherName ?? 'Chưa có giáo viên'} · {student.progress.length === 0 ? 'chưa bắt đầu bài học' : `${progressAverage(student)}% tiến trình`}</small></div><b>{formatScore10(student.averageScore10)}</b></article>)}
         {needsAttention.length === 0 && <div className="management-overview-empty"><strong>Chưa có trường hợp cần ưu tiên</strong><p>Khi học sinh có điểm thấp hoặc chưa bắt đầu học, hệ thống sẽ đưa vào danh sách này.</p></div>}
       </section>
@@ -673,7 +673,6 @@ export function LearningAdminDashboard({ initialRole, section }: { initialRole: 
     classrooms: { eyebrow: 'Tổ chức học tập', title: 'Lớp học', description: 'Quản lý lớp theo năm học, khối và giáo viên phụ trách.' },
     teachers: { eyebrow: 'Đội ngũ giảng dạy', title: 'Giáo viên', description: 'Tài khoản, mã đăng ký và phạm vi học sinh phụ trách.' },
     students: { eyebrow: 'Người học', title: activeRole === 'teacher' ? 'Học sinh của tôi' : 'Học sinh', description: 'Tài khoản, giáo viên phụ trách và trạng thái học tập.' },
-    results: { eyebrow: 'Chất lượng học tập', title: 'Kết quả học tập', description: 'Tiến trình và kết quả luyện tập gần nhất của từng học sinh.' },
     settings: { eyebrow: 'Thiết lập vận hành', title: 'Năm học', description: 'Quản lý chu kỳ năm học và thời gian mở đăng ký.' },
   }
   const currentCopy = sectionCopy[section]
@@ -726,13 +725,13 @@ export function LearningAdminDashboard({ initialRole, section }: { initialRole: 
           <ManagementPagination {...studentPage} total={filteredStudents.length} itemLabel="học sinh" onPageChange={changeListPage} />
         </section>}
 
-        {(section === 'students' || section === 'results') && activeRole === 'admin' && <>
+        {section === 'students' && activeRole === 'admin' && <>
           <ManagementFilterBar kind="student" query={searchQuery} status={accountStatusFilter} teacherId={teacherFilter} teachers={teachers} result={resultFilter} resultCount={filteredStudents.length} showTeacherFilter onQueryChange={(value) => { setSearchQuery(value); resetListSelection() }} onStatusChange={(value) => { setAccountStatusFilter(value); resetListSelection() }} onTeacherChange={(value) => { setTeacherFilter(value); resetListSelection() }} onResultChange={(value) => { setResultFilter(value); resetListSelection() }} onClear={clearListFilters} />
           <StudentTable students={studentPage.items} canEdit canTransfer onViewResults={(studentId) => void openStudentResults(studentId)} onEdit={openStudentEdit} onResetPassword={(student) => { setModalError(null); setResetTarget(student) }} onLifecycle={openLifecycleDialog} emptyMessage={students.length === 0 ? 'Chưa có tài khoản học sinh. Chọn “Thêm học sinh mới” để tạo tài khoản.' : 'Không có học sinh phù hợp với điều kiện tìm kiếm.'} />
           <ManagementPagination {...studentPage} total={filteredStudents.length} itemLabel="học sinh" onPageChange={changeListPage} />
         </>}
 
-        {(section === 'students' || section === 'results') && activeRole === 'teacher' && <>
+        {section === 'students' && activeRole === 'teacher' && <>
           {section === 'students' && <section className="learning-admin-own-code" aria-label="Mã giáo viên của tôi"><div><span>Mã đăng ký học sinh</span><h2>Mã giáo viên của tôi</h2><p>Gửi 4 số này cho học sinh khi các em tạo tài khoản.</p></div>{teachers[0]?.teacherCode ? <div><code>{teachers[0].teacherCode}</code><button type="button" className="learning-admin-copy" onClick={() => void copyCode(teachers[0]!.teacherCode!, 'own-code')}><CopyIcon /><span>{copiedCode === 'own-code' ? 'Đã sao chép' : 'Sao chép mã'}</span></button></div> : <strong>Liên hệ quản trị viên để được cấp mã.</strong>}</section>}
           <ManagementFilterBar kind="student" query={searchQuery} status={accountStatusFilter} teacherId="all" teachers={teachers} result={resultFilter} resultCount={filteredStudents.length} showTeacherFilter={false} onQueryChange={(value) => { setSearchQuery(value); resetListSelection() }} onStatusChange={(value) => { setAccountStatusFilter(value); resetListSelection() }} onTeacherChange={() => undefined} onResultChange={(value) => { setResultFilter(value); resetListSelection() }} onClear={clearListFilters} />
           <StudentTable students={studentPage.items} canEdit={false} canTransfer={false} onViewResults={(studentId) => void openStudentResults(studentId)} onEdit={() => undefined} onResetPassword={(student) => { setModalError(null); setResetTarget(student) }} onLifecycle={openLifecycleDialog} emptyMessage={students.length === 0 ? 'Chưa có học sinh đăng ký bằng mã giáo viên của tài khoản này.' : 'Không có học sinh phù hợp với điều kiện tìm kiếm.'} />

@@ -2,7 +2,13 @@ import { z } from 'zod'
 import type { MatchingPair } from '@/lib/geo-ai/practice/matching'
 
 export const gradedTopicSchema = z.enum(['recognition', 'objects', 'formulas', 'matching', 'custom'])
-export const exerciseSourceSchema = z.enum(['lesson_practice', 'teacher_exercise', 'remediation'])
+export const exerciseSourceSchema = z.enum([
+  'lesson_practice',
+  'self_practice',
+  'classroom_exam',
+  'teacher_exercise',
+  'remediation',
+])
 
 export type GradedTopic = z.infer<typeof gradedTopicSchema>
 export type ExerciseSource = z.infer<typeof exerciseSourceSchema>

@@ -36,6 +36,7 @@ export async function getStudentLearningRecord(studentId: string): Promise<Stude
       studentId: studentSubmissions.studentId,
       shapeKey: studentSubmissions.shapeKey,
       source: studentSubmissions.source,
+      assessmentUnitKey: studentSubmissions.assessmentUnitKey,
       exerciseId: studentSubmissions.exerciseId,
       assignmentId: studentSubmissions.assignmentId,
       score: studentSubmissions.score,

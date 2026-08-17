@@ -1,8 +1,8 @@
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq, isNull, sql } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { db, isDbConfigured } from '@/db/client'
-import { adminAuditEvents, classrooms, classroomTeacherAssignments } from '@/db/schema'
+import { adminAuditEvents, classroomMemberships, classrooms, classroomTeacherAssignments, learningUsers, studentSubmissions } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { endClassroomMembershipsDual, normalizeClassroomName } from '@/modules/management/infrastructure/managementV2Repository'
 
@@ -31,7 +31,34 @@ export async function GET(_request: Request, context: Context) {
   const { classroomId } = await context.params
   const classroom = await scopedClassroom(classroomId, auth.session)
   if (!classroom) return NextResponse.json({ error: 'Không tìm thấy lớp.' }, { status: 404 })
-  return NextResponse.json({ classroom: { ...classroom, enrollmentOpen: Boolean(classroom.enrollmentOpen) } })
+  const students = await db.select({
+    id: learningUsers.id,
+    name: learningUsers.name,
+    username: learningUsers.username,
+    status: learningUsers.status,
+    joinedAt: classroomMemberships.joinedAt,
+    submissionCount: sql<number>`count(distinct ${studentSubmissions.id})`,
+    averageScore10: sql<number | null>`avg(case when ${studentSubmissions.total} > 0 then ${studentSubmissions.score} * 10.0 / ${studentSubmissions.total} end)`,
+  }).from(classroomMemberships)
+    .innerJoin(learningUsers, eq(learningUsers.id, classroomMemberships.studentId))
+    .leftJoin(studentSubmissions, and(
+      eq(studentSubmissions.studentId, classroomMemberships.studentId),
+      eq(studentSubmissions.classroomIdAtSubmission, classroomId),
+    ))
+    .where(and(
+      eq(classroomMemberships.classroomId, classroomId),
+      eq(classroomMemberships.status, 'active'),
+      eq(classroomMemberships.isPrimary, 1),
+    ))
+    .groupBy(learningUsers.id, classroomMemberships.joinedAt)
+    .orderBy(learningUsers.name)
+  return NextResponse.json({
+    classroom: { ...classroom, enrollmentOpen: Boolean(classroom.enrollmentOpen) },
+    students: students.map((student) => ({
+      ...student,
+      averageScore10: student.averageScore10 === null ? null : Math.round(student.averageScore10 * 10) / 10,
+    })),
+  })
 }
 
 export async function PATCH(request: Request, context: Context) {

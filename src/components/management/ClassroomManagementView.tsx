@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { ClassroomExamManagement } from './ClassroomExamManagement'
 
 type AcademicYear = {
   id: string
@@ -24,6 +25,16 @@ type ClassroomRow = {
 
 type TeacherOption = { id: string; name: string; status: string; codeStatus: string }
 
+type ClassroomStudent = {
+  id: string
+  name: string
+  username: string
+  status: string
+  joinedAt: number
+  submissionCount: number
+  averageScore10: number | null
+}
+
 function classroomStatusLabel(status: ClassroomRow['status']) {
   if (status === 'planning') return 'Đang chuẩn bị'
   if (status === 'active') return 'Đang hoạt động'
@@ -45,6 +56,10 @@ export function ClassroomManagementView({ role, teachers }: { role: 'admin' | 't
   const [yearFilter, setYearFilter] = useState('all')
   const [gradeFilter, setGradeFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('current')
+  const [selectedClassroomId, setSelectedClassroomId] = useState<string | null>(null)
+  const [classroomStudents, setClassroomStudents] = useState<ClassroomStudent[]>([])
+  const [detailLoading, setDetailLoading] = useState(false)
+  const [detailTab, setDetailTab] = useState<'overview' | 'students' | 'exams'>('overview')
   const [form, setForm] = useState({ name: '', academicYearId: '', gradeLevel: '7', teacherId: activeTeachers[0]?.id ?? '', enrollmentOpen: true })
 
   async function loadData() {
@@ -143,6 +158,56 @@ export function ClassroomManagementView({ role, teachers }: { role: 'admin' | 't
     }
   }
 
+  async function openClassroom(classroom: ClassroomRow) {
+    setSelectedClassroomId(classroom.id)
+    setDetailTab('overview')
+    setDetailLoading(true)
+    setError(null)
+    try {
+      const response = await fetch(`/api/management/classrooms/${classroom.id}`, { cache: 'no-store' })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.error ?? 'Chưa tải được chi tiết lớp.')
+      setClassroomStudents(data.students ?? [])
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Chưa tải được chi tiết lớp.')
+      setClassroomStudents([])
+    } finally {
+      setDetailLoading(false)
+    }
+  }
+
+  const selectedClassroom = classrooms.find((classroom) => classroom.id === selectedClassroomId) ?? null
+  const studentsWithResults = classroomStudents.filter((student) => student.averageScore10 !== null)
+  const classroomAverageScore = studentsWithResults.length > 0
+    ? Math.round(studentsWithResults.reduce((sum, student) => sum + (student.averageScore10 ?? 0), 0) / studentsWithResults.length * 10) / 10
+    : null
+
+  if (selectedClassroom) {
+    return (
+      <section className="management-classroom-detail-view">
+        <header className="management-classroom-detail-heading">
+          <button type="button" onClick={() => { setSelectedClassroomId(null); setClassroomStudents([]) }}>← Danh sách lớp</button>
+          <div><span>Khối {selectedClassroom.gradeLevel} · {selectedClassroom.academicYearLabel ?? 'Năm học hiện tại'}</span><h1>{selectedClassroom.name}</h1><p>{selectedClassroom.teacherName ?? 'Chưa gán giáo viên'} · {classroomStatusLabel(selectedClassroom.status)}</p></div>
+          <div><strong>{selectedClassroom.activeStudentCount}</strong><span>học sinh đang trong lớp</span></div>
+        </header>
+        <nav className="management-classroom-tabs" aria-label="Khu vực quản lý lớp">
+          <button type="button" className={detailTab === 'overview' ? 'is-active' : ''} onClick={() => setDetailTab('overview')}>Tổng quan</button>
+          <button type="button" className={detailTab === 'students' ? 'is-active' : ''} onClick={() => setDetailTab('students')}>Học sinh <span>{selectedClassroom.activeStudentCount}</span></button>
+          <button type="button" className={detailTab === 'exams' ? 'is-active' : ''} onClick={() => setDetailTab('exams')}>Bài kiểm tra</button>
+        </nav>
+        {error && <p className="management-inline-error" role="alert">{error}</p>}
+        {detailLoading ? <div className="management-list-skeleton is-page" aria-label="Đang tải chi tiết lớp"><i /><i /><i /></div> : <>
+          {detailTab === 'overview' && <div className="management-classroom-overview">
+            <section className="management-classroom-kpis"><div><span>Học sinh đang học</span><strong>{classroomStudents.length}</strong><small>theo danh sách phân lớp hiện tại</small></div><div><span>Lượt làm bài</span><strong>{classroomStudents.reduce((sum, student) => sum + student.submissionCount, 0)}</strong><small>phát sinh trong lớp này</small></div><div><span>Điểm trung bình</span><strong>{classroomAverageScore === null ? '—' : `${classroomAverageScore}/10`}</strong><small>{studentsWithResults.length} học sinh đã có kết quả</small></div></section>
+            <section className="management-classroom-focus"><header><span>Nhịp học của lớp</span><h2>Nhìn nhanh trước khi giao bài</h2></header>{classroomStudents.length === 0 ? <p>Chưa có học sinh trong lớp. Học sinh có thể chọn lớp khi đăng ký hoặc được phân lớp từ trang Học sinh.</p> : <><div><span>Đã có hoạt động</span><b>{classroomStudents.filter((student) => student.submissionCount > 0).length}/{classroomStudents.length}</b></div><div><span>Chưa có bài làm</span><b>{classroomStudents.filter((student) => student.submissionCount === 0).length}</b></div><p>Dùng tab Bài kiểm tra để tạo đề theo số câu, thời lượng, độ khó và nội dung phù hợp riêng cho lớp {selectedClassroom.name}.</p></>}</section>
+          </div>}
+          {detailTab === 'students' && <section className="management-classroom-students"><header><div><span>Thành viên lớp</span><h2>Học sinh</h2></div><a href="/management?section=students">Quản lý tài khoản học sinh →</a></header><div><header><span>Học sinh</span><span>Hoạt động</span><span>Điểm trung bình</span></header>{classroomStudents.map((student) => <article key={student.id}><div data-label="Học sinh"><strong>{student.name}</strong><small>@{student.username}</small></div><div data-label="Hoạt động"><strong>{student.submissionCount}</strong><small>lượt làm bài</small></div><div data-label="Điểm trung bình"><strong>{student.averageScore10 === null ? '—' : `${student.averageScore10}/10`}</strong></div></article>)}{classroomStudents.length === 0 && <p>Chưa có học sinh trong lớp.</p>}</div></section>}
+          {detailTab === 'exams' && <ClassroomExamManagement classroom={selectedClassroom} />}
+        </>}
+      </section>
+    )
+  }
+
   return (
     <section className="management-classrooms-view">
       <div className="management-section-heading">
@@ -180,6 +245,7 @@ export function ClassroomManagementView({ role, teachers }: { role: 'admin' | 't
           <div data-label="Học sinh"><strong className="is-number">{classroom.activeStudentCount}</strong><small>đang trong lớp</small></div>
           <div data-label="Đăng ký"><button type="button" className={`management-enrollment-toggle ${classroom.enrollmentOpen ? 'is-open' : ''}`} disabled={busy || classroom.status !== 'active'} onClick={() => void updateClassroom(classroom, { enrollmentOpen: !classroom.enrollmentOpen })}><i />{classroom.enrollmentOpen ? 'Đang mở' : 'Đang đóng'}</button></div>
           <div className="management-row-actions" data-label="Thao tác">
+            <button type="button" className="is-primary" onClick={() => void openClassroom(classroom)}>Mở không gian lớp</button>
             {classroom.status === 'active' && <button type="button" onClick={() => setConfirmAction({ classroom, status: 'closed' })}>Kết thúc lớp</button>}
             {!['archived'].includes(classroom.status) && <button type="button" className="is-muted" onClick={() => setConfirmAction({ classroom, status: 'archived' })}>Lưu trữ</button>}
           </div>

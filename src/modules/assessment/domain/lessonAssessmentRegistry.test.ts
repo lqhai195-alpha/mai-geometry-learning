@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { selectCuratedLessonAssessment } from './lessonAssessmentRegistry'
+import { curatedAssessmentCapacity, selectCuratedClassroomExamAssessment, selectCuratedLessonAssessment } from './lessonAssessmentRegistry'
 
 describe('selectCuratedLessonAssessment', () => {
   it('serves the curated ten-question quadrilateral prism assessment', () => {
@@ -56,5 +56,32 @@ describe('selectCuratedLessonAssessment', () => {
 
   it('returns null when a lesson uses generated fallback questions', () => {
     expect(selectCuratedLessonAssessment('unknown', () => 0.25)).toBeNull()
+  })
+
+  it('builds a configurable multi-shape exam without duplicate questions', () => {
+    const questions = selectCuratedClassroomExamAssessment({
+      shapeKeys: ['cube', 'rectangular_prism'],
+      questionCount: 20,
+      difficulty: 'hard',
+      random: () => 0.25,
+    })
+
+    expect(questions).toHaveLength(20)
+    expect(new Set(questions?.map((question) => question.id)).size).toBe(20)
+    expect(questions?.some((question) => question.id.startsWith('cube-'))).toBe(true)
+    expect(questions?.some((question) => question.id.startsWith('cuboid-'))).toBe(true)
+    expect(questions?.filter((question) => question.difficulty === 'easy')).toHaveLength(4)
+    expect(questions?.filter((question) => question.difficulty === 'medium')).toHaveLength(8)
+    expect(questions?.filter((question) => question.difficulty === 'hard')).toHaveLength(8)
+  })
+
+  it('rejects a question count above the unique approved capacity', () => {
+    expect(curatedAssessmentCapacity(['cone'])).toMatchObject({ total: 12 })
+    expect(selectCuratedClassroomExamAssessment({
+      shapeKeys: ['cone'],
+      questionCount: 13,
+      difficulty: 'medium',
+      random: () => 0.5,
+    })).toBeNull()
   })
 })
