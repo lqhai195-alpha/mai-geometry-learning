@@ -133,6 +133,8 @@ Kết quả tự luyện được xem tại:
 - `Lớp học -> Chi tiết lớp -> Kết quả lớp`.
 - `Học sinh -> Chi tiết học sinh -> Học tập`.
 
+Menu `Học sinh` của giáo viên có thể thêm tab `Theo kết quả kiểm tra` để chọn một đề và theo dõi roster. Đây là một view báo cáo chéo trong phạm vi học sinh, không thay đổi quy tắc: tạo, lên lịch, công bố và quản lý đề vẫn nằm trong chi tiết lớp.
+
 Admin có cùng khả năng tạo bài kiểm tra trong chế độ hỗ trợ, nhưng phải chọn một lớp và hệ thống luôn ghi actor thực tế.
 
 ## 6. UX trang Luyện tập

@@ -1,7 +1,8 @@
-import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, notInArray, sql } from 'drizzle-orm'
 import { db, isDbConfigured } from '@/db/client'
 import {
   academicYears,
+  classroomExams,
   classroomMemberships,
   classrooms,
   learningUsers,
@@ -12,8 +13,8 @@ import {
 import type { LearningSession } from '@/lib/learningAuth'
 import { formatTeacherName, isTeacherTitle } from '@/lib/teacherIdentity'
 import { formatVietnamMobileNumber } from '@/lib/vietnamPhone'
-import { getStudentPracticeSummaries } from '@/modules/assessment/infrastructure/practiceMetricsRepository'
-import type { StudentPracticeSummary } from '@/modules/assessment/domain/practiceMetrics'
+import { getStudentAssessmentSummaries } from '@/modules/assessment/infrastructure/practiceMetricsRepository'
+import type { StudentExamSummary, StudentPracticeSummary } from '@/modules/assessment/domain/practiceMetrics'
 import { getStudentLearningRecord } from '@/modules/learning/infrastructure/studentLearningRecordRepository'
 import { canManageStudent } from '../domain/managementAuthorization'
 
@@ -78,12 +79,30 @@ export async function getManagementOverview(session: LearningSession) {
     ? allStudents
     : allStudents.filter((student) => studentProfileById.get(student.id)?.teacherId === session.id)
   const studentIds = students.map((student) => student.id)
+  const managedClassrooms = await db.select({
+    id: classrooms.id,
+    name: classrooms.name,
+    gradeLevel: classrooms.gradeLevel,
+    status: classrooms.status,
+    currentTeacherId: classrooms.currentTeacherId,
+  }).from(classrooms)
+    .where(session.role === 'teacher' ? eq(classrooms.currentTeacherId, session.id) : sql`1 = 1`)
+    .orderBy(asc(classrooms.gradeLevel), asc(classrooms.name))
+  const managedClassroomIds = managedClassrooms.map((classroom) => classroom.id)
+  const [examCountRow] = managedClassroomIds.length > 0
+    ? await db.select({ count: sql<number>`count(*)` }).from(classroomExams)
+      .where(and(
+        inArray(classroomExams.classroomId, managedClassroomIds),
+        notInArray(classroomExams.status, ['cancelled', 'archived']),
+      ))
+    : [{ count: 0 }]
 
   let progressRows: OverviewProgressRow[] = []
   let membershipRows: OverviewMembershipRow[] = []
   let practiceSummaries = new Map<string, StudentPracticeSummary>()
+  let examSummaries = new Map<string, StudentExamSummary>()
   if (studentIds.length > 0) {
-    [progressRows, practiceSummaries, membershipRows] = await Promise.all([
+    const [nextProgressRows, assessmentSummaries, nextMembershipRows] = await Promise.all([
       db.select({
         studentId: studentLessonProgress.studentId,
         lessonKey: studentLessonProgress.lessonKey,
@@ -92,7 +111,7 @@ export async function getManagementOverview(session: LearningSession) {
       }).from(studentLessonProgress)
         .where(inArray(studentLessonProgress.studentId, studentIds))
         .groupBy(studentLessonProgress.studentId, studentLessonProgress.lessonKey),
-      getStudentPracticeSummaries(studentIds),
+      getStudentAssessmentSummaries(studentIds),
       db.select({
         studentId: classroomMemberships.studentId,
         classroomId: classrooms.id,
@@ -109,6 +128,10 @@ export async function getManagementOverview(session: LearningSession) {
           eq(classroomMemberships.isPrimary, 1),
         )),
     ])
+    progressRows = nextProgressRows
+    practiceSummaries = assessmentSummaries.practice
+    examSummaries = assessmentSummaries.exams
+    membershipRows = nextMembershipRows
   }
 
   const progressByStudent = new Map<string, typeof progressRows>()
@@ -137,6 +160,8 @@ export async function getManagementOverview(session: LearningSession) {
 
   return {
     role: session.role,
+    classrooms: managedClassrooms,
+    deployedExamCount: examCountRow?.count ?? 0,
     teachers: visibleTeachers.map((teacher) => {
       const profile = teacherProfileById.get(teacher.id)
       const teacherTitle = isTeacherTitle(profile?.teacherTitle) ? profile.teacherTitle : null
@@ -162,6 +187,7 @@ export async function getManagementOverview(session: LearningSession) {
       const teacherTitle = isTeacherTitle(teacherProfile?.teacherTitle) ? teacherProfile.teacherTitle : null
       const progress = progressByStudent.get(student.id) ?? []
       const practice = practiceSummaries.get(student.id)
+      const exams = examSummaries.get(student.id)
       const membership = membershipByStudent.get(student.id)
       return {
         ...student,
@@ -188,6 +214,10 @@ export async function getManagementOverview(session: LearningSession) {
         completedQuizCount: practice?.completedQuizCount ?? 0,
         averageScore10: practice?.averageScore10 ?? null,
         bestScore10: practice?.bestScore10 ?? null,
+        completedExamCount: exams?.completedExamCount ?? 0,
+        examAverageScore10: exams?.averageScore10 ?? null,
+        examBestScore10: exams?.bestScore10 ?? null,
+        latestExamSubmissionAt: exams?.latestSubmissionAt ?? null,
         attempts: practice?.completedQuizCount ?? 0,
         averagePercent: percentageFromScore10(practice?.averageScore10 ?? null),
         bestPercent: percentageFromScore10(practice?.bestScore10 ?? null),

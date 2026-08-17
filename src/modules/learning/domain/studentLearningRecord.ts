@@ -111,7 +111,10 @@ export function buildStudentLearningRecord(input: {
   }
 
   const mainAttempts = input.attemptRows.filter((row) => (
-    knownLessonKeys.has(row.shapeKey) && row.source !== 'remediation' && row.total > 0
+    knownLessonKeys.has(row.shapeKey)
+    && row.source !== 'remediation'
+    && row.source !== 'classroom_exam'
+    && row.total > 0
   ))
   const attemptsByLesson = new Map<string, LearningRecordAttemptRow[]>()
   for (const row of mainAttempts) {

@@ -50,7 +50,7 @@ describe('student learning record', () => {
     expect(record.summary.completedLessons).toBe(1)
   })
 
-  it('excludes remediation from the main history and uses the latest main result for averages', () => {
+  it('excludes remediation and classroom exams from practice history and averages', () => {
     const record = buildStudentLearningRecord({
       studentId: 'student-1',
       lessonDefinitions: lessons,
@@ -60,6 +60,7 @@ describe('student learning record', () => {
         attempt({ id: 'attempt-2', score: 8, createdAt: 20 }),
         attempt({ id: 'attempt-3', source: 'remediation', score: 10, createdAt: 30 }),
         attempt({ id: 'attempt-4', shapeKey: 'cylinder', score: 6, createdAt: 40 }),
+        attempt({ id: 'attempt-5', source: 'classroom_exam', score: 10, createdAt: 50 }),
       ],
     })
 
@@ -68,6 +69,6 @@ describe('student learning record', () => {
     expect(record.summary.averageScore10).toBe(7)
     expect(record.lessons[0]!.practice.attemptCount).toBe(2)
     expect(record.lessons[1]!.practice.latestScore10).toBe(6)
-    expect(record.summary.latestActivityAt).toBe(40)
+    expect(record.summary.latestActivityAt).toBe(50)
   })
 })

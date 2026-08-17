@@ -99,6 +99,8 @@ describe('self-practice and classroom exam flows', () => {
   it('runs an exam, hides the score, then releases the full review', async () => {
     const loginRoute = await import('@/app/api/auth/login/route')
     const managementExamsRoute = await import('@/app/api/management/classrooms/[classroomId]/exams/route')
+    const managementExamSummariesRoute = await import('@/app/api/management/exams/route')
+    const managementOverviewRoute = await import('@/app/api/management/overview/route')
     const publishRoute = await import('@/app/api/management/classrooms/[classroomId]/exams/[examId]/publish-results/route')
     const studentExamsRoute = await import('@/app/api/student/exams/route')
     const startRoute = await import('@/app/api/student/exams/[examId]/start/route')
@@ -124,11 +126,16 @@ describe('self-practice and classroom exam flows', () => {
     expect(created.status).toBe(201)
     const { exam } = await created.json() as { exam: { id: string; shapeKeys: string[]; questionCount: number; difficulty: string } }
     expect(exam).toMatchObject({ shapeKeys: ['cube', 'rectangular_prism'], questionCount: 15, difficulty: 'hard' })
+    const teacherExamSummaries = await managementExamSummariesRoute.GET()
+    expect(teacherExamSummaries.status).toBe(200)
+    expect((await teacherExamSummaries.json() as { exams: Array<{ id: string; classroomId: string; classroomName: string }> }).exams)
+      .toEqual(expect.arrayContaining([expect.objectContaining({ id: exam.id, classroomId, classroomName: '7A exam test' })]))
 
     state.sessionCookie = undefined
     expect((await loginRoute.POST(jsonRequest('http://test/api/auth/login', { identifier: 'student.exam', password: 'student-exam-password' }))).status).toBe(200)
     const listing = await studentExamsRoute.GET()
     expect(listing.status).toBe(200)
+    expect((await managementExamSummariesRoute.GET()).status).toBe(403)
     expect((await listing.json() as { exams: Array<{ id: string; status: string }> }).exams).toEqual(expect.arrayContaining([expect.objectContaining({ id: exam.id, status: 'open' })]))
     const started = await startRoute.POST(jsonRequest(`http://test/api/student/exams/${exam.id}/start`), { params: Promise.resolve({ examId: exam.id }) })
     expect(started.status).toBe(201)
@@ -146,6 +153,13 @@ describe('self-practice and classroom exam flows', () => {
     await database.update(schema.classroomExams).set({ closeAt: now - 1, status: 'closed', closedAt: now }).where(eq(schema.classroomExams.id, exam.id))
     state.sessionCookie = undefined
     expect((await loginRoute.POST(jsonRequest('http://test/api/auth/login', { identifier: 'teacher.exam', password: 'teacher-exam-password' }))).status).toBe(200)
+    const managementOverview = await managementOverviewRoute.GET()
+    expect(managementOverview.status).toBe(200)
+    const managementOverviewPayload = await managementOverview.json() as { overview: { classrooms: Array<{ id: string; name: string; currentTeacherId: string | null }>; deployedExamCount: number; students: Array<{ id: string; completedQuizCount: number; averageScore10: number | null; completedExamCount: number; examAverageScore10: number | null }> } }
+    expect(managementOverviewPayload.overview.classrooms).toEqual(expect.arrayContaining([expect.objectContaining({ id: classroomId, name: '7A exam test', currentTeacherId: teacherId })]))
+    expect(managementOverviewPayload.overview.deployedExamCount).toBe(1)
+    expect(managementOverviewPayload.overview.students)
+      .toEqual(expect.arrayContaining([expect.objectContaining({ id: studentId, completedQuizCount: 0, averageScore10: null, completedExamCount: 1, examAverageScore10: expect.any(Number) })]))
     expect((await publishRoute.POST(jsonRequest('http://test/api/publish'), { params: Promise.resolve({ classroomId, examId: exam.id }) })).status).toBe(200)
 
     state.sessionCookie = undefined

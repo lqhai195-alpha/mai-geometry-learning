@@ -1,7 +1,7 @@
 # Kiến trúc không gian quản trị và lớp học
 
 **Trạng thái:** Đã khóa kiến trúc; baseline năm học, lớp, membership và workspace theo vai trò đang chạy production; analytics nâng cao tiếp tục theo roadmap
-**Ngày chốt:** 2026-08-16
+**Ngày chốt:** 2026-08-17
 **Phạm vi:** Quản trị viên, giáo viên, lớp học, học sinh, bài giao, bài kiểm tra, kết quả và hoạt động
 **Tài liệu quyết định:** docs/adr/0002-role-based-management-workspace-and-first-class-classrooms.md
 **Hợp đồng kỹ thuật:** docs/MANAGEMENT_DOMAIN_DATA_API_CONTRACT.md
@@ -120,6 +120,8 @@ Thứ tự ưu tiên:
 5. Bảng giáo viên/lớp cần chú ý, có lý do rõ ràng và nút drill-down.
 6. Hoạt động quản trị gần đây lấy từ audit log.
 
+Baseline tổng quan admin dùng tiêu đề gọn và dải năm KPI trên một hàng: giáo viên active, học sinh active, lớp active, điểm luyện tập trung bình và bài kiểm tra đã triển khai. Trên màn hình hẹp, dải KPI vuốt ngang thay vì ép chữ hoặc tạo nhiều hàng thẻ. Hai danh sách `Học sinh cần được hỗ trợ` và `Hoạt động 7 ngày gần đây` có bộ lọc giáo viên rồi đến lớp độc lập; mỗi danh sách hiển thị tối đa 10 học sinh trong phạm vi đang chọn. Bảng tổng hợp giáo viên hiển thị tối đa 10 dòng và tách số lớp, số học sinh, lượt luyện tập cùng điểm trung bình.
+
 ### 6.3 Tổng quan giáo viên
 
 Thứ tự ưu tiên:
@@ -129,6 +131,13 @@ Thứ tự ưu tiên:
 3. Tiến độ theo lớp và theo chủ đề hình học.
 4. Danh sách cần hỗ trợ: ít hoạt động, tiến độ đứng lâu, kết quả gần nhất thấp.
 5. Bài kiểm tra sắp diễn ra, đang mở hoặc có học sinh chưa tham gia.
+6. Mã giáo viên 4 số và thao tác sao chép nằm trong dải KPI tổng quan; không lặp lại ở danh sách học sinh.
+
+Dải KPI giáo viên gồm bốn chỉ số trên một hàng: số lớp quản lý, tổng số học sinh quản lý, điểm luyện tập trung bình và số bài kiểm tra đã triển khai. Trên điện thoại, dải này giữ nguyên một hàng và cho phép vuốt ngang. Mã giáo viên nằm cùng hàng tiêu đề `Tổng quan vận hành`, căn về phía phải để giáo viên sao chép nhanh mà không chiếm một ô thống kê.
+
+Hai danh sách `Học sinh cần được hỗ trợ` và `Hoạt động 7 ngày gần đây` có bộ lọc lớp độc lập, hiển thị tối đa 10 học sinh theo lớp đang chọn. Danh sách hoạt động chỉ lấy học sinh thực sự có hoạt động trong bảy ngày, không lấy các tài khoản cũ chỉ để đủ số dòng.
+
+Trang chủ học sinh đọc lớp hiện tại từ primary membership active của năm học hiện tại và lấy giáo viên phụ trách từ owner hiện tại của lớp; nếu học sinh chưa được xếp lớp thì mới dùng `student_profiles.teacher_id`. Vì vậy, tên lớp, liên hệ giáo viên và bài được giao đổi đúng sau các luồng chuyển lớp/chuyển giáo viên. Dòng hoạt động gần đây của học sinh chỉ hiển thị luyện tập chính, không trộn remediation hoặc classroom exam vào điểm và lịch sử luyện tập.
 
 ### 6.4 Danh sách và trang chi tiết
 
@@ -139,6 +148,23 @@ Thứ tự ưu tiên:
 - Danh sách lớp: tên lớp, khối, năm học, giáo viên, sĩ số, mức hoạt động, tiến độ, điểm trung bình và trạng thái.
 - Chi tiết lớp dùng tab nội bộ `Tổng quan / Học sinh / Bài kiểm tra / Kết quả lớp / Thiết lập lớp`; không đẩy tất cả vào một trang.
 - `Kết quả lớp` hợp nhất tiến độ bài học, luyện tập tự do và kết quả kiểm tra nhưng vẫn tách metric theo đúng ngữ cảnh, không trộn điểm thi vào điểm luyện tập.
+
+### 6.5 Không gian Học sinh của giáo viên
+
+Menu `Học sinh` là một workspace theo dõi và hỗ trợ, không tách thêm menu kết quả. Giao diện có ba tab:
+
+1. `Tất cả học sinh`: hiển thị họ tên, tên đăng nhập, lớp hiện tại, điểm luyện tập trung bình, kết quả kiểm tra và thao tác.
+2. `Theo lớp`: nhóm lớp theo khối và tên, nhóm học sinh trong từng lớp chính hiện tại, có nhóm `Chưa xếp lớp`; cho phép xếp hạng theo điểm luyện tập hoặc sắp xếp theo họ tên. Ranking chỉ hiển thị nội bộ cho giáo viên, không công khai cho học sinh.
+3. `Theo kết quả kiểm tra`: giáo viên chọn một bài kiểm tra trong phạm vi các lớp mình quản lý, sau đó xem danh sách thi, trạng thái tham gia, thời điểm và kết quả từng học sinh.
+
+Nguyên tắc UI:
+
+- Thanh tìm kiếm là một control gọn, luôn gắn với tab đang xem; bộ lọc chỉ xuất hiện khi có tác dụng trong ngữ cảnh đó.
+- Bảng desktop chuyển thành các hàng có nhãn trên mobile, không bắt cuộn ngang cho tác vụ chính.
+- Thao tác dùng icon có accessible name và tooltip; không dùng dãy nút chữ dài trong mỗi hàng.
+- Điểm luyện tập và điểm kiểm tra luôn là hai cột/metric độc lập. `classroom_exam` không được tính vào điểm luyện tập trung bình.
+
+Trong menu `Lớp học`, cột giáo viên phụ trách chỉ hiển thị cho admin. Teacher đã ở trong own scope nên bảng chỉ cần lớp, sĩ số, trạng thái đăng ký và các icon thao tác.
 
 ## 7. Luồng lớp học
 
@@ -339,6 +365,8 @@ Schema, index, foreign key, state machine và deletion workflow đầy đủ n�
 - Export dữ liệu, nếu thêm sau, phải theo đúng scope quyền và ẩn thông tin nhạy cảm không cần thiết.
 - API contract có test cho admin, owner teacher, non-owner teacher, student và tài khoản archived.
 - Resource ngoài scope của teacher trả 404; vai trò không có loại quyền đó trả 403.
+- `GET /api/management/exams` trả danh sách bài kiểm tra thuộc own scope kèm classroom, trạng thái, participant/submission count và điểm trung bình; UI dùng `classroomId` + `examId` để drill-down qua endpoint chi tiết hiện có.
+- Overview student DTO trả hai summary riêng: practice và classroom exam. Cả hai đều lấy lần nộp hợp lệ mới nhất của từng assessment unit trước khi tính trung bình.
 
 ## 12. Trạng thái giao diện bắt buộc
 
@@ -410,7 +438,7 @@ Mỗi trang và mutation cần có:
 | Classroom schema | Đã có academic year, primary membership, khối, vòng đời và ownership hiện tại | Tốt | Tiếp tục giữ verification khi scale dữ liệu |
 | Classroom API | Tạo/list/sửa/đóng/lưu trữ, membership, move class và exam scope đã có | Khá | Bổ sung pagination server và bulk operation nâng cao |
 | UI quản lý lớp | Đã có danh sách, chi tiết lớp, học sinh, tổng quan và bài kiểm tra | Khá | Bổ sung biểu đồ xu hướng và thao tác nâng cao |
-| Báo cáo kết quả | Đã có progress/submission và learning record | Khá | Snapshot attribution, class aggregate, filter và drill-down |
+| Báo cáo kết quả | Đã có progress/submission, learning record và workspace học sinh ba tab cho giáo viên | Khá | Snapshot attribution, class aggregate và phân tích theo câu/kỹ năng |
 | Thống kê truy cập | Chưa có phiên/sự kiện đáng tin cậy | Chưa đạt | Tạo minimal activity/session model và privacy gate |
 | Shell quản trị | `ManagementShell` theo vai trò, desktop/mobile nav và section riêng đã có | Tốt | Tiếp tục tách `LearningAdminDashboard` thành feature nhỏ hơn |
 | Hiệu năng danh sách | Overview tải tập dữ liệu rộng, lọc/phân trang ở client | Chưa đạt khi scale | Query theo scope, aggregate và pagination ở server |

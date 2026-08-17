@@ -103,6 +103,7 @@ describe('Management V2 dual-write flows', () => {
     const moveClassRoute = await import('@/app/api/management/students/[studentId]/move-class/route')
     const archiveStudentRoute = await import('@/app/api/management/students/[studentId]/archive/route')
     const restoreStudentRoute = await import('@/app/api/management/students/[studentId]/restore/route')
+    const dashboardRoute = await import('@/app/api/dashboard/route')
     const { assignStudentToClassroomDual } = await import('@/modules/management/infrastructure/managementV2Repository')
     const { hashPassword } = await import('@/lib/learningAuth')
 
@@ -330,6 +331,58 @@ describe('Management V2 dual-write flows', () => {
     const [legacyMembership] = await database.select().from(schema.classroomStudents)
       .where(eq(schema.classroomStudents.studentId, assigned.user.id))
     expect(legacyMembership?.classroomId).toBe(secondClassroom.classroom.id)
+
+    await database.insert(schema.studentSubmissions).values([
+      {
+        id: crypto.randomUUID(),
+        studentId: assigned.user.id,
+        shapeKey: 'cube',
+        source: 'lesson_practice',
+        assessmentUnitKey: 'lesson_practice:cube',
+        score: 8,
+        total: 10,
+        weakTopics: '[]',
+        answers: '{}',
+        createdAt: now + 10,
+      },
+      {
+        id: crypto.randomUUID(),
+        studentId: assigned.user.id,
+        shapeKey: 'cube',
+        source: 'remediation',
+        assessmentUnitKey: 'remediation:cube',
+        score: 10,
+        total: 10,
+        weakTopics: '[]',
+        answers: '{}',
+        createdAt: now + 20,
+      },
+    ])
+    state.sessionCookie = undefined
+    expect((await loginRoute.POST(jsonRequest('http://test/api/auth/login', {
+      identifier: 'student.assigned.v2',
+      password: 'student-safe-password',
+    }))).status).toBe(200)
+    const studentDashboardResponse = await dashboardRoute.GET()
+    expect(studentDashboardResponse.status).toBe(200)
+    await expect(studentDashboardResponse.json()).resolves.toMatchObject({
+      dashboard: {
+        role: 'student',
+        classrooms: [{ id: secondClassroom.classroom.id, name: '8A' }],
+        stats: [
+          { label: 'Giáo viên phụ trách', value: 'Cô Lan V2', note: 'Lớp 8A' },
+          { label: 'Luyện tập đã hoàn thành', value: '1' },
+          { label: 'Điểm luyện tập trung bình', value: '8,0/10' },
+        ],
+        submissions: [{ shapeKey: 'cube', score: 8, total: 10 }],
+      },
+    })
+
+    state.sessionCookie = undefined
+    expect((await loginRoute.POST(jsonRequest('http://test/api/auth/login', {
+      identifier: 'admin.v2',
+      password: 'admin-v2-safe-password',
+    }))).status).toBe(200)
 
     expect((await archiveStudentRoute.POST(
       jsonRequest('http://test/api/management/students/student-id/archive', { reason: 'Tạm ngừng học' }),

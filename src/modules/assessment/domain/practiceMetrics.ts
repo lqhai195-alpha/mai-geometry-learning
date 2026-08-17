@@ -19,6 +19,14 @@ export type StudentPracticeSummary = {
   latestSubmissionAt: number | null
 }
 
+export type StudentExamSummary = {
+  studentId: string
+  completedExamCount: number
+  averageScore10: number | null
+  bestScore10: number | null
+  latestSubmissionAt: number | null
+}
+
 function roundOneDecimal(value: number): number {
   return Math.round(value * 10) / 10
 }
@@ -39,7 +47,7 @@ export function summarizeLatestPracticeAttempts(attempts: PracticeAttempt[]): Ma
   const latestAttempts = new Map<string, PracticeAttempt>()
 
   for (const attempt of attempts) {
-    if (attempt.source === 'remediation' || attempt.total <= 0) continue
+    if (attempt.source === 'remediation' || attempt.source === 'classroom_exam' || attempt.total <= 0) continue
     const key = `${attempt.studentId}:${practiceIdentity(attempt)}`
     const current = latestAttempts.get(key)
     if (!current || isLaterAttempt(attempt, current)) latestAttempts.set(key, attempt)
@@ -58,6 +66,38 @@ export function summarizeLatestPracticeAttempts(attempts: PracticeAttempt[]): Ma
     summaries.set(studentId, {
       studentId,
       completedQuizCount: studentAttempts.length,
+      averageScore10: roundOneDecimal(scores.reduce((sum, score) => sum + score, 0) / scores.length),
+      bestScore10: roundOneDecimal(Math.max(...scores)),
+      latestSubmissionAt: Math.max(...studentAttempts.map((attempt) => attempt.createdAt)),
+    })
+  }
+
+  return summaries
+}
+
+export function summarizeLatestExamAttempts(attempts: PracticeAttempt[]): Map<string, StudentExamSummary> {
+  const latestAttempts = new Map<string, PracticeAttempt>()
+
+  for (const attempt of attempts) {
+    if (attempt.source !== 'classroom_exam' || attempt.total <= 0) continue
+    const key = `${attempt.studentId}:${practiceIdentity(attempt)}`
+    const current = latestAttempts.get(key)
+    if (!current || isLaterAttempt(attempt, current)) latestAttempts.set(key, attempt)
+  }
+
+  const attemptsByStudent = new Map<string, PracticeAttempt[]>()
+  for (const attempt of latestAttempts.values()) {
+    const studentAttempts = attemptsByStudent.get(attempt.studentId) ?? []
+    studentAttempts.push(attempt)
+    attemptsByStudent.set(attempt.studentId, studentAttempts)
+  }
+
+  const summaries = new Map<string, StudentExamSummary>()
+  for (const [studentId, studentAttempts] of attemptsByStudent) {
+    const scores = studentAttempts.map((attempt) => attempt.score / attempt.total * 10)
+    summaries.set(studentId, {
+      studentId,
+      completedExamCount: studentAttempts.length,
       averageScore10: roundOneDecimal(scores.reduce((sum, score) => sum + score, 0) / scores.length),
       bestScore10: roundOneDecimal(Math.max(...scores)),
       latestSubmissionAt: Math.max(...studentAttempts.map((attempt) => attempt.createdAt)),

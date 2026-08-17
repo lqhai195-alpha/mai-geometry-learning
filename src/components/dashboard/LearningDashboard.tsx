@@ -207,7 +207,7 @@ export function LearningDashboard() {
           <p className="learning-home-kicker">{todayLabel()} · {roleLabel(dashboard.role)}</p>
           <h1><span>Chào <em title={dashboard.name}>{greetingName(dashboard.name)}</em>,</span><span>{roleHeadline(dashboard.role)}</span></h1>
           <p>{rolePrompt(dashboard.role)}</p>
-          <dl className="learning-home-pulse" data-count={dashboard.stats.length} aria-label="Tổng quan học tập">
+          <dl className="learning-home-pulse" data-count={dashboard.stats.length} data-role={dashboard.role} aria-label="Tổng quan học tập">
             {dashboard.stats.map((stat) => {
               const isTeacherContact = dashboard.role === 'student'
                 && stat.label === 'Giáo viên phụ trách'
@@ -218,13 +218,14 @@ export function LearningDashboard() {
                 {isTeacherContact ? (
                   dashboard.teacherContact?.displayPhone ? (
                     <>
-                      <small>{dashboard.teacherContact.displayPhone}</small>
+                      <small className="learning-home-contact-context">{stat.note}</small>
+                      <p className="learning-home-contact-phone">{dashboard.teacherContact.displayPhone}</p>
                       <div className="learning-home-contact-actions">
                         <a href={dashboard.teacherContact.zaloHref ?? '#'} target="_blank" rel="noreferrer">Nhắn Zalo</a>
                         <a href={dashboard.teacherContact.telHref ?? '#'}>Gọi điện</a>
                       </div>
                     </>
-                  ) : <small>Giáo viên chưa cập nhật số liên hệ.</small>
+                  ) : <><small className="learning-home-contact-context">{stat.note}</small><p className="learning-home-contact-phone is-missing">Giáo viên chưa cập nhật số liên hệ.</p></>
                 ) : <small>{stat.note}</small>}
               </div>
               )

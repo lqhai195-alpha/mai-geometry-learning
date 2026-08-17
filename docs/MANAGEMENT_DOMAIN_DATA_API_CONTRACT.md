@@ -561,6 +561,12 @@ Bulk mutation dùng Idempotency-Key và trả succeeded/failed theo từng stude
 - Current report dùng current rows; historical closed report dùng reporting snapshot và event attribution.
 - Activity endpoint chỉ admin; teacher nhận activity summary của own scope trong overview/results, không truy cập raw global events.
 - Self-practice và classroom exam API/state machine dùng contract tại `docs/ASSESSMENT_EXAM_PRACTICE_ARCHITECTURE.md`; classroom exam không được nhét vào assignment chỉ bằng các cột nullable.
+- `GET /api/management/exams` trả exam summary theo phạm vi: admin xem toàn hệ thống, teacher chỉ xem classroom có `current_teacher_id` trùng session. Response gồm `classroomId`, `classroomName`, `gradeLevel`, lịch thi, trạng thái hiệu lực, `participantCount`, `submissionCount` và `averageScore10`.
+- Student summary DTO phải tách `averageScore10/completedQuizCount` của luyện tập khỏi `examAverageScore10/completedExamCount` của kiểm tra. Không dùng một average chung cho hai ngữ cảnh.
+- `GET /api/management/overview` trả thêm danh sách lớp đúng ownership scope và `deployedExamCount`; chỉ số này không tính exam có trạng thái `cancelled` hoặc `archived`.
+- Mỗi classroom trong overview kèm `currentTeacherId` để client admin lọc theo chuỗi `giáo viên -> lớp` mà không suy luận owner từ cột legacy.
+- `GET /api/dashboard` của học sinh đọc primary membership active trong current academic year; owner lớp hiện tại là nguồn liên hệ giáo viên, còn `student_profiles.teacher_id` chỉ là fallback khi học sinh đang ở nhóm Unassigned.
+- Recent submission trên dashboard học sinh loại `remediation` và `classroom_exam`; hai nhóm này có màn hình và metric riêng, không được trộn vào lịch sử luyện tập.
 
 ## 8. Metric contract bổ sung
 

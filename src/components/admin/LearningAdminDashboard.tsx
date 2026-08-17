@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Button, Dialog, Menu, MenuItem, MenuTrigger, Modal, ModalOverlay, Popover } from 'react-aria-components'
 import { LearningRecordModal } from '@/components/learning/StudentLearningRecordView'
 import { ClassroomManagementView } from '@/components/management/ClassroomManagementView'
 import { ManagementSettingsView } from '@/components/management/ManagementSettingsView'
+import { TeacherStudentManagementView } from '@/components/management/TeacherStudentManagementView'
 import type { ManagementSection } from '@/components/management/types'
 import { normalizeVietnamMobileNumber } from '@/lib/vietnamPhone'
 import { permanentDeletionAvailableAt } from '@/modules/identity/domain/accountLifecycle'
@@ -53,10 +54,24 @@ type ManagedStudent = {
   averageScore10: number | null
   bestScore10: number | null
   latestSubmissionAt: number | null
+  completedExamCount: number
+  examAverageScore10: number | null
+  examBestScore10: number | null
+  latestExamSubmissionAt: number | null
+}
+
+type ManagedClassroom = {
+  id: string
+  name: string
+  gradeLevel: number | null
+  status: string
+  currentTeacherId: string | null
 }
 
 type ManagementOverview = {
   role: 'admin' | 'teacher'
+  classrooms: ManagedClassroom[]
+  deployedExamCount: number
   teachers: ManagedTeacher[]
   students: ManagedStudent[]
 }
@@ -361,44 +376,131 @@ function AccountLifecycleModal({
   )
 }
 
-function ManagementOverviewPanel({ role, teachers, students }: { role: 'admin' | 'teacher'; teachers: ManagedTeacher[]; students: ManagedStudent[] }) {
-  const activeStudents = students.filter((student) => student.status === 'active')
+function OverviewClassFilter({ label, classrooms, includeUnassigned, value, onChange }: {
+  label: string
+  classrooms: ManagedClassroom[]
+  includeUnassigned: boolean
+  value: string
+  onChange: (value: string) => void
+}) {
+  return <nav className="management-overview-class-filter" aria-label={label}>
+    <button type="button" aria-pressed={value === 'all'} className={value === 'all' ? 'is-active' : ''} onClick={() => onChange('all')}>Tất cả</button>
+    {classrooms.map((classroom) => <button type="button" key={classroom.id} aria-pressed={value === classroom.id} className={value === classroom.id ? 'is-active' : ''} onClick={() => onChange(classroom.id)}>{classroom.name}</button>)}
+    {includeUnassigned && <button type="button" aria-pressed={value === 'unassigned'} className={value === 'unassigned' ? 'is-active' : ''} onClick={() => onChange('unassigned')}>Chưa xếp lớp</button>}
+  </nav>
+}
+
+function OverviewAdminScopeFilter({
+  label,
+  teachers,
+  classrooms,
+  includeUnassigned,
+  teacherId,
+  classroomId,
+  onTeacherChange,
+  onClassroomChange,
+}: {
+  label: string
+  teachers: ManagedTeacher[]
+  classrooms: ManagedClassroom[]
+  includeUnassigned: boolean
+  teacherId: string
+  classroomId: string
+  onTeacherChange: (value: string) => void
+  onClassroomChange: (value: string) => void
+}) {
+  const scopedClassrooms = teacherId === 'all'
+    ? classrooms
+    : classrooms.filter((classroom) => classroom.currentTeacherId === teacherId)
+
+  return <div className="management-overview-scope-filter" aria-label={label}>
+    <label>
+      <span>Giáo viên</span>
+      <select value={teacherId} onChange={(event) => onTeacherChange(event.target.value)}>
+        <option value="all">Tất cả giáo viên</option>
+        {teachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}
+      </select>
+    </label>
+    <label>
+      <span>Lớp</span>
+      <select value={classroomId} onChange={(event) => onClassroomChange(event.target.value)}>
+        <option value="all">Tất cả lớp</option>
+        {scopedClassrooms.map((classroom) => <option key={classroom.id} value={classroom.id}>{classroom.name}</option>)}
+        {includeUnassigned && <option value="unassigned">Chưa xếp lớp</option>}
+      </select>
+    </label>
+  </div>
+}
+
+function ManagementOverviewPanel({ role, teachers, students, classrooms }: { role: 'admin' | 'teacher'; teachers: ManagedTeacher[]; students: ManagedStudent[]; classrooms: ManagedClassroom[] }) {
+  const [supportTeacherId, setSupportTeacherId] = useState('all')
+  const [supportClassroomId, setSupportClassroomId] = useState('all')
+  const [activityTeacherId, setActivityTeacherId] = useState('all')
+  const [activityClassroomId, setActivityClassroomId] = useState('all')
+  const activeStudents = useMemo(() => students.filter((student) => student.status === 'active'), [students])
+  const activeTeachers = useMemo(() => teachers.filter((teacher) => teacher.status === 'active' && teacher.codeStatus === 'active'), [teachers])
+  const visibleClassrooms = useMemo(() => classrooms.filter((classroom) => classroom.status === 'active'), [classrooms])
+  const supportClassrooms = useMemo(() => supportTeacherId === 'all'
+    ? visibleClassrooms
+    : visibleClassrooms.filter((classroom) => classroom.currentTeacherId === supportTeacherId), [supportTeacherId, visibleClassrooms])
+  const activityClassrooms = useMemo(() => activityTeacherId === 'all'
+    ? visibleClassrooms
+    : visibleClassrooms.filter((classroom) => classroom.currentTeacherId === activityTeacherId), [activityTeacherId, visibleClassrooms])
+  const supportHasUnassignedStudents = activeStudents.some((student) => !student.classroom && (supportTeacherId === 'all' || student.teacherId === supportTeacherId))
+  const activityHasUnassignedStudents = activeStudents.some((student) => !student.classroom && (activityTeacherId === 'all' || student.teacherId === activityTeacherId))
+  const activeTeacherIds = useMemo(() => new Set(activeTeachers.map((teacher) => teacher.id)), [activeTeachers])
+  const supportClassroomIds = useMemo(() => new Set(supportClassrooms.map((classroom) => classroom.id)), [supportClassrooms])
+  const activityClassroomIds = useMemo(() => new Set(activityClassrooms.map((classroom) => classroom.id)), [activityClassrooms])
+  useEffect(() => {
+    if (supportTeacherId !== 'all' && !activeTeacherIds.has(supportTeacherId)) setSupportTeacherId('all')
+    if (activityTeacherId !== 'all' && !activeTeacherIds.has(activityTeacherId)) setActivityTeacherId('all')
+    if (supportClassroomId !== 'all' && supportClassroomId !== 'unassigned' && !supportClassroomIds.has(supportClassroomId)) setSupportClassroomId('all')
+    if (activityClassroomId !== 'all' && activityClassroomId !== 'unassigned' && !activityClassroomIds.has(activityClassroomId)) setActivityClassroomId('all')
+  }, [activeTeacherIds, activityClassroomId, activityClassroomIds, activityTeacherId, supportClassroomId, supportClassroomIds, supportTeacherId])
+  function belongsToScope(student: ManagedStudent, teacherId: string, classroomId: string) {
+    if (teacherId !== 'all' && student.teacherId !== teacherId) return false
+    if (classroomId === 'all') return true
+    if (classroomId === 'unassigned') return !student.classroom
+    return student.classroom?.id === classroomId
+  }
   const sevenDaysAgo = Math.floor(Date.now() / 1000) - 7 * 24 * 60 * 60
-  const recentlyActive = activeStudents.filter((student) => (student.latestActivityAt ?? 0) >= sevenDaysAgo)
+  const recentlyActive = activeStudents
+    .filter((student) => (student.latestActivityAt ?? 0) >= sevenDaysAgo && belongsToScope(student, activityTeacherId, activityClassroomId))
   const needsAttention = activeStudents
-    .filter((student) => student.averageScore10 !== null && student.averageScore10 < 5 || student.progress.length === 0)
+    .filter((student) => (student.averageScore10 !== null && student.averageScore10 < 5) || student.progress.length === 0)
+    .filter((student) => belongsToScope(student, supportTeacherId, supportClassroomId))
     .sort((left, right) => (left.averageScore10 ?? -1) - (right.averageScore10 ?? -1))
-    .slice(0, 5)
-  const recentStudents = [...activeStudents]
+    .slice(0, 10)
+  const recentStudents = [...recentlyActive]
     .sort((left, right) => (right.latestActivityAt ?? 0) - (left.latestActivityAt ?? 0))
-    .slice(0, 5)
-  const activeTeachers = teachers.filter((teacher) => teacher.status === 'active' && teacher.codeStatus === 'active')
+    .slice(0, 10)
   const teacherRows = activeTeachers.map((teacher) => {
     const managed = activeStudents.filter((student) => student.teacherId === teacher.id)
     const scored = managed.filter((student) => student.averageScore10 !== null)
     return {
       ...teacher,
+      classroomCount: visibleClassrooms.filter((classroom) => classroom.currentTeacherId === teacher.id).length,
       average: scored.length ? scored.reduce((sum, student) => sum + (student.averageScore10 ?? 0), 0) / scored.length : null,
       completed: managed.reduce((sum, student) => sum + student.completedQuizCount, 0),
     }
-  }).sort((left, right) => right.completed - left.completed).slice(0, 5)
+  }).sort((left, right) => right.completed - left.completed).slice(0, 10)
 
   return (
     <div className="management-overview-layout">
       <section className="management-overview-focus">
-        <header><div><span>Cần quan tâm</span><h2>Học sinh cần được hỗ trợ</h2></div><a href="/management?section=students">Xem danh sách học sinh</a></header>
-        {needsAttention.map((student) => <article key={student.id}><span aria-hidden="true">{student.name.slice(0, 1)}</span><div><strong>{student.name}</strong><small>{student.teacherName ?? 'Chưa có giáo viên'} · {student.progress.length === 0 ? 'chưa bắt đầu bài học' : `${progressAverage(student)}% tiến trình`}</small></div><b>{formatScore10(student.averageScore10)}</b></article>)}
+        <header className={role === 'teacher' ? 'has-class-filter' : 'has-scope-filter'}><div><span>Cần quan tâm</span><h2>Học sinh cần được hỗ trợ</h2></div>{role === 'teacher' ? <OverviewClassFilter label="Lọc học sinh cần hỗ trợ theo lớp" classrooms={visibleClassrooms} includeUnassigned={supportHasUnassignedStudents} value={supportClassroomId} onChange={setSupportClassroomId} /> : <OverviewAdminScopeFilter label="Lọc học sinh cần hỗ trợ theo giáo viên và lớp" teachers={activeTeachers} classrooms={visibleClassrooms} includeUnassigned={supportHasUnassignedStudents} teacherId={supportTeacherId} classroomId={supportClassroomId} onTeacherChange={(value) => { setSupportTeacherId(value); setSupportClassroomId('all') }} onClassroomChange={setSupportClassroomId} />}</header>
+        {needsAttention.map((student) => <article key={student.id}><span aria-hidden="true">{student.name.slice(0, 1)}</span><div><strong>{student.name}</strong><small>{role === 'teacher' ? student.classroom?.name ?? 'Chưa xếp lớp' : `${student.teacherName ?? 'Chưa có giáo viên'} · ${student.classroom?.name ?? 'Chưa xếp lớp'}`} · {student.progress.length === 0 ? 'chưa bắt đầu bài học' : `${progressAverage(student)}% tiến trình`}</small></div><b>{formatScore10(student.averageScore10)}</b></article>)}
         {needsAttention.length === 0 && <div className="management-overview-empty"><strong>Chưa có trường hợp cần ưu tiên</strong><p>Khi học sinh có điểm thấp hoặc chưa bắt đầu học, hệ thống sẽ đưa vào danh sách này.</p></div>}
       </section>
       <section className="management-overview-activity">
-        <header><div><span>7 ngày gần đây</span><h2>{recentlyActive.length} học sinh có hoạt động</h2></div></header>
-        {recentStudents.map((student) => <article key={student.id}><div><strong>{student.name}</strong><small>{formatActivity(student.latestActivityAt)}</small></div><span>{student.completedQuizCount} đề</span><b>{progressAverage(student)}%</b></article>)}
+        <header className={role === 'teacher' ? 'has-class-filter' : 'has-scope-filter'}><div><span>7 ngày gần đây</span><h2>{recentlyActive.length} học sinh có hoạt động</h2></div>{role === 'teacher' ? <OverviewClassFilter label="Lọc hoạt động gần đây theo lớp" classrooms={visibleClassrooms} includeUnassigned={activityHasUnassignedStudents} value={activityClassroomId} onChange={setActivityClassroomId} /> : <OverviewAdminScopeFilter label="Lọc hoạt động gần đây theo giáo viên và lớp" teachers={activeTeachers} classrooms={visibleClassrooms} includeUnassigned={activityHasUnassignedStudents} teacherId={activityTeacherId} classroomId={activityClassroomId} onTeacherChange={(value) => { setActivityTeacherId(value); setActivityClassroomId('all') }} onClassroomChange={setActivityClassroomId} />}</header>
+        {recentStudents.map((student) => <article key={student.id}><div><strong>{student.name}</strong><small>{role === 'admin' ? `${student.teacherName ?? 'Chưa có giáo viên'} · ` : ''}{student.classroom?.name ?? 'Chưa xếp lớp'} · {formatActivity(student.latestActivityAt)}</small></div><span>{student.completedQuizCount} đề</span><b>{progressAverage(student)}%</b></article>)}
         {recentStudents.length === 0 && <div className="management-overview-empty"><strong>Chưa ghi nhận hoạt động học</strong><p>Dữ liệu xuất hiện sau khi học sinh bắt đầu bài học hoặc luyện tập.</p></div>}
       </section>
       {role === 'admin' && <section className="management-overview-teachers">
         <header><div><span>Theo giáo viên</span><h2>Phạm vi đang quản lý</h2></div><a href="/management?section=teachers">Quản lý giáo viên</a></header>
-        <div className="management-overview-table-head"><span>Giáo viên</span><span>Học sinh</span><span>Lượt làm</span><span>Điểm TB</span></div>
-        {teacherRows.map((teacher) => <article key={teacher.id}><strong>{teacher.name}</strong><span>{teacher.studentCount}</span><span>{teacher.completed}</span><b>{formatScore10(teacher.average)}</b></article>)}
+        <div className="management-overview-table-head"><span>Giáo viên</span><span>Lớp</span><span>Học sinh</span><span>Lượt làm</span><span>Điểm TB</span></div>
+        {teacherRows.map((teacher) => <article key={teacher.id}><strong>{teacher.name}</strong><span>{teacher.classroomCount}</span><span>{teacher.studentCount}</span><span>{teacher.completed}</span><b>{formatScore10(teacher.average)}</b></article>)}
         {teacherRows.length === 0 && <div className="management-overview-empty"><strong>Chưa có giáo viên đang hoạt động</strong><p>Tạo tài khoản giáo viên để bắt đầu tổ chức lớp học.</p></div>}
       </section>}
     </div>
@@ -647,6 +749,9 @@ export function LearningAdminDashboard({ initialRole, section }: { initialRole: 
   const activeStudents = students.filter((student) => student.status === 'active')
   const activeTeachers = teachers.filter((teacher) => teacher.status === 'active' && teacher.codeStatus === 'active')
   const activeRole = overview?.role ?? initialRole
+  const managedClassrooms = overview?.classrooms ?? []
+  const managedClassroomCount = managedClassrooms.filter((classroom) => classroom.status !== 'archived').length
+  const deployedExamCount = overview?.deployedExamCount ?? 0
   const selectedStudent = students.find((student) => student.id === selectedStudentId) ?? null
   const selectedTeacher = teachers.find((teacher) => teacher.id === selectedTeacherId) ?? null
   const selectedTeacherStudents = selectedTeacher ? students.filter((student) => student.teacherId === selectedTeacher.id) : []
@@ -672,14 +777,14 @@ export function LearningAdminDashboard({ initialRole, section }: { initialRole: 
     overview: { eyebrow: activeRole === 'admin' ? 'Quản trị hệ thống' : 'Không gian giáo viên', title: 'Tổng quan vận hành', description: 'Theo dõi nhịp học và những việc cần ưu tiên.' },
     classrooms: { eyebrow: 'Tổ chức học tập', title: 'Lớp học', description: 'Quản lý lớp theo năm học, khối và giáo viên phụ trách.' },
     teachers: { eyebrow: 'Đội ngũ giảng dạy', title: 'Giáo viên', description: 'Tài khoản, mã đăng ký và phạm vi học sinh phụ trách.' },
-    students: { eyebrow: 'Người học', title: activeRole === 'teacher' ? 'Học sinh của tôi' : 'Học sinh', description: 'Tài khoản, giáo viên phụ trách và trạng thái học tập.' },
+    students: { eyebrow: 'Người học', title: activeRole === 'teacher' ? 'Học sinh của tôi' : 'Học sinh', description: activeRole === 'teacher' ? 'Theo dõi học sinh theo danh sách, lớp và từng bài kiểm tra.' : 'Tài khoản, giáo viên phụ trách và trạng thái học tập.' },
     settings: { eyebrow: 'Thiết lập vận hành', title: 'Năm học', description: 'Quản lý chu kỳ năm học và thời gian mở đăng ký.' },
   }
   const currentCopy = sectionCopy[section]
 
   return (
-    <main id="main-content" className="learning-admin-shell">
-      {!['classrooms', 'settings'].includes(section) && <header className="management-section-heading learning-admin-page-heading"><div><span>{currentCopy.eyebrow}</span><h1>{currentCopy.title}</h1><p>{currentCopy.description}</p></div>{activeRole === 'admin' && (section === 'teachers' || section === 'students') && <button type="button" disabled={section === 'students' && activeTeachers.length === 0} onClick={() => openCreateDialog(section === 'teachers' ? 'teacher' : 'student')}><PlusIcon />{section === 'teachers' ? 'Thêm giáo viên' : 'Thêm học sinh'}</button>}</header>}
+    <main id="main-content" className={`learning-admin-shell ${section === 'overview' ? 'is-overview' : ''} ${section === 'overview' && activeRole === 'teacher' ? 'is-teacher-overview' : ''}`}>
+      {!['classrooms', 'settings'].includes(section) && <header className={`management-section-heading learning-admin-page-heading ${section === 'overview' ? 'is-overview' : ''} ${section === 'overview' && activeRole === 'teacher' ? 'is-teacher-overview' : ''}`}><div><span>{currentCopy.eyebrow}</span><h1>{currentCopy.title}</h1>{section !== 'overview' && <p>{currentCopy.description}</p>}</div>{section === 'overview' && activeRole === 'teacher' && <aside className="management-overview-teacher-code" aria-label="Mã giáo viên"><span>Mã giáo viên</span>{teachers[0]?.teacherCode ? <strong><code>{teachers[0].teacherCode}</code><button type="button" className="learning-admin-copy" aria-label="Sao chép mã giáo viên" onClick={() => void copyCode(teachers[0]!.teacherCode!, 'overview-code')}><CopyIcon /><span>{copiedCode === 'overview-code' ? 'Đã sao chép' : 'Sao chép'}</span></button></strong> : <strong className="is-missing">Chưa có</strong>}</aside>}{activeRole === 'admin' && (section === 'teachers' || section === 'students') && <button type="button" disabled={section === 'students' && activeTeachers.length === 0} onClick={() => openCreateDialog(section === 'teachers' ? 'teacher' : 'student')}><PlusIcon />{section === 'teachers' ? 'Thêm giáo viên' : 'Thêm học sinh'}</button>}</header>}
 
       {temporaryCredential && <section className="learning-admin-temp-password" role="alert"><div><span>Thông tin tạm của {temporaryCredential.name}</span><strong>{temporaryCredential.password}</strong></div><p>Tên đăng nhập: <b>@{temporaryCredential.username}</b>{temporaryCredential.teacherCode ? <> · Mã giáo viên: <b>{temporaryCredential.teacherCode}</b></> : null}. Mật khẩu hết hạn sau 24 giờ và phải đổi ở lần đăng nhập đầu tiên.</p><button type="button" onClick={() => setTemporaryCredential(null)}>Đã ghi lại</button></section>}
       {notice && <p className="learning-admin-notice" role="status">{notice}<button type="button" onClick={() => setNotice(null)} aria-label="Đóng thông báo">×</button></p>}
@@ -687,8 +792,8 @@ export function LearningAdminDashboard({ initialRole, section }: { initialRole: 
 
       {loading ? <div className="management-list-skeleton is-page" aria-label="Đang tải dữ liệu quản lý"><i /><i /><i /></div> : <>
         {section === 'overview' && <>
-          <section className="learning-admin-stats">{activeRole === 'admin' ? <><div><span>Giáo viên đang hoạt động</span><strong>{activeTeachers.length}</strong><small>{teachers.length - activeTeachers.length} tài khoản đã lưu trữ</small></div><div><span>Học sinh đang hoạt động</span><strong>{activeStudents.length}</strong><small>{students.length - activeStudents.length} tài khoản đã lưu trữ</small></div><div><span>Hoạt động luyện tập</span><strong>{totalCompletedQuizzes}</strong><small>Số đề đã hoàn thành</small></div><div><span>Điểm luyện tập trung bình</span><strong>{formatScore10(averageScore10)}</strong><small>Lần làm gần nhất của mỗi đề</small></div></> : <><div><span>Học sinh đang quản lý</span><strong>{activeStudents.length}</strong><small>{students.length - activeStudents.length} tài khoản đã lưu trữ</small></div><div><span>Đề đã hoàn thành</span><strong>{totalCompletedQuizzes}</strong><small>Không tính trùng các lần làm lại</small></div><div><span>Điểm luyện tập trung bình</span><strong>{formatScore10(averageScore10)}</strong><small>Lần làm gần nhất của mỗi đề</small></div></>}</section>
-          <ManagementOverviewPanel role={activeRole} teachers={teachers} students={students} />
+          <section className="learning-admin-stats is-overview-stats" data-count={activeRole === 'admin' ? 5 : 4}>{activeRole === 'admin' ? <><div><span>Giáo viên đang hoạt động</span><strong>{activeTeachers.length}</strong><small>{teachers.length - activeTeachers.length} tài khoản đã lưu trữ</small></div><div><span>Học sinh đang hoạt động</span><strong>{activeStudents.length}</strong><small>{students.length - activeStudents.length} tài khoản đã lưu trữ</small></div><div><span>Lớp đang quản lý</span><strong>{managedClassroomCount}</strong><small>Không tính lớp đã lưu trữ</small></div><div><span>Điểm luyện tập trung bình</span><strong>{formatScore10(averageScore10)}</strong><small>{totalCompletedQuizzes} đề đã hoàn thành</small></div><div><span>Bài kiểm tra đã triển khai</span><strong>{deployedExamCount}</strong><small>Không tính đề đã hủy hoặc lưu trữ</small></div></> : <><div><span>Số lớp quản lý</span><strong>{managedClassroomCount}</strong><small>Không tính lớp đã lưu trữ</small></div><div><span>Tổng số học sinh quản lý</span><strong>{activeStudents.length}</strong><small>{students.length - activeStudents.length} tài khoản đã lưu trữ</small></div><div><span>Điểm luyện tập trung bình</span><strong>{formatScore10(averageScore10)}</strong><small>Lần làm gần nhất của mỗi đề</small></div><div><span>Bài kiểm tra đã triển khai</span><strong>{deployedExamCount}</strong><small>Không tính đề đã hủy hoặc lưu trữ</small></div></>}</section>
+          <ManagementOverviewPanel role={activeRole} teachers={teachers} students={students} classrooms={managedClassrooms} />
         </>}
 
         {section === 'classrooms' && <ClassroomManagementView role={activeRole} teachers={teachers} />}
@@ -731,12 +836,22 @@ export function LearningAdminDashboard({ initialRole, section }: { initialRole: 
           <ManagementPagination {...studentPage} total={filteredStudents.length} itemLabel="học sinh" onPageChange={changeListPage} />
         </>}
 
-        {section === 'students' && activeRole === 'teacher' && <>
-          {section === 'students' && <section className="learning-admin-own-code" aria-label="Mã giáo viên của tôi"><div><span>Mã đăng ký học sinh</span><h2>Mã giáo viên của tôi</h2><p>Gửi 4 số này cho học sinh khi các em tạo tài khoản.</p></div>{teachers[0]?.teacherCode ? <div><code>{teachers[0].teacherCode}</code><button type="button" className="learning-admin-copy" onClick={() => void copyCode(teachers[0]!.teacherCode!, 'own-code')}><CopyIcon /><span>{copiedCode === 'own-code' ? 'Đã sao chép' : 'Sao chép mã'}</span></button></div> : <strong>Liên hệ quản trị viên để được cấp mã.</strong>}</section>}
-          <ManagementFilterBar kind="student" query={searchQuery} status={accountStatusFilter} teacherId="all" teachers={teachers} result={resultFilter} resultCount={filteredStudents.length} showTeacherFilter={false} onQueryChange={(value) => { setSearchQuery(value); resetListSelection() }} onStatusChange={(value) => { setAccountStatusFilter(value); resetListSelection() }} onTeacherChange={() => undefined} onResultChange={(value) => { setResultFilter(value); resetListSelection() }} onClear={clearListFilters} />
-          <StudentTable students={studentPage.items} canEdit={false} canTransfer={false} onViewResults={(studentId) => void openStudentResults(studentId)} onEdit={() => undefined} onResetPassword={(student) => { setModalError(null); setResetTarget(student) }} onLifecycle={openLifecycleDialog} emptyMessage={students.length === 0 ? 'Chưa có học sinh đăng ký bằng mã giáo viên của tài khoản này.' : 'Không có học sinh phù hợp với điều kiện tìm kiếm.'} />
-          <ManagementPagination {...studentPage} total={filteredStudents.length} itemLabel="học sinh" onPageChange={changeListPage} />
-        </>}
+        {section === 'students' && activeRole === 'teacher' && <TeacherStudentManagementView
+          students={students}
+          onViewResults={(studentId) => void openStudentResults(studentId)}
+          onResetPassword={(studentId) => {
+            const student = students.find((item) => item.id === studentId)
+            if (student) { setModalError(null); setResetTarget(student) }
+          }}
+          onArchive={(studentId) => {
+            const student = students.find((item) => item.id === studentId)
+            if (student) openLifecycleDialog({ kind: 'student-archive', student })
+          }}
+          onRestore={(studentId) => {
+            const student = students.find((item) => item.id === studentId)
+            if (student) openLifecycleDialog({ kind: 'student-restore', student })
+          }}
+        />}
       </>}
 
       <LearningRecordModal

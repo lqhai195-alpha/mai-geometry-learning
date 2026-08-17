@@ -1,7 +1,8 @@
-import { and, desc, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq, inArray, notInArray } from 'drizzle-orm'
 import { db, isDbConfigured } from '@/db/client'
 import {
   assignments,
+  classroomMemberships,
   classroomStudents,
   classrooms,
   learningUsers,
@@ -15,6 +16,7 @@ import { vietnamMobileContact } from '@/lib/vietnamPhone'
 import { averageStudentScores } from '@/modules/assessment/domain/practiceMetrics'
 import { getStudentPracticeSummaries } from '@/modules/assessment/infrastructure/practiceMetricsRepository'
 import { findLatestLessonProgress, toLessonProgressDto } from '@/modules/learning/infrastructure/progressRepository'
+import { findCurrentAcademicYear } from '@/modules/management/infrastructure/managementV2Repository'
 import type { LearningDashboardData } from '../domain/models'
 
 function score10Label(value: number | null): string {
@@ -24,6 +26,10 @@ function score10Label(value: number | null): string {
 
 function score10ToPercent(value: number | null): number | null {
   return value === null ? null : Math.round(value * 10)
+}
+
+function classroomLabel(name: string): string {
+  return /^lớp\s/iu.test(name.trim()) ? name.trim() : `Lớp ${name.trim()}`
 }
 
 export async function getAdminDashboard(session: LearningSession): Promise<LearningDashboardData> {
@@ -149,13 +155,43 @@ export async function getTeacherDashboard(session: LearningSession): Promise<Lea
 export async function getStudentDashboard(session: LearningSession): Promise<LearningDashboardData> {
   if (!isDbConfigured()) throw new Error('Database chưa cấu hình.')
 
-  const memberships = await db.select({
-    classroomId: classroomStudents.classroomId,
+  const currentAcademicYear = await findCurrentAcademicYear()
+  const membershipConditions = [
+    eq(classroomMemberships.studentId, session.id),
+    eq(classroomMemberships.status, 'active'),
+    eq(classroomMemberships.isPrimary, 1),
+    eq(classrooms.status, 'active'),
+  ]
+  if (currentAcademicYear) membershipConditions.push(eq(classroomMemberships.academicYearId, currentAcademicYear.id))
+
+  let memberships = await db.select({
+    classroomId: classroomMemberships.classroomId,
     classroomName: classrooms.name,
-  }).from(classroomStudents)
-    .innerJoin(classrooms, eq(classroomStudents.classroomId, classrooms.id))
-    .where(and(eq(classroomStudents.studentId, session.id), eq(classrooms.status, 'active')))
+    teacherId: classrooms.currentTeacherId,
+  }).from(classroomMemberships)
+    .innerJoin(classrooms, eq(classroomMemberships.classroomId, classrooms.id))
+    .where(and(...membershipConditions))
+    .orderBy(desc(classroomMemberships.joinedAt))
+    .limit(1)
+
+  // Keep older local datasets readable while Management V2 is the source of truth.
+  if (memberships.length === 0 && !currentAcademicYear) {
+    memberships = await db.select({
+      classroomId: classroomStudents.classroomId,
+      classroomName: classrooms.name,
+      teacherId: classrooms.currentTeacherId,
+    }).from(classroomStudents)
+      .innerJoin(classrooms, eq(classroomStudents.classroomId, classrooms.id))
+      .where(and(eq(classroomStudents.studentId, session.id), eq(classrooms.status, 'active')))
+      .orderBy(desc(classrooms.createdAt))
+      .limit(1)
+  }
   const classroomIds = memberships.map((membership) => membership.classroomId)
+  const [studentProfile] = await db.select({ teacherId: studentProfiles.teacherId })
+    .from(studentProfiles)
+    .where(eq(studentProfiles.userId, session.id))
+    .limit(1)
+  const currentTeacherId = memberships[0]?.teacherId ?? studentProfile?.teacherId ?? null
 
   const [assignmentRows, submissionRows, completedAssignments, latestProgress, teacherRows, practiceSummaries] = await Promise.all([
     classroomIds.length > 0
@@ -164,25 +200,29 @@ export async function getStudentDashboard(session: LearningSession): Promise<Lea
           .orderBy(desc(assignments.createdAt))
       : Promise.resolve([]),
     db.select().from(studentSubmissions)
-      .where(eq(studentSubmissions.studentId, session.id))
+      .where(and(
+        eq(studentSubmissions.studentId, session.id),
+        notInArray(studentSubmissions.source, ['remediation', 'classroom_exam']),
+      ))
       .orderBy(desc(studentSubmissions.createdAt)).limit(12),
     db.selectDistinct({ assignmentId: studentSubmissions.assignmentId })
       .from(studentSubmissions)
       .where(eq(studentSubmissions.studentId, session.id)),
     findLatestLessonProgress(session.id),
-    db.select({
-      name: learningUsers.name,
-      phoneNumber: learningUsers.phoneNumber,
-      teacherTitle: teacherProfiles.teacherTitle,
-    }).from(studentProfiles)
-      .innerJoin(learningUsers, eq(learningUsers.id, studentProfiles.teacherId))
-      .leftJoin(teacherProfiles, eq(teacherProfiles.userId, learningUsers.id))
-      .where(and(
-        eq(studentProfiles.userId, session.id),
-        eq(learningUsers.role, 'teacher'),
-        eq(learningUsers.status, 'active'),
-      ))
-      .limit(1),
+    currentTeacherId
+      ? db.select({
+          name: learningUsers.name,
+          phoneNumber: learningUsers.phoneNumber,
+          teacherTitle: teacherProfiles.teacherTitle,
+        }).from(learningUsers)
+          .leftJoin(teacherProfiles, eq(teacherProfiles.userId, learningUsers.id))
+          .where(and(
+            eq(learningUsers.id, currentTeacherId),
+            eq(learningUsers.role, 'teacher'),
+            eq(learningUsers.status, 'active'),
+          ))
+          .limit(1)
+      : Promise.resolve([]),
     getStudentPracticeSummaries([session.id]),
   ])
 
@@ -201,9 +241,9 @@ export async function getStudentDashboard(session: LearningSession): Promise<Lea
     role: 'student',
     name: session.name,
     stats: [
-      { label: 'Giáo viên phụ trách', value: teacherName, note: 'Theo mã dùng khi đăng ký' },
-      { label: 'Đề đã hoàn thành', value: String(practice?.completedQuizCount ?? 0), note: 'Không tính trùng các lần làm lại' },
-      { label: 'Điểm trung bình', value: score10Label(practice?.averageScore10 ?? null), note: 'Lần làm gần nhất của mỗi đề' },
+      { label: 'Giáo viên phụ trách', value: teacherName, note: memberships[0]?.classroomName ? classroomLabel(memberships[0].classroomName) : 'Chưa xếp lớp' },
+      { label: 'Luyện tập đã hoàn thành', value: String(practice?.completedQuizCount ?? 0), note: 'Không tính trùng các lần làm lại' },
+      { label: 'Điểm luyện tập trung bình', value: score10Label(practice?.averageScore10 ?? null), note: 'Lần làm gần nhất của mỗi đề' },
     ],
     teacherContact,
     classrooms: memberships.map((membership) => ({
