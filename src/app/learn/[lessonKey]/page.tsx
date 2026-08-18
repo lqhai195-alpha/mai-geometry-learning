@@ -11,7 +11,7 @@ import { isInteractiveLessonKey } from '@/modules/learning/presentation/interact
 
 type PageProps = {
   params: Promise<{ lessonKey: string }>
-  searchParams: Promise<{ step?: string; assignment?: string }>
+  searchParams: Promise<{ step?: string; section?: string; assignment?: string }>
 }
 
 export default async function CoreLessonPage({ params, searchParams }: PageProps) {
@@ -21,9 +21,10 @@ export default async function CoreLessonPage({ params, searchParams }: PageProps
   if (!lesson) notFound()
   const user = await getSignedLearningSession()
   if (!isPublicPreview() && !user) {
-    const next = `/learn/${lessonKey}${query.step || query.assignment
+    const next = `/learn/${lessonKey}${query.step || query.section || query.assignment
       ? `?${new URLSearchParams({
           ...(query.step ? { step: query.step } : {}),
+          ...(query.section ? { section: query.section } : {}),
           ...(query.assignment ? { assignment: query.assignment } : {}),
         }).toString()}`
       : ''}`
@@ -37,6 +38,7 @@ export default async function CoreLessonPage({ params, searchParams }: PageProps
         <CubeLessonPlayer
           lesson={lesson}
           requestedStepId={query.step}
+          requestedSectionId={query.section}
           assignmentId={query.assignment}
           user={user}
         />
@@ -50,6 +52,7 @@ export default async function CoreLessonPage({ params, searchParams }: PageProps
         <InteractiveLessonPlayer
           lesson={lesson}
           requestedStepId={query.step}
+          requestedSectionId={query.section}
           assignmentId={query.assignment}
           user={user}
         />

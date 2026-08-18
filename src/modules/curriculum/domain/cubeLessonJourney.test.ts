@@ -7,13 +7,14 @@ import {
   cubeSectionStepIds,
   isCubeSectionComplete,
   isCubeSectionRepeatable,
+  getLessonSections,
 } from './cubeLessonJourney'
 
 describe('cube lesson journey', () => {
   const lesson = legacyCurriculumAdapter.getCoreLesson('cube')!
 
-  it('presents six sections while retaining the eight stable progress steps', () => {
-    expect(CUBE_LESSON_SECTIONS).toHaveLength(6)
+  it('presents seven sections while retaining the eight stable progress steps', () => {
+    expect(CUBE_LESSON_SECTIONS).toHaveLength(7)
     expect(lesson.steps).toHaveLength(8)
     expect(cubeSectionStepIds(CUBE_LESSON_SECTIONS[0]!, lesson.steps)).toEqual([
       'cube:observe',
@@ -23,14 +24,15 @@ describe('cube lesson journey', () => {
     expect(cubeSectionForStepId('cube:verify').id).toBe('formula-discovery')
   })
 
-  it('unlocks one visible section at a time and keeps the workshop optional', () => {
+  it('unlocks knowledge sections in order and keeps practical sections outside progress', () => {
     const explore = CUBE_LESSON_SECTIONS[0]!
     const discovery = CUBE_LESSON_SECTIONS[1]!
-    const workshop = CUBE_LESSON_SECTIONS.at(-1)!
+    const practical = CUBE_LESSON_SECTIONS.at(-1)!
     expect(canOpenCubeSection(discovery, lesson.steps, [])).toBe(false)
     expect(canOpenCubeSection(discovery, lesson.steps, cubeSectionStepIds(explore, lesson.steps))).toBe(true)
-    expect(isCubeSectionComplete(workshop, lesson.steps, lesson.steps.map((step) => step.id))).toBe(false)
-    expect(canOpenCubeSection(workshop, lesson.steps, lesson.steps.map((step) => step.id))).toBe(true)
+    expect(practical.progressDomain).toBe('practical')
+    expect(isCubeSectionComplete(practical, lesson.steps, lesson.steps.map((step) => step.id))).toBe(false)
+    expect(canOpenCubeSection(practical, lesson.steps, lesson.steps.map((step) => step.id))).toBe(true)
   })
 
   it('keeps completed practice repeatable without making other sections repeat actions', () => {
@@ -38,5 +40,21 @@ describe('cube lesson journey', () => {
     const practice = CUBE_LESSON_SECTIONS.find((section) => section.id === 'practice')!
     expect(isCubeSectionRepeatable(examples)).toBe(false)
     expect(isCubeSectionRepeatable(practice)).toBe(true)
+  })
+
+  it('gives every lesson the same two independent practical sections', () => {
+    const rectangularPrismSections = getLessonSections('rectangular_prism')
+    expect(rectangularPrismSections.map((section) => section.id)).toEqual([
+      'explore',
+      'formula-discovery',
+      'formula-memory',
+      'examples',
+      'practice',
+      'basic-build',
+      'creative-build',
+    ])
+    expect(rectangularPrismSections.slice(5).every((section) => section.progressDomain === 'practical')).toBe(true)
+    expect(getLessonSections('cylinder')).toHaveLength(7)
+    expect(getLessonSections('cube').slice(5).every((section) => section.progressDomain === 'practical')).toBe(true)
   })
 })

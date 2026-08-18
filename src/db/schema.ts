@@ -246,6 +246,9 @@ export const assignments = sqliteTable('assignments', {
   shapeKey: text('shape_key').notNull(),
   lessonKey: text('lesson_key'),
   lessonRevision: integer('lesson_revision'),
+  assignmentKind: text('assignment_kind').notNull().default('lesson'),
+  practicalActivityVersionId: text('practical_activity_version_id'),
+  submissionRequired: integer('submission_required').notNull().default(0),
   assessmentBlueprint: text('assessment_blueprint'),
   instructions: text('instructions'),
   dueAt: integer('due_at'),
@@ -258,6 +261,132 @@ export const assignments = sqliteTable('assignments', {
 }, (table) => [
   index('assignments_classroom_status_idx').on(table.classroomId, table.status),
   index('assignments_teacher_created_idx').on(table.teacherId, table.createdAt),
+])
+
+// Published practical instructions are immutable snapshots. Submissions always
+// point at the version that was visible when the student started the project.
+export const practicalActivityVersions = sqliteTable('practical_activity_versions', {
+  id: text('id').primaryKey(),
+  lessonKey: text('lesson_key').notNull(),
+  activityKey: text('activity_key').notNull(),
+  version: integer('version').notNull(),
+  title: text('title').notNull(),
+  activityKind: text('activity_kind').notNull(),
+  contentSnapshot: text('content_snapshot').notNull(),
+  rubricSnapshot: text('rubric_snapshot').notNull(),
+  provenanceSnapshot: text('provenance_snapshot').notNull().default('{}'),
+  status: text('status').notNull().default('published'),
+  publishedAt: integer('published_at').notNull(),
+  retiredAt: integer('retired_at'),
+}, (table) => [
+  uniqueIndex('practical_activity_versions_number_unique').on(table.lessonKey, table.activityKey, table.version),
+  index('practical_activity_versions_lesson_status_idx').on(table.lessonKey, table.status),
+])
+
+export const practicalSubmissions = sqliteTable('practical_submissions', {
+  id: text('id').primaryKey(),
+  studentId: text('student_id')
+    .notNull()
+    .references(() => learningUsers.id, { onDelete: 'cascade' }),
+  activityVersionId: text('activity_version_id')
+    .notNull()
+    .references(() => practicalActivityVersions.id, { onDelete: 'restrict' }),
+  contextKey: text('context_key').notNull(),
+  assignmentId: text('assignment_id').references(() => assignments.id, { onDelete: 'set null' }),
+  teacherIdAtSubmission: text('teacher_id_at_submission').references(() => learningUsers.id, { onDelete: 'restrict' }),
+  classroomIdAtSubmission: text('classroom_id_at_submission').references(() => classrooms.id, { onDelete: 'restrict' }),
+  academicYearIdAtSubmission: text('academic_year_id_at_submission').references(() => academicYears.id, { onDelete: 'restrict' }),
+  attributionSource: text('attribution_source').notNull(),
+  status: text('status').notNull().default('uploading'),
+  latestAttemptId: text('latest_attempt_id'),
+  latestAttemptNumber: integer('latest_attempt_number').notNull().default(0),
+  lastTeacherActionAt: integer('last_teacher_action_at'),
+  createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
+  updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
+}, (table) => [
+  uniqueIndex('practical_submissions_context_unique').on(table.studentId, table.activityVersionId, table.contextKey),
+  index('practical_submissions_management_idx').on(table.teacherIdAtSubmission, table.classroomIdAtSubmission, table.status, table.updatedAt),
+])
+
+export const practicalSubmissionAttempts = sqliteTable('practical_submission_attempts', {
+  id: text('id').primaryKey(),
+  submissionId: text('submission_id')
+    .notNull()
+    .references(() => practicalSubmissions.id, { onDelete: 'cascade' }),
+  attemptNumber: integer('attempt_number').notNull(),
+  activityVersionId: text('activity_version_id')
+    .notNull()
+    .references(() => practicalActivityVersions.id, { onDelete: 'restrict' }),
+  checklistSnapshot: text('checklist_snapshot').notNull().default('{}'),
+  studentNote: text('student_note'),
+  status: text('status').notNull().default('uploading'),
+  submittedAt: integer('submitted_at'),
+  teacherViewedAt: integer('teacher_viewed_at'),
+  redoRequestedAt: integer('redo_requested_at'),
+  prunedAt: integer('pruned_at'),
+  createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
+  updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
+}, (table) => [
+  uniqueIndex('practical_submission_attempts_number_unique').on(table.submissionId, table.attemptNumber),
+  index('practical_submission_attempts_submission_created_idx').on(table.submissionId, table.createdAt),
+])
+
+export const practicalSubmissionAssets = sqliteTable('practical_submission_assets', {
+  id: text('id').primaryKey(),
+  attemptId: text('attempt_id')
+    .notNull()
+    .references(() => practicalSubmissionAttempts.id, { onDelete: 'cascade' }),
+  assetKind: text('asset_kind').notNull(),
+  objectKey: text('object_key').notNull(),
+  originalFileName: text('original_file_name').notNull(),
+  mimeType: text('mime_type').notNull(),
+  byteSize: integer('byte_size').notNull(),
+  checksum: text('checksum'),
+  width: integer('width'),
+  height: integer('height'),
+  durationSeconds: real('duration_seconds'),
+  uploadStatus: text('upload_status').notNull().default('pending'),
+  deletionStatus: text('deletion_status').notNull().default('retained'),
+  uploadedAt: integer('uploaded_at'),
+  deletedAt: integer('deleted_at'),
+  createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
+  updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
+}, (table) => [
+  uniqueIndex('practical_submission_assets_object_key_unique').on(table.objectKey),
+  index('practical_submission_assets_attempt_status_idx').on(table.attemptId, table.uploadStatus),
+  index('practical_submission_assets_deletion_idx').on(table.deletionStatus, table.updatedAt),
+])
+
+export const practicalComments = sqliteTable('practical_comments', {
+  id: text('id').primaryKey(),
+  submissionId: text('submission_id')
+    .notNull()
+    .references(() => practicalSubmissions.id, { onDelete: 'cascade' }),
+  attemptId: text('attempt_id')
+    .notNull()
+    .references(() => practicalSubmissionAttempts.id, { onDelete: 'cascade' }),
+  authorId: text('author_id')
+    .notNull()
+    .references(() => learningUsers.id, { onDelete: 'restrict' }),
+  commentKind: text('comment_kind').notNull().default('feedback'),
+  body: text('body').notNull(),
+  createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
+}, (table) => [
+  index('practical_comments_submission_created_idx').on(table.submissionId, table.createdAt),
+])
+
+export const practicalModerationEvents = sqliteTable('practical_moderation_events', {
+  id: text('id').primaryKey(),
+  submissionId: text('submission_id')
+    .notNull()
+    .references(() => practicalSubmissions.id, { onDelete: 'cascade' }),
+  attemptId: text('attempt_id').references(() => practicalSubmissionAttempts.id, { onDelete: 'set null' }),
+  actorId: text('actor_id').references(() => learningUsers.id, { onDelete: 'set null' }),
+  eventType: text('event_type').notNull(),
+  metadata: text('metadata').notNull().default('{}'),
+  createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
+}, (table) => [
+  index('practical_moderation_events_submission_created_idx').on(table.submissionId, table.createdAt),
 ])
 
 export const assessmentDefinitions = sqliteTable('assessment_definitions', {
@@ -534,6 +663,12 @@ export type AcademicYearRow = typeof academicYears.$inferSelect
 export type ClassroomTeacherAssignmentRow = typeof classroomTeacherAssignments.$inferSelect
 export type ClassroomMembershipRow = typeof classroomMemberships.$inferSelect
 export type AssignmentRow = typeof assignments.$inferSelect
+export type PracticalActivityVersionRow = typeof practicalActivityVersions.$inferSelect
+export type PracticalSubmissionRow = typeof practicalSubmissions.$inferSelect
+export type PracticalSubmissionAttemptRow = typeof practicalSubmissionAttempts.$inferSelect
+export type PracticalSubmissionAssetRow = typeof practicalSubmissionAssets.$inferSelect
+export type PracticalCommentRow = typeof practicalComments.$inferSelect
+export type PracticalModerationEventRow = typeof practicalModerationEvents.$inferSelect
 export type AssessmentDefinitionRow = typeof assessmentDefinitions.$inferSelect
 export type AssessmentDefinitionVersionRow = typeof assessmentDefinitionVersions.$inferSelect
 export type ClassroomExamRow = typeof classroomExams.$inferSelect

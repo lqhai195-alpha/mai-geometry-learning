@@ -23,6 +23,9 @@ importers:
       '@types/katex':
         specifier: ^0.16.8
         version: 0.16.8
+      aws4fetch:
+        specifier: ^1.0.20
+        version: 1.0.20
       dotenv:
         specifier: ^17.4.2
         version: 17.4.2

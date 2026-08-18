@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 440" role="img" aria-labelledby="title desc">
+  <title id="title">Ba kích thước của hình hộp chữ nhật</title>
+  <desc id="desc">Hình hộp chữ nhật có chiều dài 12 centimet, chiều rộng 8 centimet và chiều cao 5 centimet.</desc>
+  <defs><linearGradient id="face" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9f5e9"/><stop offset="1" stop-color="#a9dec9"/></linearGradient></defs>
+  <rect width="720" height="440" rx="28" fill="#f5fbf8"/>
+  <path d="M178 158 438 106 552 181 291 236Z" fill="#eaf8f2" stroke="#173d35" stroke-width="5"/>
+  <path d="M178 158 291 236 291 358 178 278Z" fill="#c9eadc" stroke="#173d35" stroke-width="5"/>
+  <path d="M291 236 552 181 552 303 291 358Z" fill="url(#face)" stroke="#173d35" stroke-width="5"/>
+  <g fill="none" stroke="#ec7b43" stroke-width="4" stroke-linecap="round">
+    <path d="M294 386h256"/><path d="m294 386 14-9m-14 9 14 9m242-9-14-9m14 9-14 9"/>
+    <path d="m585 185 1 115"/><path d="m586 185-9 14m9-14 9 14m-9 101-9-14m9 14 9-14"/>
+    <path d="m170 313 103 72"/><path d="m170 313 4 16m-4-16 16 1m87 71-4-16m4 16-16-1"/>
+  </g>
+  <g font-family="Be Vietnam Pro, sans-serif" font-weight="700" fill="#173d35">
+    <text x="370" y="420" font-size="25">dài 12 cm</text>
+    <text x="600" y="250" font-size="25">cao 5 cm</text>
+    <text x="95" y="374" font-size="25">rộng 8 cm</text>
+  </g>
+</svg>

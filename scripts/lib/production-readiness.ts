@@ -33,6 +33,12 @@ export function productionReadinessErrors(
   if (!env.TURSO_AUTH_TOKEN?.trim()) {
     errors.push('Thiếu TURSO_AUTH_TOKEN cho database production.')
   }
+  if (!env.R2_ACCOUNT_ID?.trim() || !env.R2_ACCESS_KEY_ID?.trim() || !env.R2_SECRET_ACCESS_KEY?.trim()) {
+    errors.push('Thiếu thông tin ký URL riêng tư cho kho R2 bài thực hành.')
+  }
+  if (!env.PRACTICAL_MEDIA_BUCKET_NAME?.trim()) {
+    errors.push('Thiếu tên bucket R2 riêng tư cho bài thực hành.')
+  }
   if (env.ENABLE_LEGACY_TOOLS === 'true') {
     errors.push('ENABLE_LEGACY_TOOLS phải tắt trong production.')
   }

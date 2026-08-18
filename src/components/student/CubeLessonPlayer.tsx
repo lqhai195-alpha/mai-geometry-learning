@@ -6,10 +6,10 @@ import { Button, Dialog, DialogTrigger, Modal, ModalOverlay } from 'react-aria-c
 import type { CoreLesson } from '@/modules/curriculum/domain/lesson'
 import {
   canOpenCubeSection,
-  CUBE_LESSON_SECTIONS,
   DEFAULT_CUBE_LESSON_SECTION,
   cubeSectionForStepId,
   cubeSectionStepIds,
+  getLessonSections,
   isCubeSectionComplete,
   isCubeSectionRepeatable,
   type CubeLessonSection,
@@ -40,6 +40,7 @@ import {
   isStaffLessonViewer,
   lessonViewerRoleLabel,
 } from '@/modules/learning/presentation/lessonViewerMode'
+import { PracticalProjectPanel } from './practical/PracticalProjectPanel'
 
 const PREVIEW_MODE = process.env.NEXT_PUBLIC_APP_MODE === 'preview'
 
@@ -47,6 +48,7 @@ function sectionHref(lessonKey: string, section: CubeLessonSection, lesson: Core
   const stepId = cubeSectionStepIds(section, lesson.steps)[0]
   const query = new URLSearchParams()
   if (stepId) query.set('step', stepId)
+  query.set('section', section.id)
   if (assignmentId) query.set('assignment', assignmentId)
   return `/learn/${lessonKey}${query.size > 0 ? `?${query.toString()}` : ''}`
 }
@@ -54,27 +56,34 @@ function sectionHref(lessonKey: string, section: CubeLessonSection, lesson: Core
 export function CubeLessonPlayer({
   lesson,
   requestedStepId,
+  requestedSectionId,
   assignmentId,
   user,
 }: {
   lesson: CoreLesson
   requestedStepId?: string | null
+  requestedSectionId?: string | null
   assignmentId?: string | null
   user?: LearningUser | null
 }) {
   const staffPreview = isStaffLessonViewer(user?.role)
   const viewerRoleLabel = lessonViewerRoleLabel(user?.role)
   const learnerName = user?.role === 'student' ? user.name : null
+  const lessonSections = getLessonSections(lesson.key)
+  const requestedSection = cubeSectionForStepId(requestedStepId, lessonSections, requestedSectionId)
+  const initialSection = !staffPreview && requestedSection.progressDomain === 'practical'
+    ? cubeSectionForStepId(requestedStepId, lessonSections)
+    : requestedSection
   const [state, dispatch] = useReducer(
     lessonPlayerReducer,
     createInitialLessonPlayerState(lesson.steps, requestedStepId, PREVIEW_MODE || staffPreview),
   )
   const [activeSectionId, setActiveSectionId] = useState<CubeLessonSectionId>(() => (
-    cubeSectionForStepId(requestedStepId).id
+    initialSection.id
   ))
   const [practiceOpen, setPracticeOpen] = useState(false)
   const [mobileSheetSnap, setMobileSheetSnap] = useState<'peek' | 'reading' | 'full'>(() => (
-    cubeSectionForStepId(requestedStepId).id === 'explore' ? 'peek' : 'reading'
+    initialSection.id === 'explore' ? 'peek' : 'reading'
   ))
   const [completedExampleIds, setCompletedExampleIds] = useState<string[]>([])
   const [formulaMode, setFormulaMode] = useState<'area' | 'volume'>('area')
@@ -82,14 +91,16 @@ export function CubeLessonPlayer({
   const [experimentProgress, setExperimentProgress] = useState(0.15)
   const [workshopFolded, setWorkshopFolded] = useState(false)
   const [workshopNetId, setWorkshopNetId] = useState<CubeNetId>('cross')
-  const activeSection = CUBE_LESSON_SECTIONS.find((section) => section.id === activeSectionId)
+  const activeSection = lessonSections.find((section) => section.id === activeSectionId)
     ?? DEFAULT_CUBE_LESSON_SECTION
-  const requiredSections = CUBE_LESSON_SECTIONS.filter((section) => !section.optional)
+  const requiredSections = lessonSections.filter((section) => !section.optional && section.progressDomain !== 'practical')
   const completedRequiredSections = requiredSections.filter((section) => (
     isCubeSectionComplete(section, lesson.steps, state.completedStepIds)
   )).length
   const percent = Math.round((completedRequiredSections / requiredSections.length) * 100)
-  const sectionIndex = CUBE_LESSON_SECTIONS.findIndex((section) => section.id === activeSection.id)
+  const sectionIndex = lessonSections.findIndex((section) => section.id === activeSection.id)
+  const sectionCount = lessonSections.length
+  const practicalSection = activeSection.progressDomain === 'practical'
   const experimentFrame = useMemo(() => {
     if (!lesson.experiment) return null
     return [...lesson.experiment.frames].reverse().find((frame) => frame.time <= experimentProgress)
@@ -120,20 +131,29 @@ export function CubeLessonPlayer({
           currentStepId: progress.currentStepId,
           completedStepIds: progress.completedStepIds,
         })
-        const requestedSection = requestedStepId ? cubeSectionForStepId(requestedStepId) : null
+        const requestedSection = requestedSectionId || requestedStepId
+          ? cubeSectionForStepId(requestedStepId, lessonSections, requestedSectionId)
+          : null
         const canOpenRequested = requestedSection && canOpenCubeSection(
           requestedSection,
           lesson.steps,
           progress.completedStepIds,
+          lessonSections,
         )
-        setActiveSectionId((canOpenRequested ? requestedSection : cubeSectionForStepId(progress.currentStepId)).id)
+        const nextSection = canOpenRequested
+          ? requestedSection
+          : cubeSectionForStepId(progress.currentStepId, lessonSections)
+        setActiveSectionId(nextSection.id)
+        if ((requestedSectionId || requestedStepId) && nextSection.id !== requestedSection?.id) {
+          window.history.replaceState(null, '', sectionHref(lesson.key, nextSection, lesson, assignmentId))
+        }
       })
       .catch(() => undefined)
     return () => { cancelled = true }
-  }, [staffPreview, assignmentId, lesson.key, lesson.steps, requestedStepId])
+  }, [staffPreview, assignmentId, lesson.key, lesson.steps, lessonSections, requestedSectionId, requestedStepId])
 
   function goToSection(section: CubeLessonSection) {
-    if (!staffPreview && !canOpenCubeSection(section, lesson.steps, state.completedStepIds)) return
+    if (!staffPreview && !canOpenCubeSection(section, lesson.steps, state.completedStepIds, lessonSections)) return
     setActiveSectionId(section.id)
     window.history.replaceState(null, '', sectionHref(lesson.key, section, lesson, assignmentId))
   }
@@ -168,13 +188,13 @@ export function CubeLessonPlayer({
     ))) return
 
     if (staffPreview) {
-      const nextSection = CUBE_LESSON_SECTIONS[sectionIndex + 1]
+      const nextSection = lessonSections[sectionIndex + 1]
       if (nextSection) goToSection(nextSection)
       return
     }
 
     if (isCubeSectionComplete(section, lesson.steps, state.completedStepIds)) {
-      const frontier = cubeSectionForStepId(state.currentStepId)
+      const frontier = cubeSectionForStepId(state.currentStepId, lessonSections)
       goToSection(frontier)
       return
     }
@@ -199,7 +219,7 @@ export function CubeLessonPlayer({
         preview: PREVIEW_MODE,
         message: lessonSectionCompletionMessage(activeSection.label, learnerName),
       })
-      const nextSection = cubeSectionForStepId(currentStepId)
+      const nextSection = cubeSectionForStepId(currentStepId, lessonSections)
       setActiveSectionId(nextSection.id)
       window.history.replaceState(null, '', sectionHref(lesson.key, nextSection, lesson, assignmentId))
     } catch (reason) {
@@ -211,21 +231,21 @@ export function CubeLessonPlayer({
   }
 
   async function completePracticeSection() {
-    const workshopSection = CUBE_LESSON_SECTIONS.find((section) => section.id === 'workshop')
-    const continueToWorkshop = () => {
-      if (!workshopSection) return
-      setActiveSectionId(workshopSection.id)
-      window.history.replaceState(null, '', sectionHref(lesson.key, workshopSection, lesson, assignmentId))
+    const basicBuildSection = lessonSections.find((section) => section.id === 'basic-build')
+    const continueToPractical = () => {
+      if (!basicBuildSection) return
+      setActiveSectionId(basicBuildSection.id)
+      window.history.replaceState(null, '', sectionHref(lesson.key, basicBuildSection, lesson, assignmentId))
     }
     if (staffPreview) {
-      continueToWorkshop()
+      continueToPractical()
       return
     }
     const practiceStep = lesson.steps.find((step) => step.kind === 'practice')
     const completionMode = practiceCompletionMode(practiceStep?.id, state.completedStepIds)
     if (completionMode === 'unavailable') return
     if (completionMode === 'already-complete') {
-      continueToWorkshop()
+      continueToPractical()
       return
     }
     if (!practiceStep) return
@@ -246,7 +266,7 @@ export function CubeLessonPlayer({
         preview: PREVIEW_MODE,
         message: lessonSectionCompletionMessage('Luyện tập', learnerName),
       })
-      continueToWorkshop()
+      continueToPractical()
     } catch (reason) {
       dispatch({
         type: 'save-failed',
@@ -260,7 +280,7 @@ export function CubeLessonPlayer({
       <main id="main-content" className="student-practice-shell">
         <div className="student-practice-topbar">
           <div>
-            <span>Phần 5/6 · Luyện tập</span>
+            <span>Phần 5/{sectionCount} · Luyện tập</span>
             <h1>{lesson.shortTitle}</h1>
           </div>
           <button type="button" onClick={() => setPracticeOpen(false)}>Quay lại bài học</button>
@@ -286,7 +306,7 @@ export function CubeLessonPlayer({
       <header className="student-mobile-lesson-bar">
         <a href="/dashboard" aria-label="Quay lại Hôm nay học gì">←</a>
         <div>
-          <small>Phần {sectionIndex + 1}/6 · {activeSection.label}</small>
+          <small>Phần {sectionIndex + 1}/{sectionCount} · {activeSection.label}</small>
           <b>{lesson.shortTitle}</b>
         </div>
         <DialogTrigger>
@@ -296,12 +316,12 @@ export function CubeLessonPlayer({
               <Dialog aria-label="Mục lục bài học" className="student-mobile-outline-dialog">
                 {({ close }) => (
                   <div>
-                    <header><span /><div><small>Tiến trình bài học</small><h2>Sáu phần khám phá</h2></div><Button onPress={close} aria-label="Đóng mục lục">×</Button></header>
+                    <header><span /><div><small>Tiến trình bài học</small><h2>{sectionCount} phần học tập</h2></div><Button onPress={close} aria-label="Đóng mục lục">×</Button></header>
                     <nav aria-label="Các phần của bài học">
-                      {CUBE_LESSON_SECTIONS.map((section, index) => {
+                      {lessonSections.map((section, index) => {
                         const complete = isCubeSectionComplete(section, lesson.steps, state.completedStepIds)
                         const active = section.id === activeSection.id
-                        const enabled = staffPreview || canOpenCubeSection(section, lesson.steps, state.completedStepIds)
+                        const enabled = staffPreview || canOpenCubeSection(section, lesson.steps, state.completedStepIds, lessonSections)
                         return (
                           <button
                             key={section.id}
@@ -338,11 +358,11 @@ export function CubeLessonPlayer({
         </div>
       </header>
 
-      <nav className="student-step-nav" aria-label="Sáu phần của bài học">
-        {CUBE_LESSON_SECTIONS.map((section, index) => {
+      <nav className="student-step-nav" style={{ gridTemplateColumns: `repeat(${sectionCount}, minmax(6.5rem, 1fr))` }} aria-label={`${sectionCount} phần của bài học`}>
+        {lessonSections.map((section, index) => {
           const complete = isCubeSectionComplete(section, lesson.steps, state.completedStepIds)
           const active = section.id === activeSection.id
-          const enabled = staffPreview || canOpenCubeSection(section, lesson.steps, state.completedStepIds)
+          const enabled = staffPreview || canOpenCubeSection(section, lesson.steps, state.completedStepIds, lessonSections)
           return (
             <button
               key={section.id}
@@ -363,13 +383,13 @@ export function CubeLessonPlayer({
       <div className="student-lesson-grid">
         <section className="student-mobile-mission" aria-label="Nhiệm vụ của phần hiện tại">
           <div>
-            <span>Phần {sectionIndex + 1}/6 · {activeSection.label}</span>
+            <span>Phần {sectionIndex + 1}/{sectionCount} · {activeSection.label}</span>
             <strong>{activeSection.instruction}</strong>
           </div>
           <a href="#student-task-sheet">Xem nhiệm vụ</a>
         </section>
 
-        <div className="student-lab-column">
+        {!practicalSection && <div className="student-lab-column">
           <CubeGeometryLab
             lesson={lesson}
             sectionId={activeSection.id}
@@ -379,7 +399,7 @@ export function CubeLessonPlayer({
             workshopFolded={workshopFolded}
             workshopNetId={workshopNetId}
           />
-        </div>
+        </div>}
 
         <motion.article
           id="student-task-sheet"
@@ -415,7 +435,9 @@ export function CubeLessonPlayer({
             <p className="student-task-prompt">{activeSection.prompt}</p>
             <p className="student-task-instruction">{activeSection.instruction}</p>
 
-            <CubeSectionContent
+            {practicalSection
+              ? <PracticalProjectPanel lessonKey={lesson.key} sectionId={activeSection.id} assignmentId={assignmentId} viewerMode={staffPreview} />
+              : <CubeSectionContent
               lesson={lesson}
               sectionId={activeSection.id}
               formulaMode={formulaMode}
@@ -434,10 +456,10 @@ export function CubeLessonPlayer({
               onWorkshopFoldedChange={setWorkshopFolded}
               workshopNetId={workshopNetId}
               onWorkshopNetIdChange={setWorkshopNetId}
-            />
+            />}
           </div>
 
-          {!activeSection.optional && (
+          {!activeSection.optional && !practicalSection && (
             <div className="student-task-footer">
               <span aria-live="polite" className={`save-${state.saveState}`}>
                 {staffPreview

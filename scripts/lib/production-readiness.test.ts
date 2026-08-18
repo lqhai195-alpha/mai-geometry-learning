@@ -21,6 +21,10 @@ describe('production release gate', () => {
       AUTH_SECRET: 'a-secure-production-secret-with-32-chars',
       TURSO_URL: 'libsql://mai-production.example.turso.io',
       TURSO_AUTH_TOKEN: 'token',
+      R2_ACCOUNT_ID: 'account-id',
+      R2_ACCESS_KEY_ID: 'access-key',
+      R2_SECRET_ACCESS_KEY: 'secret-key',
+      PRACTICAL_MEDIA_BUCKET_NAME: 'mai-practical-private',
       ENABLE_LEGACY_TOOLS: 'false',
     }, approvedStatus())).toEqual([])
   })

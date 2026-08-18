@@ -6,10 +6,13 @@ export const CUBE_LESSON_SECTION_IDS = [
   'formula-memory',
   'examples',
   'practice',
-  'workshop',
+  'basic-build',
+  'creative-build',
 ] as const
 
-export type CubeLessonSectionId = (typeof CUBE_LESSON_SECTION_IDS)[number]
+// `workshop` remains accepted for old bookmarks, but is no longer part of the
+// visible journey. The two practical sections replace it for every lesson.
+export type CubeLessonSectionId = (typeof CUBE_LESSON_SECTION_IDS)[number] | 'workshop'
 
 export interface CubeLessonSection {
   id: CubeLessonSectionId
@@ -19,9 +22,10 @@ export interface CubeLessonSection {
   instruction: string
   stepKinds: LessonStepKind[]
   optional?: boolean
+  progressDomain?: 'knowledge' | 'practical'
 }
 
-export const CUBE_LESSON_SECTIONS: readonly CubeLessonSection[] = [
+const KNOWLEDGE_LESSON_SECTIONS: readonly CubeLessonSection[] = [
   {
     id: 'explore',
     label: 'Khám phá',
@@ -62,16 +66,42 @@ export const CUBE_LESSON_SECTIONS: readonly CubeLessonSection[] = [
     instruction: 'Nộp bài để nhận điểm, lời giải từng câu và bài luyện bù theo phần còn yếu.',
     stepKinds: ['practice'],
   },
+] as const
+
+const PRACTICAL_LESSON_SECTIONS: readonly CubeLessonSection[] = [
   {
-    id: 'workshop',
-    label: 'Thực hành',
-    title: 'Xưởng thực hành',
-    prompt: 'Chọn một hình khai triển hợp lệ, gấp thử và tạo mẫu in để làm khối bằng bìa.',
-    instruction: 'Đây là phần mở rộng tự chọn, không bắt buộc để hoàn thành bài lý thuyết.',
+    id: 'basic-build',
+    label: 'Xếp khối',
+    title: 'Xếp khối cơ bản',
+    prompt: 'Đo, vẽ bản triển khai, cắt, gấp và ghép một hình hộp chữ nhật bằng bìa.',
+    instruction: 'Hoàn thành từng thao tác an toàn rồi chụp ảnh hoặc quay video ngắn về sản phẩm.',
     stepKinds: [],
-    optional: true,
+    progressDomain: 'practical',
+  },
+  {
+    id: 'creative-build',
+    label: 'Sáng tạo',
+    title: 'Thử thách sáng tạo',
+    prompt: 'Ứng dụng khối hộp chữ nhật để tạo một đồ vật nhỏ có ích hoặc mô hình do em tự nghĩ ra.',
+    instruction: 'Lập kế hoạch kích thước, tạo sản phẩm và giải thích phần hình học em đã sử dụng.',
+    stepKinds: [],
+    progressDomain: 'practical',
   },
 ] as const
+
+/** The stable seven-part journey shared by every shape lesson. */
+export const CUBE_LESSON_SECTIONS: readonly CubeLessonSection[] = [
+  ...KNOWLEDGE_LESSON_SECTIONS,
+  ...PRACTICAL_LESSON_SECTIONS,
+] as const
+
+// Kept as a named export for existing imports; all lessons now use the same journey.
+export const RECTANGULAR_PRISM_LESSON_SECTIONS = CUBE_LESSON_SECTIONS
+
+export function getLessonSections(lessonKey: string): readonly CubeLessonSection[] {
+  void lessonKey
+  return CUBE_LESSON_SECTIONS
+}
 
 export const DEFAULT_CUBE_LESSON_SECTION = CUBE_LESSON_SECTIONS[0]!
 
@@ -82,9 +112,16 @@ export function cubeSectionStepIds(section: CubeLessonSection, steps: LessonStep
   })
 }
 
-export function cubeSectionForStepId(stepId: string | null | undefined): CubeLessonSection {
+export function cubeSectionForStepId(
+  stepId: string | null | undefined,
+  sections: readonly CubeLessonSection[] = CUBE_LESSON_SECTIONS,
+  requestedSectionId?: string | null,
+): CubeLessonSection {
+  const requested = sections.find((section) => section.id === requestedSectionId)
+  if (requested) return requested
   const kind = stepId?.split(':').at(-1) as LessonStepKind | undefined
-  return CUBE_LESSON_SECTIONS.find((section) => kind && section.stepKinds.includes(kind))
+  return sections.find((section) => kind && section.stepKinds.includes(kind))
+    ?? sections[0]
     ?? DEFAULT_CUBE_LESSON_SECTION
 }
 
@@ -106,13 +143,14 @@ export function canOpenCubeSection(
   section: CubeLessonSection,
   steps: LessonStep[],
   completedStepIds: string[],
+  sections: readonly CubeLessonSection[] = CUBE_LESSON_SECTIONS,
 ): boolean {
-  const index = CUBE_LESSON_SECTIONS.findIndex((item) => item.id === section.id)
-  const firstIncomplete = CUBE_LESSON_SECTIONS.findIndex((item) => (
-    !item.optional && !isCubeSectionComplete(item, steps, completedStepIds)
+  const index = sections.findIndex((item) => item.id === section.id)
+  const firstIncomplete = sections.findIndex((item) => (
+    item.progressDomain !== 'practical'
+    && !item.optional
+    && !isCubeSectionComplete(item, steps, completedStepIds)
   ))
-  const frontier = firstIncomplete < 0
-    ? CUBE_LESSON_SECTIONS.findIndex((item) => item.id === 'workshop')
-    : firstIncomplete
+  const frontier = firstIncomplete < 0 ? sections.length - 1 : firstIncomplete
   return index <= frontier
 }

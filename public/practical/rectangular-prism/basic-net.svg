@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 500" role="img" aria-labelledby="title desc">
+  <title id="title">Bản triển khai hình hộp chữ nhật</title>
+  <desc id="desc">Sáu mặt chữ nhật nối nhau, có tai dán nét đứt ở đường bao ngoài.</desc>
+  <rect width="760" height="500" rx="28" fill="#f7fbf9"/>
+  <g transform="translate(95 86)" stroke="#173d35" stroke-width="4" stroke-linejoin="round">
+    <path d="M190 80h210v105H190z" fill="#dff4ea"/>
+    <path d="M190 185h210v140H190z" fill="#bfe6d4"/>
+    <path d="M190 325h210v105H190z" fill="#dff4ea"/>
+    <path d="M85 185h105v140H85z" fill="#f7d4b8"/>
+    <path d="M400 185h105v140H400z" fill="#f7d4b8"/>
+    <path d="M505 185h105v140H505z" fill="#dff4ea"/>
+    <g fill="#fff5eb" stroke="#ec7b43" stroke-dasharray="10 8" stroke-width="3">
+      <path d="M190 80 205 50h180l15 30z"/><path d="m190 80-28 15v75l28 15z"/><path d="M400 80 428 95v75l-28 15z"/>
+      <path d="m85 185-28 16v108l28 16z"/><path d="M85 185 99 157h77l14 28z"/><path d="M85 325 99 353h77l14-28z"/>
+      <path d="M190 430 205 458h180l15-28z"/><path d="m610 185 28 16v108l-28 16z"/>
+    </g>
+  </g>
+  <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35" text-anchor="middle">
+    <text x="380" y="45" font-size="24" font-weight="700">Nét liền: đường gấp · Nét đứt cam: tai dán</text>
+    <text x="390" y="485" font-size="20">Kiểm tra các cạnh chung có cùng độ dài trước khi cắt.</text>
+  </g>
+</svg>

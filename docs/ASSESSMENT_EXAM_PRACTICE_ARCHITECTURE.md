@@ -6,7 +6,7 @@
 **Tài liệu cha:** `docs/ARCHITECTURE.md`  
 **Liên quan:** `docs/MANAGEMENT_WORKSPACE_ARCHITECTURE.md`, `docs/MANAGEMENT_DOMAIN_DATA_API_CONTRACT.md`
 
-> Tài liệu này là nguồn chuẩn cho đợt triển khai `Luyện tập` và `Vào thi`. Mục tiêu là mở rộng engine đánh giá hiện có, không tạo một hệ thống chấm bài thứ hai và không làm thay đổi luồng học sáu phần đang vận hành.
+> Tài liệu này là nguồn chuẩn cho đợt triển khai `Luyện tập` và `Vào thi`. Mục tiêu là mở rộng engine đánh giá hiện có, không tạo một hệ thống chấm bài thứ hai và không làm thay đổi contract hành trình bài học bảy phần hoặc trạng thái nộp sản phẩm thực hành.
 
 ## 1. Mục tiêu
 

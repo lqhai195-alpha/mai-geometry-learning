@@ -134,6 +134,13 @@
       "when": 1786960800000,
       "tag": "0018_configurable_classroom_exams",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1786964400000,
+      "tag": "0019_practical_projects",
+      "breakpoints": true
     }
   ]
 }

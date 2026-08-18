@@ -1,5 +1,5 @@
 ---
-status: accepted-phase-0-implemented
+status: accepted-implemented
 date: 2026-08-16
 owner: product-owner
 ---
@@ -30,7 +30,7 @@ The current management experience renders one large LearningAdminDashboard insid
 
 - Existing identity, assessment and learning modules remain reusable; this is an extension of the modular monolith, not a full backend rewrite.
 - Database migrations and backfills must precede management dashboard implementation.
-- Current /management behavior remains transitional until ManagementShell and the new routes are released.
+- `/management` now uses `ManagementShell`; the remaining transition is splitting the large dashboard component into bounded management features.
 - Queries need server-side filtering, pagination and aggregation rather than loading the entire management dataset into the browser.
 - More explicit empty, loading, permission and lifecycle states are required, but the UI becomes easier to reason about and scale.
 - Historical reports remain stable after transfers, renames and archives.

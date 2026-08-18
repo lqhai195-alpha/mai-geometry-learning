@@ -30,6 +30,7 @@ modules/<domain>/
 | `classroom` | Class lifecycle, academic year, membership history, assignment, deadline, ownership |
 | `curriculum` | Shape/lesson revision, publish, rollback, content provenance |
 | `assessment` | Blueprint, question version, session, grading, remediation |
+| `practical-project` | Guided/creative activity, submission state, two-attempt media retention, private comments, redo feedback |
 | `notification` | Outbox, consent, provider status, retry/dedup |
 | `ai-tutor` | Prompt policy, quota, evaluation, cost/circuit breaker |
 
@@ -58,7 +59,12 @@ curriculum application
 clean curriculum domain <--- legacy curriculum adapter ---> legacy data/engine
 ```
 
-Vertical slice đầu tiên gồm 9 bài học: hình hộp chữ nhật, lập phương, lăng trụ tam giác, lăng trụ đứng tứ giác, chóp tam giác, chóp tứ giác, trụ, nón và cầu. Trạng thái nội dung luôn là `needs-pedagogy-review` cho đến khi giáo viên duyệt.
+Phạm vi curriculum hiện gồm 9 bài học: hình hộp chữ nhật, lập phương, lăng trụ tam giác, lăng trụ đứng tứ giác, chóp tam giác, chóp tứ giác, trụ, nón và cầu. Trạng thái nội dung luôn là `needs-pedagogy-review` cho đến khi giáo viên duyệt.
+
+Release status và curriculum provenance phải dùng cùng một nguồn sự thật. Runtime
+hiện còn một số record mang nhãn `needs-pedagogy-review` dù release checklist đã
+ghi duyệt; đây là hạng mục cleanup bắt buộc trước khi publish practical content,
+không được tự suy luận “đã duyệt” từ việc route đang chạy production.
 
 Phạm vi chương trình học hiện tại chỉ là **Khối 7–9** và có một hành trình học dành cho học sinh. Teacher code và classroom là các khái niệm nghiệp vụ chính thức của không gian quản trị: mã giáo viên gắn học sinh với giáo viên phụ trách; classroom tổ chức học sinh theo lớp, khối và năm học để theo dõi kết quả. Baseline Management V2 hiện đã chạy production với dual-write, membership theo năm học, phân quyền admin/teacher và workspace quản lý theo vai trò; bảng legacy vẫn được giữ trong giai đoạn pilot để đối soát và rollback. Dữ liệu Lớp 6 được giữ trong legacy source để rollback, song bị loại khỏi API, cache và bộ lọc dành cho học sinh.
 
@@ -86,10 +92,10 @@ Các ngân hàng câu hỏi đã biên soạn được đăng ký một lần t�
 
 Sản phẩm dùng chung một hệ thống đăng nhập cho ba vai trò `admin`, `teacher`
 và `student`, nhưng không dùng chung application shell. Hành trình học dùng
-`StudentShell`; kiến trúc đích đã duyệt dành cho admin/teacher dùng
-`ManagementShell` và navigation theo vai trò. Hiện tại `/management` vẫn render
-`LearningAdminDashboard` trong `StudentShell`; đây là trạng thái chuyển tiếp,
-không phải kiến trúc đích.
+`StudentShell`; admin/teacher dùng `ManagementShell` và navigation theo vai trò.
+Route `/management` đã chuyển sang `ManagementShell`. `LearningAdminDashboard`
+vẫn còn là component lớn cần tiếp tục tách theo feature, nhưng không còn được
+render bên trong `StudentShell`.
 
 Mỗi giáo viên có một `teacher_profiles.teacher_code` duy nhất. Mã chỉ dùng để
 resolve giáo viên đang hoạt động khi học sinh đăng ký; quan hệ sở hữu được lưu
@@ -138,6 +144,11 @@ tại `docs/ASSESSMENT_EXAM_PRACTICE_ARCHITECTURE.md`. Hai luồng dùng chung
 Assessment Engine hiện có nhưng tách rõ mục đích, thời gian, số lượt và chính
 sách công bố kết quả; bài kiểm tra chính thức không bị gộp vào assignment học tập.
 
+Kiến trúc hai phần `Xếp khối cơ bản` và `Thử thách sáng tạo`, submission media
+riêng tư và review của giáo viên nằm tại
+`docs/PRACTICAL_PROJECT_ARCHITECTURE.md`. Quyết định bảy phần học và R2 được ghi
+tại `docs/adr/0004-seven-part-practical-projects-and-private-r2-media.md`.
+
 Academic year là entity có trạng thái riêng. Active primary membership mang
 academic-year key để Turso bảo vệ invariant một lớp chính/năm. Classroom owner
 được lưu theo ownership period; assignment tách immutable creator khỏi current
@@ -171,9 +182,28 @@ schema, API, state machine và test gate nằm tại
 
 ## Lesson-step và progress/resume contract
 
-Mỗi `CoreLesson` có `revision` và một chuỗi bước ổn định, độc lập giao diện: `observe → identify → manipulate → predict → verify → explain → practice`. Bước `verify` dùng thí nghiệm của chính bài và chỉ tồn tại khi lesson có experiment.
+Mỗi `CoreLesson` có `revision` và internal step IDs ổn định như `observe`,
+`identify`, `manipulate`, `predict`, `verify`, `explain`. Bước `verify` dùng thí
+nghiệm của chính bài và chỉ tồn tại khi lesson có experiment. Internal steps được
+map vào information architecture bảy phần, không dùng trực tiếp để suy ra phần
+trăm UI:
 
-`student_lesson_progress` lưu riêng tiến độ tự học (`context_key = self`) và bài được giao (`context_key = assignment:<id>`). Server kiểm lesson revision, assignment membership, step ID, thứ tự prefix và chỉ cho phép hoàn thành thêm tối đa một bước trong mỗi lần cập nhật; client không thể nhảy cóc hoặc xóa tiến độ đã lưu. Dashboard chỉ nhận resume DTO/href, không tự suy luận state. Tài khoản quản trị được mở toàn bộ sáu phần để duyệt trải nghiệm nhưng không gọi API lưu tiến độ hoặc kết quả luyện tập.
+```text
+Khám phá -> Hình thành công thức -> Ghi nhớ công thức -> Ví dụ -> Luyện tập -> Xếp khối cơ bản -> Thử thách sáng tạo
+```
+
+Phần 1-5 là `knowledge progress`. Phần 6-7 là hướng dẫn thực hành tự tham khảo,
+không có nút đánh dấu hoàn thành và không tạo phần trăm theo từng thao tác.
+`student_lesson_progress` lưu current resume state kiến thức cho tự học
+(`context_key = self`) và bài được giao (`context_key = assignment:<id>`).
+Trạng thái phần thực hành chỉ được suy ra từ `practical_submissions`: chưa nộp,
+đang tải, đã nộp hoặc cần làm lại. Server kiểm activity version, assignment
+membership và quyền sở hữu; dashboard nhận DTO/href từ server, không tự suy luận
+state.
+
+Admin/teacher preview được mở cả bảy phần nhưng không gọi API lưu progress,
+assessment result, practical submission hoặc comment. Hợp đồng chi tiết nằm tại
+`docs/LESSON_VERTICAL_SLICE_CONTRACT.md`.
 
 ## UI/UX mới và Canvas
 
@@ -186,8 +216,17 @@ trong Lesson Player.
 - `GeometryViewerAdapter`: biên độc lập bao Three.js/R3F hiện tại hoặc renderer khác trong tương lai.
 - `LessonPlayer`: render lesson step contract, không gọi trực tiếp API DB/assessment.
 - `AssessmentPlayer`: chỉ nhận public question DTO; type frontend không có đáp án.
+- `PracticalProjectPlayer`: render activity snapshot, local interaction/upload state; không tự quyết định quyền hoặc review state.
+- `MediaStorage`: application port cho upload intent, verify, signed read và delete; adapter MVP dùng private Cloudflare R2.
 - UI build toàn diện bắt đầu sau khi progress/resume contract ổn định. Trước mọi triển khai UI/UX mới, bắt buộc chạy quy trình Grill nội bộ (research → evidence → phương án → product-owner decision → ADR); quy trình và decision log riêng của Chị Mai nằm local tại `../LOCAL_AUDIT_GEO/GRILL_UI_UX_FOR_CHI_MAI.md` và `../LOCAL_AUDIT_GEO/UI_UX_DECISION_LOG.md`. Không coi đây là một Codex skill dùng chung hay copy tài liệu từ Alpha Project. Prototype đầu tiên sau khi được duyệt là vertical slice `cube`.
+
+Vertical slice `cube` là mốc UI học lý thuyết. Vertical slice đầu tiên cho kiến
+trúc thực hành/media mới là `rectangular_prism`; chỉ mở rộng sau khi product owner
+và giáo viên duyệt cả nội dung, an toàn, media flow và trải nghiệm thiết bị.
 
 Nghiên cứu chi tiết và quyết định UX được giữ local ngoài Git trong `LOCAL_AUDIT_GEO`.
 - `production`: fail closed khi thiếu auth secret/DB; có monitoring, backup và privacy gate.
+- Practical media ở production phải fail closed khi thiếu R2 binding/credential;
+  bucket private, browser upload trực tiếp bằng URL ký ngắn hạn và Worker không
+  proxy file body.
 - Không deploy trực tiếp từ một thư mục còn liên kết remote của bên thứ ba.

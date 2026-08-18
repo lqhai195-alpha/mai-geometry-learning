@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 500" role="img" aria-labelledby="title desc">
+  <title id="title">Ba ý tưởng sáng tạo từ hình hộp chữ nhật</title>
+  <desc id="desc">Hộp bút, khay để đồ và ngôi nhà nhỏ tạo từ các khối hộp chữ nhật.</desc>
+  <rect width="760" height="500" rx="28" fill="#f5fbf8"/>
+  <g font-family="Be Vietnam Pro, sans-serif" text-anchor="middle">
+    <text x="380" y="54" font-size="27" font-weight="700" fill="#173d35">Em có thể bắt đầu từ một ý tưởng gần gũi</text>
+    <g transform="translate(55 90)"><rect width="200" height="335" rx="25" fill="#fff" stroke="#d5e8df" stroke-width="3"/><path d="M55 120h90v130H55z" fill="#f5caa8" stroke="#173d35" stroke-width="4"/><path d="M55 120 77 99h90l-22 21z" fill="#ffe7d3" stroke="#173d35" stroke-width="4"/><path d="M145 120 167 99v130l-22 21z" fill="#dfa06f" stroke="#173d35" stroke-width="4"/><path d="M83 96V48m30 48V38m26 61V55" stroke="#2d6658" stroke-width="9" stroke-linecap="round"/><text x="100" y="300" font-size="22" font-weight="700" fill="#173d35">Hộp bút</text></g>
+    <g transform="translate(280 90)"><rect width="200" height="335" rx="25" fill="#fff" stroke="#d5e8df" stroke-width="3"/><path d="M38 166 85 127h104l-47 39z" fill="#dff4ea" stroke="#173d35" stroke-width="4"/><path d="M38 166h104v68H38z" fill="#adddc8" stroke="#173d35" stroke-width="4"/><path d="M142 166 189 127v68l-47 39z" fill="#78bba2" stroke="#173d35" stroke-width="4"/><path d="M63 150v-54h101v48" fill="none" stroke="#ec7b43" stroke-width="8"/><text x="100" y="300" font-size="22" font-weight="700" fill="#173d35">Khay để đồ</text></g>
+    <g transform="translate(505 90)"><rect width="200" height="335" rx="25" fill="#fff" stroke="#d5e8df" stroke-width="3"/><path d="M45 148h110v105H45z" fill="#f7d4b8" stroke="#173d35" stroke-width="4"/><path d="m32 150 68-67 68 67" fill="#d06e46" stroke="#173d35" stroke-width="4" stroke-linejoin="round"/><path d="M82 253v-62h37v62M56 172h24v25H56zm65 0h24v25h-24z" fill="#eaf8f2" stroke="#173d35" stroke-width="4"/><text x="100" y="300" font-size="22" font-weight="700" fill="#173d35">Ngôi nhà nhỏ</text></g>
+    <text x="380" y="468" font-size="20" fill="#496b62">Giữ cấu trúc hình học rõ ràng, rồi thêm dấu ấn riêng của em.</text>
+  </g>
+</svg>
