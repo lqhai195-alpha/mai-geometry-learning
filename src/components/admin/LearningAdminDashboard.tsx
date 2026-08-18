@@ -8,6 +8,7 @@ import { ExamManagementWorkspace } from '@/components/management/ExamManagementW
 import { ManagementSettingsView } from '@/components/management/ManagementSettingsView'
 import { PracticeManagementWorkspace } from '@/components/management/PracticeManagementWorkspace'
 import { StudentManagementWorkspace } from '@/components/management/StudentManagementWorkspace'
+import { ExercisesViewerPage } from '@/components/geo-ai/educational/ExercisesViewerPage'
 import type { ManagementSection } from '@/components/management/types'
 import { normalizeVietnamMobileNumber } from '@/lib/vietnamPhone'
 import { permanentDeletionAvailableAt } from '@/modules/identity/domain/accountLifecycle'
@@ -787,6 +788,7 @@ export function LearningAdminDashboard({ initialRole, section }: { initialRole: 
     students: { eyebrow: 'Người học', title: activeRole === 'teacher' ? 'Học sinh của tôi' : 'Học sinh', description: 'Theo dõi theo danh sách, lớp, chủ đề, luyện tập và từng bài kiểm tra.' },
     exams: { eyebrow: 'Đánh giá theo lớp', title: 'Bài kiểm tra', description: 'Tạo đề, theo dõi tiến độ và công bố kết quả trên các lớp.' },
     practice: { eyebrow: 'Tự học có định hướng', title: 'Tự luyện', description: 'Theo dõi lượt làm, kết quả và những học sinh cần hỗ trợ.' },
+    'question-bank': { eyebrow: 'Nội dung dùng chung', title: 'Kho đề', description: 'Quản lý câu hỏi theo hình khối, kỹ năng, mức độ và dạng câu.' },
     settings: { eyebrow: 'Thiết lập vận hành', title: 'Năm học', description: 'Quản lý chu kỳ năm học và thời gian mở đăng ký.' },
   }
   const currentCopy = sectionCopy[section]
@@ -884,6 +886,8 @@ export function LearningAdminDashboard({ initialRole, section }: { initialRole: 
           teachers={teachers}
           onViewResults={(studentId) => void openStudentResults(studentId)}
         />}
+
+        {section === 'question-bank' && <ExercisesViewerPage embedded />}
       </>}
 
       <LearningRecordModal

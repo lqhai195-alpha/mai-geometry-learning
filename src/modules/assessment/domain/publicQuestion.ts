@@ -16,6 +16,7 @@ export function toPublicQuestion(question: AssessmentQuestion): PublicAssessment
     topic: question.topic,
     prompt: question.prompt,
     hint: question.hint,
+    assetSpec: question.assetSpec,
   }
 
   if (question.type !== 'matching') {

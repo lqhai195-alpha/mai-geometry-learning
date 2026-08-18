@@ -22,16 +22,18 @@ import { MathPrompt, MathSpan } from './MathPrompt'
 import { MathInput } from './MathInput'
 import { useStudentSession } from '@/components/student/StudentChrome'
 import { learnerDisplayName } from '@/modules/learning/presentation/learnerFeedback'
+import { QuestionAssetFigure } from '@/components/assessment/QuestionAssetFigure'
 
 type Topic = 'recognition' | 'objects' | 'formulas' | 'matching' | 'custom' | 'self'
 type PracticeStage = 'answering' | 'submitting' | 'summary' | 'submitted-answers' | 'review' | 'remediation' | 'result-pending'
 type Question = {
   id: string
-  type: 'choice' | 'blank' | 'matching'
+  type: 'choice' | 'choice_blank' | 'blank' | 'matching'
   topic: Topic
   prompt: string
   options?: string[] | MatchingPair[]
   matching?: PublicAssessmentQuestion['matching']
+  assetSpec?: Record<string, unknown> | null
   hint: string
 }
 
@@ -81,8 +83,13 @@ function publicQuestionToUi(question: PublicAssessmentQuestion): Question {
     topic: question.topic,
     options: question.options,
     matching: question.matching,
+    assetSpec: question.assetSpec,
     hint: question.hint ?? 'Xem lại bài học rồi thử lại.',
   }
+}
+
+function isChoiceQuestion(question: Pick<Question, 'type'>) {
+  return question.type === 'choice' || question.type === 'choice_blank'
 }
 
 const SELF_ASSESSMENT: Question = {
@@ -739,8 +746,9 @@ export function PracticePanel({
                     <div className="flex-1">
                       {isLocked && <span className="mr-2 text-emerald-400">✓</span>}
                       <MathPrompt index={index + 1} text={question.prompt} className="font-medium leading-relaxed" />
+                      <QuestionAssetFigure assetSpec={question.assetSpec} />
                     </div>
-                    {question.type !== 'choice' && (
+                    {!isChoiceQuestion(question) && (
                       <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 border border-slate-200">
                         {question.type === 'matching' ? 'Ghép cặp' : 'Điền ô'}
                       </span>
@@ -748,7 +756,7 @@ export function PracticePanel({
                   </div>
 
                   {/* Choice */}
-                  {question.type === 'choice' && Array.isArray(question.options) && (
+                  {isChoiceQuestion(question) && Array.isArray(question.options) && (
                     <div className="mt-3 grid gap-2 sm:grid-cols-2">
                       {(question.options as string[]).map((option) => (
                         <label
@@ -1055,8 +1063,9 @@ export function PracticePanel({
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1">
                     <MathPrompt index={index + 1} text={question.prompt} className="font-medium leading-relaxed" />
+                    <QuestionAssetFigure assetSpec={question.assetSpec} />
                   </div>
-                  {question.type !== 'choice' && (
+                  {!isChoiceQuestion(question) && (
                     <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 border border-slate-200">
                       {question.type === 'matching' ? 'Ghép cặp' : 'Điền ô'}
                     </span>
@@ -1085,7 +1094,7 @@ export function PracticePanel({
                       )
                     })}
                   </div>
-                ) : question.type === 'choice' && question.options ? (
+                ) : isChoiceQuestion(question) && question.options ? (
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
                     {(question.options as string[]).map((option) => (
                       <label key={option} className={`practice-choice-option rounded-xl border px-3 py-2 text-sm transition ${value === option ? 'is-selected' : ''} ${isReadOnlyStage ? 'is-readonly' : ''} ${showAnswerFeedback && result && value === option ? result.correct ? 'is-correct' : 'is-incorrect' : ''} ${showAnswerFeedback && !result?.correct && expectedAnswer === option ? 'is-expected' : ''}`}>

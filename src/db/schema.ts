@@ -103,15 +103,36 @@ export const securityRateLimits = sqliteTable('security_rate_limits', {
 export const exerciseBank = sqliteTable('exercise_bank', {
   id: text('id').primaryKey(),
   shapeKey: text('shape_key').notNull(), // 'cube', 'rectangular_prism', etc.
-  topic: text('topic').notNull(), // 'recognition' | 'objects' | 'formulas' | 'matching'
-  questionType: text('question_type').notNull(), // 'choice' | 'blank' | 'matching'
-  difficulty: text('difficulty').notNull(), // 'easy' | 'medium' | 'hard'
+  gradeLevel: integer('grade_level'),
+  topic: text('topic').notNull(), // recognition|objects|formulas|matching|custom
+  skillCode: text('skill_code'),
+  subtopicCode: text('subtopic_code'),
+  questionType: text('question_type').notNull(), // choice|choice_blank|blank|matching
+  difficulty: text('difficulty').notNull(), // easy|medium|hard
   prompt: text('prompt').notNull(),
-  options: text('options'), // JSON string[] | null (for choice/matching)
+  options: text('options'),
   answer: text('answer').notNull(),
-  explanation: text('explanation'), // Optional: detailed explanation
+  correctOptionId: text('correct_option_id'),
+  answerSpec: text('answer_spec'),
+  explanation: text('explanation'),
+  hint: text('hint'),
+  assetSpec: text('asset_spec'),
+  canonicalKey: text('canonical_key'),
+  variantFamilyId: text('variant_family_id'),
+  sourceKind: text('source_kind'),
+  sourceFile: text('source_file'),
+  sourcePage: integer('source_page'),
+  sourceItemNo: text('source_item_no'),
+  status: text('status').notNull().default('published'),
+  // Internal provenance marker for administrators and teachers only.
+  isAiGenerated: integer('is_ai_generated').notNull().default(0),
   createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
-})
+  updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
+}, (table) => [
+  uniqueIndex('exercise_bank_canonical_key_unique').on(table.canonicalKey),
+  index('exercise_bank_shape_status_idx').on(table.shapeKey, table.status),
+  index('exercise_bank_taxonomy_idx').on(table.shapeKey, table.skillCode, table.subtopicCode, table.difficulty),
+])
 
 export const academicYears = sqliteTable('academic_years', {
   id: text('id').primaryKey(),

@@ -1,10 +1,11 @@
-import { and, desc, eq, notInArray, sql } from 'drizzle-orm'
+import { desc, eq } from 'drizzle-orm'
 import { db, isDbConfigured } from '@/db/client'
-import { exerciseBank, teacherExercises } from '@/db/schema'
+import { teacherExercises } from '@/db/schema'
 import { getShapeRecord } from '@/lib/geo-ai/data/serverShapes'
 import { buildLessonAssessment } from '../domain/lessonQuestions'
 import type { AssessmentQuestion, ExerciseSource, GradedTopic } from '../domain/question'
 import { selectCuratedLessonAssessment } from '../domain/lessonAssessmentRegistry'
+import { selectPublishedRemediation, selectPublishedStandardAssessment } from './questionBankRepository'
 
 function parseOptions(value: string | null): AssessmentQuestion['options'] {
   if (!value) return undefined
@@ -25,6 +26,8 @@ export async function selectQuestionsForSession(input: {
 }): Promise<AssessmentQuestion[]> {
   if (input.source === 'lesson_practice' || input.source === 'self_practice') {
     if (input.blueprint === 'standard' || input.blueprint === 'self-practice-standard-10-v1') {
+      const published = await selectPublishedStandardAssessment({ shapeKey: input.shapeKey })
+      if (published) return published
       const curated = selectCuratedLessonAssessment(input.shapeKey)
       if (curated) return curated
     }
@@ -60,27 +63,9 @@ export async function selectQuestionsForSession(input: {
   }
 
   if (!input.remediationTopic) return []
-  const excludedIds = (input.excludeQuestionIds ?? [])
-    .map((id) => id.replace(/^remediation-/, ''))
-    .filter(Boolean)
-  const base = and(
-    eq(exerciseBank.shapeKey, input.shapeKey),
-    eq(exerciseBank.topic, input.remediationTopic),
-  )
-  const rows = await db
-    .select()
-    .from(exerciseBank)
-    .where(excludedIds.length > 0 ? and(base, notInArray(exerciseBank.id, excludedIds)) : base)
-    .orderBy(sql`RANDOM()`)
-    .limit(5)
-  return rows.map((row): AssessmentQuestion => ({
-    id: `remediation-${row.id}`,
-    type: row.questionType as AssessmentQuestion['type'],
-    topic: row.topic as GradedTopic,
-    prompt: row.prompt,
-    options: parseOptions(row.options),
-    answer: row.answer,
-    hint: 'Ôn tập lại phần kiến thức này.',
-    explanation: row.explanation,
-  }))
+  return selectPublishedRemediation({
+    shapeKey: input.shapeKey,
+    topic: input.remediationTopic,
+    excludeQuestionIds: input.excludeQuestionIds,
+  })
 }

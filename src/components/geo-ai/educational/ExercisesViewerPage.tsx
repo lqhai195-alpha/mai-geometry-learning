@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { ExercisesViewer } from './ExercisesViewer'
 import type { LearningUser } from '@/components/geo-ai/auth/AuthRolePanel'
 
-export function ExercisesViewerPage() {
+export function ExercisesViewerPage({ embedded = false }: { embedded?: boolean } = {}) {
   const [user, setUser] = useState<LearningUser | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -28,5 +28,5 @@ export function ExercisesViewerPage() {
     )
   }
 
-  return <ExercisesViewer user={user} />
+  return <ExercisesViewer user={user} embedded={embedded} />
 }

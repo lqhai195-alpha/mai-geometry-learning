@@ -8,6 +8,7 @@ import { useStudentSession } from '@/components/student/StudentChrome'
 import type { ClassroomExamDifficulty } from '@/modules/assessment/domain/exam'
 import { isCoreLessonKey, type CoreLessonKey } from '@/modules/curriculum/domain/lesson'
 import type { PublicAssessmentQuestion } from '@/modules/assessment/domain/question'
+import { QuestionAssetFigure } from '@/components/assessment/QuestionAssetFigure'
 
 type ExamStatus = 'scheduled' | 'open' | 'closed' | 'results_published' | 'cancelled' | 'archived'
 
@@ -177,7 +178,7 @@ function PublishedExamResult({ exam }: { exam: StudentExam }) {
     {result.detailLevel === 'score_only' ? <section className="student-exam-score-only"><span>Kết quả theo thiết lập của giáo viên</span><h2>Bài kiểm tra này chỉ công bố điểm số.</h2><p>Em có thể quay lại phần Luyện tập để ôn thêm các nội dung trong đề.</p><a href={result.exam.shapeKeys.length === 1 ? `/practice?lesson=${encodeURIComponent(result.exam.shapeKey)}` : '/practice'}>Luyện thêm →</a></section> : <section className="student-exam-review"><header><span>Xem lại bài</span><h2>Đáp án và lời giải</h2><p>Bài làm đã khóa. Phần này giúp em hiểu lại từng câu.</p></header><div>{(result.questions ?? []).map((question, index) => {
       const feedback = result.feedback?.find((item) => item.questionId === question.id)
       const answer = result.submission.answers?.[question.id] || 'Chưa trả lời'
-      return <article key={question.id} className={feedback?.correct ? 'is-correct' : 'is-incorrect'}><MathPrompt index={index + 1} text={question.prompt} className="student-exam-review-prompt" /><dl><div><dt>Em đã trả lời</dt><dd><MathSpan text={answer} /></dd></div>{feedback?.expectedAnswer && <div><dt>Đáp án đúng</dt><dd><MathSpan text={feedback.expectedAnswer} /></dd></div>}</dl><p>{feedback?.explanation || (feedback?.correct ? 'Em đã chọn đúng.' : 'Xem lại lý thuyết của chủ đề này rồi thử luyện thêm.')}</p></article>
+      return <article key={question.id} className={feedback?.correct ? 'is-correct' : 'is-incorrect'}><MathPrompt index={index + 1} text={question.prompt} className="student-exam-review-prompt" /><QuestionAssetFigure assetSpec={question.assetSpec} /><dl><div><dt>Em đã trả lời</dt><dd><MathSpan text={answer} /></dd></div>{feedback?.expectedAnswer && <div><dt>Đáp án đúng</dt><dd><MathSpan text={feedback.expectedAnswer} /></dd></div>}</dl><p>{feedback?.explanation || (feedback?.correct ? 'Em đã chọn đúng.' : 'Xem lại lý thuyết của chủ đề này rồi thử luyện thêm.')}</p></article>
     })}</div></section>}
   </main>
 }

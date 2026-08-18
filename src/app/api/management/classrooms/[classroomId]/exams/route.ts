@@ -11,10 +11,10 @@ import {
 } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { createClassroomExamSchema, parseClassroomExamShapeKeys } from '@/modules/assessment/domain/exam'
-import { curatedAssessmentCapacity, selectCuratedClassroomExamAssessment } from '@/modules/assessment/domain/lessonAssessmentRegistry'
 import { serializeAssessmentSnapshot } from '@/modules/assessment/domain/session'
 import { findManagedClassroom, freezeExamRoster, reconcileClassroomExam, sha256 } from '@/modules/assessment/infrastructure/examRepository'
 import { finalizeExpiredExamSessions } from '@/modules/assessment/infrastructure/examSubmission'
+import { publishedQuestionCapacity, selectPublishedClassroomAssessment } from '@/modules/assessment/infrastructure/questionBankRepository'
 import { CORE_LESSON_KEYS, isCoreLessonKey } from '@/modules/curriculum/domain/lesson'
 import { legacyCurriculumAdapter } from '@/modules/curriculum/infrastructure/legacyCurriculumAdapter'
 
@@ -85,12 +85,12 @@ export async function GET(_request: Request, context: { params: Promise<{ classr
         : Math.round(submissionStats[0].average * 10) / 10,
     }
   }))
-  const questionCatalog = CORE_LESSON_KEYS.flatMap((shapeKey) => {
+  const questionCatalog = (await Promise.all(CORE_LESSON_KEYS.map(async (shapeKey) => {
     const lesson = legacyCurriculumAdapter.getCoreLesson(shapeKey)
     const gradeLevel = lesson?.band === 'grade-7' ? 7 : lesson?.band === 'grade-8' ? 8 : lesson?.band === 'grade-9' ? 9 : null
-    if (gradeLevel !== access.classroom.gradeLevel) return []
-    return [{ shapeKey, ...curatedAssessmentCapacity([shapeKey]) }]
-  })
+    if (gradeLevel !== access.classroom.gradeLevel) return null
+    return { shapeKey, ...await publishedQuestionCapacity([shapeKey]) }
+  }))).filter((item): item is NonNullable<typeof item> => Boolean(item))
   return NextResponse.json({ classroom: { id: access.classroom.id, name: access.classroom.name, gradeLevel: access.classroom.gradeLevel }, exams, questionCatalog })
 }
 
@@ -113,11 +113,11 @@ export async function POST(request: Request, context: { params: Promise<{ classr
   if (access.classroom.gradeLevel && access.classroom.gradeLevel !== expectedGrade) {
     return NextResponse.json({ error: `Nội dung đã chọn thuộc Khối ${expectedGrade}, không phù hợp lớp này.` }, { status: 422 })
   }
-  const capacity = curatedAssessmentCapacity(shapeKeys)
+  const capacity = await publishedQuestionCapacity(shapeKeys)
   if (parsed.data.questionCount > capacity.total) {
     return NextResponse.json({ error: `Các nội dung đã chọn hiện có tối đa ${capacity.total} câu không trùng nhau.` }, { status: 422 })
   }
-  const questions = selectCuratedClassroomExamAssessment({
+  const questions = await selectPublishedClassroomAssessment({
     shapeKeys,
     questionCount: parsed.data.questionCount,
     difficulty: parsed.data.difficulty,

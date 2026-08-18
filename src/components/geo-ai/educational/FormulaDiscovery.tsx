@@ -96,7 +96,7 @@ type PracticeQuestion = {
 function publicQuestionToPractice(question: PublicAssessmentQuestion): PracticeQuestion {
   return {
     id: question.id,
-    type: question.type === 'matching' ? 'choice' : question.type,
+    type: question.type === 'blank' ? 'blank' : 'choice',
     topic: question.topic === 'custom' || question.topic === 'matching' ? 'formulas' : question.topic,
     prompt: question.prompt,
     options: question.options,

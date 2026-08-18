@@ -12,7 +12,7 @@ export const exerciseSourceSchema = z.enum([
 
 export type GradedTopic = z.infer<typeof gradedTopicSchema>
 export type ExerciseSource = z.infer<typeof exerciseSourceSchema>
-export type QuestionType = 'choice' | 'blank' | 'matching'
+export type QuestionType = 'choice' | 'choice_blank' | 'blank' | 'matching'
 export type QuestionDifficulty = 'easy' | 'medium' | 'hard'
 export type AssessmentSkill = 'recognition' | 'structure' | 'formula' | 'calculation' | 'application' | 'reasoning'
 
@@ -29,6 +29,21 @@ export interface AssessmentQuestion {
   explanation?: string | null
   difficulty?: QuestionDifficulty
   skill?: AssessmentSkill
+  shapeKey?: string
+  canonicalKey?: string
+  variantFamilyId?: string
+  skillCode?: string
+  subtopicCode?: string
+  gradeLevel?: 7 | 8 | 9
+  correctOptionId?: string
+  answerSpec?: Record<string, unknown> | null
+  assetSpec?: Record<string, unknown> | null
+  sourceKind?: string
+  sourceFile?: string | null
+  sourcePage?: number | null
+  sourceItemNo?: string | null
+  status?: 'draft' | 'needs_review' | 'published' | 'archived'
+  isAiGenerated?: boolean
 }
 
 export interface PublicAssessmentQuestion {
@@ -41,6 +56,7 @@ export interface PublicAssessmentQuestion {
     left: string[]
     choices: string[]
   }
+  assetSpec?: Record<string, unknown> | null
   hint?: string | null
 }
 

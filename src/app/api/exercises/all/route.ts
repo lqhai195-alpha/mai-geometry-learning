@@ -32,13 +32,25 @@ export async function GET(request: Request) {
         .select({
           id: exerciseBank.id,
           shapeKey: exerciseBank.shapeKey,
+          gradeLevel: exerciseBank.gradeLevel,
           topic: exerciseBank.topic,
+          skillCode: exerciseBank.skillCode,
+          subtopicCode: exerciseBank.subtopicCode,
           questionType: exerciseBank.questionType,
           difficulty: exerciseBank.difficulty,
           prompt: exerciseBank.prompt,
           options: exerciseBank.options,
           answer: exerciseBank.answer,
           explanation: exerciseBank.explanation,
+          hint: exerciseBank.hint,
+          assetSpec: exerciseBank.assetSpec,
+          canonicalKey: exerciseBank.canonicalKey,
+          sourceKind: exerciseBank.sourceKind,
+          sourceFile: exerciseBank.sourceFile,
+          sourcePage: exerciseBank.sourcePage,
+          sourceItemNo: exerciseBank.sourceItemNo,
+          status: exerciseBank.status,
+          isAiGenerated: exerciseBank.isAiGenerated,
           createdAt: exerciseBank.createdAt,
         })
         .from(exerciseBank)
@@ -47,7 +59,9 @@ export async function GET(request: Request) {
       results.exerciseBank = bankExercises.map((ex: any) => ({
         ...ex,
         source: 'exercise_bank',
+        isAiGenerated: ex.isAiGenerated === 1,
         options: ex.options ? JSON.parse(ex.options) : null,
+        assetSpec: ex.assetSpec ? JSON.parse(ex.assetSpec) : null,
       }))
     }
 
@@ -73,6 +87,7 @@ export async function GET(request: Request) {
       results.teacherExercises = teacherEx.map((ex: any) => ({
         ...ex,
         source: 'teacher_exercises',
+        isAiGenerated: false,
         options: ex.options ? JSON.parse(ex.options) : null,
         difficulty: 'medium', // teacher exercises don't have difficulty field
       }))

@@ -28,6 +28,17 @@ function renderKatex(latex: string, display: boolean): string {
   }
 }
 
+function TextWithBlanks({ text }: { text: string }) {
+  const parts = text.split('[[blank]]')
+  if (parts.length === 1) return text
+  return parts.map((part, index) => (
+    <span key={`${index}-${part}`}>
+      {part}
+      {index < parts.length - 1 && <span className="question-inline-blank" aria-label="Ô trống">ô trống</span>}
+    </span>
+  ))
+}
+
 interface MathPromptProps {
   /** 1-based question index */
   index?: number
@@ -44,7 +55,7 @@ export function MathPrompt({ index, text, className = '' }: MathPromptProps) {
     return (
       <p className={`font-medium leading-relaxed ${className}`}>
         {index !== undefined && <span className="mr-1">{index}.</span>}
-        {text}
+        <TextWithBlanks text={text} />
       </p>
     )
   }
@@ -55,7 +66,7 @@ export function MathPrompt({ index, text, className = '' }: MathPromptProps) {
       {index !== undefined && <span className="mr-1">{index}.</span>}
       {segments.map((seg, i) => {
         if (seg.type === 'text') {
-          return <span key={i}>{seg.content}</span>
+          return <span key={i}><TextWithBlanks text={seg.content} /></span>
         }
         // math segment
         const html = renderKatex(seg.content, seg.display)
@@ -85,14 +96,14 @@ export function MathSpan({ text, className = '' }: { text: string; className?: s
   const hasOnlyText = segments.every((s) => s.type === 'text')
 
   if (hasOnlyText) {
-    return <span className={className}>{text}</span>
+    return <span className={className}><TextWithBlanks text={text} /></span>
   }
 
   return (
     <span className={className}>
       {segments.map((seg, i) => {
         if (seg.type === 'text') {
-          return <span key={i}>{seg.content}</span>
+          return <span key={i}><TextWithBlanks text={seg.content} /></span>
         }
         const html = renderKatex(seg.content, seg.display)
         return (
@@ -106,4 +117,3 @@ export function MathSpan({ text, className = '' }: { text: string; className?: s
     </span>
   )
 }
-

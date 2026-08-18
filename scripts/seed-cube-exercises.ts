@@ -411,6 +411,7 @@ async function seedExercises() {
         "options" text,
         "answer" text NOT NULL,
         "explanation" text,
+        "is_ai_generated" integer NOT NULL DEFAULT 0,
         "created_at" integer DEFAULT (unixepoch()) NOT NULL
       )
     `)
@@ -434,6 +435,11 @@ async function seedExercises() {
     }
     try {
       await client.execute(`ALTER TABLE "student_submissions" ADD COLUMN "parent_notified" integer DEFAULT 0`)
+    } catch {
+      // Column might already exist
+    }
+    try {
+      await client.execute(`ALTER TABLE "exercise_bank" ADD COLUMN "is_ai_generated" integer NOT NULL DEFAULT 0`)
     } catch {
       // Column might already exist
     }
@@ -469,6 +475,7 @@ async function seedExercises() {
     options: ex.options,
     answer: ex.answer,
     explanation: ex.explanation,
+    isAiGenerated: 1,
   }))
 
   // Turso doesn't support multi-row inserts, so insert one by one

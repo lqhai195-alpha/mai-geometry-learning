@@ -49,7 +49,7 @@ export function GeoAIHeader() {
         <nav className="student-nav" aria-label="Điều hướng chính">
           <a href="/learn">Bài học</a>
           <a href="/dashboard">Tổng quan</a>
-          {user && (user.role === 'teacher' || user.role === 'admin') && <a href="/exercises">Kho bài tập</a>}
+          {user && (user.role === 'teacher' || user.role === 'admin') && <a href="/management?section=question-bank">Kho bài tập</a>}
         </nav>
         <div className="student-account" ref={panelRef}>
           <button type="button" className="student-account-button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls="learning-auth-panel">
