@@ -125,6 +125,7 @@ function isPreviewReadRoute(request: Request, pathname: string) {
     || pathname === '/api/geo-ai/examples'
     || pathname === '/api/curriculum/lessons'
     || pathname.startsWith('/api/curriculum/lessons/')
+    || pathname.startsWith('/api/practical/lessons/')
     || pathname === '/api/dashboard'
 }
 

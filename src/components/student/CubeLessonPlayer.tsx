@@ -67,11 +67,12 @@ export function CubeLessonPlayer({
   user?: LearningUser | null
 }) {
   const staffPreview = isStaffLessonViewer(user?.role)
+  const canPreviewAllSections = PREVIEW_MODE || staffPreview
   const viewerRoleLabel = lessonViewerRoleLabel(user?.role)
   const learnerName = user?.role === 'student' ? user.name : null
   const lessonSections = getLessonSections(lesson.key)
   const requestedSection = cubeSectionForStepId(requestedStepId, lessonSections, requestedSectionId)
-  const initialSection = !staffPreview && requestedSection.progressDomain === 'practical'
+  const initialSection = !canPreviewAllSections && requestedSection.progressDomain === 'practical'
     ? cubeSectionForStepId(requestedStepId, lessonSections)
     : requestedSection
   const [state, dispatch] = useReducer(
@@ -153,7 +154,7 @@ export function CubeLessonPlayer({
   }, [staffPreview, assignmentId, lesson.key, lesson.steps, lessonSections, requestedSectionId, requestedStepId])
 
   function goToSection(section: CubeLessonSection) {
-    if (!staffPreview && !canOpenCubeSection(section, lesson.steps, state.completedStepIds, lessonSections)) return
+    if (!canPreviewAllSections && !canOpenCubeSection(section, lesson.steps, state.completedStepIds, lessonSections)) return
     setActiveSectionId(section.id)
     window.history.replaceState(null, '', sectionHref(lesson.key, section, lesson, assignmentId))
   }
@@ -187,7 +188,7 @@ export function CubeLessonPlayer({
       example.required && !completedExampleIds.includes(example.id)
     ))) return
 
-    if (staffPreview) {
+    if (canPreviewAllSections) {
       const nextSection = lessonSections[sectionIndex + 1]
       if (nextSection) goToSection(nextSection)
       return
@@ -237,7 +238,7 @@ export function CubeLessonPlayer({
       setActiveSectionId(basicBuildSection.id)
       window.history.replaceState(null, '', sectionHref(lesson.key, basicBuildSection, lesson, assignmentId))
     }
-    if (staffPreview) {
+    if (canPreviewAllSections) {
       continueToPractical()
       return
     }
@@ -321,7 +322,7 @@ export function CubeLessonPlayer({
                       {lessonSections.map((section, index) => {
                         const complete = isCubeSectionComplete(section, lesson.steps, state.completedStepIds)
                         const active = section.id === activeSection.id
-                        const enabled = staffPreview || canOpenCubeSection(section, lesson.steps, state.completedStepIds, lessonSections)
+                        const enabled = canPreviewAllSections || canOpenCubeSection(section, lesson.steps, state.completedStepIds, lessonSections)
                         return (
                           <button
                             key={section.id}
@@ -362,7 +363,7 @@ export function CubeLessonPlayer({
         {lessonSections.map((section, index) => {
           const complete = isCubeSectionComplete(section, lesson.steps, state.completedStepIds)
           const active = section.id === activeSection.id
-          const enabled = staffPreview || canOpenCubeSection(section, lesson.steps, state.completedStepIds, lessonSections)
+          const enabled = canPreviewAllSections || canOpenCubeSection(section, lesson.steps, state.completedStepIds, lessonSections)
           return (
             <button
               key={section.id}

@@ -127,11 +127,12 @@ export function PolyhedronLessonPlayer({
   const profile = getInteractiveLessonProfile(lesson.key)
   if (!profile) throw new Error(`Missing interactive presentation profile for ${lesson.key}.`)
   const staffPreview = isStaffLessonViewer(user?.role)
+  const canPreviewAllSections = PREVIEW_MODE || staffPreview
   const viewerRoleLabel = lessonViewerRoleLabel(user?.role)
   const learnerName = user?.role === 'student' ? user.name : null
   const lessonSections = getLessonSections(lesson.key)
   const requestedSection = cubeSectionForStepId(requestedStepId, lessonSections, requestedSectionId)
-  const initialSection = !staffPreview && requestedSection.progressDomain === 'practical'
+  const initialSection = !canPreviewAllSections && requestedSection.progressDomain === 'practical'
     ? cubeSectionForStepId(requestedStepId, lessonSections)
     : requestedSection
   const [state, dispatch] = useReducer(
@@ -193,7 +194,7 @@ export function PolyhedronLessonPlayer({
   }, [staffPreview, assignmentId, lesson.key, lessonSections, requestedSectionId])
 
   function goToSection(section: CubeLessonSection) {
-    if (!staffPreview && !canOpenCubeSection(section, lesson.steps, state.completedStepIds, lessonSections)) return
+    if (!canPreviewAllSections && !canOpenCubeSection(section, lesson.steps, state.completedStepIds, lessonSections)) return
     setActiveSectionId(section.id)
     window.history.replaceState(null, '', sectionHref(lesson, section, assignmentId))
   }
@@ -215,7 +216,7 @@ export function PolyhedronLessonPlayer({
     if (section.id === 'practice') { setPracticeOpen(true); return }
     if (section.optional) return
     if (section.id === 'examples' && lesson.examples.some((example) => example.required && !completedExampleIds.includes(example.id))) return
-    if (staffPreview) {
+    if (canPreviewAllSections) {
       const next = lessonSections[sectionIndex + 1]
       if (next) goToSection(next)
       return
@@ -256,7 +257,7 @@ export function PolyhedronLessonPlayer({
       setActiveSectionId(workshopSection.id)
       window.history.replaceState(null, '', sectionHref(lesson, workshopSection, assignmentId))
     }
-    if (staffPreview) {
+    if (canPreviewAllSections) {
       continueToWorkshop()
       return
     }
@@ -314,7 +315,7 @@ export function PolyhedronLessonPlayer({
                       {lessonSections.map((section, index) => {
                         const complete = isCubeSectionComplete(section, lesson.steps, state.completedStepIds)
                         const active = section.id === activeSection.id
-                        const enabled = staffPreview || canOpenCubeSection(section, lesson.steps, state.completedStepIds, lessonSections)
+                        const enabled = canPreviewAllSections || canOpenCubeSection(section, lesson.steps, state.completedStepIds, lessonSections)
                         return (
                           <button
                             key={section.id}
@@ -340,7 +341,7 @@ export function PolyhedronLessonPlayer({
       </header>
 
       <header className="student-lesson-heading"><div><a href="/dashboard">{lessonBandLabel(lesson)} / Hình khối trong thực tế</a><h1>{lesson.shortTitle}</h1></div><div className={`student-progress-summary ${staffPreview ? 'is-admin-preview' : ''}`} aria-label={staffPreview ? `${viewerRoleLabel} đang xem toàn bộ bài` : `Đã hoàn thành ${percent}% bài học`}><span><i style={{ width: staffPreview ? '100%' : `${percent}%` }} /></span><b>{staffPreview ? 'Toàn bài' : `${percent}%`}</b><small>{staffPreview ? `${viewerRoleLabel} xem toàn bộ bài; không lưu tiến độ.` : state.saveMessage ?? 'Tiến độ được lưu sau mỗi phần'}</small></div></header>
-      <nav className="student-step-nav" style={{ gridTemplateColumns: `repeat(${sectionCount}, minmax(6.5rem, 1fr))` }} aria-label={`${sectionCount} phần của bài học`}>{lessonSections.map((section, index) => { const complete = isCubeSectionComplete(section, lesson.steps, state.completedStepIds); const active = section.id === activeSection.id; const enabled = staffPreview || canOpenCubeSection(section, lesson.steps, state.completedStepIds, lessonSections); return <button key={section.id} type="button" className={active ? 'is-active' : complete ? 'is-complete' : section.optional ? 'is-optional' : ''} disabled={!enabled} aria-current={active ? 'step' : undefined} onClick={() => goToSection(section)}><span>{complete ? '✓' : index + 1}</span><b>{section.id === 'explore' ? 'Khám phá' : section.id === 'formula-discovery' ? 'Hình thành' : section.id === 'formula-memory' ? 'Ghi nhớ' : section.label}</b>{section.optional && <small>tự chọn</small>}</button> })}</nav>
+      <nav className="student-step-nav" style={{ gridTemplateColumns: `repeat(${sectionCount}, minmax(6.5rem, 1fr))` }} aria-label={`${sectionCount} phần của bài học`}>{lessonSections.map((section, index) => { const complete = isCubeSectionComplete(section, lesson.steps, state.completedStepIds); const active = section.id === activeSection.id; const enabled = canPreviewAllSections || canOpenCubeSection(section, lesson.steps, state.completedStepIds, lessonSections); return <button key={section.id} type="button" className={active ? 'is-active' : complete ? 'is-complete' : section.optional ? 'is-optional' : ''} disabled={!enabled} aria-current={active ? 'step' : undefined} onClick={() => goToSection(section)}><span>{complete ? '✓' : index + 1}</span><b>{section.id === 'explore' ? 'Khám phá' : section.id === 'formula-discovery' ? 'Hình thành' : section.id === 'formula-memory' ? 'Ghi nhớ' : section.label}</b>{section.optional && <small>tự chọn</small>}</button> })}</nav>
       <div className={`student-lesson-grid ${practicalSection ? 'is-practical-project' : ''}`}>
         <section className="student-mobile-mission"><div><span>Phần {sectionIndex + 1}/{sectionCount} · {activeSection.label}</span><strong>{activeSection.id === 'explore' ? `Quan sát, xoay và gọi tên các thành phần của ${lesson.title.toLowerCase()}.` : lessonSectionInstruction(lesson, activeSection)}</strong></div><a href="#student-task-sheet">Xem nhiệm vụ</a></section>
         {!practicalSection && <div className="student-lab-column"><CubeGeometryLab lesson={lesson} sectionId={activeSection.id} formulaMode={formulaMode} areaStage={areaStage} experimentProgress={experimentProgress} workshopFolded={false} workshopNetId="cross" /></div>}
