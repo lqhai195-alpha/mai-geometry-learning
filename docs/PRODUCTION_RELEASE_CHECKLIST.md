@@ -19,7 +19,7 @@ Tài liệu này là cổng chặn phát hành. Không đánh dấu hoàn tất 
 ## 3. Database production
 
 - [x] Tạo database Turso riêng cho production; không dùng database local hoặc preview.
-- [x] Chạy đủ 19 migration của baseline hiện tại trên database production.
+- [x] Chạy đủ 20 migration hiện tại trên database production, gồm migration `0019_practical_projects.sql` cho hai bước thực hành.
 - [x] Management V2: rehearsal additive migration trên database clone, restore đạt và verification V1-V7 đạt.
 - [x] Management V2: migration 0016 + backfill Turso production và verification V1-V7 đạt; owner chủ động bỏ backup vì toàn bộ dữ liệu hiện tại là dữ liệu test.
 - [x] Management V2: dual-write, so sánh legacy/V2 và bật V2_READ + V2_UI trên production.
@@ -31,8 +31,8 @@ Tài liệu này là cổng chặn phát hành. Không đánh dấu hoàn tất 
 ## 4. Kiểm thử phát hành
 
 - [x] `pnpm typecheck`
-- [x] `pnpm test` (323/323 bài kiểm tra)
-- [x] Production/OpenNext build không nạp `.env.local` và qua quét rò rỉ secret.
+- [x] `pnpm test` (352/352 bài kiểm tra)
+- [x] Production/OpenNext build tự tách `.env.local`, loại biến runtime khỏi môi trường build và qua quét rò rỉ secret.
 - [x] `pnpm production:ready`
 - [x] `pnpm cf:build:production`
 - [ ] Kiểm tra desktop, tablet và mobile: trang chủ, đăng ký, đăng nhập, chín bài học, nộp bài, trang quản trị, đặt lại mật khẩu, trang pháp lý.
@@ -42,7 +42,7 @@ Tài liệu này là cổng chặn phát hành. Không đánh dấu hoàn tất 
 ## 5. Phát hành
 
 - [x] Đã điền `approvedBy`, `approvedAt` và trạng thái curriculum trong `docs/production-release-status.json`.
-- [x] Cấu hình secret cho Worker production, không ghi secret vào Git.
+- [x] Cấu hình secret cho Worker production, gồm Turso, xác thực và R2 private; không ghi secret vào Git.
 - [x] `pnpm deploy:production` chỉ chạy sau khi cổng kiểm tra trả về `Production release gate: sẵn sàng.`
 - [x] Kiểm tra smoke test kỹ thuật trên Worker production: trang công khai, auth, Turso, redirect đổi mật khẩu và phân quyền đều hoạt động.
 

@@ -12,7 +12,7 @@
     "build": "next build",
     "start": "next start",
     "cf:build:preview": "NEXT_PUBLIC_APP_MODE=preview opennextjs-cloudflare build --config wrangler.jsonc",
-    "cf:build:production": "pnpm production:ready && NEXT_PUBLIC_APP_MODE=production opennextjs-cloudflare build --config wrangler.production.jsonc",
+    "cf:build:production": "pnpm production:ready && tsx scripts/build-cloudflare-production.ts",
     "cf:preview": "pnpm cf:build:preview && opennextjs-cloudflare preview --config wrangler.jsonc",
     "deploy:preview": "pnpm cf:build:preview && opennextjs-cloudflare deploy --config wrangler.jsonc",
     "deploy:production": "pnpm cf:build:production && opennextjs-cloudflare deploy --config wrangler.production.jsonc",
