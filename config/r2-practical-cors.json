@@ -1,0 +1,19 @@
+{
+  "rules": [
+    {
+      "allowed": {
+        "origins": [
+          "https://mai-geometry-learning.hinhhoc3d-dn.workers.dev",
+          "https://mai-geometry-learning-preview.hinhhoc3d-dn.workers.dev",
+          "http://localhost:3000",
+          "http://localhost:3100",
+          "http://localhost:3200"
+        ],
+        "methods": ["GET", "PUT", "HEAD"],
+        "headers": ["Content-Type"]
+      },
+      "exposeHeaders": ["ETag", "Content-Length", "Content-Type"],
+      "maxAgeSeconds": 3600
+    }
+  ]
+}

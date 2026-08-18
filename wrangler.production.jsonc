@@ -24,6 +24,7 @@
     "MANAGEMENT_V2_WRITE": "true",
     "MANAGEMENT_V2_READ": "true",
     "MANAGEMENT_V2_UI": "true",
+    "R2_ACCOUNT_ID": "dd5274f40a83ec3c827bae63f6e6bc40",
     "PRACTICAL_MEDIA_BUCKET_NAME": "mai-practical-private",
     "NEXT_PUBLIC_SUPPORT_EMAIL": "hinhhoc3d.dn@gmail.com"
   },
