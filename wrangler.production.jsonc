@@ -12,12 +12,19 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  "r2_buckets": [
+    {
+      "binding": "PRACTICAL_MEDIA",
+      "bucket_name": "mai-practical-private"
+    }
+  ],
   "vars": {
     "NEXT_PUBLIC_APP_MODE": "production",
     "ENABLE_LEGACY_TOOLS": "false",
     "MANAGEMENT_V2_WRITE": "true",
     "MANAGEMENT_V2_READ": "true",
     "MANAGEMENT_V2_UI": "true",
+    "PRACTICAL_MEDIA_BUCKET_NAME": "mai-practical-private",
     "NEXT_PUBLIC_SUPPORT_EMAIL": "hinhhoc3d.dn@gmail.com"
   },
   "observability": {
