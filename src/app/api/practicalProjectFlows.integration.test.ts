@@ -28,6 +28,7 @@ let client: Client
 let database: ReturnType<typeof drizzle<typeof schema>>
 let testDirectory: string
 const ids = {
+  admin: crypto.randomUUID(),
   teacher: crypto.randomUUID(),
   otherTeacher: crypto.randomUUID(),
   student: crypto.randomUUID(),
@@ -53,6 +54,7 @@ describe('practical project submission flows', () => {
     state.database = database
     const { hashPassword } = await import('@/lib/learningAuth')
     await database.insert(schema.learningUsers).values([
+      { id: ids.admin, name: 'Quản trị viên', username: 'admin.practical', email: 'admin.practical@example.invalid', passwordHash: hashPassword('safe-password'), role: 'admin', status: 'active', passwordVersion: 1, mustChangePassword: 0 },
       { id: ids.teacher, name: 'Cô Mai', username: 'teacher.mai.practical', email: 'teacher.mai.practical@example.invalid', passwordHash: hashPassword('safe-password'), role: 'teacher', status: 'active', passwordVersion: 1, mustChangePassword: 0 },
       { id: ids.otherTeacher, name: 'Thầy Nam', username: 'teacher.nam.practical', email: 'teacher.nam.practical@example.invalid', passwordHash: hashPassword('safe-password'), role: 'teacher', status: 'active', passwordVersion: 1, mustChangePassword: 0 },
       { id: ids.student, name: 'Học sinh An', username: 'student.an.practical', email: 'student.an.practical@example.invalid', passwordHash: hashPassword('safe-password'), role: 'student', status: 'active', passwordVersion: 1, mustChangePassword: 0 },
@@ -85,13 +87,14 @@ describe('practical project submission flows', () => {
     const finalizeRoute = await import('@/app/api/practical/submission-attempts/[attemptId]/finalize/route')
     const detailRoute = await import('@/app/api/practical/submissions/[submissionId]/route')
     const commentRoute = await import('@/app/api/practical/submissions/[submissionId]/comments/route')
+    const managementListRoute = await import('@/app/api/management/practical-submissions/route')
     const redoRoute = await import('@/app/api/management/practical-submissions/[submissionId]/request-redo/route')
 
-    const session = (id: string, name: string, username: string, role: 'teacher' | 'student') => createSessionToken({ id, name, username, role, teacherTitle: role === 'teacher' ? 'co' : null, passwordVersion: 1, mustChangePassword: false })
+    const session = (id: string, name: string, username: string, role: 'admin' | 'teacher' | 'student') => createSessionToken({ id, name, username, role, teacherTitle: role === 'teacher' ? 'co' : null, passwordVersion: 1, mustChangePassword: false })
     const studentSession = session(ids.student, 'Học sinh An', 'student.an.practical', 'student')
     const fileBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xd9])
     const payload = {
-      activityVersionId: 'rectangular-prism-basic-build-v1',
+      activityVersionId: 'cube-basic-build-v1',
       assignmentId: null,
       checklist: { 'six-faces': true, dimensions: true, stable: true, formula: true },
       studentNote: 'Khối hộp đầu tiên của em.',
@@ -122,9 +125,19 @@ describe('practical project submission flows', () => {
 
     state.sessionCookie = session(ids.otherTeacher, 'Thầy Nam', 'teacher.nam.practical', 'teacher')
     expect((await detailRoute.GET(request(`http://test/api/practical/submissions/${first.submissionId}`, undefined, 'GET'), { params: Promise.resolve({ submissionId: first.submissionId }) })).status).toBe(404)
+    expect((await managementListRoute.GET()).status).toBe(200)
+    expect((await (await managementListRoute.GET()).json() as { submissions: unknown[] }).submissions).toHaveLength(0)
+
+    state.sessionCookie = session(ids.admin, 'Quản trị viên', 'admin.practical', 'admin')
+    const adminList = await managementListRoute.GET()
+    expect(adminList.status).toBe(200)
+    expect((await adminList.json() as { submissions: Array<{ lessonKey: string; activityKey: string }> }).submissions).toMatchObject([{ lessonKey: 'cube', activityKey: 'basic_build' }])
+    expect((await detailRoute.GET(request(`http://test/api/practical/submissions/${first.submissionId}`, undefined, 'GET'), { params: Promise.resolve({ submissionId: first.submissionId }) })).status).toBe(200)
+    expect((await database.select({ viewedAt: schema.practicalSubmissionAttempts.teacherViewedAt }).from(schema.practicalSubmissionAttempts).where(eq(schema.practicalSubmissionAttempts.id, first.attemptId)))[0]?.viewedAt).toBeNull()
 
     state.sessionCookie = session(ids.teacher, 'Cô Mai', 'teacher.mai.practical', 'teacher')
     expect((await detailRoute.GET(request(`http://test/api/practical/submissions/${first.submissionId}`, undefined, 'GET'), { params: Promise.resolve({ submissionId: first.submissionId }) })).status).toBe(200)
+    expect((await database.select({ viewedAt: schema.practicalSubmissionAttempts.teacherViewedAt }).from(schema.practicalSubmissionAttempts).where(eq(schema.practicalSubmissionAttempts.id, first.attemptId)))[0]?.viewedAt).not.toBeNull()
     expect((await redoRoute.POST(request(`http://test/api/management/practical-submissions/${first.submissionId}/request-redo`, { expectedAttemptId: first.attemptId, reason: '' }), { params: Promise.resolve({ submissionId: first.submissionId }) })).status).toBe(400)
     expect((await redoRoute.POST(request(`http://test/api/management/practical-submissions/${first.submissionId}/request-redo`, { expectedAttemptId: first.attemptId, reason: 'Em dán lại mặt bên cho kín nhé.' }), { params: Promise.resolve({ submissionId: first.submissionId }) })).status).toBe(200)
 

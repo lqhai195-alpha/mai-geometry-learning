@@ -27,6 +27,9 @@ tiến độ lý thuyết hiện có.
 - Học sinh tham khảo từng bước nhưng không phải đánh dấu hoàn thành; khi làm xong,
   dùng một thao tác để tải ảnh/video rồi nộp.
 - Giáo viên phụ trách và admin xem, nhận xét hoặc yêu cầu làm lại khi cần.
+- Trong menu `Học sinh`, tab `Sản phẩm thực hành` dùng chung cho giáo viên và admin:
+  có thể lọc theo loại hoạt động, hình khối, lớp và trạng thái; admin lọc thêm theo
+  giáo viên phụ trách.
 - Khi yêu cầu làm lại, nhận xét là bắt buộc và hiển thị rõ trên màn hình học sinh.
 - Mỗi hoạt động/context chỉ giữ hai lần nộp gần nhất, gồm cả ảnh và video.
 - Giáo viên có thể giao một hoạt động thực hành cho lớp với hạn nộp riêng.
@@ -73,6 +76,11 @@ Mỗi phiên bản hoạt động gồm:
 - gợi ý giải thích sản phẩm dành cho học sinh;
 - rubric nhận xét ngắn dành cho giáo viên;
 - provenance của nội dung và trạng thái duyệt sư phạm.
+
+Registry nội dung là nguồn chuẩn cho cả chín bài. Trước lần nộp đầu tiên, server
+ghi snapshot phiên bản hoạt động vào `practical_activity_versions` theo kiểu
+`insert-if-absent`; vì vậy các bài mở rộng không phụ thuộc vào việc sửa tay từng
+foreign key trong database, nhưng snapshot đã phát hành vẫn bất biến.
 
 Hình AI chỉ là **hình hướng dẫn**, không được trình bày như ảnh sản phẩm thật của
 học sinh. Mỗi hình cần lưu prompt/version, người duyệt và nhãn nội bộ

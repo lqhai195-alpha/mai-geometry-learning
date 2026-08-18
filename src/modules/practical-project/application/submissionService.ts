@@ -10,6 +10,7 @@ import { getPracticalActivity } from '../domain/activityRegistry'
 import type { MediaStorage } from '../infrastructure/mediaStorage'
 import {
   createPracticalAttemptRecords,
+  ensurePracticalActivityVersion,
   findPracticalSubmissionForStudent,
   findPendingPracticalDeletions,
   findRetainedAttempts,
@@ -36,6 +37,7 @@ export async function createPracticalAttempt(input: {
   const activity = getPracticalActivity(input.activityVersionId)
   if (!activity) throw new Error('PRACTICAL_ACTIVITY_NOT_FOUND')
   validatePracticalAssets(input.assets)
+  await ensurePracticalActivityVersion(activity)
   const existing = await findPracticalSubmissionForStudent(input)
   if (existing?.status === 'uploading') {
     const retry = await getUploadingPracticalAttemptForRetry(existing.id, input.studentId)

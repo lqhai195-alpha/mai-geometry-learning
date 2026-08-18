@@ -12,7 +12,7 @@ export async function GET(_request: Request, context: { params: Promise<{ submis
   const access = await getPracticalSubmissionAccess(submissionId, auth.session)
   if (!access) return NextResponse.json({ error: 'Không tìm thấy bài thực hành.' }, { status: 404 })
   const detail = await getPracticalSubmissionDetail(submissionId)
-  if (auth.session.role !== 'student' && access.submission.latestAttemptId) {
+  if (auth.session.role === 'teacher' && access.submission.latestAttemptId) {
     await markPracticalAttemptViewed(access.submission.latestAttemptId)
   }
   const storage = getPracticalMediaStorage()

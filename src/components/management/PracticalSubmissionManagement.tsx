@@ -1,12 +1,24 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  compareVietnamese,
+  MANAGEMENT_LESSON_OPTIONS,
+  type ManagedClassroomOption,
+  type ManagedStudentRow,
+} from './managementWorkspaceModels'
+
+type PracticalActivityKey = 'basic_build' | 'creative_build'
+type PracticalStatus = 'uploading' | 'submitted' | 'redo_requested'
 
 type SubmissionRow = {
   id: string
+  studentId: string
   studentName: string
   activityTitle: string
-  status: 'uploading' | 'submitted' | 'redo_requested'
+  lessonKey: string
+  activityKey: PracticalActivityKey
+  status: PracticalStatus
   latestAttemptId: string | null
   latestAttemptNumber: number
   updatedAt: number
@@ -14,24 +26,53 @@ type SubmissionRow = {
 }
 
 type SubmissionDetail = {
-  submission: { id: string; status: string; latestAttemptId: string | null; latestAttemptNumber: number }
+  submission: { id: string; status: PracticalStatus; latestAttemptId: string | null; latestAttemptNumber: number }
   studentName: string
   activityTitle: string
+  lessonKey: string
+  activityKey: PracticalActivityKey
   attempts: Array<{ id: string; attemptNumber: number; status: string; submittedAt: number | null; studentNote: string | null }>
   assets: Array<{ id: string; attemptId: string; kind: 'image' | 'video'; fileName: string; url: string }>
-  comments: Array<{ id: string; attemptId: string; authorName: string; kind: string; body: string }>
+  comments: Array<{ id: string; attemptId: string; authorName: string; kind: string; body: string; createdAt: number }>
 }
 
-function statusLabel(status: SubmissionRow['status']) {
-  if (status === 'redo_requested') return 'Đã yêu cầu làm lại'
+const LESSON_LABELS = new Map(MANAGEMENT_LESSON_OPTIONS.map((lesson) => [lesson.key, lesson.label]))
+
+function lessonLabel(lessonKey: string) {
+  return LESSON_LABELS.get(lessonKey as never) ?? 'Chủ đề hình khối'
+}
+
+function activityLabel(activityKey: PracticalActivityKey) {
+  return activityKey === 'basic_build' ? 'Xếp khối cơ bản' : 'Thử thách sáng tạo'
+}
+
+function statusLabel(status: string) {
+  if (status === 'redo_requested') return 'Cần học sinh làm lại'
   if (status === 'uploading') return 'Đang tải lên'
   return 'Đã nộp'
 }
 
-export function PracticalSubmissionManagement() {
+function formatMoment(timestamp: number | null) {
+  if (!timestamp) return 'Chưa có thời gian'
+  return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(timestamp * 1000))
+}
+
+export function PracticalSubmissionManagement({
+  role,
+  students,
+  classrooms,
+}: {
+  role: 'admin' | 'teacher'
+  students: ManagedStudentRow[]
+  classrooms: ManagedClassroomOption[]
+}) {
   const [rows, setRows] = useState<SubmissionRow[]>([])
+  const [activity, setActivity] = useState<'all' | PracticalActivityKey>('all')
   const [query, setQuery] = useState('')
-  const [status, setStatus] = useState<'all' | SubmissionRow['status']>('all')
+  const [status, setStatus] = useState<'all' | PracticalStatus>('all')
+  const [lessonKey, setLessonKey] = useState('all')
+  const [classroomId, setClassroomId] = useState('all')
+  const [teacherId, setTeacherId] = useState('all')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [detail, setDetail] = useState<SubmissionDetail | null>(null)
@@ -39,6 +80,8 @@ export function PracticalSubmissionManagement() {
   const [comment, setComment] = useState('')
   const [redoReason, setRedoReason] = useState('')
   const [busy, setBusy] = useState(false)
+
+  const studentById = useMemo(() => new Map(students.map((student) => [student.id, student])), [students])
 
   const loadRows = useCallback(async () => {
     setLoading(true)
@@ -50,27 +93,81 @@ export function PracticalSubmissionManagement() {
       setRows(data.submissions ?? [])
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Chưa tải được sản phẩm thực hành.')
-    } finally { setLoading(false) }
+    } finally {
+      setLoading(false)
+    }
   }, [])
 
   useEffect(() => { void loadRows() }, [loadRows])
 
+  const teacherOptions = useMemo(() => {
+    const available = new Map<string, string>()
+    for (const row of rows) {
+      const student = studentById.get(row.studentId)
+      if (student?.teacherId && student.teacherName) available.set(student.teacherId, student.teacherName)
+    }
+    return [...available].sort((left, right) => compareVietnamese(left[1], right[1]))
+  }, [rows, studentById])
+
+  const classroomOptions = useMemo(() => {
+    const availableIds = new Set(rows.map((row) => studentById.get(row.studentId)?.classroom?.id).filter(Boolean))
+    return classrooms
+      .filter((classroom) => availableIds.has(classroom.id))
+      .sort((left, right) => (left.gradeLevel ?? 99) - (right.gradeLevel ?? 99) || compareVietnamese(left.name, right.name))
+  }, [classrooms, rows, studentById])
+
+  const activityCounts = useMemo(() => ({
+    all: rows.length,
+    basic_build: rows.filter((row) => row.activityKey === 'basic_build').length,
+    creative_build: rows.filter((row) => row.activityKey === 'creative_build').length,
+  }), [rows])
+
   const filtered = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase('vi-VN')
-    return rows.filter((row) => (status === 'all' || row.status === status)
-      && (!normalized || `${row.studentName} ${row.activityTitle}`.toLocaleLowerCase('vi-VN').includes(normalized)))
-  }, [query, rows, status])
+    return rows.filter((row) => {
+      const student = studentById.get(row.studentId)
+      if (activity !== 'all' && row.activityKey !== activity) return false
+      if (status !== 'all' && row.status !== status) return false
+      if (lessonKey !== 'all' && row.lessonKey !== lessonKey) return false
+      if (classroomId !== 'all' && student?.classroom?.id !== classroomId) return false
+      if (role === 'admin' && teacherId !== 'all' && student?.teacherId !== teacherId) return false
+      if (!normalized) return true
+      return [row.studentName, row.activityTitle, lessonLabel(row.lessonKey), student?.classroom?.name, student?.teacherName]
+        .filter(Boolean)
+        .join(' ')
+        .toLocaleLowerCase('vi-VN')
+        .includes(normalized)
+    })
+  }, [activity, classroomId, lessonKey, query, role, rows, status, studentById, teacherId])
+
+  const selectedRow = detailId ? rows.find((row) => row.id === detailId) ?? null : null
+  const selectedStudent = selectedRow ? studentById.get(selectedRow.studentId) ?? null : null
+  const newSubmissionCount = rows.filter((row) => row.status === 'submitted' && !row.teacherViewedAt).length
+  const redoCount = rows.filter((row) => row.status === 'redo_requested').length
+  const hasFilters = Boolean(query.trim()) || activity !== 'all' || status !== 'all' || lessonKey !== 'all' || classroomId !== 'all' || teacherId !== 'all'
+
+  function clearFilters() {
+    setQuery('')
+    setActivity('all')
+    setStatus('all')
+    setLessonKey('all')
+    setClassroomId('all')
+    setTeacherId('all')
+  }
 
   async function openDetail(id: string) {
     setDetailId(id)
     setDetail(null)
     setComment('')
+    setRedoReason('')
     try {
       const response = await fetch(`/api/management/practical-submissions/${id}`, { cache: 'no-store' })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.error ?? 'Chưa tải được chi tiết sản phẩm.')
       setDetail(data)
-      setRows((current) => current.map((row) => row.id === id ? { ...row, teacherViewedAt: Math.floor(Date.now() / 1000) } : row))
+      if (role === 'teacher') {
+        setRows((current) => current.map((row) => row.id === id ? { ...row, teacherViewedAt: Math.floor(Date.now() / 1000) } : row))
+      }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Chưa tải được chi tiết sản phẩm.')
       setDetailId(null)
@@ -82,7 +179,8 @@ export function PracticalSubmissionManagement() {
     setBusy(true)
     try {
       const response = await fetch(`/api/practical/submissions/${detail.submission.id}/comments`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ attemptId: detail.submission.latestAttemptId, body: comment }),
       })
       const data = await response.json().catch(() => ({}))
@@ -91,7 +189,9 @@ export function PracticalSubmissionManagement() {
       await openDetail(detail.submission.id)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Chưa gửi được nhận xét.')
-    } finally { setBusy(false) }
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function requestRedo() {
@@ -99,7 +199,8 @@ export function PracticalSubmissionManagement() {
     setBusy(true)
     try {
       const response = await fetch(`/api/management/practical-submissions/${detail.submission.id}/request-redo`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ expectedAttemptId: detail.submission.latestAttemptId, reason: redoReason }),
       })
       const data = await response.json().catch(() => ({}))
@@ -109,15 +210,83 @@ export function PracticalSubmissionManagement() {
       await loadRows()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Chưa gửi được yêu cầu làm lại.')
-    } finally { setBusy(false) }
+    } finally {
+      setBusy(false)
+    }
   }
 
   return <section className="management-practical-workspace">
-    <header><div><span>Sản phẩm thực hành</span><h2>Bài học sinh đã nộp</h2><p>Mở bài để xem ảnh, video và trao đổi. Chỉ yêu cầu làm lại khi sản phẩm cần sửa.</p></div><strong>{rows.filter((row) => row.status === 'submitted' && !row.teacherViewedAt).length}<small> sản phẩm mới nộp</small></strong></header>
-    <div className="management-practical-toolbar"><label><span>Tìm bài</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tên học sinh hoặc hoạt động" /></label><label><span>Trạng thái</span><select value={status} onChange={(event) => setStatus(event.target.value as typeof status)}><option value="all">Tất cả</option><option value="submitted">Đã nộp</option><option value="redo_requested">Đã yêu cầu làm lại</option><option value="uploading">Đang tải lên</option></select></label><p>{filtered.length} sản phẩm</p></div>
-    {error && <div className="management-practical-error"><span>{error}</span><button type="button" onClick={() => void loadRows()}>Thử lại</button></div>}
-    {loading ? <div className="management-empty-state"><strong>Đang tải sản phẩm...</strong></div> : filtered.length === 0 ? <div className="management-empty-state"><strong>Chưa có sản phẩm phù hợp</strong><p>Bài học sinh nộp sẽ xuất hiện tại đây.</p></div> : <div className="management-practical-table"><header><span>Học sinh</span><span>Hoạt động</span><span>Lần nộp</span><span>Trạng thái</span><span>Cập nhật</span><span /></header>{filtered.map((row) => <article key={row.id} className={!row.teacherViewedAt && row.status === 'submitted' ? 'is-new' : ''}><div data-label="Học sinh"><strong>{row.studentName}</strong>{!row.teacherViewedAt && row.status === 'submitted' && <small>Mới nộp</small>}</div><div data-label="Hoạt động"><strong>{row.activityTitle}</strong><small>Hình hộp chữ nhật</small></div><div data-label="Lần nộp"><strong>Lần {row.latestAttemptNumber}</strong></div><div data-label="Trạng thái"><span className={`is-${row.status}`}>{statusLabel(row.status)}</span></div><div data-label="Cập nhật"><strong>{new Date(row.updatedAt * 1000).toLocaleDateString('vi-VN')}</strong></div><button type="button" onClick={() => void openDetail(row.id)}>Mở bài</button></article>)}</div>}
+    <header>
+      <div><span>Theo dõi thực hành</span><h2>Sản phẩm học sinh</h2><p>Xem ảnh hoặc video, trao đổi trực tiếp và yêu cầu làm lại khi sản phẩm chưa đạt.</p></div>
+      <div className="management-practical-summary" aria-label="Tổng hợp sản phẩm thực hành">
+        <span><b>{rows.length}</b><small>Tổng sản phẩm</small></span>
+        <span><b>{newSubmissionCount}</b><small>{role === 'admin' ? 'Chưa giáo viên xem' : 'Mới nộp'}</small></span>
+        <span><b>{redoCount}</b><small>Đang chờ làm lại</small></span>
+      </div>
+    </header>
 
-    {detailId && <div className="management-practical-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setDetailId(null) }}><section role="dialog" aria-modal="true" aria-label="Chi tiết sản phẩm thực hành" className="management-practical-detail"><header><div><span>Sản phẩm thực hành</span><h2>{detail?.studentName ?? 'Đang tải...'}</h2><p>{detail?.activityTitle}</p></div><button type="button" onClick={() => setDetailId(null)} aria-label="Đóng">×</button></header>{!detail ? <div className="management-empty-state"><strong>Đang tải bài...</strong></div> : <div className="management-practical-detail-body">{detail.attempts.map((attempt) => <article key={attempt.id}><header><div><b>Lần {attempt.attemptNumber}</b><span>{attempt.submittedAt ? new Date(attempt.submittedAt * 1000).toLocaleString('vi-VN') : 'Đang tải lên'}</span></div><small>{attempt.status === 'redo_requested' ? 'Cần làm lại' : 'Đã nộp'}</small></header>{attempt.studentNote && <p>{attempt.studentNote}</p>}<div className="management-practical-media">{detail.assets.filter((asset) => asset.attemptId === attempt.id).map((asset) => asset.kind === 'video' ? <video key={asset.id} src={asset.url} controls preload="metadata" /> : <img key={asset.id} src={asset.url} alt={asset.fileName} />)}</div><div className="management-practical-comments">{detail.comments.filter((item) => item.attemptId === attempt.id).map((item) => <p key={item.id} className={item.kind === 'redo_reason' ? 'is-redo' : ''}><b>{item.authorName}</b><span>{item.body}</span></p>)}</div></article>)}<section className="management-practical-response"><label><span>Nhận xét cho học sinh</span><textarea rows={3} value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Ghi lời động viên hoặc góp ý..." /></label><button type="button" disabled={busy || !comment.trim()} onClick={() => void sendComment()}>Gửi nhận xét</button>{detail.submission.status === 'submitted' && <div><label><span>Yêu cầu làm lại <small>— bắt buộc ghi lý do rõ ràng</small></span><textarea rows={3} value={redoReason} onChange={(event) => setRedoReason(event.target.value)} placeholder="Ví dụ: Em dán lại mặt bên và chụp rõ ba kích thước nhé." /></label><button type="button" className="is-redo" disabled={busy || redoReason.trim().length < 3} onClick={() => void requestRedo()}>Yêu cầu làm lại</button></div>}</section></div>}</section></div>}
+    <nav className="management-practical-tabs" aria-label="Loại sản phẩm thực hành">
+      <button type="button" className={activity === 'all' ? 'is-active' : ''} onClick={() => setActivity('all')}>Tất cả <span>{activityCounts.all}</span></button>
+      <button type="button" className={activity === 'basic_build' ? 'is-active' : ''} onClick={() => setActivity('basic_build')}>Xếp khối cơ bản <span>{activityCounts.basic_build}</span></button>
+      <button type="button" className={activity === 'creative_build' ? 'is-active' : ''} onClick={() => setActivity('creative_build')}>Thử thách sáng tạo <span>{activityCounts.creative_build}</span></button>
+    </nav>
+
+    <div className={`management-practical-toolbar ${role === 'admin' ? 'is-admin' : ''}`}>
+      <label className="is-search"><span>Tìm sản phẩm</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tên học sinh, lớp hoặc hoạt động" /></label>
+      <label><span>Hình khối</span><select value={lessonKey} onChange={(event) => setLessonKey(event.target.value)}><option value="all">Tất cả hình khối</option>{MANAGEMENT_LESSON_OPTIONS.map((lesson) => <option key={lesson.key} value={lesson.key}>{lesson.label}</option>)}</select></label>
+      <label><span>Lớp</span><select value={classroomId} onChange={(event) => setClassroomId(event.target.value)}><option value="all">Tất cả lớp</option>{classroomOptions.map((classroom) => <option key={classroom.id} value={classroom.id}>{classroom.name}</option>)}</select></label>
+      {role === 'admin' && <label><span>Giáo viên</span><select value={teacherId} onChange={(event) => setTeacherId(event.target.value)}><option value="all">Tất cả giáo viên</option>{teacherOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>}
+      <label><span>Trạng thái</span><select value={status} onChange={(event) => setStatus(event.target.value as typeof status)}><option value="all">Tất cả trạng thái</option><option value="submitted">Đã nộp</option><option value="redo_requested">Chờ làm lại</option><option value="uploading">Đang tải lên</option></select></label>
+      <footer><p><strong>{filtered.length}</strong> sản phẩm phù hợp</p>{hasFilters && <button type="button" onClick={clearFilters}>Đặt lại bộ lọc</button>}</footer>
+    </div>
+
+    {error && <div className="management-practical-error"><span>{error}</span><button type="button" onClick={() => void loadRows()}>Thử lại</button></div>}
+
+    {loading
+      ? <div className="management-empty-state"><strong>Đang tải sản phẩm...</strong></div>
+      : filtered.length === 0
+        ? <div className="management-empty-state"><strong>{rows.length === 0 ? 'Chưa có sản phẩm được nộp' : 'Không có sản phẩm phù hợp'}</strong><p>{rows.length === 0 ? 'Khi học sinh nộp phần xếp khối hoặc sáng tạo, bài sẽ xuất hiện tại đây.' : 'Thử đổi hình khối, lớp hoặc trạng thái.'}</p></div>
+        : <div className="management-practical-table">
+          <header><span>Học sinh</span><span>Chủ đề và hoạt động</span><span>Loại</span><span>Lần nộp</span><span>Trạng thái</span><span>Cập nhật</span><span /></header>
+          {filtered.map((row) => {
+            const student = studentById.get(row.studentId)
+            const isNew = row.status === 'submitted' && !row.teacherViewedAt
+            return <article key={row.id} className={isNew ? 'is-new' : ''}>
+              <div data-label="Học sinh"><strong>{row.studentName}</strong><small>{student?.classroom?.name ?? 'Chưa xếp lớp'}{role === 'admin' && student?.teacherName ? ` · ${student.teacherName}` : ''}</small>{isNew && <em>{role === 'admin' ? 'Giáo viên chưa xem' : 'Mới nộp'}</em>}</div>
+              <div data-label="Chủ đề và hoạt động"><strong>{lessonLabel(row.lessonKey)}</strong><small>{row.activityTitle}</small></div>
+              <div data-label="Loại"><span className={`is-${row.activityKey}`}>{activityLabel(row.activityKey)}</span></div>
+              <div data-label="Lần nộp"><strong>Lần {row.latestAttemptNumber}</strong></div>
+              <div data-label="Trạng thái"><span className={`is-${row.status}`}>{statusLabel(row.status)}</span></div>
+              <div data-label="Cập nhật"><strong>{formatMoment(row.updatedAt)}</strong></div>
+              <button type="button" onClick={() => void openDetail(row.id)}>Mở bài</button>
+            </article>
+          })}
+        </div>}
+
+    {detailId && <div className="management-practical-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setDetailId(null) }}>
+      <section role="dialog" aria-modal="true" aria-label="Chi tiết sản phẩm thực hành" className="management-practical-detail">
+        <header><div><span>{detail ? activityLabel(detail.activityKey) : 'Sản phẩm thực hành'}</span><h2>{detail?.studentName ?? 'Đang tải...'}</h2><p>{detail ? `${lessonLabel(detail.lessonKey)} · ${detail.activityTitle}` : 'Đang chuẩn bị nội dung'}</p></div><button type="button" onClick={() => setDetailId(null)} aria-label="Đóng">×</button></header>
+        {!detail
+          ? <div className="management-empty-state"><strong>Đang tải bài...</strong></div>
+          : <div className="management-practical-detail-body">
+            <div className="management-practical-detail-meta"><span><small>Lớp</small><b>{selectedStudent?.classroom?.name ?? 'Chưa xếp lớp'}</b></span>{role === 'admin' && <span><small>Giáo viên phụ trách</small><b>{selectedStudent?.teacherName ?? 'Chưa xác định'}</b></span>}<span><small>Trạng thái</small><b>{statusLabel(detail.submission.status)}</b></span><span><small>Lần gần nhất</small><b>Lần {detail.submission.latestAttemptNumber}</b></span></div>
+            {detail.attempts.map((attempt) => {
+              const attemptAssets = detail.assets.filter((asset) => asset.attemptId === attempt.id)
+              const attemptComments = detail.comments.filter((item) => item.attemptId === attempt.id)
+              return <article key={attempt.id}>
+                <header><div><b>Lần {attempt.attemptNumber}</b><span>{formatMoment(attempt.submittedAt)}</span></div><small>{statusLabel(attempt.status)}</small></header>
+                {attempt.studentNote && <p><b>Ghi chú của học sinh:</b> {attempt.studentNote}</p>}
+                {attemptAssets.length > 0 ? <div className="management-practical-media">{attemptAssets.map((asset) => asset.kind === 'video' ? <video key={asset.id} src={asset.url} controls preload="metadata" /> : <img key={asset.id} src={asset.url} alt={asset.fileName} />)}</div> : <div className="management-practical-no-media">Không còn tệp media của lần nộp này.</div>}
+                {attemptComments.length > 0 && <div className="management-practical-comments">{attemptComments.map((item) => <p key={item.id} className={item.kind === 'redo_reason' ? 'is-redo' : ''}><b>{item.authorName}</b><span>{item.body}<small>{formatMoment(item.createdAt)}</small></span></p>)}</div>}
+              </article>
+            })}
+            <section className="management-practical-response">
+              <label><span>Nhận xét cho học sinh</span><textarea rows={3} value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Ghi lời động viên hoặc góp ý cụ thể..." /></label>
+              <button type="button" disabled={busy || !comment.trim()} onClick={() => void sendComment()}>{busy ? 'Đang gửi...' : 'Gửi nhận xét'}</button>
+              {detail.submission.status === 'submitted' && <div><label><span>Yêu cầu làm lại <small>— cần nêu rõ điểm học sinh phải sửa</small></span><textarea rows={3} value={redoReason} onChange={(event) => setRedoReason(event.target.value)} placeholder="Ví dụ: Em dán lại mặt bên và chụp rõ ba kích thước nhé." /></label><button type="button" className="is-redo" disabled={busy || redoReason.trim().length < 3} onClick={() => void requestRedo()}>Yêu cầu làm lại</button></div>}
+            </section>
+          </div>}
+      </section>
+    </div>}
   </section>
 }

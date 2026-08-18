@@ -4007,48 +4007,72 @@ body:has(.management-app-shell) .site-footer { display:none; }
 }
 
 .management-practical-workspace { display:grid; gap:1rem; }
-.management-practical-workspace > header { display:flex; align-items:flex-end; justify-content:space-between; gap:2rem; border-bottom:1px solid var(--management-line); padding:1rem 0 1.2rem; }
-.management-practical-workspace > header > div { max-width:48rem; }
-.management-practical-workspace > header span { color:var(--management-accent); font-size:var(--management-caption); font-weight:850; letter-spacing:.08em; text-transform:uppercase; }
-.management-practical-workspace > header h2 { margin:.3rem 0 .4rem; font-size:clamp(1.6rem,3vw,2.6rem); letter-spacing:-.05em; }
+.management-practical-workspace > header { display:flex; align-items:flex-end; justify-content:space-between; gap:2rem; border-bottom:1px solid var(--management-line); padding:.65rem 0 1.05rem; }
+.management-practical-workspace > header > div:first-child { max-width:44rem; }
+.management-practical-workspace > header > div:first-child > span { color:var(--management-accent); font-size:var(--management-caption); font-weight:850; letter-spacing:.08em; text-transform:uppercase; }
+.management-practical-workspace > header h2 { margin:.25rem 0 .35rem; font-size:clamp(1.45rem,2.5vw,2.1rem); letter-spacing:-.045em; }
 .management-practical-workspace > header p { margin:0; color:var(--management-muted); font-size:var(--management-meta); line-height:1.55; }
-.management-practical-workspace > header > strong { flex:none; color:var(--management-accent); font-size:2.2rem; letter-spacing:-.05em; }
-.management-practical-workspace > header > strong small { color:var(--management-muted); font-size:var(--management-caption); letter-spacing:0; }
-.management-practical-toolbar { display:grid; grid-template-columns:minmax(15rem,1fr) minmax(11rem,.35fr) auto; align-items:end; gap:.75rem; }
-.management-practical-toolbar label { display:grid; gap:.35rem; }
+.management-practical-summary { display:flex; align-items:flex-end; flex:none; }
+.management-practical-summary > span { display:grid; min-width:7.5rem; gap:.08rem; border-left:1px solid var(--management-line); padding:.05rem .9rem; }
+.management-practical-summary b { color:var(--management-ink); font-size:1.55rem; letter-spacing:-.04em; }
+.management-practical-summary small { color:var(--management-muted); font-size:var(--management-caption); line-height:1.3; }
+.management-practical-tabs { display:flex; gap:1.3rem; overflow-x:auto; border-bottom:1px solid var(--management-line); scrollbar-width:none; }
+.management-practical-tabs::-webkit-scrollbar { display:none; }
+.management-practical-tabs button { display:flex; align-items:center; flex:none; gap:.45rem; border:0; border-bottom:2px solid transparent; background:none; padding:.55rem .05rem .7rem; color:var(--management-muted); font:inherit; font-size:var(--management-label); font-weight:800; cursor:pointer; }
+.management-practical-tabs button.is-active { border-bottom-color:var(--management-accent); color:var(--management-ink); }
+.management-practical-tabs button span { display:grid; min-width:1.45rem; height:1.45rem; place-items:center; border-radius:99rem; background:var(--theme-canvas-strong); color:var(--management-muted); font-size:var(--management-caption); }
+.management-practical-tabs button.is-active span { background:rgb(var(--theme-accent-rgb) / .13); color:var(--management-accent); }
+.management-practical-toolbar { display:grid; grid-template-columns:minmax(15rem,1.35fr) repeat(3,minmax(9rem,.65fr)); align-items:end; gap:.7rem; }
+.management-practical-toolbar.is-admin { grid-template-columns:minmax(15rem,1.35fr) repeat(4,minmax(8.5rem,.62fr)); }
+.management-practical-toolbar label { display:grid; gap:.32rem; min-width:0; }
 .management-practical-toolbar label > span { color:var(--management-muted); font-size:var(--management-caption); font-weight:800; }
-.management-practical-toolbar input,.management-practical-toolbar select { min-height:2.8rem; border:1px solid var(--management-line); border-radius:.65rem; background:var(--theme-surface); padding:.55rem .72rem; color:var(--management-ink); font:inherit; font-size:var(--management-label); }
-.management-practical-toolbar p { margin:0 0 .75rem; color:var(--management-muted); font-size:var(--management-caption); font-weight:750; }
+.management-practical-toolbar input,.management-practical-toolbar select { width:100%; min-height:2.65rem; border:1px solid var(--management-line); border-radius:.62rem; background:var(--theme-surface); padding:.5rem .68rem; color:var(--management-ink); font:inherit; font-size:var(--management-meta); }
+.management-practical-toolbar footer { display:flex; grid-column:1/-1; align-items:center; justify-content:space-between; gap:1rem; min-height:1.6rem; }
+.management-practical-toolbar footer p { margin:0; color:var(--management-muted); font-size:var(--management-caption); }
+.management-practical-toolbar footer p strong { color:var(--management-ink); }
+.management-practical-toolbar footer button { border:0; background:none; padding:0; color:var(--management-accent); font:inherit; font-size:var(--management-caption); font-weight:800; cursor:pointer; }
 .management-practical-table { display:grid; border-top:1px solid var(--management-line); }
-.management-practical-table > header,.management-practical-table > article { display:grid; grid-template-columns:1.1fr 1.6fr .55fr .9fr .7fr auto; gap:.75rem; align-items:center; min-width:0; border-bottom:1px solid var(--management-line); padding:.72rem .5rem; }
+.management-practical-table > header,.management-practical-table > article { display:grid; grid-template-columns:1.05fr 1.45fr .85fr .55fr .9fr .8fr auto; gap:.7rem; align-items:center; min-width:0; border-bottom:1px solid var(--management-line); padding:.72rem .35rem; }
 .management-practical-table > header { color:var(--management-muted); font-size:var(--management-caption); font-weight:800; }
-.management-practical-table > article.is-new { background:linear-gradient(90deg,rgb(var(--theme-accent-rgb) / .08),transparent); }
+.management-practical-table > article.is-new { background:linear-gradient(90deg,rgb(var(--theme-accent-rgb) / .085),transparent 62%); }
 .management-practical-table > article > div { display:grid; gap:.16rem; min-width:0; }
-.management-practical-table strong { overflow:hidden; color:var(--management-ink); font-size:var(--management-label); text-overflow:ellipsis; white-space:nowrap; }
-.management-practical-table small { color:var(--management-muted); font-size:var(--management-caption); }
-.management-practical-table article div > span { justify-self:start; border-radius:99rem; background:var(--theme-canvas-strong); padding:.32rem .55rem; color:var(--management-muted); font-size:var(--management-caption); font-weight:800; }
+.management-practical-table strong { overflow:hidden; color:var(--management-ink); font-size:var(--management-meta); text-overflow:ellipsis; white-space:nowrap; }
+.management-practical-table small { overflow:hidden; color:var(--management-muted); font-size:var(--management-caption); line-height:1.35; text-overflow:ellipsis; white-space:nowrap; }
+.management-practical-table em { justify-self:start; color:var(--management-accent); font-size:var(--management-caption); font-style:normal; font-weight:800; }
+.management-practical-table article div > span { justify-self:start; border-radius:99rem; background:var(--theme-canvas-strong); padding:.3rem .5rem; color:var(--management-muted); font-size:var(--management-caption); font-weight:800; line-height:1.25; }
+.management-practical-table article div > span.is-basic_build { background:#e9f2ee; color:#27614d; }
+.management-practical-table article div > span.is-creative_build { background:#fff1dd; color:#8a5520; }
 .management-practical-table article div > span.is-redo_requested { background:#fff0e7; color:#a14d27; }
 .management-practical-table article div > span.is-submitted { background:#e5f5ee; color:#17694f; }
-.management-practical-table article > button,.management-practical-error button { min-height:2.35rem; border:1px solid var(--management-line); border-radius:.6rem; background:var(--theme-surface); padding:.45rem .72rem; color:var(--management-ink); font:inherit; font-size:var(--management-caption); font-weight:850; cursor:pointer; }
+.management-practical-table article > button,.management-practical-error button { min-height:2.3rem; border:1px solid var(--management-line); border-radius:.58rem; background:var(--theme-surface); padding:.42rem .68rem; color:var(--management-ink); font:inherit; font-size:var(--management-caption); font-weight:850; cursor:pointer; }
+.management-practical-table article > button:hover { border-color:rgb(var(--theme-accent-rgb) / .45); color:var(--management-accent); }
 .management-practical-error { display:flex; align-items:center; justify-content:space-between; gap:1rem; border-left:3px solid #d86f3d; background:#fff5ed; padding:.7rem .85rem; color:#8c492a; font-size:var(--management-meta); }
 .management-practical-overlay { position:fixed; z-index:1000; inset:0; display:grid; justify-items:end; background:rgba(10,31,27,.45); backdrop-filter:blur(6px); }
-.management-practical-detail { display:flex; width:min(48rem,94vw); height:100dvh; flex-direction:column; overflow:hidden; background:var(--theme-surface); box-shadow:-20px 0 60px rgba(12,37,32,.18); }
-.management-practical-detail > header { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; border-bottom:1px solid var(--management-line); padding:1.15rem 1.25rem; }
+.management-practical-detail { display:flex; width:min(50rem,94vw); height:100dvh; flex-direction:column; overflow:hidden; background:var(--theme-surface); box-shadow:-20px 0 60px rgba(12,37,32,.18); }
+.management-practical-detail > header { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; border-bottom:1px solid var(--management-line); padding:1.05rem 1.25rem; }
 .management-practical-detail > header span { color:var(--management-accent); font-size:var(--management-caption); font-weight:850; letter-spacing:.08em; text-transform:uppercase; }
-.management-practical-detail > header h2 { margin:.25rem 0 .2rem; font-size:1.75rem; letter-spacing:-.04em; }
-.management-practical-detail > header p { margin:0; color:var(--management-muted); font-size:var(--management-meta); }
-.management-practical-detail > header button { width:2.5rem; height:2.5rem; border:1px solid var(--management-line); border-radius:50%; background:var(--theme-surface); color:var(--management-ink); font-size:1.3rem; cursor:pointer; }
+.management-practical-detail > header h2 { margin:.2rem 0 .18rem; font-size:1.65rem; letter-spacing:-.04em; }
+.management-practical-detail > header p { margin:0; color:var(--management-muted); font-size:var(--management-meta); line-height:1.4; }
+.management-practical-detail > header button { width:2.4rem; height:2.4rem; border:1px solid var(--management-line); border-radius:50%; background:var(--theme-surface); color:var(--management-ink); font-size:1.25rem; cursor:pointer; }
 .management-practical-detail-body { display:grid; gap:1rem; overflow-y:auto; padding:1rem 1.25rem 2rem; }
+.management-practical-detail-meta { display:flex; flex-wrap:wrap; gap:.65rem 1.35rem; border-bottom:1px solid var(--management-line); padding:0 0 .85rem; }
+.management-practical-detail-meta span { display:grid; gap:.1rem; }
+.management-practical-detail-meta small { color:var(--management-muted); font-size:var(--management-caption); }
+.management-practical-detail-meta b { color:var(--management-ink); font-size:var(--management-meta); }
 .management-practical-detail-body > article { display:grid; gap:.75rem; border-bottom:1px solid var(--management-line); padding-bottom:1rem; }
 .management-practical-detail-body > article > header { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
-.management-practical-detail-body > article > header div { display:grid; gap:.12rem; }
+.management-practical-detail-body > article > header div { display:grid; gap:.1rem; }
 .management-practical-detail-body > article > header b { font-size:var(--management-title); }
 .management-practical-detail-body > article > header span,.management-practical-detail-body > article > header small { color:var(--management-muted); font-size:var(--management-caption); }
 .management-practical-detail-body > article > p { margin:0; color:var(--management-muted); font-size:var(--management-meta); line-height:1.55; }
+.management-practical-detail-body > article > p b { color:var(--management-ink); }
 .management-practical-media { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; }
 .management-practical-media img,.management-practical-media video { width:100%; aspect-ratio:4/3; border-radius:.7rem; background:var(--theme-canvas-strong); object-fit:cover; }
+.management-practical-no-media { border:1px dashed var(--management-line); border-radius:.7rem; padding:.8rem; color:var(--management-muted); font-size:var(--management-caption); text-align:center; }
 .management-practical-comments { display:grid; gap:.35rem; }
 .management-practical-comments p { display:grid; grid-template-columns:7rem minmax(0,1fr); gap:.55rem; margin:0; border-left:2px solid var(--management-line); padding:.45rem .65rem; color:var(--management-muted); font-size:var(--management-caption); line-height:1.5; }
+.management-practical-comments p > span { display:grid; gap:.15rem; }
+.management-practical-comments p small { color:var(--management-muted); font-size:.72rem; opacity:.82; }
 .management-practical-comments p.is-redo { border-left-color:#d86f3d; background:#fff5ed; }
 .management-practical-response { display:grid; gap:.65rem; border-radius:.85rem; background:var(--theme-canvas-strong); padding:.85rem; }
 .management-practical-response label { display:grid; gap:.35rem; }
@@ -4060,7 +4084,15 @@ body:has(.management-app-shell) .site-footer { display:none; }
 .management-practical-response > div > button.is-redo { background:#a84f2a; color:#fff; }
 .management-practical-response button:disabled { cursor:not-allowed; opacity:.45; }
 
+@media (max-width:1180px) {
+  .management-practical-toolbar,.management-practical-toolbar.is-admin { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .management-practical-toolbar .is-search { grid-column:span 2; }
+}
+
 @media (max-width:900px) {
+  .management-practical-workspace > header { align-items:flex-start; flex-direction:column; gap:.8rem; }
+  .management-practical-summary { width:100%; }
+  .management-practical-summary > span { min-width:0; flex:1; padding-left:.7rem; }
   .management-practical-table > header { display:none; }
   .management-practical-table > article { grid-template-columns:repeat(2,minmax(0,1fr)); border:1px solid var(--management-line); border-radius:.8rem; margin-bottom:.55rem; padding:.8rem; }
   .management-practical-table > article > div::before { content:attr(data-label); color:var(--management-muted); font-size:var(--management-caption); font-weight:750; }
@@ -4068,12 +4100,16 @@ body:has(.management-app-shell) .site-footer { display:none; }
 }
 
 @media (max-width:640px) {
-  .management-practical-workspace > header { align-items:flex-start; flex-direction:column; gap:.75rem; }
-  .management-practical-toolbar { grid-template-columns:1fr; }
-  .management-practical-toolbar p { margin:0; }
+  .management-practical-summary { overflow-x:auto; }
+  .management-practical-summary > span { min-width:7.2rem; }
+  .management-practical-tabs { gap:1rem; }
+  .management-practical-toolbar,.management-practical-toolbar.is-admin { grid-template-columns:1fr; }
+  .management-practical-toolbar .is-search { grid-column:auto; }
+  .management-practical-toolbar footer { align-items:flex-start; flex-direction:column; gap:.25rem; }
   .management-practical-table > article { grid-template-columns:1fr; }
   .management-practical-table article > button { width:100%; }
   .management-practical-detail { width:100vw; }
+  .management-practical-detail > header,.management-practical-detail-body { padding-right:1rem; padding-left:1rem; }
   .management-practical-media { grid-template-columns:1fr; }
   .management-practical-comments p { grid-template-columns:1fr; gap:.15rem; }
 }

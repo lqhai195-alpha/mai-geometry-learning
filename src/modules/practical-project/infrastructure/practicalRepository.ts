@@ -12,7 +12,7 @@ import {
 } from '@/db/schema'
 import type { LearningSession } from '@/lib/learningAuth'
 import { canManageStudent } from '@/modules/identity/domain/managementAuthorization'
-import { getPracticalActivitiesForLesson, getPracticalActivity } from '../domain/activityRegistry'
+import { getPracticalActivitiesForLesson, getPracticalActivity, type PracticalActivity } from '../domain/activityRegistry'
 import {
   normalizePracticalComment,
   normalizeRedoReason,
@@ -22,6 +22,30 @@ import {
 
 export function practicalContextKey(assignmentId?: string | null): string {
   return assignmentId ? `assignment:${assignmentId}` : 'self'
+}
+
+export async function ensurePracticalActivityVersion(activity: PracticalActivity) {
+  await db.insert(practicalActivityVersions).values({
+    id: activity.versionId,
+    lessonKey: activity.lessonKey,
+    activityKey: activity.activityKey,
+    version: activity.version,
+    title: activity.title,
+    activityKind: activity.kind,
+    contentSnapshot: JSON.stringify({
+      summary: activity.summary,
+      outcome: activity.outcome,
+      estimatedMinutes: activity.estimatedMinutes,
+      materials: activity.materials,
+      safetyNotes: activity.safetyNotes,
+      steps: activity.steps,
+      submissionPrompt: activity.submissionPrompt,
+    }),
+    rubricSnapshot: JSON.stringify({ criteria: activity.checklist }),
+    provenanceSnapshot: JSON.stringify({ source: 'curriculum-team', assetMode: 'ai-guided-realistic' }),
+    status: 'published',
+    publishedAt: 1786896000,
+  }).onConflictDoNothing()
 }
 
 export async function getStudentPracticalLesson(input: { studentId: string; lessonKey: string; assignmentId?: string | null }) {
@@ -361,6 +385,7 @@ export async function listManagedPracticalSubmissions(actor: LearningSession) {
     activityVersionId: practicalSubmissions.activityVersionId,
     activityTitle: practicalActivityVersions.title,
     lessonKey: practicalActivityVersions.lessonKey,
+    activityKey: practicalActivityVersions.activityKey,
     status: practicalSubmissions.status,
     latestAttemptId: practicalSubmissions.latestAttemptId,
     latestAttemptNumber: practicalSubmissions.latestAttemptNumber,
