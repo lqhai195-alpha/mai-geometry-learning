@@ -12,6 +12,9 @@ type Exercise = {
   topic: string
   skillCode?: string
   subtopicCode?: string
+  practiceTopicCode?: string
+  cognitiveLevel?: string
+  visualType?: string
   questionType: string
   difficulty?: string
   prompt: string
@@ -34,6 +37,7 @@ type Exercise = {
 type ExercisesData = {
   exerciseBank: Exercise[]
   teacherExercises: Exercise[]
+  pagination?: { page: number; pageSize: number; total: number }
 }
 
 const TOPIC_LABELS: Record<string, string> = {
@@ -70,6 +74,14 @@ const SHAPE_LABELS: Record<string, string> = {
   sphere: 'Hình cầu',
 }
 
+const PRACTICE_TOPIC_LABELS: Record<string, string> = {
+  fundamentals: 'Kiến thức cơ bản', structure: 'Cấu tạo', spatial: 'Không gian', formula: 'Công thức',
+  direct_calculation: 'Tính trực tiếp', inverse_calculation: 'Tính ngược', units_estimation: 'Đơn vị và ước lượng',
+  real_world: 'Vận dụng thực tế', reasoning: 'So sánh và suy luận',
+}
+
+const VISUAL_TYPE_LABELS: Record<string, string> = { text: 'Không hình', svg: 'SVG hình học', photo: 'Vật thể thực', mixed: 'Nhiều hình' }
+
 export function ExercisesViewer({ user, embedded = false }: { user: LearningUser | null; embedded?: boolean }) {
   const [data, setData] = useState<ExercisesData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -80,6 +92,9 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
   const [shapeFilter, setShapeFilter] = useState('all')
   const [difficultyFilter, setDifficultyFilter] = useState('all')
   const [typeFilter, setTypeFilter] = useState('all')
+  const [practiceTopicFilter, setPracticeTopicFilter] = useState('all')
+  const [visualTypeFilter, setVisualTypeFilter] = useState('all')
+  const [page, setPage] = useState(1)
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
   useEffect(() => {
@@ -89,33 +104,30 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
       return
     }
 
-    fetch(`/api/exercises/all?filter=${filter}`, { cache: 'no-store' })
+    const controller = new AbortController()
+    const params = new URLSearchParams({
+      filter, page: String(page), pageSize: '60', shape: shapeFilter, difficulty: difficultyFilter,
+      questionType: typeFilter, practiceTopic: practiceTopicFilter, visualType: visualTypeFilter,
+    })
+    if (search.trim()) params.set('q', search.trim())
+    const timer = window.setTimeout(() => fetch(`/api/exercises/all?${params.toString()}`, { cache: 'no-store', signal: controller.signal })
       .then((res) => res.ok ? res.json() : Promise.reject(new Error(res.statusText)))
       .then((data) => {
         setData(data)
         setError(null)
       })
       .catch((err) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return
         setError(err instanceof Error ? err.message : 'Không thể tải bài tập')
         setData(null)
       })
-      .finally(() => setLoading(false))
-  }, [user, filter])
+      .finally(() => setLoading(false)), 220)
+    return () => { window.clearTimeout(timer); controller.abort() }
+  }, [user, filter, page, shapeFilter, difficultyFilter, typeFilter, practiceTopicFilter, visualTypeFilter, search])
 
-  const filteredData = useMemo<ExercisesData | null>(() => {
-    if (!data) return null
-    const query = search.trim().toLocaleLowerCase('vi')
-    const matches = (exercise: Exercise) => (
-      (shapeFilter === 'all' || exercise.shapeKey === shapeFilter)
-      && (difficultyFilter === 'all' || exercise.difficulty === difficultyFilter)
-      && (typeFilter === 'all' || exercise.questionType === typeFilter)
-      && (!query || `${exercise.prompt} ${exercise.explanation ?? ''} ${exercise.subtopicCode ?? ''}`.toLocaleLowerCase('vi').includes(query))
-    )
-    return {
-      exerciseBank: data.exerciseBank.filter(matches),
-      teacherExercises: data.teacherExercises.filter(matches),
-    }
-  }, [data, difficultyFilter, search, shapeFilter, typeFilter])
+  const filteredData = useMemo<ExercisesData | null>(() => data, [data])
+  const totalPages = Math.max(1, Math.ceil((data?.pagination?.total ?? 0) / (data?.pagination?.pageSize ?? 60)))
+  function changeFilter(action: () => void) { setPage(1); setLoading(true); action() }
 
   async function deleteExercise(exercise: Exercise) {
     if (user?.role !== 'admin' || exercise.source !== 'exercise_bank') return
@@ -130,6 +142,7 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
       setData((current) => current ? {
         ...current,
         exerciseBank: current.exerciseBank.filter((item) => item.id !== exercise.id),
+        pagination: current.pagination ? { ...current.pagination, total: Math.max(0, current.pagination.total - 1) } : undefined,
       } : current)
       setExpandedId((current) => current === exercise.id ? null : current)
     } catch (reason) {
@@ -154,7 +167,7 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
   }
 
   return (
-    <Container id={embedded ? undefined : 'main-content'} className="exercise-library-shell">
+    <Container id={embedded ? undefined : 'main-content'} className={`exercise-library-shell${embedded ? ' is-embedded' : ''}`}>
       <header className="exercise-library-heading">
         <div><span>Thư viện nội dung</span><h1>Kho bài tập</h1></div>
         <p>
@@ -172,10 +185,7 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
           ].map((option) => (
             <button
               key={option.value}
-              onClick={() => {
-                setFilter(option.value)
-                setLoading(true)
-              }}
+              onClick={() => changeFilter(() => setFilter(option.value))}
               className={filter === option.value ? 'is-active' : ''}
               aria-pressed={filter === option.value}
             >
@@ -185,10 +195,12 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
       </nav>
 
       <section className="exercise-library-refine" aria-label="Bộ lọc chi tiết">
-        <label><span>Tìm câu hỏi</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nhập nội dung, kỹ năng..." /></label>
-        <label><span>Hình khối</span><select value={shapeFilter} onChange={(event) => setShapeFilter(event.target.value)}><option value="all">Tất cả hình khối</option>{Object.entries(SHAPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-        <label><span>Mức độ</span><select value={difficultyFilter} onChange={(event) => setDifficultyFilter(event.target.value)}><option value="all">Tất cả mức độ</option><option value="easy">Dễ</option><option value="medium">Trung bình</option><option value="hard">Khó</option></select></label>
-        <label><span>Dạng câu</span><select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}><option value="all">Tất cả dạng câu</option><option value="choice">Chọn đáp án</option><option value="choice_blank">Ô trống A/B/C/D</option></select></label>
+        <label><span>Tìm câu hỏi</span><input value={search} onChange={(event) => changeFilter(() => setSearch(event.target.value))} placeholder="Nhập nội dung, kỹ năng..." /></label>
+        <label><span>Hình khối</span><select value={shapeFilter} onChange={(event) => changeFilter(() => setShapeFilter(event.target.value))}><option value="all">Tất cả hình khối</option>{Object.entries(SHAPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <label><span>Nhóm kiến thức</span><select value={practiceTopicFilter} onChange={(event) => changeFilter(() => setPracticeTopicFilter(event.target.value))}><option value="all">Tất cả nhóm</option>{Object.entries(PRACTICE_TOPIC_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <label><span>Mức độ</span><select value={difficultyFilter} onChange={(event) => changeFilter(() => setDifficultyFilter(event.target.value))}><option value="all">Tất cả mức độ</option><option value="easy">Dễ</option><option value="medium">Trung bình</option><option value="hard">Khó</option></select></label>
+        <label><span>Dạng câu</span><select value={typeFilter} onChange={(event) => changeFilter(() => setTypeFilter(event.target.value))}><option value="all">Tất cả dạng câu</option><option value="choice">Chọn đáp án</option><option value="choice_blank">Ô trống A/B/C/D</option></select></label>
+        <label><span>Minh họa</span><select value={visualTypeFilter} onChange={(event) => changeFilter(() => setVisualTypeFilter(event.target.value))}><option value="all">Tất cả kiểu</option>{Object.entries(VISUAL_TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       </section>
 
       <div className="exercise-library-content">
@@ -204,7 +216,7 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
           <div className="exercise-library-groups">
             {(filter === 'all' || filter === 'bank') && filteredData.exerciseBank.length > 0 && (
               <section>
-                <h2>Kho hệ thống <span>{filteredData.exerciseBank.length}</span></h2>
+                <h2>Kho hệ thống <span>{filteredData.pagination?.total ?? filteredData.exerciseBank.length}</span></h2>
                 <div className="exercise-library-list">
                   {filteredData.exerciseBank.map((exercise) => (
                     <ExerciseCard
@@ -247,6 +259,7 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
             {!filteredData.exerciseBank.length && !filteredData.teacherExercises.length && (
               <div className="exercise-library-empty"><b>Kho bài tập đang trống</b><p>Chưa có nội dung phù hợp với bộ lọc này.</p></div>
             )}
+            {filter !== 'teacher' && (data?.pagination?.total ?? 0) > 0 && <nav className="exercise-library-pagination" aria-label="Phân trang kho bài tập"><span>Trang {page}/{totalPages} · {data?.pagination?.total.toLocaleString('vi-VN')} câu</span><div><button type="button" disabled={page <= 1} onClick={() => { setLoading(true); setPage((current) => Math.max(1, current - 1)) }}>Trang trước</button><button type="button" disabled={page >= totalPages} onClick={() => { setLoading(true); setPage((current) => Math.min(totalPages, current + 1)) }}>Trang sau</button></div></nav>}
           </div>
         )}
       </div>
@@ -290,6 +303,8 @@ function ExerciseCard({
           <div className="exercise-library-meta">
               <span>{SHAPE_LABELS[exercise.shapeKey] || exercise.shapeKey}</span>
               <span>{TOPIC_LABELS[exercise.topic] || exercise.topic}</span>
+              {exercise.practiceTopicCode && <span>{PRACTICE_TOPIC_LABELS[exercise.practiceTopicCode] || exercise.practiceTopicCode}</span>}
+              {exercise.visualType && <span>{VISUAL_TYPE_LABELS[exercise.visualType] || exercise.visualType}</span>}
               <span>{QUESTION_TYPE_LABELS[exercise.questionType] || exercise.questionType}</span>
               {exercise.difficulty && (
                 <span>{DIFFICULTY_LABELS[exercise.difficulty] || exercise.difficulty}</span>
@@ -331,7 +346,7 @@ function ExerciseCard({
           )}
 
           <div className="exercise-library-source">
-            <span>ID: {exercise.id.substring(0, 8)}</span>
+            <span>Mã: {exercise.id}</span>
             <span>{exercise.source === 'exercise_bank' ? 'Hệ thống' : 'Cá nhân'}</span>
             {exercise.status && <span>{exercise.status === 'published' ? 'Đã phát hành' : exercise.status}</span>}
             {exercise.sourceFile && <span>Nguồn: {exercise.sourceFile}</span>}

@@ -15,6 +15,18 @@ export type ExerciseSource = z.infer<typeof exerciseSourceSchema>
 export type QuestionType = 'choice' | 'choice_blank' | 'blank' | 'matching'
 export type QuestionDifficulty = 'easy' | 'medium' | 'hard'
 export type AssessmentSkill = 'recognition' | 'structure' | 'formula' | 'calculation' | 'application' | 'reasoning'
+export type PracticeTopicCode =
+  | 'fundamentals'
+  | 'structure'
+  | 'spatial'
+  | 'formula'
+  | 'direct_calculation'
+  | 'inverse_calculation'
+  | 'units_estimation'
+  | 'real_world'
+  | 'reasoning'
+export type CognitiveLevel = 'remember' | 'understand' | 'apply' | 'analyze'
+export type QuestionVisualType = 'text' | 'svg' | 'photo' | 'mixed'
 
 export type AnswerValue = string | Record<string, string>
 
@@ -34,6 +46,10 @@ export interface AssessmentQuestion {
   variantFamilyId?: string
   skillCode?: string
   subtopicCode?: string
+  practiceTopicCode?: PracticeTopicCode
+  cognitiveLevel?: CognitiveLevel
+  visualType?: QuestionVisualType
+  contextType?: 'abstract' | 'school' | 'daily_life' | 'technical' | 'architecture' | 'nature'
   gradeLevel?: 7 | 8 | 9
   correctOptionId?: string
   answerSpec?: Record<string, unknown> | null
@@ -64,10 +80,14 @@ export interface AssessmentResult {
   score: number
   total: number
   weakTopics: GradedTopic[]
+  weakPracticeTopics: PracticeTopicCode[]
   feedback: Array<{
     questionId: string
     correct: boolean
+    selectedAnswer?: string
     expectedAnswer?: string
     explanation?: string | null
+    misconceptionCode?: string | null
+    feedbackMessage?: string | null
   }>
 }

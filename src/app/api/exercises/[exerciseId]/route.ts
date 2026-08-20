@@ -23,13 +23,16 @@ export async function DELETE(_request: Request, context: { params: Promise<{ exe
   if (!question) return NextResponse.json({ error: 'Không tìm thấy câu hỏi.' }, { status: 404 })
 
   await db.transaction(async (tx) => {
-    await tx.delete(exerciseBank).where(eq(exerciseBank.id, exerciseId))
+    await tx.update(exerciseBank).set({
+      status: 'archived',
+      updatedAt: Math.floor(Date.now() / 1000),
+    }).where(eq(exerciseBank.id, exerciseId))
     await tx.insert(adminAuditEvents).values({
       id: crypto.randomUUID(),
       actorId: auth.session.id,
       resourceType: 'exercise_bank',
       resourceId: question.id,
-      action: 'exercise_bank_question_deleted',
+      action: 'exercise_bank_question_archived',
       metadata: JSON.stringify({
         canonicalKey: question.canonicalKey,
         shapeKey: question.shapeKey,
@@ -37,5 +40,5 @@ export async function DELETE(_request: Request, context: { params: Promise<{ exe
       }),
     })
   })
-  return NextResponse.json({ ok: true, deletedId: question.id })
+  return NextResponse.json({ ok: true, archivedId: question.id })
 }

@@ -13,6 +13,7 @@
  */
 
 import katex from 'katex'
+import React from 'react'
 import { parseInlineLatex } from './MathInput'
 
 function renderKatex(latex: string, display: boolean): string {
@@ -37,6 +38,29 @@ function TextWithBlanks({ text }: { text: string }) {
       {index < parts.length - 1 && <span className="question-inline-blank" aria-label="Ô trống">ô trống</span>}
     </span>
   ))
+}
+
+function MathWithBlanks({ latex, display }: { latex: string; display: boolean }) {
+  const parts = latex.split('[[blank]]')
+  if (parts.length === 1) {
+    return (
+      <span
+        className={display ? 'math-prompt-display' : undefined}
+        dangerouslySetInnerHTML={{ __html: renderKatex(latex, display) }}
+      />
+    )
+  }
+
+  return (
+    <span className={display ? 'math-prompt-display math-prompt-with-blank' : 'math-prompt-with-blank'}>
+      {parts.map((part, index) => (
+        <span key={`${index}-${part}`}>
+          {part && <span dangerouslySetInnerHTML={{ __html: renderKatex(part, false) }} />}
+          {index < parts.length - 1 && <span className="question-inline-blank" aria-label="Ô trống">ô trống</span>}
+        </span>
+      ))}
+    </span>
+  )
 }
 
 interface MathPromptProps {
@@ -68,15 +92,7 @@ export function MathPrompt({ index, text, className = '' }: MathPromptProps) {
         if (seg.type === 'text') {
           return <span key={i}><TextWithBlanks text={seg.content} /></span>
         }
-        // math segment
-        const html = renderKatex(seg.content, seg.display)
-        return (
-          <span
-            key={i}
-            className={seg.display ? 'math-prompt-display' : undefined}
-            dangerouslySetInnerHTML={{ __html: html }}
-          />
-        )
+        return <MathWithBlanks key={i} latex={seg.content} display={seg.display} />
       })}
       <style>{`
         .math-prompt-display {
@@ -86,6 +102,8 @@ export function MathPrompt({ index, text, className = '' }: MathPromptProps) {
           overflow-x: auto;
         }
         .math-prompt-display .katex-display { margin: 0; }
+        .math-prompt-with-blank { align-items: baseline; }
+        .math-prompt-display.math-prompt-with-blank { display: flex; justify-content: center; }
       `}</style>
     </p>
   )
@@ -105,14 +123,7 @@ export function MathSpan({ text, className = '' }: { text: string; className?: s
         if (seg.type === 'text') {
           return <span key={i}><TextWithBlanks text={seg.content} /></span>
         }
-        const html = renderKatex(seg.content, seg.display)
-        return (
-          <span
-            key={i}
-            className={seg.display ? 'inline-block text-center mx-1 overflow-x-auto' : undefined}
-            dangerouslySetInnerHTML={{ __html: html }}
-          />
-        )
+        return <MathWithBlanks key={i} latex={seg.content} display={seg.display} />
       })}
     </span>
   )

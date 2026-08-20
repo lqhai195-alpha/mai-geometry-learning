@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
-import { and, desc, eq } from 'drizzle-orm'
+import { and, desc, eq, inArray } from 'drizzle-orm'
 import { db, isDbConfigured } from '@/db/client'
 import { assessmentSessionDrafts, assessmentSessions } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { isCoreLessonKey } from '@/modules/curriculum/domain/lesson'
 import { studentCanAccessAssignment } from '@/modules/classroom/infrastructure/studentAssignmentAccess'
-import { assessmentSessionStartSchema, assessmentUnitKey, serializeAssessmentSnapshot } from '@/modules/assessment/domain/session'
+import { assessmentSessionStartSchema, assessmentUnitKey, parseAssessmentSnapshot, serializeAssessmentSnapshot } from '@/modules/assessment/domain/session'
 import { resolveAssessmentAttribution } from '@/modules/assessment/infrastructure/assessmentAttribution'
 import { selectQuestionsForSession } from '@/modules/assessment/infrastructure/questionRepository'
 import { assessmentSessionDto } from '@/modules/assessment/infrastructure/sessionDto'
@@ -38,6 +38,12 @@ export async function POST(request: Request) {
   }
 
   if (data.source === 'self_practice') {
+    const requestedUnitKey = assessmentUnitKey({
+      source: data.source,
+      shapeKey: data.shapeKey,
+      practiceTopicCode: data.practiceTopicCode,
+      difficulty: data.difficulty,
+    })
     const [active] = await db.select().from(assessmentSessions)
       .where(and(
         eq(assessmentSessions.studentId, auth.session.id),
@@ -51,7 +57,7 @@ export async function POST(request: Request) {
         .where(eq(assessmentSessionDrafts.sessionId, active.id)).limit(1)
       const activeDto = assessmentSessionDto(active, draft)
       if (!activeDto) return NextResponse.json({ error: 'Dữ liệu lượt tự luyện đang làm bị lỗi.' }, { status: 500 })
-      if (active.shapeKey === data.shapeKey) {
+      if (active.shapeKey === data.shapeKey && (!active.assessmentUnitKey || active.assessmentUnitKey === requestedUnitKey)) {
         return NextResponse.json({ session: activeDto, resumed: true })
       }
       return NextResponse.json({
@@ -66,12 +72,31 @@ export async function POST(request: Request) {
     }
   }
 
+  let recentQuestionIds: string[] = []
+  if (data.source === 'self_practice') {
+    const recentSessions = await db.select({ questionSnapshot: assessmentSessions.questionSnapshot })
+      .from(assessmentSessions)
+      .where(and(
+        eq(assessmentSessions.studentId, auth.session.id),
+        eq(assessmentSessions.shapeKey, data.shapeKey),
+        eq(assessmentSessions.source, 'self_practice'),
+        inArray(assessmentSessions.status, ['submitted', 'auto_submitted']),
+      ))
+      .orderBy(desc(assessmentSessions.createdAt))
+      .limit(3)
+    recentQuestionIds = recentSessions.flatMap((session) => (
+      parseAssessmentSnapshot(session.questionSnapshot)?.questions.map((question) => question.id) ?? []
+    ))
+  }
+
   const questions = await selectQuestionsForSession({
     source: data.source,
     shapeKey: data.shapeKey,
     blueprint: data.source === 'self_practice' ? 'self-practice-standard-10-v1' : data.blueprint,
     remediationTopic: data.remediationTopic,
-    excludeQuestionIds: data.excludeQuestionIds,
+    excludeQuestionIds: [...new Set([...data.excludeQuestionIds, ...recentQuestionIds])],
+    practiceTopicCode: data.practiceTopicCode,
+    difficulty: data.difficulty,
   })
   if (questions.length === 0) {
     return NextResponse.json({ error: 'Chưa có bộ câu hỏi phù hợp.' }, { status: 422 })
@@ -96,6 +121,8 @@ export async function POST(request: Request) {
       shapeKey: data.shapeKey,
       assignmentId: data.assignmentId,
       remediationTopic: data.remediationTopic,
+      practiceTopicCode: data.practiceTopicCode,
+      difficulty: data.difficulty,
     }),
     assignmentId: data.assignmentId ?? null,
     definitionVersionId: null,

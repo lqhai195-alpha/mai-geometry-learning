@@ -5,6 +5,7 @@ import { LessonShapeGlyph } from '@/components/dashboard/LessonShapeGlyph'
 import { PracticePanel } from '@/components/geo-ai/educational/PracticePanel'
 import { useStudentSession } from '@/components/student/StudentChrome'
 import type { CoreLessonKey, LessonBand } from '@/modules/curriculum/domain/lesson'
+import type { PracticeTopicCode, QuestionDifficulty } from '@/modules/assessment/domain/question'
 
 type PracticeCatalog = {
   grades: Array<{ band: LessonBand; label: string; title: string; description: string }>
@@ -22,7 +23,7 @@ type PracticeCatalog = {
       bestScore10: number | null
     }
   }>
-  activeSession: { id: string; shapeKey: CoreLessonKey; answeredCount: number; updatedAt: number } | null
+  activeSession: { id: string; shapeKey: CoreLessonKey; assessmentUnitKey: string | null; answeredCount: number; updatedAt: number } | null
   recentAttempts: Array<{ id: string; shapeKey: CoreLessonKey; score: number; total: number; createdAt: number }>
 }
 
@@ -34,7 +35,32 @@ function gradeFromBand(band: LessonBand) {
   return band === 'grade-7' ? 7 : band === 'grade-8' ? 8 : 9
 }
 
-export function SelfPracticeWorkspace({ selectedLesson }: { selectedLesson: CoreLessonKey | null }) {
+const PRACTICE_TOPICS: Array<{ value: PracticeTopicCode | 'all'; label: string; description: string }> = [
+  { value: 'all', label: 'Đủ kỹ năng', description: 'Bộ đề cân bằng toàn bộ kiến thức' },
+  { value: 'fundamentals', label: 'Kiến thức cơ bản', description: 'Nhận diện và tính chất nền tảng' },
+  { value: 'structure', label: 'Cấu tạo', description: 'Mặt, cạnh, đỉnh và quan hệ' },
+  { value: 'spatial', label: 'Không gian', description: 'Khai triển, mặt cắt và hình chiếu' },
+  { value: 'formula', label: 'Công thức', description: 'Hiểu và chọn đúng công thức' },
+  { value: 'direct_calculation', label: 'Tính trực tiếp', description: 'Thay số và tính đúng đại lượng' },
+  { value: 'inverse_calculation', label: 'Tính ngược', description: 'Tìm kích thước còn thiếu' },
+  { value: 'units_estimation', label: 'Đơn vị', description: 'Đổi đơn vị, ước lượng, làm tròn' },
+  { value: 'real_world', label: 'Thực tế', description: 'Mô hình hóa tình huống đời sống' },
+  { value: 'reasoning', label: 'Suy luận', description: 'So sánh, tỉ lệ và phát hiện sai' },
+]
+
+const PRACTICE_DIFFICULTIES: Array<{ value: QuestionDifficulty | 'balanced'; label: string }> = [
+  { value: 'balanced', label: 'Cân bằng' }, { value: 'easy', label: 'Dễ' }, { value: 'medium', label: 'Trung bình' }, { value: 'hard', label: 'Khó' },
+]
+
+export function SelfPracticeWorkspace({
+  selectedLesson,
+  selectedTopic,
+  selectedDifficulty,
+}: {
+  selectedLesson: CoreLessonKey | null
+  selectedTopic: PracticeTopicCode | null
+  selectedDifficulty: QuestionDifficulty | null
+}) {
   const session = useStudentSession()
   const [catalog, setCatalog] = useState<PracticeCatalog | null>(null)
   const [loading, setLoading] = useState(!selectedLesson)
@@ -42,6 +68,8 @@ export function SelfPracticeWorkspace({ selectedLesson }: { selectedLesson: Core
   const [activeBand, setActiveBand] = useState<LessonBand>('grade-7')
   const [pendingLesson, setPendingLesson] = useState<CoreLessonKey | null>(null)
   const [busy, setBusy] = useState(false)
+  const [practiceTopic, setPracticeTopic] = useState<PracticeTopicCode | 'all'>(selectedTopic ?? 'all')
+  const [practiceDifficulty, setPracticeDifficulty] = useState<QuestionDifficulty | 'balanced'>(selectedDifficulty ?? 'balanced')
 
   async function loadCatalog() {
     setLoading(true)
@@ -69,11 +97,15 @@ export function SelfPracticeWorkspace({ selectedLesson }: { selectedLesson: Core
   const learnerName = session?.user?.name.trim().split(/\s+/).at(-1) ?? 'em'
 
   async function startLesson(lessonKey: CoreLessonKey) {
-    if (catalog?.activeSession && catalog.activeSession.shapeKey !== lessonKey) {
+    const desiredUnitKey = `self_practice:${lessonKey}:${practiceTopic === 'all' ? 'all' : practiceTopic}:${practiceDifficulty === 'balanced' ? 'balanced' : practiceDifficulty}`
+    if (catalog?.activeSession && catalog.activeSession.assessmentUnitKey !== desiredUnitKey) {
       setPendingLesson(lessonKey)
       return
     }
-    window.location.assign(`/practice?lesson=${encodeURIComponent(lessonKey)}`)
+    const params = new URLSearchParams({ lesson: lessonKey })
+    if (practiceTopic !== 'all') params.set('topic', practiceTopic)
+    if (practiceDifficulty !== 'balanced') params.set('difficulty', practiceDifficulty)
+    window.location.assign(`/practice?${params.toString()}`)
   }
 
   async function replaceActiveSession() {
@@ -84,7 +116,10 @@ export function SelfPracticeWorkspace({ selectedLesson }: { selectedLesson: Core
       const response = await fetch(`/api/student/assessment-sessions/${catalog.activeSession.id}/abandon`, { method: 'POST' })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.error ?? 'Chưa thể tạo lượt mới.')
-      window.location.assign(`/practice?lesson=${encodeURIComponent(pendingLesson)}`)
+      const params = new URLSearchParams({ lesson: pendingLesson })
+      if (practiceTopic !== 'all') params.set('topic', practiceTopic)
+      if (practiceDifficulty !== 'balanced') params.set('difficulty', practiceDifficulty)
+      window.location.assign(`/practice?${params.toString()}`)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Chưa thể tạo lượt mới.')
       setPendingLesson(null)
@@ -95,7 +130,13 @@ export function SelfPracticeWorkspace({ selectedLesson }: { selectedLesson: Core
   if (selectedLesson) {
     return (
       <main id="main-content" className="self-practice-player-shell">
-        <PracticePanel shape={selectedLesson} source="self_practice" onClose={() => window.location.assign('/practice')} />
+        <PracticePanel
+          shape={selectedLesson}
+          source="self_practice"
+          practiceTopicCode={selectedTopic ?? undefined}
+          practiceDifficulty={selectedDifficulty ?? undefined}
+          onClose={() => window.location.assign('/practice')}
+        />
       </main>
     )
   }
@@ -120,6 +161,17 @@ export function SelfPracticeWorkspace({ selectedLesson }: { selectedLesson: Core
           <div><span>Lượt đang làm</span><h2>{lessonsByKey.get(catalog.activeSession.shapeKey)?.title ?? catalog.activeSession.shapeKey}</h2><p>Đã trả lời {catalog.activeSession.answeredCount}/10 câu · lưu lúc {formatDate(catalog.activeSession.updatedAt)}</p></div>
           <button type="button" onClick={() => void startLesson(catalog.activeSession!.shapeKey)}>Tiếp tục <span aria-hidden="true">→</span></button>
         </section>}
+
+        <section className="self-practice-focus" aria-labelledby="practice-focus-title">
+          <header><div><span>Mục tiêu lượt này</span><h2 id="practice-focus-title">Chọn đúng phần em muốn ôn</h2></div><p>Em có thể luyện cân bằng, tập trung vào một kỹ năng hoặc chọn riêng mức độ.</p></header>
+          <div className="self-practice-focus-topics" role="group" aria-label="Chọn nội dung luyện tập">
+            {PRACTICE_TOPICS.map((topic) => <button key={topic.value} type="button" className={practiceTopic === topic.value ? 'is-active' : ''} aria-pressed={practiceTopic === topic.value} onClick={() => setPracticeTopic(topic.value)}><b>{topic.label}</b><small>{topic.description}</small></button>)}
+          </div>
+          <div className="self-practice-focus-level" role="group" aria-label="Chọn mức độ">
+            <span>Mức ưu tiên</span>{PRACTICE_DIFFICULTIES.map((difficulty) => <button key={difficulty.value} type="button" className={practiceDifficulty === difficulty.value ? 'is-active' : ''} aria-pressed={practiceDifficulty === difficulty.value} onClick={() => setPracticeDifficulty(difficulty.value)}>{difficulty.label}</button>)}
+          </div>
+          {practiceTopic !== 'all' && practiceDifficulty !== 'balanced' && <p className="self-practice-focus-note">Nếu nhóm kiến thức chưa đủ 10 câu ở mức này, đề sẽ bổ sung mức gần nhất nhưng vẫn giữ đúng nhóm em chọn.</p>}
+        </section>
 
         <section className="self-practice-catalog" aria-labelledby="practice-catalog-title">
           <header>

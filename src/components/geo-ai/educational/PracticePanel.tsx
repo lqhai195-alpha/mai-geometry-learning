@@ -5,7 +5,7 @@ import type { GeometrySpec } from '@/types/geo-ai'
 import { getShape } from '@/lib/geo-ai/data'
 import type { LessonContent } from '@/lib/geo-ai/data/types'
 import type { LearningUser } from '@/components/geo-ai/auth/AuthRolePanel'
-import type { ExerciseSource, PublicAssessmentQuestion } from '@/modules/assessment/domain/question'
+import type { ExerciseSource, PracticeTopicCode, PublicAssessmentQuestion, QuestionDifficulty } from '@/modules/assessment/domain/question'
 import type { AssessmentQuestion } from '@/modules/assessment/domain/question'
 import { buildLessonAssessment } from '@/modules/assessment/domain/lessonQuestions'
 import { toPublicQuestions } from '@/modules/assessment/domain/publicQuestion'
@@ -41,11 +41,14 @@ type ServerAssessmentResult = {
   score: number
   total: number
   weakTopics: Topic[]
+  weakPracticeTopics?: PracticeTopicCode[]
   feedback: Array<{
     questionId: string
     correct: boolean
     expectedAnswer?: string
     explanation?: string | null
+    misconceptionCode?: string | null
+    feedbackMessage?: string | null
   }>
 }
 
@@ -58,12 +61,20 @@ const TOPIC_LABELS: Record<Topic, string> = {
   self: 'Tự đánh giá',
 }
 
+const PRACTICE_TOPIC_LABELS: Record<PracticeTopicCode, string> = {
+  fundamentals: 'kiến thức cơ bản', structure: 'cấu tạo và quan hệ', spatial: 'hình dung không gian', formula: 'công thức',
+  direct_calculation: 'tính trực tiếp', inverse_calculation: 'tính ngược', units_estimation: 'đơn vị và ước lượng',
+  real_world: 'vận dụng thực tế', reasoning: 'so sánh và suy luận',
+}
+
 const PREVIEW_MODE = process.env.NEXT_PUBLIC_APP_MODE === 'preview'
 
 function practiceResultMessage(result: ServerAssessmentResult, learnerName: string | null): string {
   const subject = learnerName ? `${learnerName}, em` : 'Em'
   const percent = result.total > 0 ? Math.round((result.score / result.total) * 100) : 0
-  const weakTopics = result.weakTopics.map((topic) => TOPIC_LABELS[topic] ?? topic).join(', ') || 'các câu em vừa trả lời sai'
+  const weakTopics = result.weakPracticeTopics?.length
+    ? result.weakPracticeTopics.map((topic) => PRACTICE_TOPIC_LABELS[topic]).join(', ')
+    : result.weakTopics.map((topic) => TOPIC_LABELS[topic] ?? topic).join(', ') || 'các câu em vừa trả lời sai'
   if (result.score === result.total) return `${subject} đã trả lời đúng cả ${result.total} câu và nắm chắc các ý chính của bài.`
   if (percent >= 80) return `${subject} đã làm đúng ${result.score}/${result.total} câu. Hãy xem lại ${weakTopics} để chắc hơn.`
   if (percent >= 60) return `${subject} đã có nền tảng tốt. Phần nên ôn tiếp là ${weakTopics}.`
@@ -124,6 +135,8 @@ export function PracticePanel({
   examId,
   examTitle,
   examInstructions,
+  practiceTopicCode,
+  practiceDifficulty,
 }: {
   shape: GeometrySpec['shape']
   onClose?: () => void
@@ -133,6 +146,8 @@ export function PracticePanel({
   examId?: string
   examTitle?: string
   examInstructions?: string | null
+  practiceTopicCode?: PracticeTopicCode
+  practiceDifficulty?: QuestionDifficulty
 }) {
   const studentSession = useStudentSession()
   const [user, setUser] = useState<LearningUser | null>(null)
@@ -303,6 +318,8 @@ export function PracticePanel({
           shapeKey: shape,
           source,
           blueprint: source === 'self_practice' ? 'self-practice-standard-10-v1' : 'standard',
+          practiceTopicCode: source === 'self_practice' ? practiceTopicCode : undefined,
+          difficulty: source === 'self_practice' ? practiceDifficulty : undefined,
           assignmentId: source === 'lesson_practice' ? assignmentId : null,
         }),
     })
@@ -337,7 +354,7 @@ export function PracticePanel({
         setQuestionsLoading(false)
       })
     return () => { cancelled = true }
-  }, [shape, user?.role, assignmentId, attemptRevision, viewerMode, authResolved, source, examId])
+  }, [shape, user?.role, assignmentId, attemptRevision, viewerMode, authResolved, source, examId, practiceTopicCode, practiceDifficulty])
 
   useEffect(() => {
     if (PREVIEW_MODE || viewerMode || user?.role !== 'student' || !assessmentSessionId || !draftHydrated || stage !== 'answering') return
@@ -1005,10 +1022,12 @@ export function PracticePanel({
               <div><span>Mức hoàn thành</span><strong>{scorePercent}%</strong><small>của lượt này</small></div>
             </div>
 
-            {serverResult.weakTopics.length > 0 ? (
+            {(serverResult.weakPracticeTopics?.length || serverResult.weakTopics.length > 0) ? (
               <div className="practice-weak-topics">
                 <span>Phần nên xem lại</span>
-                <div>{serverResult.weakTopics.map((topic) => <b key={topic}>{TOPIC_LABELS[topic] ?? topic}</b>)}</div>
+                <div>{serverResult.weakPracticeTopics?.length
+                  ? serverResult.weakPracticeTopics.map((topic) => <b key={topic}>{PRACTICE_TOPIC_LABELS[topic]}</b>)
+                  : serverResult.weakTopics.map((topic) => <b key={topic}>{TOPIC_LABELS[topic] ?? topic}</b>)}</div>
               </div>
             ) : (
               <div className="practice-summary-mastered"><span aria-hidden="true">✓</span><p>Em đã nắm chắc các phần kiến thức trong lượt này.</p></div>
@@ -1149,6 +1168,7 @@ export function PracticePanel({
                       <div><dt>Em đã trả lời</dt><dd><MathSpan text={formatSubmittedAnswer(question, value)} /></dd></div>
                       {expectedAnswer && <div><dt>Đáp án đúng</dt><dd><MathSpan text={expectedAnswer} /></dd></div>}
                     </dl>
+                    {!result.correct && serverFeedback?.feedbackMessage && <p className="practice-feedback-diagnostic">{serverFeedback.feedbackMessage}</p>}
                     <p>{serverFeedback?.explanation || question.hint}</p>
                   </div>
                 )}

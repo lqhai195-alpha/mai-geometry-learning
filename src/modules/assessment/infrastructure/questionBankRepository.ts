@@ -6,7 +6,7 @@ import {
   CANONICAL_QUESTION_BANKS,
   type CanonicalQuestion,
 } from '../domain/canonicalQuestionBank'
-import type { AssessmentQuestion, GradedTopic, QuestionDifficulty } from '../domain/question'
+import type { AssessmentQuestion, GradedTopic, PracticeTopicCode, QuestionDifficulty, QuestionVisualType } from '../domain/question'
 import type { CoreLessonKey } from '@/modules/curriculum/domain/lesson'
 
 const DIFFICULTIES: QuestionDifficulty[] = ['easy', 'medium', 'hard']
@@ -27,6 +27,8 @@ function parseJson<T>(value: string | null): T | undefined {
 
 function rowToQuestion(row: typeof exerciseBank.$inferSelect): AssessmentQuestion {
   const options = parseJson<AssessmentQuestion['options']>(row.options)
+  const answerSpec = parseJson<Record<string, unknown>>(row.answerSpec)
+  const assetSpec = parseJson<Record<string, unknown>>(row.assetSpec)
   const normalizedType = row.questionType === 'blank' && Array.isArray(options) && options.length === 4
     ? 'choice_blank'
     : row.questionType as AssessmentQuestion['type']
@@ -48,8 +50,11 @@ function rowToQuestion(row: typeof exerciseBank.$inferSelect): AssessmentQuestio
     subtopicCode: row.subtopicCode ?? undefined,
     gradeLevel: row.gradeLevel as 7 | 8 | 9 | undefined,
     correctOptionId: row.correctOptionId ?? undefined,
-    answerSpec: parseJson<Record<string, unknown>>(row.answerSpec),
-    assetSpec: parseJson<Record<string, unknown>>(row.assetSpec),
+    answerSpec,
+    assetSpec,
+    practiceTopicCode: typeof answerSpec?.practiceTopicCode === 'string' ? answerSpec.practiceTopicCode as PracticeTopicCode : undefined,
+    cognitiveLevel: typeof answerSpec?.cognitiveLevel === 'string' ? answerSpec.cognitiveLevel as AssessmentQuestion['cognitiveLevel'] : undefined,
+    visualType: typeof assetSpec?.visualType === 'string' ? assetSpec.visualType as QuestionVisualType : assetSpec ? 'photo' : 'text',
     sourceKind: row.sourceKind ?? undefined,
     sourceFile: row.sourceFile,
     sourcePage: row.sourcePage,
@@ -107,33 +112,37 @@ function selectByTargets(input: {
   targets: Record<QuestionDifficulty, number>
   random: () => number
   requireVisual?: boolean
+  excludeQuestionIds?: string[]
 }) {
   const selected: AssessmentQuestion[] = []
   const selectedIds = new Set<string>()
   const selectedFamilies = new Set<string>()
   const remainingTargets = { ...input.targets }
+  const excludedIds = new Set(input.excludeQuestionIds ?? [])
   function add(question: AssessmentQuestion) {
     selectedIds.add(question.id)
     if (question.variantFamilyId) selectedFamilies.add(question.variantFamilyId)
     selected.push(question)
   }
-  function take(candidates: AssessmentQuestion[], count: number) {
+  function take(candidates: AssessmentQuestion[], count: number, allowExcluded = false) {
     for (const question of shuffled(candidates, input.random)) {
       if (selected.length >= input.count || count <= 0) break
       if (selectedIds.has(question.id)) continue
+      if (!allowExcluded && excludedIds.has(question.id)) continue
       if (question.variantFamilyId && selectedFamilies.has(question.variantFamilyId)) continue
       add(question)
       count -= 1
     }
+    return count
   }
 
   if (input.requireVisual) {
     const visualCandidates = shuffled(input.questions.filter((question) => (
-      question.assetSpec?.kind === 'question-image'
+      Boolean(question.assetSpec)
       && question.difficulty
       && remainingTargets[question.difficulty] > 0
     )), input.random)
-    const visual = visualCandidates[0]
+    const visual = visualCandidates.find((question) => !excludedIds.has(question.id)) ?? visualCandidates[0]
     if (visual?.difficulty) {
       add(visual)
       remainingTargets[visual.difficulty] -= 1
@@ -141,16 +150,44 @@ function selectByTargets(input: {
   }
 
   for (const difficulty of DIFFICULTIES) {
-    take(input.questions.filter((question) => question.difficulty === difficulty), remainingTargets[difficulty])
+    remainingTargets[difficulty] = take(
+      input.questions.filter((question) => question.difficulty === difficulty),
+      remainingTargets[difficulty],
+    )
   }
   if (selected.length < input.count) take(input.questions, input.count - selected.length)
+  // Recent-question avoidance is best effort. Prefer every unseen question
+  // before reusing an older one, even when that slightly relaxes the target mix.
+  for (const difficulty of DIFFICULTIES) {
+    if (selected.length >= input.count) break
+    if (remainingTargets[difficulty] <= 0) continue
+    remainingTargets[difficulty] = take(
+      input.questions.filter((question) => question.difficulty === difficulty),
+      remainingTargets[difficulty],
+      true,
+    )
+  }
+  if (selected.length < input.count) take(input.questions, input.count - selected.length, true)
   if (selected.length !== input.count) return null
-  return shuffled(selected, input.random).map((question) => ({
-    ...question,
-    options: Array.isArray(question.options) && question.options.every((item) => typeof item === 'string')
-      ? shuffled(question.options as string[], input.random)
-      : question.options,
-  }))
+  return shuffled(selected, input.random).map((question) => {
+    if (!Array.isArray(question.options) || !question.options.every((item) => typeof item === 'string')) return question
+    const originalOptions = question.options as string[]
+    const diagnostics = question.answerSpec?.optionDiagnostics && typeof question.answerSpec.optionDiagnostics === 'object'
+      ? question.answerSpec.optionDiagnostics as Record<string, unknown>
+      : {}
+    const diagnosticsByValue = new Map(originalOptions.map((option, index) => [option, diagnostics[`option-${index + 1}`]]))
+    const options = shuffled(originalOptions, input.random)
+    const answerIndex = options.indexOf(question.answer)
+    return {
+      ...question,
+      options,
+      correctOptionId: answerIndex >= 0 ? `option-${answerIndex + 1}` : question.correctOptionId,
+      answerSpec: {
+        ...(question.answerSpec ?? {}),
+        optionDiagnostics: Object.fromEntries(options.map((option, index) => [`option-${index + 1}`, diagnosticsByValue.get(option)])),
+      },
+    }
+  })
 }
 
 export async function publishedQuestionCapacity(shapeKeys: string[]) {
@@ -167,17 +204,44 @@ export async function publishedQuestionCapacity(shapeKeys: string[]) {
 export async function selectPublishedStandardAssessment(input: {
   shapeKey: string
   topic?: GradedTopic
+  practiceTopicCode?: PracticeTopicCode
+  difficulty?: QuestionDifficulty
+  excludeQuestionIds?: string[]
   random?: () => number
 }) {
   const random = input.random ?? Math.random
   const questions = (await publishedQuestions([input.shapeKey]))
-    .filter((question) => !input.topic || question.topic === input.topic)
+    .filter((question) => (
+      (!input.topic || question.topic === input.topic)
+      && (!input.practiceTopicCode || question.practiceTopicCode === input.practiceTopicCode)
+    ))
+  const targets: Record<QuestionDifficulty, number> = { easy: 4, medium: 4, hard: 2 }
+  if (input.difficulty) {
+    const available = Object.fromEntries(DIFFICULTIES.map((difficulty) => [
+      difficulty,
+      questions.filter((question) => question.difficulty === difficulty).length,
+    ])) as Record<QuestionDifficulty, number>
+    for (const difficulty of DIFFICULTIES) targets[difficulty] = 0
+    targets[input.difficulty] = Math.min(10, available[input.difficulty])
+    let remaining = 10 - targets[input.difficulty]
+    const fallbackOrder = input.difficulty === 'easy'
+      ? ['medium', 'hard'] as const
+      : input.difficulty === 'medium'
+        ? ['easy', 'hard'] as const
+        : ['medium', 'easy'] as const
+    for (const difficulty of fallbackOrder) {
+      const count = Math.min(remaining, available[difficulty])
+      targets[difficulty] = count
+      remaining -= count
+    }
+  }
   return selectByTargets({
     questions,
     count: 10,
-    targets: { easy: 4, medium: 4, hard: 2 },
+    targets,
     random,
     requireVisual: true,
+    excludeQuestionIds: input.excludeQuestionIds,
   })
 }
 

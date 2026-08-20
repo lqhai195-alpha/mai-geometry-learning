@@ -17,6 +17,7 @@ export async function GET() {
     db.select({
       id: assessmentSessions.id,
       shapeKey: assessmentSessions.shapeKey,
+      assessmentUnitKey: assessmentSessions.assessmentUnitKey,
       createdAt: assessmentSessions.createdAt,
       updatedAt: assessmentSessionDrafts.updatedAt,
       answeredCount: assessmentSessionDrafts.answeredCount,
@@ -82,6 +83,7 @@ export async function GET() {
     activeSession: activeSessions[0] ? {
       id: activeSessions[0].id,
       shapeKey: activeSessions[0].shapeKey,
+      assessmentUnitKey: activeSessions[0].assessmentUnitKey,
       answeredCount: activeSessions[0].answeredCount ?? 0,
       updatedAt: activeSessions[0].updatedAt ?? activeSessions[0].createdAt,
     } : null,

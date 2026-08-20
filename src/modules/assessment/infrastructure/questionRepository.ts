@@ -3,7 +3,7 @@ import { db, isDbConfigured } from '@/db/client'
 import { teacherExercises } from '@/db/schema'
 import { getShapeRecord } from '@/lib/geo-ai/data/serverShapes'
 import { buildLessonAssessment } from '../domain/lessonQuestions'
-import type { AssessmentQuestion, ExerciseSource, GradedTopic } from '../domain/question'
+import type { AssessmentQuestion, ExerciseSource, GradedTopic, PracticeTopicCode, QuestionDifficulty } from '../domain/question'
 import { selectCuratedLessonAssessment } from '../domain/lessonAssessmentRegistry'
 import { selectPublishedRemediation, selectPublishedStandardAssessment } from './questionBankRepository'
 
@@ -23,10 +23,17 @@ export async function selectQuestionsForSession(input: {
   blueprint: 'standard' | 'self-practice-standard-10-v1' | 'formula-discovery'
   remediationTopic?: GradedTopic
   excludeQuestionIds?: string[]
+  practiceTopicCode?: PracticeTopicCode
+  difficulty?: QuestionDifficulty
 }): Promise<AssessmentQuestion[]> {
   if (input.source === 'lesson_practice' || input.source === 'self_practice') {
     if (input.blueprint === 'standard' || input.blueprint === 'self-practice-standard-10-v1') {
-      const published = await selectPublishedStandardAssessment({ shapeKey: input.shapeKey })
+      const published = await selectPublishedStandardAssessment({
+        shapeKey: input.shapeKey,
+        practiceTopicCode: input.practiceTopicCode,
+        difficulty: input.difficulty,
+        excludeQuestionIds: input.excludeQuestionIds,
+      })
       if (published) return published
       const curated = selectCuratedLessonAssessment(input.shapeKey)
       if (curated) return curated

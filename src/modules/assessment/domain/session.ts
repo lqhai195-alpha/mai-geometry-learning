@@ -1,6 +1,12 @@
 import { z } from 'zod'
 import { exerciseSourceSchema, gradedTopicSchema, type AssessmentQuestion } from './question'
 
+const practiceTopicCodeSchema = z.enum([
+  'fundamentals', 'structure', 'spatial', 'formula', 'direct_calculation',
+  'inverse_calculation', 'units_estimation', 'real_world', 'reasoning',
+])
+const questionDifficultySchema = z.enum(['easy', 'medium', 'hard'])
+
 export const assessmentBlueprintSchema = z.enum(['standard', 'self-practice-standard-10-v1', 'formula-discovery'])
 export type AssessmentBlueprint = z.infer<typeof assessmentBlueprintSchema>
 
@@ -10,6 +16,8 @@ export const assessmentSessionStartSchema = z.object({
   blueprint: assessmentBlueprintSchema.default('standard'),
   assignmentId: z.string().uuid().optional().nullable(),
   remediationTopic: gradedTopicSchema.optional(),
+  practiceTopicCode: practiceTopicCodeSchema.optional(),
+  difficulty: questionDifficultySchema.optional(),
   excludeQuestionIds: z.array(z.string().min(1).max(120)).max(50).default([]),
 })
 
@@ -86,10 +94,15 @@ export function assessmentUnitKey(input: {
   classroomExamId?: string | null
   exerciseId?: string | null
   remediationTopic?: string | null
+  practiceTopicCode?: string | null
+  difficulty?: string | null
 }) {
   if (input.classroomExamId) return `classroom_exam:${input.classroomExamId}`
   if (input.assignmentId) return `assignment:${input.assignmentId}`
   if (input.exerciseId) return `teacher_exercise:${input.exerciseId}`
   if (input.source === 'remediation') return `remediation:${input.shapeKey}:${input.remediationTopic ?? 'mixed'}`
+  if (input.source === 'self_practice') {
+    return `self_practice:${input.shapeKey}:${input.practiceTopicCode ?? 'all'}:${input.difficulty ?? 'balanced'}`
+  }
   return `${input.source}:${input.shapeKey}`
 }

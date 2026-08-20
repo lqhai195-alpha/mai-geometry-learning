@@ -20,11 +20,22 @@ export function gradeAssessment(
 ): AssessmentResult {
   const feedback = questions.map((question) => {
     const correct = isCorrect(question, answers[question.id])
+    const selectedAnswer = answerAsString(answers[question.id])
+    const optionIndex = Array.isArray(question.options) && question.options.every((option) => typeof option === 'string')
+      ? (question.options as string[]).indexOf(selectedAnswer)
+      : -1
+    const diagnostics = question.answerSpec?.optionDiagnostics && typeof question.answerSpec.optionDiagnostics === 'object'
+      ? question.answerSpec.optionDiagnostics as Record<string, { misconceptionCode?: string; feedback?: string }>
+      : null
+    const selectedDiagnostic = optionIndex >= 0 ? diagnostics?.[`option-${optionIndex + 1}`] : null
     return {
       questionId: question.id,
       correct,
+      selectedAnswer,
       expectedAnswer: question.answer,
       explanation: question.explanation,
+      misconceptionCode: correct ? null : selectedDiagnostic?.misconceptionCode ?? null,
+      feedbackMessage: correct ? null : selectedDiagnostic?.feedback ?? null,
     }
   })
 
@@ -35,6 +46,11 @@ export function gradeAssessment(
       questions
         .filter((question, index) => !feedback[index]?.correct)
         .map((question) => question.topic),
+    )),
+    weakPracticeTopics: Array.from(new Set(
+      questions
+        .filter((question, index) => !feedback[index]?.correct && question.practiceTopicCode)
+        .map((question) => question.practiceTopicCode!),
     )),
     feedback,
   }

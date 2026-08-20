@@ -1,5 +1,5 @@
 import type { CoreLessonKey } from '@/modules/curriculum/domain/lesson'
-import type { AssessmentQuestion, AssessmentSkill, GradedTopic, QuestionDifficulty, QuestionType } from './question'
+import type { AssessmentQuestion, AssessmentSkill, GradedTopic, QuestionDifficulty, QuestionType, QuestionVisualType } from './question'
 import { CONE_QUESTION_BANK } from './coneQuestionBank'
 import { CUBE_QUESTION_BANK } from './cubeQuestionBank'
 import { CYLINDER_QUESTION_BANK } from './cylinderQuestionBank'
@@ -10,6 +10,7 @@ import { SQUARE_PYRAMID_QUESTION_BANK } from './squarePyramidQuestionBank'
 import { TRIANGULAR_PRISM_QUESTION_BANK } from './triangularPrismQuestionBank'
 import { TRIANGULAR_PYRAMID_QUESTION_BANK } from './triangularPyramidQuestionBank'
 import { SOURCE_VISUAL_QUESTION_BANKS } from './sourceVisualQuestionBank'
+import { expandShapeQuestionBank } from './expandedQuestionBank'
 
 export type CanonicalQuestion = AssessmentQuestion & {
   shapeKey: CoreLessonKey
@@ -274,12 +275,12 @@ function supplementalCandidates(profile: ShapeProfile): Candidate[] {
         easy('Tại mỗi đỉnh của hình hộp chữ nhật có bao nhiêu cạnh gặp nhau?', ['2 cạnh', '3 cạnh', '4 cạnh', '6 cạnh'], '3 cạnh', 'vertex-edges', 'Mỗi đỉnh là điểm chung của ba cạnh theo ba phương dài, rộng và cao.', 'vertex-edge-count'),
         easy('Sáu mặt của hình hộp chữ nhật tạo thành bao nhiêu cặp mặt đối diện?', ['2 cặp', '3 cặp', '4 cặp', '6 cặp'], '3 cặp', 'opposite-faces', 'Các mặt được ghép thành ba cặp song song và bằng nhau.', 'opposite-face-pairs'),
         easy('Mỗi nhóm cạnh song song của hình hộp chữ nhật có bao nhiêu cạnh?', ['2 cạnh', '3 cạnh', '4 cạnh', '6 cạnh'], '4 cạnh', 'parallel-edges', 'Mười hai cạnh chia thành ba nhóm phương, mỗi nhóm có bốn cạnh song song và bằng nhau.', 'parallel-edge-groups'),
-        hard('Một bể hình hộp chữ nhật chứa 2 400 cm³ nước, đáy dài 20 cm và rộng 12 cm. Chiều cao mực nước là bao nhiêu?', ['8 cm', '10 cm', '12 cm', '15 cm'], '10 cm', 'inverse-height', 'Chiều cao bằng $2\,400:(20\times12)=10$ cm.', 'tank-inverse-height'),
-        hard('Một hộp kín dài 12 cm, rộng 8 cm, cao 5 cm. Diện tích bìa cần dùng là bao nhiêu?', ['196 cm²', '272 cm²', '392 cm²', '480 cm²'], '392 cm²', 'total-area', '$S_{tp}=2(12\times8+12\times5+8\times5)=392\,cm^2$.', 'closed-box-area'),
-        hard('Chiều dài tăng 2 lần, chiều rộng tăng 3 lần và chiều cao giảm còn một nửa. Thể tích thay đổi thế nào?', ['Không đổi', 'Tăng 2 lần', 'Tăng 3 lần', 'Tăng 6 lần'], 'Tăng 3 lần', 'scale-volume', 'Hệ số thay đổi thể tích là $2\times3\times\frac12=3$.', 'mixed-scale'),
-        hard('Một hộp không nắp dài 15 cm, rộng 10 cm, cao 6 cm. Diện tích vật liệu là bao nhiêu?', ['300 cm²', '360 cm²', '450 cm²', '600 cm²'], '450 cm²', 'open-box-area', 'Diện tích gồm đáy và bốn mặt bên: $15\times10+2(15+10)\times6=450\,cm^2$.', 'open-box-area'),
-        hard('Hai hộp có cùng thể tích. Hộp A có đáy 8 cm × 6 cm, cao 5 cm; hộp B có đáy 10 cm × 4 cm. Chiều cao hộp B là bao nhiêu?', ['4 cm', '5 cm', '6 cm', '8 cm'], '6 cm', 'equal-volume', '$V_A=8\times6\times5=240\,cm^3$ nên $h_B=240:(10\times4)=6$ cm.', 'equal-volume'),
-        hard('Một thùng 40 cm × 25 cm × 30 cm được đổ đầy nước. Thể tích nước bằng bao nhiêu lít?', ['3 lít', '30 lít', '300 lít', '3 000 lít'], '30 lít', 'capacity-conversion', '$40\times25\times30=30\,000\,cm^3=30$ lít.', 'capacity-litres'),
+        hard('Một bể hình hộp chữ nhật chứa 2 400 cm³ nước, đáy dài 20 cm và rộng 12 cm. Chiều cao mực nước là bao nhiêu?', ['8 cm', '10 cm', '12 cm', '15 cm'], '10 cm', 'inverse-height', 'Chiều cao bằng $2\\,400:(20\\times12)=10$ cm.', 'tank-inverse-height'),
+        hard('Một hộp kín dài 12 cm, rộng 8 cm, cao 5 cm. Diện tích bìa cần dùng là bao nhiêu?', ['196 cm²', '272 cm²', '392 cm²', '480 cm²'], '392 cm²', 'total-area', '$S_{tp}=2(12\\times8+12\\times5+8\\times5)=392\\,cm^2$.', 'closed-box-area'),
+        hard('Chiều dài tăng 2 lần, chiều rộng tăng 3 lần và chiều cao giảm còn một nửa. Thể tích thay đổi thế nào?', ['Không đổi', 'Tăng 2 lần', 'Tăng 3 lần', 'Tăng 6 lần'], 'Tăng 3 lần', 'scale-volume', 'Hệ số thay đổi thể tích là $2\\times3\\times\\frac12=3$.', 'mixed-scale'),
+        hard('Một hộp không nắp dài 15 cm, rộng 10 cm, cao 6 cm. Diện tích vật liệu là bao nhiêu?', ['300 cm²', '360 cm²', '450 cm²', '600 cm²'], '450 cm²', 'open-box-area', 'Diện tích gồm đáy và bốn mặt bên: $15\\times10+2(15+10)\\times6=450\\,cm^2$.', 'open-box-area'),
+        hard('Hai hộp có cùng thể tích. Hộp A có đáy 8 cm × 6 cm, cao 5 cm; hộp B có đáy 10 cm × 4 cm. Chiều cao hộp B là bao nhiêu?', ['4 cm', '5 cm', '6 cm', '8 cm'], '6 cm', 'equal-volume', '$V_A=8\\times6\\times5=240\\,cm^3$ nên $h_B=240:(10\\times4)=6$ cm.', 'equal-volume'),
+        hard('Một thùng 40 cm × 25 cm × 30 cm được đổ đầy nước. Thể tích nước bằng bao nhiêu lít?', ['3 lít', '30 lít', '300 lít', '3 000 lít'], '30 lít', 'capacity-conversion', '$40\\times25\\times30=30\\,000\\,cm^3=30$ lít.', 'capacity-litres'),
       ]
     case 'triangular_prism':
       return [
@@ -291,11 +292,11 @@ function supplementalCandidates(profile: ShapeProfile): Candidate[] {
         easy('Hình khai triển của lăng trụ đứng tam giác gồm những mặt nào?', ['2 tam giác và 3 hình chữ nhật', '1 tam giác và 4 hình vuông', '2 hình tròn và 1 hình chữ nhật', '4 tam giác'], '2 tam giác và 3 hình chữ nhật', 'net', 'Hai tam giác là hai đáy, ba hình chữ nhật là ba mặt bên.', 'net-faces'),
         easy('Mỗi mặt đáy của lăng trụ đứng tam giác có bao nhiêu đỉnh?', ['2 đỉnh', '3 đỉnh', '4 đỉnh', '6 đỉnh'], '3 đỉnh', 'base-vertices', 'Mỗi đáy là một tam giác nên có ba đỉnh.', 'base-vertex-count'),
         easy('Số cạnh nằm trên hai mặt đáy của lăng trụ đứng tam giác là bao nhiêu?', ['3 cạnh', '6 cạnh', '9 cạnh', '12 cạnh'], '6 cạnh', 'base-edges', 'Mỗi đáy tam giác có ba cạnh, hai đáy có sáu cạnh đáy.', 'base-edge-count'),
-        hard('Lăng trụ có thể tích 180 cm³, đáy tam giác có đáy 10 cm và cao 6 cm. Chiều cao lăng trụ là bao nhiêu?', ['4 cm', '5 cm', '6 cm', '8 cm'], '6 cm', 'inverse-height', '$S_{đáy}=10\times6:2=30\,cm^2$; do đó $h=180:30=6$ cm.', 'inverse-height-from-triangle'),
-        hard('Lăng trụ có đáy tam giác vuông cạnh 6 cm, 8 cm, 10 cm và cao 12 cm. Diện tích toàn phần là bao nhiêu?', ['288 cm²', '336 cm²', '384 cm²', '432 cm²'], '336 cm²', 'total-area', '$S_{đáy}=24\,cm^2$, $S_{xq}=(6+8+10)\times12=288\,cm^2$; tổng là 336 cm².', 'total-area'),
-        hard('Tam giác đáy có đáy 12 cm. Lăng trụ cao 5 cm và có thể tích 240 cm³. Chiều cao của tam giác đáy là bao nhiêu?', ['4 cm', '6 cm', '8 cm', '10 cm'], '8 cm', 'inverse-base-height', '$S_{đáy}=240:5=48\,cm^2$ nên chiều cao tam giác bằng $2\times48:12=8$ cm.', 'inverse-triangle-height'),
-        hard('Một lăng trụ có chu vi đáy 30 cm và cao 20 cm. Phủ mặt xung quanh với giá 500 đồng/cm² thì hết bao nhiêu tiền?', ['30 000 đồng', '150 000 đồng', '300 000 đồng', '600 000 đồng'], '300 000 đồng', 'lateral-area-cost', '$S_{xq}=30\times20=600\,cm^2$; chi phí bằng $600\times500=300\,000$ đồng.', 'covering-cost'),
-        hard('Diện tích đáy tăng 3 lần, chiều cao lăng trụ giảm còn một nửa. Thể tích thay đổi thế nào?', ['Giảm 2 lần', 'Tăng 1,5 lần', 'Tăng 3 lần', 'Không đổi'], 'Tăng 1,5 lần', 'scale-volume', 'Thể tích nhân với $3\times\frac12=1,5$.', 'mixed-scale'),
+        hard('Lăng trụ có thể tích 180 cm³, đáy tam giác có đáy 10 cm và cao 6 cm. Chiều cao lăng trụ là bao nhiêu?', ['4 cm', '5 cm', '6 cm', '8 cm'], '6 cm', 'inverse-height', '$S_{đáy}=10\\times6:2=30\\,cm^2$; do đó $h=180:30=6$ cm.', 'inverse-height-from-triangle'),
+        hard('Lăng trụ có đáy tam giác vuông cạnh 6 cm, 8 cm, 10 cm và cao 12 cm. Diện tích toàn phần là bao nhiêu?', ['288 cm²', '336 cm²', '384 cm²', '432 cm²'], '336 cm²', 'total-area', '$S_{đáy}=24\\,cm^2$, $S_{xq}=(6+8+10)\\times12=288\\,cm^2$; tổng là 336 cm².', 'total-area'),
+        hard('Tam giác đáy có đáy 12 cm. Lăng trụ cao 5 cm và có thể tích 240 cm³. Chiều cao của tam giác đáy là bao nhiêu?', ['4 cm', '6 cm', '8 cm', '10 cm'], '8 cm', 'inverse-base-height', '$S_{đáy}=240:5=48\\,cm^2$ nên chiều cao tam giác bằng $2\\times48:12=8$ cm.', 'inverse-triangle-height'),
+        hard('Một lăng trụ có chu vi đáy 30 cm và cao 20 cm. Phủ mặt xung quanh với giá 500 đồng/cm² thì hết bao nhiêu tiền?', ['30 000 đồng', '150 000 đồng', '300 000 đồng', '600 000 đồng'], '300 000 đồng', 'lateral-area-cost', '$S_{xq}=30\\times20=600\\,cm^2$; chi phí bằng $600\\times500=300\\,000$ đồng.', 'covering-cost'),
+        hard('Diện tích đáy tăng 3 lần, chiều cao lăng trụ giảm còn một nửa. Thể tích thay đổi thế nào?', ['Giảm 2 lần', 'Tăng 1,5 lần', 'Tăng 3 lần', 'Không đổi'], 'Tăng 1,5 lần', 'scale-volume', 'Thể tích nhân với $3\\times\\frac12=1,5$.', 'mixed-scale'),
         hard('Hai lăng trụ có cùng chiều cao. Diện tích đáy khối A gấp 2,5 lần khối B. Thể tích khối A gấp bao nhiêu lần khối B?', ['1,5 lần', '2 lần', '2,5 lần', '5 lần'], '2,5 lần', 'volume-comparison', 'Với cùng chiều cao, tỉ số thể tích bằng tỉ số diện tích đáy.', 'equal-height-comparison'),
       ]
     case 'quadrilateral_prism':
@@ -309,10 +310,10 @@ function supplementalCandidates(profile: ShapeProfile): Candidate[] {
         easy('Mặt cắt song song với đáy của lăng trụ là một hình như thế nào so với đáy?', ['Bằng đáy', 'Luôn nhỏ hơn đáy', 'Luôn là hình tròn', 'Vuông góc với đáy'], 'Bằng đáy', 'parallel-section', 'Mặt cắt song song với đáy của lăng trụ cho hình bằng với đáy.', 'parallel-cross-section'),
         easy('Mỗi mặt đáy của lăng trụ đứng tứ giác có bao nhiêu đỉnh?', ['3 đỉnh', '4 đỉnh', '6 đỉnh', '8 đỉnh'], '4 đỉnh', 'base-vertices', 'Mỗi đáy là một tứ giác nên có bốn đỉnh.', 'base-vertex-count'),
         easy('Hai mặt đáy của lăng trụ đứng tứ giác có tổng cộng bao nhiêu cạnh đáy?', ['4 cạnh', '6 cạnh', '8 cạnh', '12 cạnh'], '8 cạnh', 'base-edges', 'Mỗi đáy có bốn cạnh, hai đáy có tổng cộng tám cạnh đáy.', 'base-edge-count'),
-        hard('Lăng trụ có đáy hình thang với hai đáy 8 cm, 14 cm và chiều cao 5 cm; lăng trụ cao 12 cm. Thể tích là bao nhiêu?', ['330 cm³', '660 cm³', '1 100 cm³', '1 320 cm³'], '660 cm³', 'trapezoid-volume', '$S_{đáy}=(8+14)\times5:2=55\,cm^2$; $V=55\times12=660\,cm^3$.', 'trapezoid-volume'),
+        hard('Lăng trụ có đáy hình thang với hai đáy 8 cm, 14 cm và chiều cao 5 cm; lăng trụ cao 12 cm. Thể tích là bao nhiêu?', ['330 cm³', '660 cm³', '1 100 cm³', '1 320 cm³'], '660 cm³', 'trapezoid-volume', '$S_{đáy}=(8+14)\\times5:2=55\\,cm^2$; $V=55\\times12=660\\,cm^3$.', 'trapezoid-volume'),
         hard('Lăng trụ có thể tích 540 cm³ và diện tích đáy 45 cm². Chiều cao lăng trụ là bao nhiêu?', ['9 cm', '10 cm', '12 cm', '15 cm'], '12 cm', 'inverse-height', '$h=V:S_{đáy}=540:45=12$ cm.', 'inverse-height'),
-        hard('Chu vi đáy là 36 cm, chiều cao lăng trụ 15 cm. Diện tích xung quanh bằng bao nhiêu?', ['240 cm²', '360 cm²', '540 cm²', '720 cm²'], '540 cm²', 'lateral-area', '$S_{xq}=C_{đáy}\times h=36\times15=540\,cm^2$.', 'lateral-area'),
-        hard('Diện tích đáy tăng gấp đôi, chiều cao tăng 1,5 lần. Thể tích tăng bao nhiêu lần?', ['1,5 lần', '2 lần', '3 lần', '4 lần'], '3 lần', 'scale-volume', 'Hệ số thể tích là $2\times1,5=3$.', 'mixed-scale'),
+        hard('Chu vi đáy là 36 cm, chiều cao lăng trụ 15 cm. Diện tích xung quanh bằng bao nhiêu?', ['240 cm²', '360 cm²', '540 cm²', '720 cm²'], '540 cm²', 'lateral-area', '$S_{xq}=C_{đáy}\\times h=36\\times15=540\\,cm^2$.', 'lateral-area'),
+        hard('Diện tích đáy tăng gấp đôi, chiều cao tăng 1,5 lần. Thể tích tăng bao nhiêu lần?', ['1,5 lần', '2 lần', '3 lần', '4 lần'], '3 lần', 'scale-volume', 'Hệ số thể tích là $2\\times1,5=3$.', 'mixed-scale'),
       ]
     case 'triangular_pyramid':
       return [
@@ -322,12 +323,12 @@ function supplementalCandidates(profile: ShapeProfile): Candidate[] {
         easy('Đỉnh chóp là điểm chung của bao nhiêu mặt bên trong hình chóp tam giác?', ['2 mặt', '3 mặt', '4 mặt', '6 mặt'], '3 mặt', 'apex', 'Cả ba mặt bên tam giác cùng gặp nhau tại đỉnh chóp.', 'apex-face-count'),
         easy('Các mặt bên của hình chóp tam giác đều là những hình gì?', ['Ba tam giác cân bằng nhau', 'Ba hình chữ nhật', 'Hai hình tròn', 'Ba tam giác bất kỳ không bằng nhau'], 'Ba tam giác cân bằng nhau', 'lateral-faces', 'Hình chóp đều có các mặt bên là tam giác cân bằng nhau.', 'lateral-face-shape'),
         hard('Hình chóp có thể tích 120 cm³ và diện tích đáy 30 cm². Chiều cao là bao nhiêu?', ['4 cm', '8 cm', '12 cm', '15 cm'], '12 cm', 'inverse-height', '$h=3V:S_{đáy}=360:30=12$ cm.', 'inverse-height'),
-        hard('Hình chóp cao 9 cm và có thể tích 90 cm³. Diện tích đáy bằng bao nhiêu?', ['10 cm²', '20 cm²', '30 cm²', '270 cm²'], '30 cm²', 'inverse-base-area', '$S_{đáy}=3V:h=270:9=30\,cm^2$.', 'inverse-base-area'),
-        hard('Chóp đều có nửa chu vi đáy 18 cm, trung đoạn 10 cm và diện tích đáy 48 cm². Diện tích toàn phần là bao nhiêu?', ['180 cm²', '208 cm²', '228 cm²', '360 cm²'], '228 cm²', 'total-area', '$S_{xq}=18\times10=180\,cm^2$; $S_{tp}=180+48=228\,cm^2$.', 'total-area'),
+        hard('Hình chóp cao 9 cm và có thể tích 90 cm³. Diện tích đáy bằng bao nhiêu?', ['10 cm²', '20 cm²', '30 cm²', '270 cm²'], '30 cm²', 'inverse-base-area', '$S_{đáy}=3V:h=270:9=30\\,cm^2$.', 'inverse-base-area'),
+        hard('Chóp đều có nửa chu vi đáy 18 cm, trung đoạn 10 cm và diện tích đáy 48 cm². Diện tích toàn phần là bao nhiêu?', ['180 cm²', '208 cm²', '228 cm²', '360 cm²'], '228 cm²', 'total-area', '$S_{xq}=18\\times10=180\\,cm^2$; $S_{tp}=180+48=228\\,cm^2$.', 'total-area'),
         hard('Hai hình chóp có cùng đáy. Chiều cao chóp A gấp 2,5 lần chóp B. Thể tích A gấp bao nhiêu lần B?', ['1,5 lần', '2 lần', '2,5 lần', '7,5 lần'], '2,5 lần', 'volume-comparison', 'Với cùng đáy, thể tích tỉ lệ thuận với chiều cao.', 'same-base-comparison'),
-        hard('Diện tích đáy tăng 4 lần, chiều cao giảm còn một nửa. Thể tích thay đổi thế nào?', ['Không đổi', 'Tăng 2 lần', 'Tăng 4 lần', 'Tăng 8 lần'], 'Tăng 2 lần', 'scale-volume', 'Hệ số thể tích là $4\times\frac12=2$.', 'mixed-scale'),
+        hard('Diện tích đáy tăng 4 lần, chiều cao giảm còn một nửa. Thể tích thay đổi thế nào?', ['Không đổi', 'Tăng 2 lần', 'Tăng 4 lần', 'Tăng 8 lần'], 'Tăng 2 lần', 'scale-volume', 'Hệ số thể tích là $4\\times\\frac12=2$.', 'mixed-scale'),
         hard('Chóp đều có diện tích xung quanh 252 cm² và nửa chu vi đáy 21 cm. Trung đoạn dài bao nhiêu?', ['6 cm', '9 cm', '12 cm', '18 cm'], '12 cm', 'inverse-slant-height', '$d=S_{xq}:p=252:21=12$ cm.', 'inverse-slant-height'),
-        hard('Cần phủ ba mặt bên của chóp tam giác đều có nửa chu vi đáy 15 cm và trung đoạn 8 cm. Vật liệu giá 2 000 đồng/cm². Chi phí là bao nhiêu?', ['24 000 đồng', '120 000 đồng', '240 000 đồng', '480 000 đồng'], '240 000 đồng', 'lateral-area-cost', '$S_{xq}=15\times8=120\,cm^2$; chi phí bằng 240 000 đồng.', 'covering-cost'),
+        hard('Cần phủ ba mặt bên của chóp tam giác đều có nửa chu vi đáy 15 cm và trung đoạn 8 cm. Vật liệu giá 2 000 đồng/cm². Chi phí là bao nhiêu?', ['24 000 đồng', '120 000 đồng', '240 000 đồng', '480 000 đồng'], '240 000 đồng', 'lateral-area-cost', '$S_{xq}=15\\times8=120\\,cm^2$; chi phí bằng 240 000 đồng.', 'covering-cost'),
         hard('Hình chóp và lăng trụ có cùng đáy, cùng chiều cao. Thể tích lăng trụ gấp bao nhiêu lần thể tích hình chóp?', ['2 lần', '3 lần', '4 lần', '6 lần'], '3 lần', 'volume-comparison', 'Thể tích hình chóp bằng một phần ba thể tích lăng trụ cùng đáy và chiều cao.', 'pyramid-prism-comparison'),
       ]
     case 'square_pyramid':
@@ -341,9 +342,9 @@ function supplementalCandidates(profile: ShapeProfile): Candidate[] {
         easy('Chân trung đoạn của chóp tứ giác đều nằm ở đâu trên cạnh đáy?', ['Trung điểm cạnh đáy', 'Một đỉnh đáy', 'Ngoài cạnh đáy', 'Tâm hình vuông'], 'Trung điểm cạnh đáy', 'slant-height', 'Trung đoạn là đường cao của mặt bên tam giác cân nên hạ tại trung điểm cạnh đáy.', 'slant-height-foot'),
         easy('Hình chóp tứ giác đều có bao nhiêu cạnh bên?', ['2 cạnh', '4 cạnh', '6 cạnh', '8 cạnh'], '4 cạnh', 'lateral-edges', 'Bốn cạnh bên nối đỉnh chóp với bốn đỉnh đáy.', 'lateral-edge-count'),
         hard('Chóp tứ giác đều có thể tích 432 cm³ và cạnh đáy 12 cm. Chiều cao là bao nhiêu?', ['6 cm', '8 cm', '9 cm', '12 cm'], '9 cm', 'inverse-height', '$h=3V:a^2=1\,296:144=9$ cm.', 'inverse-height'),
-        hard('Chóp tứ giác đều cạnh đáy 10 cm, trung đoạn 13 cm. Diện tích toàn phần là bao nhiêu?', ['130 cm²', '230 cm²', '260 cm²', '360 cm²'], '360 cm²', 'total-area', '$S_{xq}=2ad=2\times10\times13=260\,cm^2$; cộng đáy 100 cm² được 360 cm².', 'total-area'),
+        hard('Chóp tứ giác đều cạnh đáy 10 cm, trung đoạn 13 cm. Diện tích toàn phần là bao nhiêu?', ['130 cm²', '230 cm²', '260 cm²', '360 cm²'], '360 cm²', 'total-area', '$S_{xq}=2ad=2\\times10\\times13=260\\,cm^2$; cộng đáy 100 cm² được 360 cm².', 'total-area'),
         hard('Cạnh đáy tăng gấp đôi, chiều cao giữ nguyên. Thể tích chóp tứ giác đều tăng bao nhiêu lần?', ['2 lần', '3 lần', '4 lần', '8 lần'], '4 lần', 'scale-volume', 'Diện tích đáy tăng $2^2=4$ lần nên thể tích cũng tăng bốn lần.', 'base-edge-scale'),
-        hard('Một mô hình chóp cạnh đáy 8 cm, cao 9 cm. Ba mô hình như vậy có tổng thể tích bao nhiêu?', ['192 cm³', '384 cm³', '576 cm³', '1 728 cm³'], '576 cm³', 'multiple-volumes', 'Mỗi chóp có $V=\frac13\times8^2\times9=192\,cm^3$; ba chóp có 576 cm³.', 'multiple-pyramids'),
+        hard('Một mô hình chóp cạnh đáy 8 cm, cao 9 cm. Ba mô hình như vậy có tổng thể tích bao nhiêu?', ['192 cm³', '384 cm³', '576 cm³', '1 728 cm³'], '576 cm³', 'multiple-volumes', 'Mỗi chóp có $V=\\frac13\\times8^2\\times9=192\\,cm^3$; ba chóp có 576 cm³.', 'multiple-pyramids'),
         hard('Chóp tứ giác đều có diện tích xung quanh 280 cm² và cạnh đáy 10 cm. Trung đoạn dài bao nhiêu?', ['7 cm', '10 cm', '14 cm', '28 cm'], '14 cm', 'inverse-slant-height', '$d=S_{xq}:(2a)=280:20=14$ cm.', 'inverse-slant-height'),
       ]
     case 'cylinder':
@@ -355,12 +356,12 @@ function supplementalCandidates(profile: ShapeProfile): Candidate[] {
         easy('Hình trụ có bao nhiêu đỉnh?', ['0', '1', '2', '4'], '0', 'elements', 'Mặt cong của hình trụ không tạo ra đỉnh.', 'vertex-count'),
         easy('Hai mặt phẳng chứa hai đáy của hình trụ có quan hệ nào?', ['Song song', 'Vuông góc', 'Cắt nhau', 'Trùng nhau'], 'Song song', 'base-planes', 'Hai đáy tròn bằng nhau nằm trên hai mặt phẳng song song.', 'parallel-base-planes'),
         easy('Đường kính đáy hình trụ bằng bao nhiêu lần bán kính?', ['1 lần', '2 lần', '3 lần', '4 lần'], '2 lần', 'diameter', 'Đường kính của đường tròn đáy bằng $2R$.', 'diameter-radius'),
-        easy('Chu vi một đáy hình trụ bán kính $R$ là bao nhiêu?', ['$\pi R$', '$2\pi R$', '$\pi R^2$', '$4\pi R^2$'], '$2\pi R$', 'base-circumference', 'Đáy là đường tròn bán kính $R$ nên có chu vi $2\pi R$.', 'base-circumference'),
-        hard('Hình trụ có thể tích $900\pi$ cm³ và bán kính 10 cm. Chiều cao là bao nhiêu?', ['6 cm', '9 cm', '10 cm', '18 cm'], '9 cm', 'inverse-height', '$h=900\pi:(\pi\times10^2)=9$ cm.', 'inverse-height'),
-        hard('Lon hình trụ kín có bán kính 5 cm, cao 12 cm. Diện tích toàn phần bằng bao nhiêu?', ['$120\pi$ cm²', '$145\pi$ cm²', '$170\pi$ cm²', '$300\pi$ cm²'], '$170\pi$ cm²', 'total-area', '$S_{tp}=2\pi Rh+2\pi R^2=120\pi+50\pi=170\pi\,cm^2$.', 'closed-cylinder-area'),
-        hard('Một ống hình trụ hở một đầu có bán kính 4 cm, cao 15 cm. Diện tích vật liệu bằng bao nhiêu?', ['$120\pi$ cm²', '$136\pi$ cm²', '$152\pi$ cm²', '$240\pi$ cm²'], '$136\pi$ cm²', 'open-cylinder-area', 'Diện tích gồm mặt xung quanh $120\pi$ và một đáy $16\pi$, tổng $136\pi$ cm².', 'open-cylinder-area'),
-        hard('Bán kính tăng gấp đôi, chiều cao giảm còn một nửa. Thể tích hình trụ thay đổi thế nào?', ['Không đổi', 'Tăng 2 lần', 'Tăng 4 lần', 'Tăng 8 lần'], 'Tăng 2 lần', 'scale-volume', 'Hệ số thể tích là $2^2\times\frac12=2$.', 'mixed-scale'),
-        hard('Bể hình trụ bán kính 0,5 m, cao 2 m. Lấy $\pi=3,14$, bể chứa được bao nhiêu lít nước?', ['157 lít', '1 570 lít', '15 700 lít', '157 000 lít'], '1 570 lít', 'capacity-conversion', '$V=3,14\times0,5^2\times2=1,57\,m^3=1\,570$ lít.', 'capacity-litres'),
+        easy('Chu vi một đáy hình trụ bán kính $R$ là bao nhiêu?', ['$\\pi R$', '$2\\pi R$', '$\\pi R^2$', '$4\\pi R^2$'], '$2\\pi R$', 'base-circumference', 'Đáy là đường tròn bán kính $R$ nên có chu vi $2\\pi R$.', 'base-circumference'),
+        hard('Hình trụ có thể tích $900\\pi$ cm³ và bán kính 10 cm. Chiều cao là bao nhiêu?', ['6 cm', '9 cm', '10 cm', '18 cm'], '9 cm', 'inverse-height', '$h=900\\pi:(\\pi\\times10^2)=9$ cm.', 'inverse-height'),
+        hard('Lon hình trụ kín có bán kính 5 cm, cao 12 cm. Diện tích toàn phần bằng bao nhiêu?', ['$120\\pi$ cm²', '$145\\pi$ cm²', '$170\\pi$ cm²', '$300\\pi$ cm²'], '$170\\pi$ cm²', 'total-area', '$S_{tp}=2\\pi Rh+2\\pi R^2=120\\pi+50\\pi=170\\pi\\,cm^2$.', 'closed-cylinder-area'),
+        hard('Một ống hình trụ hở một đầu có bán kính 4 cm, cao 15 cm. Diện tích vật liệu bằng bao nhiêu?', ['$120\\pi$ cm²', '$136\\pi$ cm²', '$152\\pi$ cm²', '$240\\pi$ cm²'], '$136\\pi$ cm²', 'open-cylinder-area', 'Diện tích gồm mặt xung quanh $120\\pi$ và một đáy $16\\pi$, tổng $136\\pi$ cm².', 'open-cylinder-area'),
+        hard('Bán kính tăng gấp đôi, chiều cao giảm còn một nửa. Thể tích hình trụ thay đổi thế nào?', ['Không đổi', 'Tăng 2 lần', 'Tăng 4 lần', 'Tăng 8 lần'], 'Tăng 2 lần', 'scale-volume', 'Hệ số thể tích là $2^2\\times\\frac12=2$.', 'mixed-scale'),
+        hard('Bể hình trụ bán kính 0,5 m, cao 2 m. Lấy $\\pi=3,14$, bể chứa được bao nhiêu lít nước?', ['157 lít', '1 570 lít', '15 700 lít', '157 000 lít'], '1 570 lít', 'capacity-conversion', '$V=3,14\\times0,5^2\\times2=1,57\\,m^3=1\\,570$ lít.', 'capacity-litres'),
       ]
     case 'cone':
       return [
@@ -371,9 +372,9 @@ function supplementalCandidates(profile: ShapeProfile): Candidate[] {
         easy('Bán kính đáy hình nón là đoạn nào?', ['Từ tâm đáy đến một điểm trên đường tròn đáy', 'Từ đỉnh đến tâm đáy', 'Từ đỉnh đến đường tròn đáy', 'Nối hai điểm bất kỳ trên mặt cong'], 'Từ tâm đáy đến một điểm trên đường tròn đáy', 'radius', 'Bán kính nằm trong mặt đáy tròn.', 'base-radius'),
         easy('Trong hình nón tròn xoay, bán kính $R$, chiều cao $h$ và đường sinh $l$ tạo thành tam giác gì?', ['Tam giác vuông', 'Tam giác đều', 'Tam giác tù', 'Tam giác không xác định'], 'Tam giác vuông', 'axial-triangle', 'Chiều cao vuông góc với bán kính đáy, còn đường sinh là cạnh huyền.', 'radius-height-generatrix'),
         easy('Khi trải mặt xung quanh hình nón, độ dài cung của hình quạt bằng đại lượng nào?', ['Chu vi đáy', 'Diện tích đáy', 'Chiều cao', 'Đường kính của hình quạt'], 'Chu vi đáy', 'net', 'Cung của hình quạt ghép vừa khít với đường tròn đáy.', 'sector-arc'),
-        hard('Hình nón có bán kính 9 cm và chiều cao 12 cm. Diện tích xung quanh bằng bao nhiêu?', ['$108\pi$ cm²', '$135\pi$ cm²', '$180\pi$ cm²', '$225\pi$ cm²'], '$135\pi$ cm²', 'pythagorean-area', 'Đường sinh $l=\sqrt{9^2+12^2}=15$ cm; $S_{xq}=\pi\times9\times15=135\pi$ cm².', 'pythagorean-lateral-area'),
-        hard('Hình nón có thể tích $192\pi$ cm³ và bán kính 8 cm. Chiều cao là bao nhiêu?', ['6 cm', '8 cm', '9 cm', '12 cm'], '9 cm', 'inverse-height', '$h=3V:(\pi R^2)=576\pi:(64\pi)=9$ cm.', 'inverse-height'),
-        hard('Một hình nón và một hình trụ cùng bán kính. Chiều cao hình nón gấp đôi chiều cao hình trụ. Thể tích nón bằng bao nhiêu thể tích trụ?', ['$\frac13$', '$\frac23$', '$\frac32$', '2'], '$\frac23$', 'volume-comparison', '$V_{nón}=\frac13\pi R^2(2h)=\frac23\pi R^2h=\frac23V_{trụ}$.', 'cone-cylinder-comparison'),
+        hard('Hình nón có bán kính 9 cm và chiều cao 12 cm. Diện tích xung quanh bằng bao nhiêu?', ['$108\\pi$ cm²', '$135\\pi$ cm²', '$180\\pi$ cm²', '$225\\pi$ cm²'], '$135\\pi$ cm²', 'pythagorean-area', 'Đường sinh $l=\\sqrt{9^2+12^2}=15$ cm; $S_{xq}=\\pi\\times9\\times15=135\\pi$ cm².', 'pythagorean-lateral-area'),
+        hard('Hình nón có thể tích $192\\pi$ cm³ và bán kính 8 cm. Chiều cao là bao nhiêu?', ['6 cm', '8 cm', '9 cm', '12 cm'], '9 cm', 'inverse-height', '$h=3V:(\\pi R^2)=576\\pi:(64\\pi)=9$ cm.', 'inverse-height'),
+        hard('Một hình nón và một hình trụ cùng bán kính. Chiều cao hình nón gấp đôi chiều cao hình trụ. Thể tích nón bằng bao nhiêu thể tích trụ?', ['$\\frac13$', '$\\frac23$', '$\\frac32$', '2'], '$\\frac23$', 'volume-comparison', '$V_{nón}=\\frac13\\pi R^2(2h)=\\frac23\\pi R^2h=\\frac23V_{trụ}$.', 'cone-cylinder-comparison'),
       ]
     case 'sphere':
       return [
@@ -383,8 +384,8 @@ function supplementalCandidates(profile: ShapeProfile): Candidate[] {
         easy('Hình cầu có bao nhiêu mặt phẳng?', ['0', '1', '2', 'Vô số'], '0', 'elements', 'Biên của hình cầu là một mặt cong, không có mặt phẳng.', 'flat-face-count'),
         easy('Bán kính hình cầu nối tâm với điểm nào?', ['Một điểm trên mặt cầu', 'Một điểm bất kỳ ngoài hình cầu', 'Tâm của một hình cầu khác', 'Một điểm trên mặt phẳng đáy'], 'Một điểm trên mặt cầu', 'radius', 'Theo định nghĩa, bán kính là đoạn từ tâm đến một điểm trên mặt cầu.', 'radius-endpoints'),
         easy('Mặt phẳng cắt hình cầu nhưng không đi qua tâm tạo ra hình tròn như thế nào so với hình tròn lớn?', ['Nhỏ hơn', 'Bằng nhau', 'Lớn hơn', 'Không tạo hình tròn'], 'Nhỏ hơn', 'cross-section', 'Hình tròn lớn chỉ xuất hiện khi mặt phẳng cắt đi qua tâm.', 'off-center-section'),
-        hard('Quả cầu có đường kính 12 cm. Thể tích bằng bao nhiêu?', ['$144\pi$ cm³', '$216\pi$ cm³', '$288\pi$ cm³', '$576\pi$ cm³'], '$288\pi$ cm³', 'diameter-volume', '$R=6$ cm nên $V=\frac43\pi\times6^3=288\pi$ cm³.', 'diameter-volume'),
-        hard('Một khối cầu rỗng có bán kính ngoài 5 cm và bán kính trong 3 cm. Thể tích vật liệu bằng bao nhiêu?', ['$\frac{98\pi}{3}$ cm³', '$\frac{196\pi}{3}$ cm³', '$\frac{392\pi}{3}$ cm³', '$\frac{500\pi}{3}$ cm³'], '$\frac{392\pi}{3}$ cm³', 'spherical-shell-volume', '$V=\frac43\pi(5^3-3^3)=\frac43\pi\times98=\frac{392\pi}{3}$ cm³.', 'spherical-shell-volume'),
+        hard('Quả cầu có đường kính 12 cm. Thể tích bằng bao nhiêu?', ['$144\\pi$ cm³', '$216\\pi$ cm³', '$288\\pi$ cm³', '$576\\pi$ cm³'], '$288\\pi$ cm³', 'diameter-volume', '$R=6$ cm nên $V=\\frac43\\pi\\times6^3=288\\pi$ cm³.', 'diameter-volume'),
+        hard('Một khối cầu rỗng có bán kính ngoài 5 cm và bán kính trong 3 cm. Thể tích vật liệu bằng bao nhiêu?', ['$\\frac{98\\pi}{3}$ cm³', '$\\frac{196\\pi}{3}$ cm³', '$\\frac{392\\pi}{3}$ cm³', '$\\frac{500\\pi}{3}$ cm³'], '$\\frac{392\\pi}{3}$ cm³', 'spherical-shell-volume', '$V=\\frac43\\pi(5^3-3^3)=\\frac43\\pi\\times98=\\frac{392\\pi}{3}$ cm³.', 'spherical-shell-volume'),
         hard('Bán kính tăng 3 lần. Tỉ số giữa hệ số tăng thể tích và hệ số tăng diện tích là bao nhiêu?', ['1', '2', '3', '9'], '3', 'scale-comparison', 'Thể tích tăng $3^3=27$ lần, diện tích tăng $3^2=9$ lần; tỉ số là $27:9=3$.', 'scale-area-volume'),
       ]
   }
@@ -718,7 +719,7 @@ function buildShapeBank(profile: ShapeProfile): CanonicalQuestion[] {
   }))
 }
 
-export const CANONICAL_QUESTION_BANKS: Record<CoreLessonKey, readonly CanonicalQuestion[]> = {
+const BASE_CANONICAL_QUESTION_BANKS: Record<CoreLessonKey, readonly CanonicalQuestion[]> = {
   cube: buildShapeBank(SHAPE_PROFILES.cube),
   rectangular_prism: buildShapeBank(SHAPE_PROFILES.rectangular_prism),
   triangular_prism: buildShapeBank(SHAPE_PROFILES.triangular_prism),
@@ -729,6 +730,48 @@ export const CANONICAL_QUESTION_BANKS: Record<CoreLessonKey, readonly CanonicalQ
   cone: buildShapeBank(SHAPE_PROFILES.cone),
   sphere: buildShapeBank(SHAPE_PROFILES.sphere),
 }
+
+const EXPANDED_QUESTION_BANKS: Record<CoreLessonKey, readonly CanonicalQuestion[]> = {
+  cube: expandShapeQuestionBank('cube', BASE_CANONICAL_QUESTION_BANKS.cube),
+  rectangular_prism: expandShapeQuestionBank('rectangular_prism', BASE_CANONICAL_QUESTION_BANKS.rectangular_prism),
+  triangular_prism: expandShapeQuestionBank('triangular_prism', BASE_CANONICAL_QUESTION_BANKS.triangular_prism),
+  quadrilateral_prism: expandShapeQuestionBank('quadrilateral_prism', BASE_CANONICAL_QUESTION_BANKS.quadrilateral_prism),
+  triangular_pyramid: expandShapeQuestionBank('triangular_pyramid', BASE_CANONICAL_QUESTION_BANKS.triangular_pyramid),
+  square_pyramid: expandShapeQuestionBank('square_pyramid', BASE_CANONICAL_QUESTION_BANKS.square_pyramid),
+  cylinder: expandShapeQuestionBank('cylinder', BASE_CANONICAL_QUESTION_BANKS.cylinder),
+  cone: expandShapeQuestionBank('cone', BASE_CANONICAL_QUESTION_BANKS.cone),
+  sphere: expandShapeQuestionBank('sphere', BASE_CANONICAL_QUESTION_BANKS.sphere),
+}
+
+function disambiguateCrossShapePrompts(
+  banks: Record<CoreLessonKey, readonly CanonicalQuestion[]>,
+): Record<CoreLessonKey, readonly CanonicalQuestion[]> {
+  const promptOccurrences = new Map<string, number>()
+  const contexts: Record<QuestionVisualType, string[]> = {
+    text: ['Trong chủ đề đang học', 'Khi ôn lại chủ đề này', 'Trong một bài toán cùng dạng'],
+    svg: ['Dựa vào sơ đồ của bài học này', 'Quan sát kỹ các yếu tố trên sơ đồ', 'Khi đổi hướng nhìn của sơ đồ'],
+    photo: ['Quan sát kỹ vật thể trong ảnh', 'Bỏ qua chi tiết trang trí của vật thể', 'Đối chiếu đường bao chính của vật thể'],
+    mixed: ['Quan sát lần lượt các hình minh họa', 'So sánh đặc trưng của các lựa chọn', 'Đối chiếu bốn hình trước khi chọn'],
+  }
+
+  const result = {} as Record<CoreLessonKey, readonly CanonicalQuestion[]>
+  for (const shapeKey of Object.keys(banks) as CoreLessonKey[]) {
+    result[shapeKey] = banks[shapeKey].map((question) => {
+      const occurrence = (promptOccurrences.get(question.prompt) ?? 0) + 1
+      promptOccurrences.set(question.prompt, occurrence)
+      if (occurrence === 1) return question
+      const options = contexts[question.visualType ?? 'text']
+      const context = options[(occurrence - 2) % options.length]!
+      return {
+        ...question,
+        prompt: `${context}, ${question.prompt[0]!.toLocaleLowerCase('vi')}${question.prompt.slice(1)}`,
+      }
+    })
+  }
+  return result
+}
+
+export const CANONICAL_QUESTION_BANKS = disambiguateCrossShapePrompts(EXPANDED_QUESTION_BANKS)
 
 export const ALL_CANONICAL_QUESTIONS = Object.values(CANONICAL_QUESTION_BANKS).flat()
 

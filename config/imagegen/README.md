@@ -25,3 +25,29 @@ OPENAI_API_KEY=9router-local \
 Do not use ImageGen for dimension-sensitive diagrams, nets, mathematical
 labels, or measurement text. Those assets stay deterministic and should be
 redrawn as SVG when upgraded.
+
+## Expanded 1,800-question bank
+
+Create the reproducible 216-object manifest, generate the review PNGs, then
+publish optimized WebP files:
+
+```bash
+pnpm question-bank:imagegen-manifest
+
+OPENAI_BASE_URL=http://127.0.0.1:20128/v1 \
+OPENAI_API_KEY=9router-local \
+"$HOME/.codex/venvs/imagegen/bin/python" \
+"$HOME/.codex/skills/.system/imagegen/scripts/image_gen.py" generate-batch \
+  --input config/imagegen/question-bank-1800-prompts.jsonl \
+  --out-dir output/imagegen/question-bank-1800 \
+  --model gpt-image-2 \
+  --quality medium \
+  --output-format png \
+  --concurrency 3
+
+pnpm question-bank:publish-images
+```
+
+ImageGen never renders mathematical labels. The application adds exact
+geometry, dimensions, highlights and comparison labels with deterministic SVG
+and HTML overlays.

@@ -44,11 +44,11 @@ describe('nine-shape go-live readiness', () => {
     }
 
     const questions = CANONICAL_QUESTION_BANKS[lessonKey]
-    expect(questions).toHaveLength(50)
-    expect(questions.filter((question) => question.difficulty === 'easy')).toHaveLength(20)
-    expect(questions.filter((question) => question.difficulty === 'medium')).toHaveLength(20)
-    expect(questions.filter((question) => question.difficulty === 'hard')).toHaveLength(10)
-    expect(questions.filter((question) => question.type === 'choice_blank').length).toBeGreaterThanOrEqual(15)
+    expect(questions).toHaveLength(200)
+    expect(questions.filter((question) => question.difficulty === 'easy')).toHaveLength(80)
+    expect(questions.filter((question) => question.difficulty === 'medium')).toHaveLength(80)
+    expect(questions.filter((question) => question.difficulty === 'hard')).toHaveLength(40)
+    expect(questions.filter((question) => question.type === 'choice_blank')).toHaveLength(50)
     expect(questions.every((question) => Boolean(question.answer) && Boolean(question.explanation?.trim()))).toBe(true)
 
     const practicalActivities = getPracticalActivitiesForLesson(lessonKey)
