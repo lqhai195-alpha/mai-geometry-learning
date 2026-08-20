@@ -231,17 +231,46 @@ export function PracticePanel({
 
   useEffect(() => {
     if ((!PREVIEW_MODE && !viewerMode) || !lesson) return
+    const previewLesson = lesson
+    let cancelled = false
     setQuestionsLoading(true)
     setAssessmentSessionId(null)
     setDraftHydrated(false)
-    const selected = selectCuratedLessonAssessment(shape)
-      ?? buildLessonAssessment(shape, lesson)
-    setLocalQuestions(selected)
-    setIssuedQuestions(toPublicQuestions(selected).map(publicQuestionToUi))
-    setSaveStatus(viewerMode
-      ? 'Chế độ xem bài: chấm điểm tại máy, không lưu kết quả.'
-      : 'Chế độ công khai: kết quả không được lưu.')
-    setQuestionsLoading(false)
+    setIssuedQuestions(null)
+
+    async function loadPreviewQuestions() {
+      try {
+        if (viewerMode && !PREVIEW_MODE) {
+          const response = await fetch(`/api/staff/assessment-preview?shapeKey=${encodeURIComponent(shape)}`, {
+            cache: 'no-store',
+          })
+          const data = await response.json().catch(() => ({}))
+          if (!response.ok) throw new Error(data.error || 'Chưa tải được bộ câu hỏi xem trước.')
+          if (cancelled) return
+          setLocalQuestions(data.questions as AssessmentQuestion[])
+          setIssuedQuestions((data.publicQuestions as PublicAssessmentQuestion[]).map(publicQuestionToUi))
+          setSaveStatus('Chế độ xem bài: nội dung giống học sinh, kết quả không lưu.')
+          return
+        }
+
+        const selected = selectCuratedLessonAssessment(shape)
+          ?? buildLessonAssessment(shape, previewLesson)
+        if (cancelled) return
+        setLocalQuestions(selected)
+        setIssuedQuestions(toPublicQuestions(selected).map(publicQuestionToUi))
+        setSaveStatus('Chế độ công khai: kết quả không được lưu.')
+      } catch (error) {
+        if (cancelled) return
+        setLocalQuestions([])
+        setIssuedQuestions([])
+        setSaveStatus(error instanceof Error ? error.message : 'Chưa tải được bộ câu hỏi xem trước.')
+      } finally {
+        if (!cancelled) setQuestionsLoading(false)
+      }
+    }
+
+    void loadPreviewQuestions()
+    return () => { cancelled = true }
   }, [attemptRevision, lesson, shape, viewerMode])
 
   useEffect(() => {

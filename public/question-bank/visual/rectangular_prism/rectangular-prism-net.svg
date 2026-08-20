@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" role="img" aria-labelledby="title desc">
+  <title id="title">Hình khai triển của hình hộp chữ nhật</title>
+  <desc id="desc">Bốn mặt bên cao 4 cm, rộng xen kẽ 5 cm và 8 cm, kèm hai mặt đáy 8 cm nhân 5 cm.</desc>
+  <rect width="760" height="420" rx="28" fill="#fbfdf8"/>
+  <g transform="translate(75 165)" stroke="#24445d" stroke-width="4" stroke-linejoin="round">
+    <path d="M0 0h90v72H0z" fill="#b7e4c7"/>
+    <path d="M90 0h144v72H90z" fill="#95d5b2"/>
+    <path d="M234 0h90v72h-90z" fill="#b7e4c7"/>
+    <path d="M324 0h144v72H324z" fill="#95d5b2"/>
+    <path d="M90-90h144V0H90z" fill="#ffe590"/>
+    <path d="M90 72h144v90H90z" fill="#ffe590"/>
+  </g>
+  <g fill="#18354a" font-family="Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle">
+    <text x="120" y="207">5 cm</text>
+    <text x="237" y="207">8 cm</text>
+    <text x="354" y="207">5 cm</text>
+    <text x="471" y="207">8 cm</text>
+    <text x="237" y="120">8 cm × 5 cm</text>
+    <text x="237" y="306">8 cm × 5 cm</text>
+  </g>
+  <path d="M57 165v72" stroke="#e76f51" stroke-width="3"/>
+  <path d="M48 165h18M48 237h18" stroke="#e76f51" stroke-width="3"/>
+  <text x="34" y="207" fill="#b4442e" font-family="Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" transform="rotate(-90 34 207)">4 cm</text>
+</svg>

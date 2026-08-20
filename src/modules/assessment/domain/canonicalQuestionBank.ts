@@ -9,6 +9,7 @@ import { SPHERE_QUESTION_BANK } from './sphereQuestionBank'
 import { SQUARE_PYRAMID_QUESTION_BANK } from './squarePyramidQuestionBank'
 import { TRIANGULAR_PRISM_QUESTION_BANK } from './triangularPrismQuestionBank'
 import { TRIANGULAR_PYRAMID_QUESTION_BANK } from './triangularPyramidQuestionBank'
+import { SOURCE_VISUAL_QUESTION_BANKS } from './sourceVisualQuestionBank'
 
 export type CanonicalQuestion = AssessmentQuestion & {
   shapeKey: CoreLessonKey
@@ -439,6 +440,32 @@ function normalizeCurrentQuestion(profile: ShapeProfile, question: AssessmentQue
   }
 }
 
+function normalizeSourceVisualQuestion(profile: ShapeProfile, question: AssessmentQuestion, index: number): CanonicalQuestion {
+  const options = Array.isArray(question.options) && question.options.every((value) => typeof value === 'string')
+    ? question.options as string[]
+    : []
+  const answerIndex = options.findIndex((option) => option === question.answer)
+  const skill = question.skill ?? 'application'
+  return {
+    ...question,
+    id: `source-${profile.key}-${index + 1}`,
+    type: 'choice',
+    shapeKey: profile.key,
+    canonicalKey: `${profile.key}.source-visual.${index + 1}`,
+    variantFamilyId: `${profile.key}.source-visual.${question.sourceItemNo ?? index + 1}`,
+    gradeLevel: profile.gradeLevel,
+    skill,
+    skillCode: question.skillCode ?? skill,
+    subtopicCode: question.subtopicCode ?? 'visual-application',
+    correctOptionId: answerIndex >= 0 ? `option-${answerIndex + 1}` : undefined,
+    answerSpec: { kind: 'choice', expected: question.answer },
+    sourceKind: question.sourceKind ?? 'teacher_source_visual',
+    sourceFile: question.sourceFile ?? profile.sourceFile,
+    status: 'published',
+    isAiGenerated: question.isAiGenerated ?? false,
+  }
+}
+
 function materializeCandidate(profile: ShapeProfile, candidate: Candidate, index: number): CanonicalQuestion {
   const options = [...new Set(candidate.options)]
   const answer = candidate.answer ?? options[0]!
@@ -475,8 +502,10 @@ function materializeCandidate(profile: ShapeProfile, candidate: Candidate, index
 }
 
 function buildShapeBank(profile: ShapeProfile): CanonicalQuestion[] {
+  const sourceVisual = SOURCE_VISUAL_QUESTION_BANKS[profile.key]
+    .map((question, index) => normalizeSourceVisualQuestion(profile, question, index))
   const current = CURRENT_BANKS[profile.key].map((question, index) => normalizeCurrentQuestion(profile, question, index))
-  const seen = new Set(current.map((question) => question.prompt.trim()))
+  const seen = new Set([...sourceVisual, ...current].map((question) => question.prompt.trim()))
   const generated = generatedCandidates(profile)
     .filter((candidate) => {
       const key = candidate.prompt.trim()
@@ -485,7 +514,9 @@ function buildShapeBank(profile: ShapeProfile): CanonicalQuestion[] {
       return true
     })
     .map((candidate, index) => materializeCandidate(profile, candidate, index))
-  const merged = [...current, ...generated]
+  // Source visual questions take priority so the fixed-size bank does not
+  // discard the teacher-authored real-world applications in favor of variants.
+  const merged = [...sourceVisual, ...current, ...generated]
   if (merged.length < 50) throw new Error(`${profile.key} question bank only has ${merged.length} questions; expected at least 50.`)
 
   const selected = new Map<string, CanonicalQuestion>()
@@ -520,6 +551,7 @@ function buildShapeBank(profile: ShapeProfile): CanonicalQuestion[] {
   const blankCandidates = questions.filter((question) => (
     question.type === 'choice'
     && ['formula', 'calculation'].includes(question.skill ?? '')
+    && question.assetSpec?.kind !== 'question-image'
   ))
   for (const question of blankCandidates) {
     if (blankCount >= 15) break

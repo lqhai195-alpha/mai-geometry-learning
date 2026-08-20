@@ -67,7 +67,23 @@ function SphereDiagram() {
 }
 
 export function QuestionAssetFigure({ assetSpec }: { assetSpec: AssetSpec }) {
-  if (!assetSpec || assetSpec.kind !== 'shape-diagram' || typeof assetSpec.shapeKey !== 'string') return null
+  if (!assetSpec) return null
+
+  if (assetSpec.kind === 'question-image' && typeof assetSpec.src === 'string') {
+    const alt = typeof assetSpec.alt === 'string' && assetSpec.alt.trim()
+      ? assetSpec.alt
+      : 'Hình minh họa cho câu hỏi'
+    const caption = typeof assetSpec.caption === 'string' ? assetSpec.caption : null
+    return (
+      <figure className="question-asset-figure question-asset-figure--image">
+        {/* Static, versioned question assets must preserve their original geometry. */}
+        <img src={assetSpec.src} alt={alt} loading="lazy" decoding="async" />
+        {caption && <figcaption>{caption}</figcaption>}
+      </figure>
+    )
+  }
+
+  if (assetSpec.kind !== 'shape-diagram' || typeof assetSpec.shapeKey !== 'string') return null
   const shapeKey = assetSpec.shapeKey
   return (
     <figure className="question-asset-figure">

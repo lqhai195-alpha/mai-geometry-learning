@@ -106,23 +106,42 @@ function selectByTargets(input: {
   count: number
   targets: Record<QuestionDifficulty, number>
   random: () => number
+  requireVisual?: boolean
 }) {
   const selected: AssessmentQuestion[] = []
   const selectedIds = new Set<string>()
   const selectedFamilies = new Set<string>()
+  const remainingTargets = { ...input.targets }
+  function add(question: AssessmentQuestion) {
+    selectedIds.add(question.id)
+    if (question.variantFamilyId) selectedFamilies.add(question.variantFamilyId)
+    selected.push(question)
+  }
   function take(candidates: AssessmentQuestion[], count: number) {
     for (const question of shuffled(candidates, input.random)) {
       if (selected.length >= input.count || count <= 0) break
       if (selectedIds.has(question.id)) continue
       if (question.variantFamilyId && selectedFamilies.has(question.variantFamilyId)) continue
-      selectedIds.add(question.id)
-      if (question.variantFamilyId) selectedFamilies.add(question.variantFamilyId)
-      selected.push(question)
+      add(question)
       count -= 1
     }
   }
+
+  if (input.requireVisual) {
+    const visualCandidates = shuffled(input.questions.filter((question) => (
+      question.assetSpec?.kind === 'question-image'
+      && question.difficulty
+      && remainingTargets[question.difficulty] > 0
+    )), input.random)
+    const visual = visualCandidates[0]
+    if (visual?.difficulty) {
+      add(visual)
+      remainingTargets[visual.difficulty] -= 1
+    }
+  }
+
   for (const difficulty of DIFFICULTIES) {
-    take(input.questions.filter((question) => question.difficulty === difficulty), input.targets[difficulty])
+    take(input.questions.filter((question) => question.difficulty === difficulty), remainingTargets[difficulty])
   }
   if (selected.length < input.count) take(input.questions, input.count - selected.length)
   if (selected.length !== input.count) return null
@@ -158,6 +177,7 @@ export async function selectPublishedStandardAssessment(input: {
     count: 10,
     targets: { easy: 4, medium: 4, hard: 2 },
     random,
+    requireVisual: true,
   })
 }
 
@@ -174,6 +194,7 @@ export async function selectPublishedClassroomAssessment(input: {
     count: input.questionCount,
     targets: targetCounts(input.questionCount, EXAM_WEIGHTS[input.difficulty]),
     random,
+    requireVisual: input.questionCount >= 5,
   })
 }
 

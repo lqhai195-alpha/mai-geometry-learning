@@ -3301,6 +3301,8 @@ body:has(.geo-workbench) .site-footer { display: none; }
 
 .question-asset-figure { width:min(100%,22rem); margin:.85rem auto .25rem; border:1px solid rgb(var(--theme-accent-rgb) / .18); border-radius:1rem; background:linear-gradient(145deg,rgb(var(--theme-surface-rgb) / .96),rgb(var(--theme-accent-rgb) / .045)); padding:.65rem .75rem .5rem; box-shadow:0 12px 30px rgb(20 55 84 / .06); }
 .question-asset-figure svg { display:block; width:100%; height:auto; max-height:13rem; }
+.question-asset-figure--image { width:min(100%,30rem); padding:.7rem; overflow:hidden; }
+.question-asset-figure--image img { display:block; width:100%; height:clamp(10rem,30vw,18rem); border-radius:.7rem; background:#fff; object-fit:contain; }
 .question-asset-figure figcaption { margin-top:.2rem; color:var(--student-muted); font-size:var(--text-label); line-height:1.4; text-align:center; }
 .question-inline-blank { display:inline-block; min-width:5.5rem; margin-inline:.2rem; border-bottom:2px solid rgb(var(--theme-accent-rgb) / .7); color:transparent; line-height:1.05; vertical-align:baseline; }
 

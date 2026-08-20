@@ -37,6 +37,7 @@ yarn-error.log*
 /coverage
 /.playwright-cli/
 /output/playwright/
+/tmp/
 
 # typescript
 *.tsbuildinfo

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" role="img" aria-labelledby="title desc">
+  <title id="title">Khối gỗ dạng lăng trụ đứng tam giác</title>
+  <desc id="desc">Tam giác đáy vuông có hai cạnh góc vuông 60 cm và 90 cm, chiều dài lăng trụ 70 cm.</desc>
+  <rect width="720" height="480" rx="28" fill="#fbfdff"/>
+  <g transform="translate(85 60)" stroke="#253f52" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M65 300L300 345 505 245 65 300Z" fill="#e9c69a"/>
+    <path d="M300 345L505 245 505 85 300 345Z" fill="#dcae78"/>
+    <path d="M65 300L245 45 505 85 300 345Z" fill="#f1d3aa"/>
+    <path d="M245 45L245 205 65 300" stroke-dasharray="11 10"/>
+    <path d="M245 205L505 245" stroke-dasharray="11 10"/>
+    <path d="M245 205L505 85" stroke-dasharray="11 10"/>
+    <path d="M476 239v-30h29" stroke="#d7553b" stroke-width="4"/>
+  </g>
+  <g fill="#1676a4" font-family="Arial, sans-serif" font-size="27" font-weight="700">
+    <text x="313" y="446" text-anchor="middle">70 cm</text>
+    <text x="602" y="228">60 cm</text>
+    <text x="520" y="383" transform="rotate(-25 520 383)">90 cm</text>
+  </g>
+</svg>
