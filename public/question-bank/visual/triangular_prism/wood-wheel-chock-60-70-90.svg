@@ -1,19 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" role="img" aria-labelledby="title desc">
   <title id="title">Khối gỗ dạng lăng trụ đứng tam giác</title>
-  <desc id="desc">Tam giác đáy vuông có hai cạnh góc vuông 60 cm và 90 cm, chiều dài lăng trụ 70 cm.</desc>
+  <desc id="desc">Hai đáy là tam giác vuông bằng nhau, có hai cạnh góc vuông 60 cm và 90 cm; chiều dài lăng trụ là 70 cm.</desc>
   <rect width="720" height="480" rx="28" fill="#fbfdff"/>
-  <g transform="translate(85 60)" stroke="#253f52" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M65 300L300 345 505 245 65 300Z" fill="#e9c69a"/>
-    <path d="M300 345L505 245 505 85 300 345Z" fill="#dcae78"/>
-    <path d="M65 300L245 45 505 85 300 345Z" fill="#f1d3aa"/>
-    <path d="M245 45L245 205 65 300" stroke-dasharray="11 10"/>
-    <path d="M245 205L505 245" stroke-dasharray="11 10"/>
-    <path d="M245 205L505 85" stroke-dasharray="11 10"/>
-    <path d="M476 239v-30h29" stroke="#d7553b" stroke-width="4"/>
+  <g stroke="#253f52" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M410 350 580 350 315 280 145 280Z" fill="#e4b77f"/>
+    <path d="M580 350 580 185 315 115 315 280Z" fill="#d9a467"/>
+    <path d="M410 350 580 185 315 115 145 280Z" fill="#f1d3aa"/>
+    <path d="M410 350 580 350 580 185Z" fill="#efc58f"/>
+    <path d="M145 280 315 280 315 115Z" fill="none" stroke-dasharray="11 10"/>
+    <path d="M560 350v-20h20" fill="none" stroke="#d7553b" stroke-width="4"/>
   </g>
-  <g fill="#1676a4" font-family="Arial, sans-serif" font-size="27" font-weight="700">
-    <text x="313" y="446" text-anchor="middle">70 cm</text>
-    <text x="602" y="228">60 cm</text>
-    <text x="520" y="383" transform="rotate(-25 520 383)">90 cm</text>
+  <g stroke="#1676a4" stroke-width="3" fill="none" stroke-linecap="round">
+    <path d="M410 382h170M410 374v16M580 374v16"/>
+    <path d="M612 185v165M604 185h16M604 350h16"/>
+    <path d="M140 320 405 390M137 311l6 18M402 381l6 18"/>
+  </g>
+  <g fill="#1676a4" font-family="Arial, sans-serif" font-size="25" font-weight="700">
+    <text x="495" y="416" text-anchor="middle">90 cm</text>
+    <text x="628" y="275">60 cm</text>
+    <text x="255" y="388" text-anchor="middle" transform="rotate(15 255 388)">70 cm</text>
+  </g>
+  <g fill="#253f52" font-family="Arial, sans-serif" font-size="20" font-weight="700">
+    <text x="398" y="370">A</text><text x="584" y="370">B</text><text x="588" y="181">C</text>
+    <text x="127" y="281">A′</text><text x="301" y="302">B′</text><text x="301" y="105">C′</text>
   </g>
 </svg>

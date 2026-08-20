@@ -57,6 +57,7 @@ export interface GeometrySpec {
     b?: number    // second side (rectangle, isosceles leg), default 1
     h?: number    // height, default 1
     r?: number    // radius, default 1
+    l?: number    // slant height for cones
     a2?: number   // angle in degrees (for angle / sector), default 60
     d1?: number   // first diagonal (rhombus), default 1
     d2?: number   // second diagonal (rhombus), default 1

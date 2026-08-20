@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" role="img" aria-labelledby="title desc">
+  <title id="title">Cây thông bốn tầng hình chóp tứ giác có trục đỡ</title>
+  <desc id="desc">Các lỗ tại tâm đáy vuông và đỉnh chóp thẳng hàng với ống hút giấy; vòng chặn đỡ từng tầng từ bên dưới.</desc>
+  <rect width="960" height="640" rx="32" fill="#f6fbf8"/>
+  <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35">
+    <text x="48" y="58" font-size="28" font-weight="800">Lắp bốn chóp vuông trên một trục giấy</text>
+    <text x="48" y="90" font-size="18" fill="#557169">Tạo lỗ trước khi dán kín · dùng vòng chặn để đỡ từng tầng</text>
+  </g>
+  <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35" text-anchor="middle">
+    <g transform="translate(48 142)">
+      <rect width="264" height="410" rx="24" fill="#fff" stroke="#d5e8df" stroke-width="3"/>
+      <text x="132" y="42" font-size="18" font-weight="800">1 · Hai lỗ thẳng tâm</text>
+      <path d="M132 82 40 270h184Z" fill="#a7dbc5" stroke="#173d35" stroke-width="4"/>
+      <path d="M40 270 132 314l92-44Z" fill="#f2c7a2" stroke="#173d35" stroke-width="4"/>
+      <circle cx="132" cy="82" r="8" fill="#ec7b43"/>
+      <circle cx="132" cy="294" r="8" fill="#ec7b43"/>
+      <path d="M132 82v212" stroke="#ec7b43" stroke-width="3" stroke-dasharray="8 7"/>
+      <text x="132" y="358" font-size="16" fill="#557169">Đỉnh S và tâm O</text>
+      <text x="132" y="383" font-size="16" fill="#557169">nằm trên cùng một trục</text>
+    </g>
+    <g transform="translate(348 142)">
+      <rect width="264" height="410" rx="24" fill="#fff" stroke="#d5e8df" stroke-width="3"/>
+      <text x="132" y="42" font-size="18" font-weight="800">2 · Trục và vòng chặn</text>
+      <rect x="123" y="82" width="18" height="244" rx="9" fill="#f2ad76" stroke="#173d35" stroke-width="3"/>
+      <rect x="35" y="326" width="194" height="22" rx="5" fill="#b9e4d2" stroke="#173d35" stroke-width="3"/>
+      <g fill="#173d35">
+        <rect x="102" y="144" width="60" height="13" rx="6"/>
+        <rect x="94" y="202" width="76" height="13" rx="6"/>
+        <rect x="84" y="262" width="96" height="13" rx="6"/>
+      </g>
+      <text x="132" y="378" font-size="16" fill="#557169">Vòng chặn ôm quanh trục</text>
+      <text x="132" y="402" font-size="16" fill="#557169">và nằm dưới mặt đáy</text>
+    </g>
+    <g transform="translate(648 142)">
+      <rect width="264" height="410" rx="24" fill="#fff" stroke="#d5e8df" stroke-width="3"/>
+      <text x="132" y="42" font-size="18" font-weight="800">3 · Tầng lớn ở dưới</text>
+      <rect x="127" y="76" width="10" height="278" rx="5" fill="#f2ad76"/>
+      <path d="M132 76 96 143h72Z" fill="#8bc9ae" stroke="#173d35" stroke-width="3"/>
+      <path d="M132 128 78 220h108Z" fill="#64b391" stroke="#173d35" stroke-width="3"/>
+      <path d="M132 194 56 302h152Z" fill="#419a77" stroke="#173d35" stroke-width="3"/>
+      <path d="M132 268 30 380h204Z" fill="#247d5e" stroke="#173d35" stroke-width="3"/>
+      <rect x="22" y="380" width="220" height="18" rx="5" fill="#f2c7a2" stroke="#173d35" stroke-width="3"/>
+    </g>
+  </g>
+  <text x="480" y="606" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="17" fill="#7d4b2e">Kiểm tra trục vuông góc với đế trước khi luồn tầng đầu tiên để cây không bị nghiêng.</text>
+</svg>

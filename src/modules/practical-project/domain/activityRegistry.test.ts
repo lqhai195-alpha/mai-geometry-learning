@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { getPracticalActivitiesForLesson } from './activityRegistry'
 
@@ -24,9 +26,37 @@ describe('practical activity registry', () => {
         expect(versionIds.has(activity.versionId)).toBe(false)
         versionIds.add(activity.versionId)
         expect(activity.steps.length).toBeGreaterThanOrEqual(activity.kind === 'basic_build' ? 7 : 6)
-        expect(activity.steps.every((step) => step.diagram?.endsWith('.webp'))).toBe(true)
+        expect(activity.materials.length).toBeGreaterThanOrEqual(4)
+        expect(activity.safetyNotes.length).toBeGreaterThanOrEqual(2)
+        expect(activity.checklist.length).toBeGreaterThanOrEqual(4)
+
+        const stepIds = new Set<string>()
+        for (const step of activity.steps) {
+          expect(stepIds.has(step.id)).toBe(false)
+          stepIds.add(step.id)
+          expect(step.title.trim().length).toBeGreaterThan(0)
+          expect(step.instruction.trim().length).toBeGreaterThan(30)
+          expect(step.diagram).toMatch(/\.(svg|webp)$/)
+          expect(existsSync(join(process.cwd(), 'public', step.diagram!.replace(/^\//, '')))).toBe(true)
+        }
       }
     }
     expect(versionIds.size).toBe(18)
+  })
+
+  it('keeps the two curved-paper builds physically constructible', () => {
+    const cylinderCreative = getPracticalActivitiesForLesson('cylinder')
+      .find((activity) => activity.kind === 'creative_build')!
+    expect(cylinderCreative.steps.find((step) => step.id === 'draw-body-base')?.instruction)
+      .toContain('dải tai')
+    expect(cylinderCreative.steps.find((step) => step.id === 'reinforce-base')?.diagram)
+      .toBe('/practical/cylinder/pencil-holder-guide.svg')
+
+    const sphereBasic = getPracticalActivitiesForLesson('sphere')
+      .find((activity) => activity.kind === 'basic_build')!
+    expect(sphereBasic.steps.find((step) => step.id === 'close-sphere')?.instruction)
+      .toContain('không phải đường cắt ngang xích đạo')
+    expect(sphereBasic.steps.find((step) => step.id === 'close-sphere')?.diagram)
+      .toBe('/practical/sphere/globe-assembly.svg')
   })
 })

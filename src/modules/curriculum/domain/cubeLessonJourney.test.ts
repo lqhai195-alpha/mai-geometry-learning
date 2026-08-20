@@ -57,4 +57,10 @@ describe('cube lesson journey', () => {
     expect(getLessonSections('cylinder')).toHaveLength(7)
     expect(getLessonSections('cube').slice(5).every((section) => section.progressDomain === 'practical')).toBe(true)
   })
+
+  it('keeps shared section copy neutral so one shape does not leak into another lesson', () => {
+    const sharedCopy = CUBE_LESSON_SECTIONS.map((section) => `${section.prompt} ${section.instruction}`).join(' ')
+    expect(sharedCopy).not.toContain('hình hộp chữ nhật')
+    expect(sharedCopy).not.toContain('bốn đường chéo của hình lập phương')
+  })
 })

@@ -30,8 +30,8 @@ export function buildCone(spec: GeometrySpec): GeometryModel {
   const edges: GeometryEdge[] = [
     { id: `${vS}${vO}`, from: vS, to: vO, type: 'axis', length: h, paramKey: 'h' },
     { id: `${vO}${vA}`, from: vO, to: vA, type: 'radius', length: r, paramKey: 'r' },
-    { id: `${vS}${vA}`, from: vS, to: vA, type: 'special', length: slantHeight },
-    { id: `${vS}${vB}`, from: vS, to: vB, type: 'special', length: slantHeight },
+    { id: `${vS}${vA}`, from: vS, to: vA, type: 'special', length: slantHeight, paramKey: 'l' },
+    { id: `${vS}${vB}`, from: vS, to: vB, type: 'special', length: slantHeight, paramKey: 'l' },
   ]
 
   const faces: GeometryFace[] = [

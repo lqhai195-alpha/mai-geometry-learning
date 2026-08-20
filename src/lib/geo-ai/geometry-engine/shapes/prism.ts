@@ -76,6 +76,7 @@ export function buildPrism(spec: GeometrySpec): GeometryModel {
   const measurements = {
     volume: baseArea * h,
     baseArea,
+    perimeter: a + lenBC + lenAC,
     lateralArea: faceAB + faceBC + faceAC,
     surfaceArea: 2 * baseArea + faceAB + faceBC + faceAC,
     height: h,
@@ -85,8 +86,10 @@ export function buildPrism(spec: GeometrySpec): GeometryModel {
   const constructionSteps = [
     {
       index: 0,
-      description: `Dựng đáy tam giác đều ${vA}${vB}${vC}`,
-      narration: `Dựng tam giác đều ${vA}${vB}${vC} cạnh a làm mặt đáy.`,
+      description: `Dựng đáy ${isRightTriangle ? 'tam giác vuông' : 'tam giác đều'} ${vA}${vB}${vC}`,
+      narration: isRightTriangle
+        ? `Dựng tam giác vuông ${vA}${vB}${vC}, vuông tại ${vA}, với ${vA}${vB} = a và ${vA}${vC} = b làm mặt đáy.`
+        : `Dựng tam giác đều ${vA}${vB}${vC} cạnh a làm mặt đáy.`,
       highlightVertices: [vA, vB, vC],
       highlightFaces: [`${vA}${vB}${vC}`],
       visibleVertices: [vA, vB, vC],
@@ -108,7 +111,7 @@ export function buildPrism(spec: GeometrySpec): GeometryModel {
     {
       index: 2,
       description: `Nối mặt trên ${vA1}${vB1}${vC1}`,
-      narration: `Nối ba đỉnh trên tạo thành mặt tam giác đều ${vA1}${vB1}${vC1}.`,
+      narration: `Nối ba đỉnh trên tạo thành tam giác ${vA1}${vB1}${vC1} bằng và song song với mặt đáy ${vA}${vB}${vC}.`,
       highlightVertices: [vA1, vB1, vC1],
       highlightFaces: [`${vA1}${vB1}${vC1}`],
       visibleVertices: [vA, vB, vC, vA1, vB1, vC1],

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" role="img" aria-labelledby="title desc">
+  <title id="title">Hướng dẫn làm khay dạng lăng trụ đáy hình thang</title>
+  <desc id="desc">Bản triển khai mở gồm đáy chữ nhật, hai thành bên chữ nhật và hai đầu hình thang; mặt chữ nhật phía trên được bỏ để tạo miệng khay.</desc>
+  <rect width="960" height="640" rx="32" fill="#f7fbf9"/>
+  <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35">
+    <text x="48" y="58" font-size="28" font-weight="800">Khay mở từ lăng trụ tứ giác</text>
+    <text x="48" y="90" font-size="18" fill="#557169">Giữ 2 đáy hình thang + 3 mặt chữ nhật · bỏ mặt trên</text>
+  </g>
+  <g transform="translate(76 225)" stroke="#173d35" stroke-width="4" stroke-linejoin="round">
+    <rect width="330" height="150" fill="#bde6d5"/>
+    <rect y="-94" width="330" height="94" fill="#ffe0c7"/>
+    <rect y="150" width="330" height="94" fill="#ffe0c7"/>
+    <path d="M0 0-74 30v90L0 150Z" fill="#91cfb7"/>
+    <path d="M330 0 404 30v90l-74 30Z" fill="#91cfb7"/>
+    <g fill="#fff5eb" stroke="#ec7b43" stroke-width="3" stroke-dasharray="9 7">
+      <path d="M0-94 16-116h298l16 22Z"/>
+      <path d="M0 244 16 266h298l16-22Z"/>
+      <path d="M-74 30-96 44v62l22 14Z"/>
+      <path d="M404 30 426 44v62l-22 14Z"/>
+    </g>
+  </g>
+  <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35" text-anchor="middle" font-weight="750">
+    <text x="241" y="311" font-size="20">đáy 8 × 16 cm</text>
+    <text x="241" y="188" font-size="18">thành bên 5 × 16</text>
+    <text x="241" y="448" font-size="18">thành bên 5 × 16</text>
+    <text x="64" y="309" font-size="16">đầu</text>
+    <text x="64" y="330" font-size="16">hình thang</text>
+    <text x="418" y="309" font-size="16">đầu</text>
+    <text x="418" y="330" font-size="16">hình thang</text>
+  </g>
+  <g transform="translate(590 198)" stroke="#173d35" stroke-width="4" stroke-linejoin="round">
+    <path d="M0 112 95 68l218 62-98 49Z" fill="#dff4ea"/>
+    <path d="M0 112v132l215 68V179Z" fill="#b4dfce"/>
+    <path d="M215 179 313 130v132l-98 50Z" fill="#8cc9b1"/>
+    <path d="M0 112 95 142l218-12-98 49Z" fill="#f8f1e9" stroke-dasharray="10 8"/>
+    <path d="M0 244 95 204l218 58-98 50Z" fill="#f2c69f"/>
+  </g>
+  <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35" text-anchor="middle">
+    <text x="746" y="546" font-size="23" font-weight="800">Miệng mở ở phía trên</text>
+    <text x="746" y="575" font-size="17" fill="#557169">Hai đầu hình thang phải bằng nhau</text>
+  </g>
+  <text x="48" y="620" font-family="Be Vietnam Pro, sans-serif" font-size="16" fill="#7d4b2e">Gấp thử trước khi dán; nếu hai đầu không khít, kiểm tra lại thứ tự 8 - 5 - 5 của ba mặt chữ nhật.</text>
+</svg>

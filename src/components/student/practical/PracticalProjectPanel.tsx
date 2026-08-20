@@ -66,6 +66,7 @@ export function PracticalProjectPanel({
   const [detail, setDetail] = useState<SubmissionDetail | null>(null)
   const [detailOpen, setDetailOpen] = useState(false)
   const [comment, setComment] = useState('')
+  const [zoomedDiagram, setZoomedDiagram] = useState<{ src: string; alt: string } | null>(null)
 
   const loadActivities = useCallback(async () => {
     setLoading(true)
@@ -95,7 +96,17 @@ export function PracticalProjectPanel({
     setStudentNote('')
     setDetail(null)
     setDetailOpen(false)
+    setZoomedDiagram(null)
   }, [activity?.versionId])
+
+  useEffect(() => {
+    if (!zoomedDiagram) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setZoomedDiagram(null)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [zoomedDiagram])
 
   async function chooseFiles(fileList: FileList | null) {
     const next = Array.from(fileList ?? [])
@@ -231,7 +242,15 @@ export function PracticalProjectPanel({
         </nav>
         {selectedStep && <article className="practical-step-card">
           <div><small>Bước {activity.steps.findIndex((step) => step.id === selectedStep.id) + 1}</small><h4>{selectedStep.title}</h4><p>{selectedStep.instruction}</p>{selectedStep.tip && <aside><b>Mẹo nhỏ</b>{selectedStep.tip}</aside>}</div>
-          {selectedStep.diagram && <img src={selectedStep.diagram} alt={`Minh họa ${selectedStep.title.toLowerCase()}`} decoding="async" />}
+          {selectedStep.diagram && <button
+            type="button"
+            className="practical-step-image-button"
+            onClick={() => setZoomedDiagram({ src: selectedStep.diagram!, alt: `Minh họa ${selectedStep.title.toLowerCase()}` })}
+            aria-label={`Phóng to minh họa ${selectedStep.title.toLowerCase()}`}
+          >
+            <img src={selectedStep.diagram} alt={`Minh họa ${selectedStep.title.toLowerCase()}`} decoding="async" />
+            <span>Chạm để xem lớn</span>
+          </button>}
         </article>}
       </div>
 
@@ -259,6 +278,11 @@ export function PracticalProjectPanel({
           {detail.submission.latestAttemptId && <div className="practical-comment-box"><textarea rows={2} value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Để lại lời nhắn cho giáo viên..." /><button type="button" disabled={busy || !comment.trim()} onClick={() => void sendComment()}>Gửi lời nhắn</button></div>}
         </>}
       </section>}
+
+      {zoomedDiagram && <div className="practical-image-lightbox" role="dialog" aria-modal="true" aria-label="Minh họa phóng to" onClick={() => setZoomedDiagram(null)}>
+        <button type="button" onClick={() => setZoomedDiagram(null)} aria-label="Đóng minh họa">×</button>
+        <img src={zoomedDiagram.src} alt={zoomedDiagram.alt} onClick={(event) => event.stopPropagation()} />
+      </div>}
     </div>
   )
 }

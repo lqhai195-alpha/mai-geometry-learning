@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" role="img" aria-labelledby="title desc">
+  <title id="title">Bản hướng dẫn làm hộp bút hình trụ có đáy hai lớp</title>
+  <desc id="desc">Thân hộp bút là hình chữ nhật có mép dán dọc và một hàng tai dán ở cạnh dưới, đi cùng hai hình tròn bằng nhau để tạo đáy chắc.</desc>
+  <rect width="960" height="640" rx="32" fill="#f5fbf8"/>
+  <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35">
+    <text x="48" y="58" font-size="28" font-weight="800">Hộp bút hình trụ · miệng mở, đáy hai lớp</text>
+    <text x="48" y="90" font-size="18" fill="#557169">Chỉ tạo tai dán ở cạnh dưới; cạnh trên được giữ phẳng làm miệng hộp</text>
+  </g>
+
+  <g transform="translate(54 170)" stroke="#173d35" stroke-width="4" stroke-linejoin="round">
+    <rect x="26" y="30" width="500" height="252" fill="#bde5d5"/>
+    <path d="M526 30h30v252h-30Z" fill="#fff1e5" stroke="#ec7b43" stroke-dasharray="9 7"/>
+    <path d="M26 282 40 316h24l14-34 14 34h24l14-34 14 34h24l14-34 14 34h24l14-34 14 34h24l14-34 14 34h24l14-34 14 34h24l14-34 14 34h24l14-34 14 34h24l14-34 14 34h24l14-34Z" fill="#fff1e5" stroke="#ec7b43" stroke-dasharray="9 7"/>
+    <path d="M26 30h500" stroke="#2e7652"/>
+  </g>
+
+  <g fill="none" stroke="#173d35" stroke-width="4">
+    <circle cx="755" cy="247" r="83" fill="#d9efe6"/>
+    <circle cx="755" cy="455" r="83" fill="#bde5d5"/>
+    <path d="M755 247h83M755 455h83" stroke="#ec7b43" stroke-dasharray="9 7"/>
+  </g>
+
+  <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35" font-weight="750">
+    <text x="304" y="150" font-size="18" text-anchor="middle">Cạnh trên phẳng · không có tai</text>
+    <text x="304" y="355" font-size="18" text-anchor="middle" fill="#7d4b2e">Gập hàng tai vào trong để gắn đáy</text>
+    <text x="54" y="486" font-size="20">Thân hộp</text>
+    <text x="54" y="518" font-size="17" fill="#557169">Chiều dài = 2πR · chiều cao tùy theo bút</text>
+    <text x="568" y="328" font-size="16" fill="#557169" transform="rotate(-90 568 328)">mép dán dọc 1 cm</text>
+    <text x="755" y="253" font-size="19" text-anchor="middle">R</text>
+    <text x="755" y="461" font-size="19" text-anchor="middle">R</text>
+    <text x="755" y="570" font-size="18" text-anchor="middle">Dán hai hình tròn chồng nhau</text>
+    <text x="755" y="597" font-size="16" text-anchor="middle" fill="#557169">Lớp 1 bám tai · lớp 2 gia cố bên ngoài</text>
+  </g>
+</svg>

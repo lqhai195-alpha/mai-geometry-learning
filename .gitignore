@@ -37,6 +37,7 @@ yarn-error.log*
 /coverage
 /.playwright-cli/
 /output/playwright/
+/output/imagegen/
 /tmp/
 
 # typescript

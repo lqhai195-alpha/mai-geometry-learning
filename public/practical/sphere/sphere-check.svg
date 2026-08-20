@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" role="img" aria-labelledby="title desc">
+  <title id="title">Kiểm tra mô hình cầu sau khi ghép tám múi</title>
+  <desc id="desc">Mô hình cầu kín, có hai cực, đường xích đạo, tâm ước lượng và ba đường kính gần bằng nhau.</desc>
+  <rect width="960" height="640" rx="32" fill="#f5fbf8"/>
+  <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35">
+    <text x="48" y="58" font-size="28" font-weight="800">Kiểm tra độ tròn theo ba hướng</text>
+    <text x="48" y="90" font-size="18" fill="#557169">Mô hình giấy chỉ xấp xỉ mặt cầu, không có hình khai triển phẳng chính xác</text>
+  </g>
+  <defs>
+    <radialGradient id="ball" cx="35%" cy="28%" r="72%"><stop stop-color="#e7f7f0"/><stop offset="1" stop-color="#8bcdb2"/></radialGradient>
+  </defs>
+  <circle cx="350" cy="350" r="206" fill="url(#ball)" stroke="#173d35" stroke-width="5"/>
+  <g fill="none" stroke="#4e9d7e" stroke-width="3">
+    <ellipse cx="350" cy="350" rx="206" ry="66"/>
+    <ellipse cx="350" cy="350" rx="68" ry="206"/>
+    <ellipse cx="350" cy="350" rx="145" ry="206" transform="rotate(45 350 350)" opacity=".7"/>
+    <ellipse cx="350" cy="350" rx="145" ry="206" transform="rotate(-45 350 350)" opacity=".7"/>
+  </g>
+  <g stroke="#ec7b43" stroke-width="4" stroke-linecap="round">
+    <path d="M144 350h412"/>
+    <path d="M350 144v412"/>
+    <path d="M204 204 496 496"/>
+  </g>
+  <g fill="#173d35"><circle cx="350" cy="350" r="9"/><circle cx="350" cy="144" r="7"/><circle cx="350" cy="556" r="7"/></g>
+  <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35" font-weight="750">
+    <text x="368" y="344" font-size="20">O</text>
+    <text x="366" y="137" font-size="17">cực Bắc</text>
+    <text x="366" y="582" font-size="17">cực Nam</text>
+    <text x="350" y="334" text-anchor="middle" font-size="17" fill="#7d4b2e">đường xích đạo</text>
+  </g>
+  <g transform="translate(620 170)" font-family="Be Vietnam Pro, sans-serif">
+    <rect width="284" height="340" rx="24" fill="#fff" stroke="#d5e8df" stroke-width="3"/>
+    <text x="28" y="50" font-size="22" font-weight="800" fill="#173d35">Ba phép đo</text>
+    <g font-size="18" fill="#557169">
+      <text x="28" y="102">Ngang xích đạo</text><text x="250" y="102" text-anchor="end" font-weight="800" fill="#173d35">d₁</text>
+      <text x="28" y="148">Qua hai cực</text><text x="250" y="148" text-anchor="end" font-weight="800" fill="#173d35">d₂</text>
+      <text x="28" y="194">Theo góc nghiêng</text><text x="250" y="194" text-anchor="end" font-weight="800" fill="#173d35">d₃</text>
+    </g>
+    <path d="M28 226h228" stroke="#d5e8df"/>
+    <text x="28" y="264" font-size="18" font-weight="800" fill="#168161">Đạt khi</text>
+    <text x="28" y="298" font-size="17" fill="#557169">d₁, d₂, d₃ gần bằng nhau</text>
+    <text x="28" y="328" font-size="17" fill="#557169">và R ≈ d/2</text>
+  </g>
+  <text x="48" y="616" font-family="Be Vietnam Pro, sans-serif" font-size="16" fill="#7d4b2e">Không kéo các múi giấy ra ngoài để đo; dùng thước mềm hoặc sợi dây ôm nhẹ quanh mô hình.</text>
+</svg>

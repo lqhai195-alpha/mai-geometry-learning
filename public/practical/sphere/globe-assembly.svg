@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" role="img" aria-labelledby="title desc">
+  <title id="title">Ghép và trang trí quả địa cầu từ tám múi</title>
+  <desc id="desc">Ghép tám múi xanh dương trước, căn đường xích đạo, sau đó mới dán các mảng lục địa giấy xanh lá lên bề mặt.</desc>
+  <rect width="960" height="640" rx="32" fill="#f6fbf8"/>
+  <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35">
+    <text x="48" y="58" font-size="28" font-weight="800">Ghép cầu trước · dán lục địa sau</text>
+    <text x="48" y="90" font-size="18" fill="#557169">Cách này tránh mảng màu bị lệch khi hai múi không khớp hoàn toàn</text>
+  </g>
+  <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35" text-anchor="middle">
+    <g transform="translate(50 146)">
+      <rect width="250" height="382" rx="24" fill="#fff" stroke="#d5e8df" stroke-width="3"/>
+      <text x="125" y="40" font-size="18" font-weight="800">1 · Tám múi xanh</text>
+      <g fill="#79b9de" stroke="#173d35" stroke-width="2">
+        <path d="M40 92q42 86 0 172q42-86 84-172q-42 86 0 172Z"/>
+        <path d="M126 92q42 86 0 172q42-86 84-172q-42 86 0 172Z"/>
+      </g>
+      <path d="M26 178h198" stroke="#ec7b43" stroke-width="3" stroke-dasharray="8 7"/>
+      <text x="125" y="304" font-size="16" fill="#557169">Đánh dấu giữa mỗi múi</text>
+      <text x="125" y="328" font-size="16" fill="#557169">để căn đường xích đạo</text>
+    </g>
+    <g transform="translate(355 146)">
+      <rect width="250" height="382" rx="24" fill="#fff" stroke="#d5e8df" stroke-width="3"/>
+      <text x="125" y="40" font-size="18" font-weight="800">2 · Ghép thành cầu</text>
+      <circle cx="125" cy="176" r="88" fill="#78b9df" stroke="#173d35" stroke-width="4"/>
+      <g fill="none" stroke="#4f94bd" stroke-width="2"><ellipse cx="125" cy="176" rx="30" ry="88"/><ellipse cx="125" cy="176" rx="60" ry="88"/><ellipse cx="125" cy="176" rx="88" ry="27"/></g>
+      <path d="M37 176h176" stroke="#ec7b43" stroke-width="3" stroke-dasharray="8 7"/>
+      <path d="M125 88v176" stroke="#173d35" stroke-width="3" stroke-dasharray="8 7"/>
+      <text x="125" y="304" font-size="16" fill="#557169">Khép đường nối cuối qua hai cực</text>
+      <text x="125" y="328" font-size="16" fill="#557169">Căn dấu giữa thành xích đạo</text>
+    </g>
+    <g transform="translate(660 146)">
+      <rect width="250" height="382" rx="24" fill="#fff" stroke="#d5e8df" stroke-width="3"/>
+      <text x="125" y="40" font-size="18" font-weight="800">3 · Dán mảng lục địa</text>
+      <circle cx="125" cy="176" r="88" fill="#78b9df" stroke="#173d35" stroke-width="4"/>
+      <g fill="#72b879" stroke="#2e7652" stroke-width="2">
+        <path d="M83 112 112 101l25 15-9 23-25 8-21-14Z"/>
+        <path d="M142 158 174 150l19 20-10 18-28 4-18-17Z"/>
+        <path d="M77 194 102 185l15 24-11 34-22-5-13-22Z"/>
+      </g>
+      <path d="M37 176h176" stroke="#ec7b43" stroke-width="3" stroke-dasharray="8 7"/>
+      <text x="125" y="304" font-size="16" fill="#557169">Miết giấy từ giữa ra mép</text>
+      <text x="125" y="328" font-size="16" fill="#557169">không ép bẹp quả cầu</text>
+    </g>
+  </g>
+  <text x="480" y="602" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="17" fill="#7d4b2e">Các mảng lục địa chỉ cần gợi hình và dễ nhận biết; mục tiêu chính là giữ cấu trúc hình cầu tròn, chắc.</text>
+</svg>

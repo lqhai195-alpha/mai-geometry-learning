@@ -115,7 +115,7 @@ export function buildPyramid(spec: GeometrySpec): GeometryModel {
     {
       index: 1,
       description: `Dựng đỉnh ${vS}`,
-      narration: `Dựng đỉnh ${vS} phía trên tâm đáy.`,
+      narration: `Dựng đỉnh ${vS} phía trên tâm ${vO} của đáy sao cho ${vS}${vO} vuông góc với mặt đáy và có độ dài h.`,
       highlightVertices: [vS],
       visibleVertices: [vA, vB, vC, vD, vS],
       visibleEdges: [`${vA}${vB}`, `${vB}${vC}`, `${vC}${vD}`, `${vD}${vA}`],

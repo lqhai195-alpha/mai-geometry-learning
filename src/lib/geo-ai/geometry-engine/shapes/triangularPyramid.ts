@@ -1,5 +1,5 @@
 import type { GeometrySpec, GeometryModel, GeometryVertex, GeometryEdge, GeometryFace, ShapeMeasurements, ConstructionStep } from '@/types/geo-ai'
-import { vec3, edgeLength, triangleArea } from '../types'
+import { vec3, edgeLength, midpoint, triangleArea } from '../types'
 import { buildSpecialPoints } from '../compute/intersections'
 
 export function buildTriangularPyramid(spec: GeometrySpec): GeometryModel {
@@ -16,12 +16,23 @@ export function buildTriangularPyramid(spec: GeometrySpec): GeometryModel {
   const posC = vec3(a / 2,  0, -r / 2)
   const posS = vec3(0,      h,  0)
 
+  // O and H are educational anchors, not structural vertices of the pyramid.
+  const vO = 'O'
+  const vH = 'H'
+  const posO = vec3(0, 0, 0)
+  const posH = midpoint(posA, posB)
+
   const vertices: Record<string, GeometryVertex> = {
     [vA]: { id: vA, position: posA, label: vA },
     [vB]: { id: vB, position: posB, label: vB },
     [vC]: { id: vC, position: posC, label: vC },
     [vS]: { id: vS, position: posS, label: vS },
+    [vO]: { id: vO, position: posO, label: '' },
+    [vH]: { id: vH, position: posH, label: '' },
   }
+
+  // Use the base apothem for the slant height of a regular triangular pyramid.
+  const slantHeight = Math.sqrt(h * h + (a / (2 * Math.sqrt(3))) ** 2)
 
   const edges: GeometryEdge[] = [
     { id: `${vA}${vB}`, from: vA, to: vB, type: 'base',    length: a, paramKey: 'a' },
@@ -30,11 +41,11 @@ export function buildTriangularPyramid(spec: GeometrySpec): GeometryModel {
     { id: `${vS}${vA}`, from: vS, to: vA, type: 'lateral', length: edgeLength(posS, posA) },
     { id: `${vS}${vB}`, from: vS, to: vB, type: 'lateral', length: edgeLength(posS, posB) },
     { id: `${vS}${vC}`, from: vS, to: vC, type: 'lateral', length: edgeLength(posS, posC) },
+    { id: `${vS}${vO}`, from: vS, to: vO, type: 'radius', length: h, paramKey: 'h' },
+    { id: `${vS}${vH}`, from: vS, to: vH, type: 'special', length: slantHeight },
   ]
 
   const baseArea = triangleArea(posA, posB, posC)
-  // Use apothem (inradius) for slant height: a / (2 * sqrt(3))
-  const slantHeight = Math.sqrt(h * h + (a / (2 * Math.sqrt(3))) ** 2)
 
   const faces: GeometryFace[] = [
     { id: `${vA}${vB}${vC}`, vertices: [vA, vB, vC], type: 'base',    area: baseArea },
@@ -43,7 +54,11 @@ export function buildTriangularPyramid(spec: GeometrySpec): GeometryModel {
     { id: `${vS}${vA}${vC}`, vertices: [vS, vA, vC], type: 'lateral', area: triangleArea(posS, posA, posC) },
   ]
 
-  const specialPoints = buildSpecialPoints(spec, vertices)
+  const specialPoints = [
+    ...buildSpecialPoints(spec, vertices).filter((point) => point.id !== vO && point.id !== vH),
+    { id: vO, position: posO, label: vO, description: 'Chân đường cao SO và tâm của tam giác đều ABC.' },
+    { id: vH, position: posH, label: vH, description: 'Trung điểm H của cạnh AB; SH là trung đoạn của mặt bên SAB.', onEdge: `${vA}${vB}` },
+  ]
 
   const measurements: ShapeMeasurements = {
     volume:      (baseArea * h) / 3,
@@ -68,7 +83,7 @@ export function buildTriangularPyramid(spec: GeometrySpec): GeometryModel {
     {
       index: 1,
       description: `Dựng đỉnh ${vS}`,
-      narration:   `Dựng đỉnh ${vS} phía trên tâm đáy.`,
+      narration:   `Dựng đỉnh ${vS} phía trên tâm ${vO} của đáy sao cho ${vS}${vO} vuông góc với mặt đáy và có độ dài h.`,
       highlightVertices: [vS],
       visibleVertices: [vA, vB, vC, vS],
       visibleEdges:    [`${vA}${vB}`, `${vB}${vC}`, `${vA}${vC}`],

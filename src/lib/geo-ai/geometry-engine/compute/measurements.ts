@@ -63,12 +63,20 @@ export function computeMeasurements(
       }
     }
     case 'triangular_prism': {
-      const baseArea = (Math.sqrt(3) / 4) * a * a
+      const suppliedB = spec.params.b
+      const isRightTriangle = typeof suppliedB === 'number' && suppliedB > 0
+      const baseArea = isRightTriangle
+        ? (a * suppliedB) / 2
+        : (Math.sqrt(3) / 4) * a * a
+      const perimeter = isRightTriangle
+        ? a + suppliedB + Math.sqrt(a * a + suppliedB * suppliedB)
+        : 3 * a
       return {
         volume:      baseArea * h,
         baseArea,
-        lateralArea: 3 * a * h,
-        surfaceArea: 2 * baseArea + 3 * a * h,
+        perimeter,
+        lateralArea: perimeter * h,
+        surfaceArea: 2 * baseArea + perimeter * h,
         height:      h,
       }
     }
@@ -167,9 +175,9 @@ export function formulaText(shape: GeometrySpec['shape']): FormulaSet {
       }
     case 'triangular_prism':
       return {
-        volume:      'V = (√3/4)a²h',
-        surfaceArea: 'S = 2 × (√3/4)a² + 3ah',
-        lateralArea: 'Sxq = 3ah',
+        volume:      'V = Sđáy × h',
+        surfaceArea: 'Stp = 2Sđáy + Cđáy × h',
+        lateralArea: 'Sxq = Cđáy × h',
       }
     case 'quadrilateral_prism':
       return {

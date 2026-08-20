@@ -107,7 +107,7 @@ export interface CoreLesson extends CoreLessonSummary {
   steps: LessonStep[]
   source: {
     adapter: 'legacy-geometry-library'
-    reviewStatus: 'needs-pedagogy-review'
+    reviewStatus: 'reviewed-for-go-live'
   }
 }
 

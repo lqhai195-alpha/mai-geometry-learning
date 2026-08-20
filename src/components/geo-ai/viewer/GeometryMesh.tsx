@@ -1070,23 +1070,6 @@ function WaterFill3D({ model, waterLevel }: { model: GeometryModel; waterLevel: 
     )
   }
 
-  if (shape === 'cone') {
-    // base disk at y=0, apex at y=h (lateral mesh at position [0, h/2, 0])
-    const clipPlanes = makeClip(wl * h)
-    return (
-      <group>
-        <mesh rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[r, 32]} />
-          <meshStandardMaterial {...mat} clippingPlanes={clipPlanes} clipShadows={false} />
-        </mesh>
-        <mesh position={[0, h / 2, 0]}>
-          <coneGeometry args={[r, h, 32, 1, false]} />
-          <meshStandardMaterial {...mat} clippingPlanes={clipPlanes} clipShadows={false} />
-        </mesh>
-      </group>
-    )
-  }
-
   if (shape === 'sphere') {
     // centered at origin: y ∈ [-r, r]
     const clipPlanes = makeClip(-r + wl * 2 * r)
@@ -1096,6 +1079,10 @@ function WaterFill3D({ model, waterLevel }: { model: GeometryModel; waterLevel: 
         <meshStandardMaterial {...mat} clippingPlanes={clipPlanes} clipShadows={false} />
       </mesh>
     )
+  }
+
+  if (shape === 'triangular_prism' || shape === 'quadrilateral_prism') {
+    return <PrismVolumeFill model={model} progress={wl} />
   }
 
   // Polyhedral shapes — full bounding box with clip plane at water level
@@ -1743,7 +1730,7 @@ export function GeometryMesh({
         })}
 
         {/* Special points */}
-        {!hideCurvedReferences && specialPoints.map((sp) => {
+        {!hideCurvedReferences && specialPoints.filter((sp) => !vertices[sp.id]?.label).map((sp) => {
           if (stepVisibility && !stepVisibility.vertices.includes(sp.id)) return null
           return (
             <group key={sp.id}>
@@ -1929,7 +1916,7 @@ export function GeometryMesh({
         const isSelected = selectedObjectId === edge.id
         const isHovered = hoveredObjectId === edge.id
         const isEdgeStepHighlight = stepHighlight?.edges.includes(edge.id) ?? false
-        const isRadius = edge.type === 'radius' // internal reference (height/radius) — dashed, not selectable
+        const isRadius = edge.type === 'radius'
         const showDimension = edge.paramKey
           && (givenParams === undefined || givenParams.includes(edge.paramKey))
           && effectiveParams[edge.paramKey] !== undefined
@@ -1940,29 +1927,27 @@ export function GeometryMesh({
         return (
           <group
             key={edge.id}
-            onClick={isRadius ? undefined : (e) => {
+            onClick={(e) => {
               e.stopPropagation()
               onObjectSelect(edge.id, 'edge')
             }}
-            onPointerOver={isRadius ? undefined : (e) => { e.stopPropagation(); onObjectHover?.(edge.id) }}
-            onPointerOut={isRadius ? undefined : (e) => { e.stopPropagation(); onObjectHover?.(null) }}
+            onPointerOver={(e) => { e.stopPropagation(); onObjectHover?.(edge.id) }}
+            onPointerOut={(e) => { e.stopPropagation(); onObjectHover?.(null) }}
           >
-            {!isRadius && (
-              <Line
-                points={[fromPos, toPos]}
-                color="#ffffff"
-                lineWidth={Math.max(10, edgeWidth * 6)}
-                transparent
-                opacity={0}
-                depthTest={false}
-                renderOrder={3}
-              />
-            )}
+            <Line
+              points={[fromPos, toPos]}
+              color="#ffffff"
+              lineWidth={Math.max(10, edgeWidth * 6)}
+              transparent
+              opacity={0}
+              depthTest={false}
+              renderOrder={3}
+            />
             {isRadius ? (
               <Line
                 points={[fromPos, toPos]}
-                color="#fbbf24"
-                lineWidth={1}
+                color={isSelected ? SELECTED_COLOR : isHovered ? HOVER_COLOR : '#fbbf24'}
+                lineWidth={isSelected ? 3 : isHovered ? 2 : 1}
                 dashed
                 dashSize={0.12}
                 gapSize={0.08}
@@ -2059,16 +2044,17 @@ export function GeometryMesh({
         const pos = toV3(sp.position)
         return (
           <group key={sp.id}>
-            <mesh
+            <VertexSphere
+              vertexId={sp.id}
               position={pos}
-              onClick={(e) => {
-                e.stopPropagation()
-                onObjectSelect(sp.id, 'vertex')
-              }}
-            >
-              <sphereGeometry args={[nodeRadius * 0.5, 16, 16]} />
-              <meshStandardMaterial color="#a78bfa" roughness={0.3} metalness={0.4} />
-            </mesh>
+              selected={selectedObjectId === sp.id}
+              hovered={hoveredObjectId === sp.id}
+              onObjectSelect={onObjectSelect}
+              onObjectHover={onObjectHover}
+              isStepHighlight={stepHighlight?.vertices.includes(sp.id) ?? false}
+              isMeasureSelected={measurementPoints.includes(sp.id)}
+              radius={nodeRadius * 0.6}
+            />
             {showLabels && (
               <ObjectLabel
                 id={sp.id}

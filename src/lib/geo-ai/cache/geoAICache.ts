@@ -46,6 +46,10 @@ async function loadBuilder(spec: GeometrySpec): Promise<BuildFn | null> {
         const m = await import('../geometry-engine/shapes/prism')
         return m.buildPrism
       }
+      case 'quadrilateral_prism': {
+        const m = await import('../geometry-engine/shapes/quadrilateralPrism')
+        return m.buildQuadrilateralPrism
+      }
       case 'tetrahedron': {
         const m = await import('../geometry-engine/shapes/tetrahedron')
         return m.buildTetrahedron

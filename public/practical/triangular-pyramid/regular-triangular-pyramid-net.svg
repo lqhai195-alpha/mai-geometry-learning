@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" role="img" aria-labelledby="title desc">
+  <title id="title">Bản triển khai hình chóp tam giác đều</title>
+  <desc id="desc">Một tam giác đều cạnh 8 centimet làm đáy và ba tam giác cân bằng nhau có hai cạnh bên 10 centimet.</desc>
+  <rect width="960" height="640" rx="32" fill="#f6fbf8"/>
+  <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35">
+    <text x="46" y="56" font-size="28" font-weight="800">Một đáy đều · ba mặt bên cân bằng nhau</text>
+    <text x="46" y="88" font-size="18" fill="#557169">Đáy 8 cm · mỗi cạnh bên 10 cm</text>
+  </g>
+  <g stroke="#173d35" stroke-width="4" stroke-linejoin="round">
+    <path d="M270 380 470 380 370 207Z" fill="#a8dcc7"/>
+    <path d="M270 380 470 380 370 609Z" fill="#f7cda8"/>
+    <path d="M270 380 370 207 122 179Z" fill="#cfeade"/>
+    <path d="M370 207 470 380 618 179Z" fill="#dcefe8"/>
+    <g fill="#fff5eb" stroke="#ec7b43" stroke-width="3" stroke-dasharray="9 7">
+      <path d="M122 179 115 151l237 27 18 29Z"/>
+      <path d="M618 179 625 151l-237 27-18 29Z"/>
+      <path d="M370 609 346 623l-91-224 15-19Z"/>
+    </g>
+  </g>
+  <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35" text-anchor="middle" font-weight="750">
+    <text x="370" y="316" font-size="20">đáy đều</text>
+    <text x="370" y="342" font-size="18">8 - 8 - 8 cm</text>
+    <text x="218" y="264" font-size="18">mặt bên cân</text>
+    <text x="522" y="264" font-size="18">mặt bên cân</text>
+    <text x="370" y="498" font-size="18">mặt bên cân</text>
+  </g>
+  <g transform="translate(690 180)" stroke="#173d35" stroke-width="4" stroke-linejoin="round">
+    <path d="M112 0 0 224l112 72Z" fill="#b9e3d2"/>
+    <path d="M112 0 224 224l-112 72Z" fill="#8dceb5"/>
+    <path d="M0 224 224 224l-112 72Z" fill="#f4c79f"/>
+    <path d="M112 0v296" fill="none" stroke="#ec7b43" stroke-dasharray="9 7"/>
+  </g>
+  <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35" text-anchor="middle">
+    <text x="792" y="514" font-size="20" font-weight="800">Đỉnh S nằm trên tâm đáy</text>
+    <text x="792" y="542" font-size="14" fill="#557169">Không bắt buộc bốn mặt đều là tam giác đều</text>
+  </g>
+  <text x="46" y="616" font-family="Be Vietnam Pro, sans-serif" font-size="16" fill="#7d4b2e">Dùng compa bán kính 10 cm từ hai đầu mỗi cạnh đáy; giao hai cung là đỉnh ngoài của mặt bên.</text>
+</svg>

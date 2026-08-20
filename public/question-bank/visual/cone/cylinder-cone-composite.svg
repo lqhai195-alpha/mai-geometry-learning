@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 520" role="img" aria-labelledby="title desc">
   <title id="title">Dụng cụ ghép từ hình trụ và hình nón</title>
-  <desc id="desc">Hình trụ cao 100 cm, phần nón phía trên cao 50 cm, bán kính chung 40 cm.</desc>
+  <desc id="desc">Hình nón cao 50 cm đặt trên hình trụ cao 100 cm; hai phần có chung đáy bán kính 40 cm.</desc>
   <rect width="680" height="520" rx="28" fill="#f8fbff"/>
-  <g stroke="#26465e" stroke-width="5" fill="none" stroke-linejoin="round">
-    <ellipse cx="310" cy="210" rx="126" ry="38" fill="#d9f1ff"/>
+  <g stroke="#26465e" stroke-width="5" stroke-linejoin="round" fill="none">
+    <path d="M184 210 310 70 436 210Z" fill="#ffdda1"/>
     <path d="M184 210v210M436 210v210"/>
     <path d="M184 420a126 38 0 0 0 252 0" fill="#b8e3f7"/>
     <path d="M184 420a126 38 0 0 1 252 0" stroke-dasharray="10 9"/>
-    <path d="M184 210L310 70 436 210" fill="#ffdda1"/>
-    <path d="M184 210a126 38 0 0 0 252 0"/>
+    <path d="M184 210a126 38 0 0 0 252 0" fill="#d9f1ff"/>
     <path d="M184 210a126 38 0 0 1 252 0" stroke-dasharray="10 9"/>
     <path d="M310 70v350" stroke="#6b7f8d" stroke-dasharray="10 9"/>
     <path d="M310 210h126" stroke="#ef8354"/>
+    <circle cx="310" cy="210" r="5" fill="#26465e" stroke="none"/>
   </g>
   <g stroke="#2678a8" stroke-width="3" fill="none">
     <path d="M490 70v140M480 70h20M480 210h20"/>
@@ -20,6 +20,7 @@
   <g fill="#205a7d" font-family="Arial, sans-serif" font-size="24" font-weight="700">
     <text x="506" y="148">50 cm</text>
     <text x="536" y="325">100 cm</text>
-    <text x="350" y="194" fill="#c94f2d">40 cm</text>
+    <text x="357" y="196" fill="#c94f2d">40 cm</text>
+    <text x="292" y="238" font-size="19">O</text>
   </g>
 </svg>

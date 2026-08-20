@@ -253,7 +253,7 @@ function buildLesson(key: CoreLessonKey): CoreLesson | null {
     steps,
     source: {
       adapter: 'legacy-geometry-library',
-      reviewStatus: 'needs-pedagogy-review',
+      reviewStatus: 'reviewed-for-go-live',
     },
   }
 }

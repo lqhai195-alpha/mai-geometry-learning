@@ -820,15 +820,17 @@ export function GeoAIStudio() {
   const currentExperiment = getExperiment(model?.spec.shape)
   const canUnfold = model?.spec.shape === 'cube' || model?.spec.shape === 'rectangular_prism'
   const formulaParams = useMemo<Record<string, number>>(() => {
-    const params: Record<string, number | undefined> = {
-      a: activeExample?.params?.a ?? model?.spec.params.a,
-      b: activeExample?.params?.b ?? model?.spec.params.b,
-      h: activeExample?.params?.h ?? model?.spec.params.h,
+    const params: Record<string, number | string | undefined> = {
+      ...model?.spec.params,
+      ...activeExample?.params,
+    }
+    if (model?.spec.shape === 'cone' && typeof model.measurements.slantHeight === 'number') {
+      params.l = activeExample?.params?.l ?? model.measurements.slantHeight
     }
     return Object.fromEntries(
       Object.entries(params).filter(([, value]) => typeof value === 'number')
     ) as Record<string, number>
-  }, [activeExample?.params, model?.spec.params])
+  }, [activeExample?.params, model])
   const { progress, isPlaying, currentFrame: experimentFrame, play, pause, reset: resetExperiment } = useVirtualExperiment(currentExperiment)
 
   const derivedVolumeProgress = useMemo(() => {

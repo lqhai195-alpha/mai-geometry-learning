@@ -1,0 +1,58 @@
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { CANONICAL_QUESTION_BANKS } from '@/modules/assessment/domain/canonicalQuestionBank'
+import { getLessonSections } from '@/modules/curriculum/domain/cubeLessonJourney'
+import { CORE_LESSON_KEYS, LESSON_STEP_KINDS } from '@/modules/curriculum/domain/lesson'
+import { getPracticalActivitiesForLesson } from '@/modules/practical-project/domain/activityRegistry'
+import { getLessonFormulaNarration } from '@/modules/learning/presentation/formulaNarrationRegistry'
+import { legacyCurriculumAdapter } from './legacyCurriculumAdapter'
+
+describe('nine-shape go-live readiness', () => {
+  it.each(CORE_LESSON_KEYS)('%s has a complete seven-stage learning journey', (lessonKey) => {
+    const lesson = legacyCurriculumAdapter.getCoreLesson(lessonKey)
+    expect(lesson).not.toBeNull()
+    expect(lesson?.source.reviewStatus).toBe('reviewed-for-go-live')
+    expect(lesson?.steps.map((step) => step.kind)).toEqual(LESSON_STEP_KINDS)
+    expect(getLessonSections(lessonKey).map((section) => section.id)).toEqual([
+      'explore',
+      'formula-discovery',
+      'formula-memory',
+      'examples',
+      'practice',
+      'basic-build',
+      'creative-build',
+    ])
+
+    expect(lesson?.recognition.length).toBeGreaterThanOrEqual(3)
+    expect(lesson?.objects.length).toBeGreaterThanOrEqual(2)
+    expect(lesson?.formulas.length).toBeGreaterThanOrEqual(2)
+    expect(lesson?.examples).toHaveLength(3)
+    expect(lesson?.examples.every((example) => (
+      example.required
+      && Boolean(example.question?.trim())
+      && (example.solutionSteps?.length ?? 0) >= 2
+      && Boolean(example.takeaway?.trim())
+    ))).toBe(true)
+    expect(lesson?.experiment?.frames.length).toBeGreaterThanOrEqual(2)
+
+    for (const formula of lesson?.formulas ?? []) {
+      const narration = getLessonFormulaNarration(lessonKey, formula.id)
+      expect(narration).not.toBeNull()
+      expect(narration?.speechText.trim().length).toBeGreaterThan(20)
+      expect(existsSync(join(process.cwd(), 'public', narration!.audioSrc.replace(/^\//, '')))).toBe(true)
+    }
+
+    const questions = CANONICAL_QUESTION_BANKS[lessonKey]
+    expect(questions).toHaveLength(50)
+    expect(questions.filter((question) => question.difficulty === 'easy')).toHaveLength(20)
+    expect(questions.filter((question) => question.difficulty === 'medium')).toHaveLength(20)
+    expect(questions.filter((question) => question.difficulty === 'hard')).toHaveLength(10)
+    expect(questions.filter((question) => question.type === 'choice_blank').length).toBeGreaterThanOrEqual(15)
+    expect(questions.every((question) => Boolean(question.answer) && Boolean(question.explanation?.trim()))).toBe(true)
+
+    const practicalActivities = getPracticalActivitiesForLesson(lessonKey)
+    expect(practicalActivities.map((activity) => activity.kind)).toEqual(['basic_build', 'creative_build'])
+    expect(practicalActivities.every((activity) => activity.steps.every((step) => Boolean(step.diagram)))).toBe(true)
+  })
+})

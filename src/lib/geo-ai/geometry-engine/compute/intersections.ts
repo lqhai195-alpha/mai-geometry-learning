@@ -20,6 +20,19 @@ export function computeMidpoint(
 // Vietnamese midpoint pattern: "M là trung điểm BC"
 const MIDPOINT_PATTERN = /(\w+)\s+là\s+trung\s+điểm\s+([A-Z]\d*[A-Z]\d*)/u
 
+function resolveEdgeVertices(
+  edgeId: string,
+  vertexMap: Record<string, GeometryVertex>,
+): [GeometryVertex, GeometryVertex] | null {
+  // Try every possible split so labels such as A1B1 or S1A2 are handled correctly.
+  for (let split = 1; split < edgeId.length; split += 1) {
+    const fromVertex = vertexMap[edgeId.slice(0, split)]
+    const toVertex = vertexMap[edgeId.slice(split)]
+    if (fromVertex && toVertex) return [fromVertex, toVertex]
+  }
+  return null
+}
+
 function parseMidpointCondition(
   condition: string,
 ): { pointId: string; edgeId: string } | null {
@@ -45,15 +58,9 @@ export function buildSpecialPoints(
     const { pointId, edgeId } = parsed
     if (edgeId.length < 2) continue
 
-    // Split edge id into two vertex ids — handles single-char and digit-suffixed ids
-    // Strategy: try all splits of the edge string into two known vertex ids
-    const fromId = edgeId.slice(0, 1) ?? ''
-    const toId   = edgeId.slice(1)    ?? ''
-
-    const fromVertex = vertexMap[fromId]
-    const toVertex   = vertexMap[toId]
-
-    if (!fromVertex || !toVertex) continue
+    const resolvedVertices = resolveEdgeVertices(edgeId, vertexMap)
+    if (!resolvedVertices) continue
+    const [fromVertex, toVertex] = resolvedVertices
 
     result.push(computeMidpoint(fromVertex, toVertex, pointId, edgeId))
   }
@@ -65,11 +72,9 @@ export function buildSpecialPoints(
     if (result.some(r => r.id === sp.id)) continue
 
     if (sp.onEdge && sp.onEdge.length >= 2) {
-      const fromId = sp.onEdge.slice(0, 1) ?? ''
-      const toId   = sp.onEdge.slice(1)    ?? ''
-      const fromVertex = vertexMap[fromId]
-      const toVertex   = vertexMap[toId]
-      if (fromVertex && toVertex) {
+      const resolvedVertices = resolveEdgeVertices(sp.onEdge, vertexMap)
+      if (resolvedVertices) {
+        const [fromVertex, toVertex] = resolvedVertices
         result.push(computeMidpoint(fromVertex, toVertex, sp.id, sp.onEdge))
         continue
       }
