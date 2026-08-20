@@ -49,6 +49,6 @@ khi tất cả mục bắt buộc bên dưới đạt.
 - [x] Toàn bộ `pnpm test` đạt.
 - [x] `pnpm build` đạt.
 - [x] `pnpm production:ready` đạt.
-- [ ] Seed đủ 1.800 câu lên Turso production.
-- [ ] Kiểm tra nhanh desktop, tablet và mobile ở Kho đề và Luyện tập.
-- [ ] Commit, push `main` và deploy Cloudflare production thành công.
+- [x] Seed đủ 1.800 câu lên Turso production.
+- [x] Kiểm tra nhanh desktop, tablet và mobile ở Kho đề và Luyện tập.
+- [x] Commit, push `main` và deploy Cloudflare production thành công.
