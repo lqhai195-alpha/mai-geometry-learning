@@ -9,7 +9,7 @@ export const SOURCE_RECOGNITION: Record<CoreLessonKey, readonly string[]> = {
     'Hình hộp chữ nhật có 6 mặt đều là hình chữ nhật.',
     'Hình hộp chữ nhật có 8 đỉnh, 12 cạnh và 4 đường chéo không gian.',
     'Có 2 mặt đáy bằng nhau, 4 mặt bên; các cạnh bên song song và bằng nhau.',
-    'Các kích thước thường dùng là chiều dài a, chiều rộng b và chiều cao h.',
+    'Các kích thước thường dùng là chiều dài a, chiều rộng b và chiều cao c.',
   ],
   cube: [
     'Hình lập phương có 6 mặt đều là hình vuông bằng nhau.',

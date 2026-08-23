@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" role="img" aria-labelledby="title desc">
   <title id="title">Bản triển khai lăng trụ đứng đáy hình thang cân</title>
-  <desc id="desc">Hai đáy hình thang cân có các cạnh 8, 5, 5, 5 centimet và bốn mặt bên hình chữ nhật cao 12 centimet.</desc>
+  <desc id="desc">Hai đáy hình thang cân có các cạnh 8, 5, 5, 5 centimet và bốn mặt bên hình chữ nhật cao 12 centimet; không có tai dán.</desc>
   <rect width="960" height="640" rx="32" fill="#f5fbf8"/>
   <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35">
     <text x="48" y="58" font-size="28" font-weight="800">Bản triển khai đúng</text>
-    <text x="48" y="90" font-size="18" fill="#557169">Hai hình thang cùng chiều · bốn mặt bên theo thứ tự 8 - 5 - 5 - 5</text>
+    <text x="48" y="90" font-size="18" fill="#557169">Hai hình thang cùng chiều · không có tai dán</text>
   </g>
   <g transform="translate(54 236)" stroke="#173d35" stroke-width="4" stroke-linejoin="round">
     <rect width="176" height="236" fill="#c8ebdd"/>
@@ -13,17 +13,6 @@
     <rect x="396" width="110" height="236" fill="#ffe0c7"/>
     <path d="M0 0 33-94h110L176 0Z" fill="#9fd8c0"/>
     <path d="M0 236 33 330h110l33-94Z" fill="#9fd8c0"/>
-    <g fill="#fff5eb" stroke="#ec7b43" stroke-width="3" stroke-dasharray="9 7">
-      <path d="M506 0 532 15v206l-26 15Z"/>
-      <path d="M176 0 190-24h82l14 24Z"/>
-      <path d="M286 0 300-24h82l14 24Z"/>
-      <path d="M396 0 410-24h82l14 24Z"/>
-      <path d="M176 236 190 260h82l14-24Z"/>
-      <path d="M286 236 300 260h82l14-24Z"/>
-      <path d="M396 236 410 260h82l14-24Z"/>
-      <path d="M33-94 45-116h86l12 22Z"/>
-      <path d="M33 330 45 352h86l12-22Z"/>
-    </g>
   </g>
   <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35" text-anchor="middle" font-weight="750">
     <text x="142" y="371" font-size="20">8 × 12</text>
@@ -47,6 +36,6 @@
   </g>
   <g font-family="Be Vietnam Pro, sans-serif" font-size="16" fill="#7d4b2e">
     <rect x="48" y="590" width="864" height="1" fill="#d7e8e0"/>
-    <text x="48" y="620">Nét cam đứt: tai dán · Nét xanh đậm giữa các mặt: đường gấp, không cắt.</text>
+    <text x="48" y="620">Nét xanh đậm giữa các mặt: đường gấp, không cắt · Cố định mép bằng băng dính giấy phía trong.</text>
   </g>
 </svg>

@@ -11,11 +11,6 @@
     <path d="M270 380 470 380 370 609Z" fill="#f7cda8"/>
     <path d="M270 380 370 207 122 179Z" fill="#cfeade"/>
     <path d="M370 207 470 380 618 179Z" fill="#dcefe8"/>
-    <g fill="#fff5eb" stroke="#ec7b43" stroke-width="3" stroke-dasharray="9 7">
-      <path d="M122 179 115 151l237 27 18 29Z"/>
-      <path d="M618 179 625 151l-237 27-18 29Z"/>
-      <path d="M370 609 346 623l-91-224 15-19Z"/>
-    </g>
   </g>
   <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35" text-anchor="middle" font-weight="750">
     <text x="370" y="316" font-size="20">đáy đều</text>
@@ -34,5 +29,5 @@
     <text x="792" y="514" font-size="20" font-weight="800">Đỉnh S nằm trên tâm đáy</text>
     <text x="792" y="542" font-size="14" fill="#557169">Không bắt buộc bốn mặt đều là tam giác đều</text>
   </g>
-  <text x="46" y="616" font-family="Be Vietnam Pro, sans-serif" font-size="16" fill="#7d4b2e">Dùng compa bán kính 10 cm từ hai đầu mỗi cạnh đáy; giao hai cung là đỉnh ngoài của mặt bên.</text>
+  <text x="46" y="616" font-family="Be Vietnam Pro, sans-serif" font-size="16" fill="#557169">Dùng băng dính giấy ở phía trong để cố định các mép sau khi dựng khối.</text>
 </svg>

@@ -169,9 +169,9 @@ export function formulaText(shape: GeometrySpec['shape']): FormulaSet {
       }
     case 'rectangular_prism':
       return {
-        volume:      'V = abh',
-        surfaceArea: 'S = 2(ab + ah + bh)',
-        lateralArea: 'Sxq = 2(a + b)h',
+        volume:      'V = abc',
+        surfaceArea: 'S = 2(ab + ac + bc)',
+        lateralArea: 'Sxq = 2(a + b)c',
       }
     case 'triangular_prism':
       return {

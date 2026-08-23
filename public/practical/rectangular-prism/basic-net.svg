@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 580" role="img" aria-labelledby="title desc">
   <title id="title">Bản triển khai đúng của hình hộp chữ nhật</title>
-  <desc id="desc">Bốn mặt bên xếp thành một dải, hai mặt đáy bằng nhau gắn vào một mặt bên, kèm các tai dán ở đường bao ngoài.</desc>
+  <desc id="desc">Bốn mặt bên xếp thành một dải, hai mặt đáy bằng nhau gắn vào một mặt bên; không có tai dán.</desc>
   <rect width="840" height="580" rx="28" fill="#f7fbf9"/>
   <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35" text-anchor="middle">
-    <text x="420" y="46" font-size="24" font-weight="700">Nét liền: đường gấp · Nét đứt cam: tai dán</text>
+    <text x="420" y="46" font-size="24" font-weight="700">Nét liền: đường gấp · Không có tai dán</text>
     <text x="420" y="552" font-size="20">Hai mặt cùng màu có cùng kích thước.</text>
   </g>
   <g transform="translate(70 230)" stroke="#173d35" stroke-width="4" stroke-linejoin="round">
@@ -13,21 +13,6 @@
     <path d="M560 0h140v105H560z" fill="#f7d4b8"/>
     <path d="M350-140h210V0H350z" fill="#dff4ea"/>
     <path d="M350 105h210v140H350z" fill="#dff4ea"/>
-    <g fill="#fff5eb" stroke="#ec7b43" stroke-width="3" stroke-dasharray="10 8">
-      <path d="M0 0 16-28h178l16 28z"/>
-      <path d="M210 0 224-28h112l14 28z"/>
-      <path d="M560 0 574-28h112l14 28z"/>
-      <path d="M700 0 728 15v75l-28 15z"/>
-      <path d="M0 105 16 133h178l16-28z"/>
-      <path d="M210 105 224 133h112l14-28z"/>
-      <path d="M560 105 574 133h112l14-28z"/>
-      <path d="M350-140 366-168h178l16 28z"/>
-      <path d="M350-140 322-124v108L350 0z"/>
-      <path d="M560-140 588-124v108L560 0z"/>
-      <path d="M350 245 366 273h178l16-28z"/>
-      <path d="M350 105 322 121v108l28 16z"/>
-      <path d="M560 105 588 121v108l-28 16z"/>
-    </g>
   </g>
   <g font-family="Be Vietnam Pro, sans-serif" font-size="18" font-weight="700" fill="#173d35" text-anchor="middle">
     <text x="175" y="290">dài × cao</text>

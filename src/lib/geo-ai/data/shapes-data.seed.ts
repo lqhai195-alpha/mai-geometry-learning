@@ -494,16 +494,16 @@ const shapesDatabase = {
       },
       "formulas": {
         "volume": {
-          "text": "V = abh",
-          "latex": "V = a \\cdot b \\cdot h"
+          "text": "V = abc",
+          "latex": "V = a \\cdot b \\cdot c"
         },
         "lateralArea": {
-          "text": "Sxq = 2(a+b)h",
-          "latex": "S_{xq} = 2(a+b)h"
+          "text": "Sxq = 2(a+b)c",
+          "latex": "S_{xq} = 2(a+b)c"
         },
         "surfaceArea": {
-          "text": "Stp = 2(ab+bh+ah)",
-          "latex": "S_{tp} = 2(ab+bh+ah)"
+          "text": "Stp = 2(ab+bc+ac)",
+          "latex": "S_{tp} = 2(ab+bc+ac)"
         }
       },
       "lessonContent": {
@@ -548,24 +548,24 @@ const shapesDatabase = {
           {
             "title": "Tính chất đường chéo",
             "description": "Đường chéo của hình hộp chữ nhật được tính bằng căn bậc hai của tổng bình phương ba kích thước.",
-            "latex": "d = \\sqrt{a^2 + b^2 + h^2}"
+            "latex": "d = \\sqrt{a^2 + b^2 + c^2}"
           }
         ],
         "formulas": [
           {
             "title": "Thể tích",
             "description": "Thể tích bằng tích chiều dài, chiều rộng và chiều cao.",
-            "latex": "V = a \\times b \\times h"
+            "latex": "V = a \\times b \\times c"
           },
           {
             "title": "Diện tích xung quanh",
             "description": "Diện tích xung quanh bằng chu vi đáy nhân chiều cao.",
-            "latex": "S_{xq} = 2(a+b) \\times h"
+            "latex": "S_{xq} = 2(a+b) \\times c"
           },
           {
             "title": "Diện tích toàn phần",
             "description": "Diện tích toàn phần bằng diện tích xung quanh cộng diện tích hai đáy.",
-            "latex": "S_{tp} = S_{xq} + 2ab = 2(ab + bh + ah)"
+            "latex": "S_{tp} = S_{xq} + 2ab = 2(ab + bc + ac)"
           }
         ]
       },
@@ -585,10 +585,10 @@ const shapesDatabase = {
           "BC": "Đây là cạnh BC, chiều rộng b.",
           "CD": "Đây là cạnh CD, chiều dài a.",
           "DA": "Đây là cạnh DA, chiều rộng b.",
-          "AA1": "Đây là cạnh AA1, chiều cao h.",
-          "BB1": "Đây là cạnh BB1, chiều cao h.",
-          "CC1": "Đây là cạnh CC1, chiều cao h.",
-          "DD1": "Đây là cạnh DD1, chiều cao h.",
+          "AA1": "Đây là cạnh AA1, chiều cao c.",
+          "BB1": "Đây là cạnh BB1, chiều cao c.",
+          "CC1": "Đây là cạnh CC1, chiều cao c.",
+          "DD1": "Đây là cạnh DD1, chiều cao c.",
           "A1B1": "Đây là cạnh A1B1, chiều dài a.",
           "B1C1": "Đây là cạnh B1C1, chiều rộng b.",
           "C1D1": "Đây là cạnh C1D1, chiều dài a.",
@@ -597,10 +597,10 @@ const shapesDatabase = {
         "faces": {
           "ABCD": "Đây là mặt đáy dưới, hình chữ nhật có kích thước a và b.",
           "A1B1C1D1": "Đây là mặt đáy trên, hình chữ nhật có kích thước a và b.",
-          "ABB1A1": "Đây là mặt bên trước, hình chữ nhật có kích thước a và h.",
-          "BCC1B1": "Đây là mặt bên phải, hình chữ nhật có kích thước b và h.",
-          "CDD1C1": "Đây là mặt bên sau, hình chữ nhật có kích thước a và h.",
-          "DAA1D1": "Đây là mặt bên trái, hình chữ nhật có kích thước b và h."
+          "ABB1A1": "Đây là mặt bên trước, hình chữ nhật có kích thước a và c.",
+          "BCC1B1": "Đây là mặt bên phải, hình chữ nhật có kích thước b và c.",
+          "CDD1C1": "Đây là mặt bên sau, hình chữ nhật có kích thước a và c.",
+          "DAA1D1": "Đây là mặt bên trái, hình chữ nhật có kích thước b và c."
         }
       },
       "suggestedQuestions": [

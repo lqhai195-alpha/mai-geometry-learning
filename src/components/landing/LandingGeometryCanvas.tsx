@@ -10,6 +10,8 @@ import {
   Float32BufferAttribute,
   Group,
   LineBasicMaterial,
+  LineDashedMaterial,
+  LineSegments,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
 } from 'three'
@@ -64,6 +66,7 @@ function ShapeLayer({
   reducedMotion: boolean
 }) {
   const groupRef = useRef<Group>(null)
+  const dashedEdgesRef = useRef<LineSegments>(null)
   const startedAt = useRef<number | null>(null)
   const geometry = useMemo(() => createShapeGeometry(shape), [shape])
   const edgeGeometry = useMemo(() => new EdgesGeometry(geometry, 12), [geometry])
@@ -82,6 +85,15 @@ function ShapeLayer({
     transparent: true,
     opacity: phase === 'enter' ? 0 : 1,
   }), [phase])
+  const dashedEdgeMaterial = useMemo(() => new LineDashedMaterial({
+    color: '#0d5f9d',
+    transparent: true,
+    opacity: phase === 'enter' ? 0 : 1,
+    dashSize: 0.11,
+    gapSize: 0.08,
+    depthTest: false,
+    depthWrite: false,
+  }), [phase])
   const vertexMaterial = useMemo(() => new MeshStandardMaterial({
     color: '#0d5f9d',
     roughness: 0.35,
@@ -94,8 +106,13 @@ function ShapeLayer({
     edgeGeometry.dispose()
     faceMaterial.dispose()
     edgeMaterial.dispose()
+    dashedEdgeMaterial.dispose()
     vertexMaterial.dispose()
-  }, [edgeGeometry, edgeMaterial, faceMaterial, geometry, vertexMaterial])
+  }, [dashedEdgeMaterial, edgeGeometry, edgeMaterial, faceMaterial, geometry, vertexMaterial])
+
+  useEffect(() => {
+    dashedEdgesRef.current?.computeLineDistances()
+  }, [edgeGeometry])
 
   useFrame(({ clock }) => {
     if (!groupRef.current) return
@@ -103,6 +120,7 @@ function ShapeLayer({
       groupRef.current.scale.setScalar(1)
       faceMaterial.opacity = phase === 'enter' ? 0.38 : 0
       edgeMaterial.opacity = phase === 'enter' ? 1 : 0
+      dashedEdgeMaterial.opacity = phase === 'enter' ? 1 : 0
       vertexMaterial.opacity = phase === 'enter' ? 1 : 0
       return
     }
@@ -118,12 +136,14 @@ function ShapeLayer({
     groupRef.current.rotation.z = phase === 'enter' ? (1 - eased) * -0.16 : eased * 0.12
     faceMaterial.opacity = 0.38 * opacity
     edgeMaterial.opacity = opacity
+    dashedEdgeMaterial.opacity = opacity
     vertexMaterial.opacity = opacity
   })
 
   return (
     <group ref={groupRef} rotation={[-0.34, 0.62, 0.04]}>
       <mesh geometry={geometry} material={faceMaterial} />
+      <lineSegments ref={dashedEdgesRef} geometry={edgeGeometry} material={dashedEdgeMaterial} />
       <lineSegments geometry={edgeGeometry} material={edgeMaterial} />
       {shape.vertexPoints.map((position) => (
         <mesh key={position.join(':')} position={position} material={vertexMaterial}>

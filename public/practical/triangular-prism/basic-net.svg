@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="title desc">
+  <title id="title">Bản triển khai lăng trụ đứng tam giác không có tai dán</title>
+  <desc id="desc">Ba hình chữ nhật nối thành dải và hai tam giác bằng nhau; các mép ghép dùng băng dính giấy phía trong.</desc>
+  <rect width="960" height="600" rx="32" fill="#f5fbf8"/>
+  <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35">
+    <text x="48" y="58" font-size="28" font-weight="800">Lăng trụ đứng tam giác · h = 12 cm</text>
+    <text x="48" y="90" font-size="18" fill="#557169">Ba mặt bên chữ nhật · hai đáy tam giác · không có tai dán</text>
+  </g>
+  <g transform="translate(74 220)" stroke="#173d35" stroke-width="4" stroke-linejoin="round">
+    <rect x="0" y="0" width="180" height="180" fill="#b9e3d2"/>
+    <rect x="180" y="0" width="240" height="180" fill="#dff4ea"/>
+    <rect x="420" y="0" width="300" height="180" fill="#b9e3d2"/>
+    <path d="M0 0 90-108 180 0Z" fill="#f6d3b8"/>
+    <path d="M420 180 570 288 720 180Z" fill="#f6d3b8"/>
+    <path d="M180 0v180M420 0v180" stroke="#557169" stroke-dasharray="9 7"/>
+  </g>
+  <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35" text-anchor="middle" font-weight="750">
+    <text x="164" y="325" font-size="20">6 × 12</text>
+    <text x="374" y="325" font-size="20">8 × 12</text>
+    <text x="644" y="325" font-size="20">10 × 12</text>
+    <text x="164" y="154" font-size="18">đáy tam giác</text>
+    <text x="644" y="526" font-size="18">đáy tam giác bằng nhau</text>
+  </g>
+  <text x="48" y="570" font-family="Be Vietnam Pro, sans-serif" font-size="16" fill="#557169">Giữ các đường nối làm đường gấp; cố định mép dọc và mép đáy bằng băng dính giấy ở phía trong.</text>
+</svg>

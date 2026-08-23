@@ -61,15 +61,15 @@ const entries: RectangularPrismNarrationEntry[] = [
   ...(['AA1', 'BB1', 'CC1', 'DD1'] as const).map((id) => narration(
     'edge',
     id,
-    `Đây là cạnh bên ${displayLabel(id)}, biểu diễn chiều cao h của hình hộp chữ nhật.`,
-    `Đây là cạnh bên ${speechLabel(id)}, biểu diễn chiều cao h của hình hộp chữ nhật.`,
+    `Đây là cạnh bên ${displayLabel(id)}, biểu diễn chiều cao c của hình hộp chữ nhật.`,
+    `Đây là cạnh bên ${speechLabel(id)}, biểu diễn chiều cao c của hình hộp chữ nhật.`,
   )),
   narration('face', 'ABCD', 'Đây là mặt đáy ABCD, một hình chữ nhật có diện tích ab.', 'Đây là mặt đáy A B C D, một hình chữ nhật có diện tích a nhân b.'),
   narration('face', 'A1B1C1D1', 'Đây là mặt đáy A′B′C′D′, bằng và song song với mặt ABCD.', 'Đây là mặt đáy A phẩy B phẩy C phẩy D phẩy, bằng và song song với mặt A B C D.'),
-  narration('face', 'ABB1A1', 'Đây là mặt bên ABB′A′, một hình chữ nhật có kích thước a × h.', 'Đây là mặt bên A B B phẩy A phẩy, một hình chữ nhật có kích thước a nhân h.'),
-  narration('face', 'BCC1B1', 'Đây là mặt bên BCC′B′, một hình chữ nhật có kích thước b × h.', 'Đây là mặt bên B C C phẩy B phẩy, một hình chữ nhật có kích thước b nhân h.'),
-  narration('face', 'CDD1C1', 'Đây là mặt bên CDD′C′, một hình chữ nhật có kích thước a × h.', 'Đây là mặt bên C D D phẩy C phẩy, một hình chữ nhật có kích thước a nhân h.'),
-  narration('face', 'DAA1D1', 'Đây là mặt bên DAA′D′, một hình chữ nhật có kích thước b × h.', 'Đây là mặt bên D A A phẩy D phẩy, một hình chữ nhật có kích thước b nhân h.'),
+  narration('face', 'ABB1A1', 'Đây là mặt bên ABB′A′, một hình chữ nhật có kích thước a × c.', 'Đây là mặt bên A B B phẩy A phẩy, một hình chữ nhật có kích thước a nhân c.'),
+  narration('face', 'BCC1B1', 'Đây là mặt bên BCC′B′, một hình chữ nhật có kích thước b × c.', 'Đây là mặt bên B C C phẩy B phẩy, một hình chữ nhật có kích thước b nhân c.'),
+  narration('face', 'CDD1C1', 'Đây là mặt bên CDD′C′, một hình chữ nhật có kích thước a × c.', 'Đây là mặt bên C D D phẩy C phẩy, một hình chữ nhật có kích thước a nhân c.'),
+  narration('face', 'DAA1D1', 'Đây là mặt bên DAA′D′, một hình chữ nhật có kích thước b × c.', 'Đây là mặt bên D A A phẩy D phẩy, một hình chữ nhật có kích thước b nhân c.'),
 ]
 
 const byTarget = new Map(entries.map((entry) => [`${entry.type}:${entry.id}`, entry] as const))

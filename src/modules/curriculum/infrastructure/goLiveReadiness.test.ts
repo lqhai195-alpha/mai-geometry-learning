@@ -27,12 +27,14 @@ describe('nine-shape go-live readiness', () => {
     expect(lesson?.recognition.length).toBeGreaterThanOrEqual(3)
     expect(lesson?.objects.length).toBeGreaterThanOrEqual(2)
     expect(lesson?.formulas.length).toBeGreaterThanOrEqual(2)
-    expect(lesson?.examples).toHaveLength(3)
+    expect(lesson?.examples).toHaveLength(5)
     expect(lesson?.examples.every((example) => (
       example.required
       && Boolean(example.question?.trim())
       && (example.solutionSteps?.length ?? 0) >= 2
       && Boolean(example.takeaway?.trim())
+      && Boolean(example.visualAsset)
+      && existsSync(join(process.cwd(), 'public', example.visualAsset!.replace(/^\//, '')))
     ))).toBe(true)
     expect(lesson?.experiment?.frames.length).toBeGreaterThanOrEqual(2)
 

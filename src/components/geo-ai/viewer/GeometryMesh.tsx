@@ -24,6 +24,7 @@ interface GeometryMeshProps {
   stepVisibility?: { vertices: string[]; edges: string[]; faces: string[] }
   waterLevel?: number   // 0-1 experiment fill level
   showLabels?: boolean
+  showDimensions?: boolean
   showFaces?: boolean
   hiddenEdges?: boolean
   is2D?: boolean
@@ -1299,6 +1300,7 @@ export function GeometryMesh({
   stepVisibility,
   waterLevel = 0,
   showLabels = true,
+  showDimensions = true,
   showFaces = true,
   hiddenEdges = false,
   is2D = false,
@@ -1654,7 +1656,7 @@ export function GeometryMesh({
           const isEdgeStepHighlight = stepHighlight?.edges.includes(edge.id) ?? false
           const fromPos = toV3(fromV.position)
           const toPos = toV3(toV.position)
-          const showDimension = edge.paramKey
+          const showDimension = showDimensions && edge.paramKey
             && !(spec.shape === 'sphere' && !is2D)
             && (givenParams === undefined || givenParams.includes(edge.paramKey))
             && effectiveParams[edge.paramKey] !== undefined
@@ -1917,7 +1919,7 @@ export function GeometryMesh({
         const isHovered = hoveredObjectId === edge.id
         const isEdgeStepHighlight = stepHighlight?.edges.includes(edge.id) ?? false
         const isRadius = edge.type === 'radius'
-        const showDimension = edge.paramKey
+        const showDimension = showDimensions && edge.paramKey
           && (givenParams === undefined || givenParams.includes(edge.paramKey))
           && effectiveParams[edge.paramKey] !== undefined
         const midPos = showDimension

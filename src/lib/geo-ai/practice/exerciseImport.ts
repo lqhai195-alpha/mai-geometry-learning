@@ -231,8 +231,8 @@ export function exerciseTemplateContent(format: 'json' | 'csv' | 'txt'): string 
         title: 'Tính diện tích xung quanh',
         questionType: 'choice',
         prompt: 'Công thức diện tích xung quanh hình hộp chữ nhật là gì?',
-        options: ['Sxq = 2(a+b)h', 'Sxq = ab', 'Sxq = 6a²', 'Sxq = a+b+h'],
-        answer: 'Sxq = 2(a+b)h',
+        options: ['Sxq = 2(a+b)c', 'Sxq = ab', 'Sxq = 6a²', 'Sxq = a+b+c'],
+        answer: 'Sxq = 2(a+b)c',
         topic: 'formulas',
       },
     ],
@@ -242,16 +242,16 @@ export function exerciseTemplateContent(format: 'json' | 'csv' | 'txt'): string 
     return [
       'title,questionType,prompt,options,answer,topic',
       '"Ghép ký hiệu","matching","Ghép ký hiệu với ý nghĩa đúng","Sxq => Diện tích xung quanh|Stp => Diện tích toàn phần|Sđáy => Diện tích đáy|V => Thể tích","","formulas"',
-      '"Tính diện tích xung quanh","choice","Công thức diện tích xung quanh hình hộp chữ nhật là gì?","Sxq = 2(a+b)h|Sxq = ab|Sxq = 6a²|Sxq = a+b+h","Sxq = 2(a+b)h","formulas"',
+      '"Tính diện tích xung quanh","choice","Công thức diện tích xung quanh hình hộp chữ nhật là gì?","Sxq = 2(a+b)c|Sxq = ab|Sxq = 6a²|Sxq = a+b+c","Sxq = 2(a+b)c","formulas"',
     ].join('\n')
   }
   return [
     '[choice]',
     '[Công thức diện tích xung quanh hình hộp chữ nhật là gì?]',
-    '[Sxq = 2(a+b)h]',
+    '[Sxq = 2(a+b)c]',
     '[Sxq = ab]',
     '[Sxq = 6a²]',
-    '[Sxq = a+b+h]',
+    '[Sxq = a+b+c]',
     '[A]',
     '',
     '[blank]',

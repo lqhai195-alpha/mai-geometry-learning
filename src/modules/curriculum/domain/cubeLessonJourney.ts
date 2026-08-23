@@ -31,8 +31,8 @@ export interface CubeLessonSection {
 const KNOWLEDGE_LESSON_SECTIONS: readonly CubeLessonSection[] = [
   {
     id: 'explore',
-    label: 'Các yếu tố cơ bản',
-    title: 'Các yếu tố cơ bản và nhận xét',
+    label: 'Khám phá',
+    title: 'Khám phá các yếu tố cơ bản',
     prompt: 'Quan sát, xoay mô hình và gọi đúng tên các yếu tố của hình khối.',
     instruction: 'Nhận diện đỉnh, cạnh, mặt, đường chéo, đường cao, trung đoạn hoặc bán kính theo đúng hình đang học; sau đó đọc nhận xét chính.',
     stepKinds: ['observe', 'identify', 'manipulate'],
@@ -47,16 +47,16 @@ const KNOWLEDGE_LESSON_SECTIONS: readonly CubeLessonSection[] = [
   },
   {
     id: 'formula-memory',
-    label: 'Công thức',
-    title: 'Công thức',
+    label: 'Ghi nhớ công thức',
+    title: 'Ghi nhớ công thức',
     prompt: 'Chốt lại công thức và ý nghĩa của từng đại lượng.',
     instruction: 'Đọc lại công thức diện tích xung quanh và thể tích; phần mở rộng như diện tích toàn phần chỉ hiển thị khi cần.',
     stepKinds: ['explain'],
   },
   {
     id: 'exercises',
-    label: 'Bài tập',
-    title: 'Bài tập',
+    label: 'Ví dụ · Luyện tập',
+    title: 'Ví dụ minh họa và Luyện tập',
     prompt: 'Xem ví dụ, làm câu hỏi trắc nghiệm và kiểm tra lại cách giải.',
     instruction: 'Mục này gồm ví dụ có hướng dẫn, câu chọn đáp án và câu có chỗ trống để chọn A/B/C/D; sau khi nộp bài em xem điểm và lời giải.',
     stepKinds: ['examples', 'practice'],
@@ -66,7 +66,7 @@ const KNOWLEDGE_LESSON_SECTIONS: readonly CubeLessonSection[] = [
 const PRACTICAL_LESSON_SECTIONS: readonly CubeLessonSection[] = [
   {
     id: 'basic-build',
-    label: 'Thực hành cơ bản',
+    label: 'Tạo hình cơ bản',
     title: 'Thực hành tạo hình khối cơ bản',
     prompt: 'Đo, vẽ mẫu, cắt, gấp và ghép mô hình hình khối đang học bằng bìa.',
     instruction: 'Xem hướng dẫn từng bước, làm đúng thứ tự và kiểm tra sản phẩm trước khi nộp.',
@@ -75,8 +75,8 @@ const PRACTICAL_LESSON_SECTIONS: readonly CubeLessonSection[] = [
   },
   {
     id: 'real-product',
-    label: 'Sản phẩm thực tế',
-    title: 'Hướng dẫn làm sản phẩm thực tế',
+    label: 'Tạo sản phẩm thực tế',
+    title: 'Thực hành tạo sản phẩm thực tế',
     prompt: 'Ứng dụng hình khối đang học để tạo một sản phẩm thực tế theo hướng dẫn.',
     instruction: 'Làm theo từng bước, ghi lại kích thước và giải thích hình khối được sử dụng trong sản phẩm.',
     stepKinds: [],
@@ -84,7 +84,7 @@ const PRACTICAL_LESSON_SECTIONS: readonly CubeLessonSection[] = [
   },
   {
     id: 'student-showcase',
-    label: 'Sản phẩm học sinh',
+    label: 'Sản phẩm sáng tạo',
     title: 'Sản phẩm sáng tạo của học sinh',
     prompt: 'Xem sản phẩm của các bạn để tham khảo cách vận dụng hình khối vào đời sống.',
     instruction: 'Quan sát hình/video, đọc nhận xét và rút ra một ý tưởng em muốn thử; mục này không bắt buộc nộp lại.',

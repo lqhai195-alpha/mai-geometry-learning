@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="title desc">
+  <title id="title">Bản triển khai hình chóp tứ giác đều không có tai dán</title>
+  <desc id="desc">Một hình vuông đáy và bốn tam giác cân bằng nhau; các mép ghép dùng băng dính giấy phía trong.</desc>
+  <rect width="960" height="600" rx="32" fill="#f5fbf8"/>
+  <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35">
+    <text x="48" y="58" font-size="28" font-weight="800">Hình chóp tứ giác đều · a = 8 cm</text>
+    <text x="48" y="90" font-size="18" fill="#557169">Một đáy vuông · bốn mặt bên cân · không có tai dán</text>
+  </g>
+  <g transform="translate(340 170)" stroke="#173d35" stroke-width="4" stroke-linejoin="round">
+    <path d="M0 130 130 0 260 130 130 260Z" fill="#b9e3d2"/>
+    <path d="M0 130 130 0 130-160Z" fill="#dff4ea"/>
+    <path d="M130 0 260 130 420 130Z" fill="#f6d3b8"/>
+    <path d="M260 130 130 260 130 420Z" fill="#dff4ea"/>
+    <path d="M130 260 0 130-160 130Z" fill="#f6d3b8"/>
+    <path d="M130 0v260M0 130h260" stroke="#557169" stroke-dasharray="9 7"/>
+  </g>
+  <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35" text-anchor="middle" font-weight="750">
+    <text x="470" y="315" font-size="20">đáy vuông 8 × 8</text>
+    <text x="470" y="140" font-size="18">mặt bên cân</text>
+    <text x="760" y="300" font-size="18">mặt bên cân</text>
+    <text x="470" y="520" font-size="18">bốn đỉnh ngoài gặp tại S</text>
+  </g>
+  <text x="48" y="570" font-family="Be Vietnam Pro, sans-serif" font-size="16" fill="#557169">Giữ các cạnh nối làm đường gấp; cố định các mép từ phía trong bằng băng dính giấy.</text>
+</svg>

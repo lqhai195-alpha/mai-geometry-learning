@@ -46,7 +46,7 @@ export function buildLessonAssessment(
         prompt: isCube
           ? 'Điền công thức diện tích toàn phần hình lập phương: Stp = ____'
           : 'Điền công thức diện tích xung quanh hình hộp chữ nhật: Sxq = ____',
-        answer: isCube ? '6a²' : '2(a+b)h',
+        answer: isCube ? '6a²' : '2(a+b)c',
         hint: 'Xem lại mục Công thức.',
       },
       {

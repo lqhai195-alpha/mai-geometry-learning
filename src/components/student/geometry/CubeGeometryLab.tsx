@@ -306,6 +306,7 @@ export function CubeGeometryLab({
                 showAxes={false}
                 showGrid={false}
                 showLabels={view.showLabels && layers.labels && (layers.vertices || layers.heights)}
+                showDimensions={false}
                 showFaces={view.showFaces && layers.faces}
                 hiddenEdges={layers.edges}
                 stepVisibility={{
@@ -355,6 +356,7 @@ export function CubeGeometryLab({
             aria-pressed={narration.enabled}
             onClick={() => narration.toggle(selectedNarration?.audioSrc)}
           >Âm thanh: {narration.enabled ? 'Bật' : 'Tắt'}</button>
+          <button type="button" aria-pressed={!is2D && unfoldMode === 'closed'} onClick={() => { setIs2D(false); setUnfoldMode('closed') }}>3D</button>
           {view.autoRotate && !reducedMotion && (
             <button
               type="button"
@@ -363,7 +365,6 @@ export function CubeGeometryLab({
               onClick={() => setRotationPaused((value) => !value)}
             >{rotationPaused ? 'Xoay tiếp' : 'Dừng quay'}</button>
           )}
-          <button type="button" aria-pressed={!is2D && unfoldMode === 'closed'} onClick={() => { setIs2D(false); setUnfoldMode('closed') }}>3D</button>
           <button type="button" aria-pressed={is2D} onClick={() => { setIs2D(true); setUnfoldMode('closed') }}>2D</button>
           {(isCuboid || isCurvedUnfoldable) && <button type="button" aria-pressed={unfoldMode === 'full'} onClick={() => { setIs2D(false); setUnfoldMode((value) => value === 'full' ? 'closed' : 'full') }}>Trải hình</button>}
           <button

@@ -68,7 +68,7 @@ Kiến thức nền:
 - Chóp (pyramid): V = (1/3) × S_đáy × h; Lăng trụ (prism): V = S_đáy × h
 - Hình trụ: V = πr²h, Sxq = 2πrh; Hình nón: V = (1/3)πr²h, Sxq = πrl; l = √(r²+h²)
 - Hình cầu: V = (4/3)πr³, S = 4πr²
-- Hình lập phương cạnh a: V = a³, Sxq = 4a²; hình hộp a×b×h: V = abh, Sxq = 2(a+b)h
+- Hình lập phương cạnh a: V = a³, Sxq = 4a²; hình hộp a×b×c: V = abc, Sxq = 2(a+b)c
 
 Giới hạn:
 - Chỉ trả lời về 9 bài: hộp chữ nhật, lập phương, lăng trụ đứng tam giác, lăng trụ đứng tứ giác, chóp tam giác đều, chóp tứ giác đều, trụ, nón và cầu

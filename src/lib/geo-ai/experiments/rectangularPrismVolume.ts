@@ -1,11 +1,11 @@
 /**
  * Virtual experiment: Hình hộp chữ nhật
  *
- * Chứng minh V = a×b×h qua nguyên lý Cavalieri:
+ * Chứng minh V = a×b×c qua nguyên lý Cavalieri:
  * - Đáy ABCD (face base) có diện tích a×b
- * - Cạnh đứng AA1, BB1, CC1, DD1 (edges lateral) thể hiện chiều cao h
+ * - Cạnh đứng AA1, BB1, CC1, DD1 (edges lateral) thể hiện chiều cao c
  * - Nước đổ vào qua các mặt bên (faces lateral) dâng theo lớp
- * - Cuối: V = Sđáy × h = a×b×h, highlight tất cả 6 mặt
+ * - Cuối: V = Sđáy × c = a×b×c, highlight tất cả 6 mặt
  *
  * Topology (from geometry engine):
  *   vertices: A, B, C, D, A1, B1, C1, D1
@@ -24,7 +24,7 @@ export const RECTANGULAR_PRISM_VOLUME_EXPERIMENT: VirtualExperiment = {
   frames: [
     {
       time: 0,
-      narration: 'Hình hộp chữ nhật có 3 kích thước: dài a, rộng b, cao h.',
+      narration: 'Hình hộp chữ nhật có 3 kích thước: dài a, rộng b, cao c.',
       waterLevel: 0,
       highlightVertices: ['A', 'B', 'C', 'D', 'A1', 'B1', 'C1', 'D1'],
       highlightEdges: ['AB', 'BC', 'CD', 'DA', 'AA1', 'BB1', 'CC1', 'DD1', 'A1B1', 'B1C1', 'C1D1', 'D1A1'],
@@ -49,16 +49,16 @@ export const RECTANGULAR_PRISM_VOLUME_EXPERIMENT: VirtualExperiment = {
     },
     {
       time: 0.5,
-      narration: 'Thể tích phần đó = Sđáy × chiều cao nước.',
+      narration: 'Thể tích phần đó = Sđáy × chiều cao nước c.',
       waterLevel: 0.66,
-      showFormula: 'V_{phần} = ab \\times h_{nước}',
+      showFormula: 'V_{phần} = ab \\times c_{nước}',
       highlightVertices: ['A', 'B', 'C', 'D'],
       highlightEdges: ['AB', 'BC', 'CD', 'DA'],
       highlightFaces: ['ABCD'],
     },
     {
       time: 0.7,
-      narration: 'Điền đầy đến chiều cao h.',
+      narration: 'Điền đầy đến chiều cao c.',
       waterLevel: 1,
       highlightVertices: ['A', 'B', 'C', 'D', 'A1', 'B1', 'C1', 'D1'],
       highlightEdges: ['AA1', 'BB1', 'CC1', 'DD1'],
@@ -66,23 +66,23 @@ export const RECTANGULAR_PRISM_VOLUME_EXPERIMENT: VirtualExperiment = {
     },
     {
       time: 0.85,
-      narration: 'Thể tích = diện tích đáy × chiều cao = ab × h.',
+      narration: 'Thể tích = diện tích đáy × chiều cao = ab × c.',
       waterLevel: 1,
-      showFormula: 'V = ab \\times h',
+      showFormula: 'V = ab \\times c',
       highlightVertices: ['A', 'B', 'C', 'D'],
       highlightEdges: ['AB', 'BC', 'CD', 'DA'],
       highlightFaces: ['ABCD'],
     },
     {
       time: 1,
-      narration: 'Vậy V = a×b×h.',
+      narration: 'Vậy V = a×b×c.',
       waterLevel: 1,
-      showFormula: 'V = a \\times b \\times h',
+      showFormula: 'V = a \\times b \\times c',
       highlightVertices: ['A', 'B', 'C', 'D', 'A1', 'B1', 'C1', 'D1'],
       highlightEdges: ['AB', 'BC', 'CD', 'DA', 'AA1', 'BB1', 'CC1', 'DD1', 'A1B1', 'B1C1', 'C1D1', 'D1A1'],
       highlightFaces: ['ABCD', 'A1B1C1D1', 'ABB1A1', 'BCC1B1', 'CDD1C1', 'DAA1D1'],
     },
   ],
-  finalFormula: 'V = a×b×h',
-  finalFormulaLatex: 'V = a \\times b \\times h',
+  finalFormula: 'V = a×b×c',
+  finalFormulaLatex: 'V = a \\times b \\times c',
 }

@@ -30,6 +30,8 @@ export function StudentProductShowcase({ lessonKey, assignmentId, viewerMode }: 
         const activities = Array.isArray(data.activities) ? data.activities : []
         const collected: ShowcaseItem[] = []
         for (const activity of activities) {
+          // Khu trưng bày chỉ dành cho sản phẩm thực tế/sáng tạo, không lấy bài dựng khối cơ bản.
+          if (activity.activityKey !== 'creative_build') continue
           if (!activity.submission?.id) continue
           const detailResponse = await fetch(`/api/practical/submissions/${activity.submission.id}`, { cache: 'no-store' })
           const detail = await detailResponse.json().catch(() => ({}))
@@ -64,7 +66,7 @@ export function StudentProductShowcase({ lessonKey, assignmentId, viewerMode }: 
     {viewerMode && <p className="student-product-showcase-note">Giáo viên và quản trị viên có thể xem hướng dẫn và khu vực chia sẻ; nội dung này không làm thay đổi tiến trình của học sinh.</p>}
     {loading && <div className="student-product-showcase-empty"><strong>Đang tải khu trưng bày...</strong></div>}
     {!loading && error && <div className="student-product-showcase-empty"><strong>Chưa mở được khu trưng bày</strong><p>{error}</p></div>}
-    {!loading && !error && items.length === 0 && <div className="student-product-showcase-empty"><strong>Chưa có sản phẩm được chia sẻ</strong><p>Sau khi em nộp sản phẩm ở phần thực hành, bài sẽ xuất hiện tại đây để xem lại.</p></div>}
+    {!loading && !error && items.length === 0 && <div className="student-product-showcase-empty"><strong>Chưa có sản phẩm sáng tạo được chia sẻ</strong><p>Sau khi em nộp sản phẩm thực tế, bài sẽ xuất hiện tại đây để mọi người cùng tham khảo.</p></div>}
     {!loading && !error && items.length > 0 && <div className="student-product-showcase-grid">{items.map((item) => <article key={item.submissionId}><header><div><span>{item.activityKey === 'basic_build' ? 'Mô hình cơ bản' : 'Sản phẩm thực tế'}</span><h4>{item.activityTitle}</h4></div><small>Lần {item.attemptNumber}</small></header>{item.assets.length > 0 && <div className="student-product-showcase-media">{item.assets.map((asset) => asset.kind === 'video' ? <video key={asset.id} controls preload="metadata" src={asset.url} /> : <img key={asset.id} src={asset.url} alt={asset.fileName} loading="lazy" />)}</div>}{item.note && <p className="student-product-showcase-caption">{item.note}</p>}{item.comments.length > 0 && <div className="student-product-showcase-comments">{item.comments.map((comment) => <p key={comment.id}><b>{comment.authorName}</b><span>{comment.body}</span></p>)}</div>}</article>)}</div>}
   </section>
 }

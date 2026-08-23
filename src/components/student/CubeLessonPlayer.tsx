@@ -472,6 +472,7 @@ export function CubeLessonPlayer({
               onCompleteExample={(exampleId) => setCompletedExampleIds((current) => (
                 current.includes(exampleId) ? current : [...current, exampleId]
               ))}
+              onOpenPractice={() => setPracticeOpen(true)}
               workshopFolded={workshopFolded}
               onWorkshopFoldedChange={setWorkshopFolded}
               workshopNetId={workshopNetId}
@@ -530,6 +531,7 @@ function CubeSectionContent({
   experimentFormula,
   completedExampleIds,
   onCompleteExample,
+  onOpenPractice,
   workshopFolded,
   onWorkshopFoldedChange,
   workshopNetId,
@@ -547,6 +549,7 @@ function CubeSectionContent({
   experimentFormula: string | null
   completedExampleIds: string[]
   onCompleteExample: (exampleId: string) => void
+  onOpenPractice: () => void
   workshopFolded: boolean
   onWorkshopFoldedChange: (value: boolean) => void
   workshopNetId: CubeNetId
@@ -569,13 +572,7 @@ function CubeSectionContent({
   }
   if (sectionId === 'formula-memory') return <CubeFormulaMemory lesson={lesson} />
   if (sectionId === 'exercises') {
-    return (
-      <GuidedExampleReader
-        examples={lesson.examples}
-        completedExampleIds={completedExampleIds}
-        onCompleteExample={onCompleteExample}
-      />
-    )
+    return <CubeExamplesPracticeTabs examples={lesson.examples} completedExampleIds={completedExampleIds} onCompleteExample={onCompleteExample} onOpenPractice={onOpenPractice} />
   }
   if (sectionId === 'basic-build' || sectionId === 'workshop') {
     return (
@@ -593,6 +590,11 @@ function CubeSectionContent({
       <p>Mỗi lượt học nhận một bộ câu khác nhau. Sau khi nộp, em xem được đáp án, giải thích và phần luyện bù theo lỗi sai.</p>
     </div>
   )
+}
+
+function CubeExamplesPracticeTabs({ examples, completedExampleIds, onCompleteExample, onOpenPractice }: { examples: CoreLesson['examples']; completedExampleIds: string[]; onCompleteExample: (id: string) => void; onOpenPractice: () => void }) {
+  const [tab, setTab] = useState<'examples' | 'practice'>('examples')
+  return <div className="student-example-practice-tabs"><div className="student-example-practice-tablist" role="tablist" aria-label="Ví dụ và luyện tập"><button type="button" role="tab" aria-selected={tab === 'examples'} onClick={() => setTab('examples')}>VÍ DỤ MINH HỌA</button><button type="button" role="tab" aria-selected={tab === 'practice'} onClick={() => setTab('practice')}>LUYỆN TẬP</button></div>{tab === 'examples' ? <GuidedExampleReader examples={examples} completedExampleIds={completedExampleIds} onCompleteExample={onCompleteExample} /> : <div className="student-practice-tab-panel"><span>10 câu theo chủ đề hình khối</span><h3>Luyện tập ngay sau khi xem ví dụ</h3><p>Em có thể chọn một bộ câu hỏi ngẫu nhiên, làm không giới hạn số lần và xem lời giải sau khi nộp.</p><button type="button" className="is-primary" onClick={onOpenPractice}>Mở bài luyện tập <span aria-hidden="true">→</span></button></div>}</div>
 }
 
 function CubeExploreContent({ lesson }: { lesson: CoreLesson }) {
@@ -654,9 +656,9 @@ function CubeFormulaDiscovery({
             ))}
           </div>
           <ol>
-            <li>Trải phẳng hình lập phương thành 6 mặt vuông: 4 mặt bên và 2 mặt đáy.</li>
-            <li>Tách hai mặt đáy, bốn mặt bên tạo thành dải hình chữ nhật dài 4a và rộng a.</li>
-            <li>Diện tích dải đó là 4a × a, nên <b>Sxq = 4a²</b>.</li>
+            <li><span>Bước 1.</span> Trải phẳng hình lập phương thành 6 mặt vuông: 4 mặt bên và 2 mặt đáy.</li>
+            <li><span>Bước 2.</span> Tách hai mặt đáy, bốn mặt bên tạo thành dải hình chữ nhật dài 4a và rộng a.</li>
+            <li><b><span>Bước 3.</span> Diện tích dải đó là 4a × a, nên Sxq = 4a².</b></li>
           </ol>
           <div className="cube-derived-formula">
             <span>4a × a</span><strong>Sxq = 4a²</strong>
@@ -814,6 +816,7 @@ function GuidedExampleCard({
         <p>{example.prompt}</p>
         {example.question && <strong>{example.question}</strong>}
       </div>
+      {example.visualAsset && <figure className="student-example-visual"><img src={example.visualAsset} alt={`Hình minh họa cho ${example.title}`} loading="lazy" /><figcaption>Hình minh họa theo đề bài</figcaption></figure>}
       <div className="student-example-formula-choice">
         <span>Bước 1 · Chọn công thức cần dùng</span>
         <button type="button" aria-pressed={formulaChosen} onClick={() => setFormulaChosen(true)}>Em đã chọn công thức</button>

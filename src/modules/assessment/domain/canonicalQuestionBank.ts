@@ -446,17 +446,17 @@ function generatedCandidates(profile: ShapeProfile): Candidate[] {
       break
     }
     case 'rectangular_prism': {
-      blankFormula('Thể tích hình hộp chữ nhật có kích thước $a,b,h$ là $V = [[blank]]$.', ['$a+b+h$', '$2(ab+ah+bh)$', '$abh$', '$4(a+b+h)$'], '$abh$', 'volume', 'Thể tích là tích của ba kích thước.')
-      blankFormula('Diện tích xung quanh hình hộp chữ nhật là $S_{xq} = [[blank]]$.', ['$ab$', '$2h(a+b)$', '$2(ab+ah+bh)$', '$abh$'], '$2h(a+b)$', 'sxq', 'Diện tích xung quanh bằng chu vi đáy nhân chiều cao.')
-      blankFormula('Diện tích toàn phần hình hộp chữ nhật là $S_{tp} = [[blank]]$.', ['$2(ab+ah+bh)$', '$2h(a+b)$', '$abh$', '$a+b+h$'], '$2(ab+ah+bh)$', 'stp', 'Có ba cặp mặt đối diện bằng nhau.')
-      blankFormula('Một mặt đáy có kích thước $a$ và $b$ nên diện tích đáy là [[blank]].', ['$a+b$', '$2(a+b)$', '$ab$', '$abh$'], '$ab$', 'base-area', 'Diện tích hình chữ nhật bằng dài nhân rộng.')
-      ;Array.from({ length: 15 }, (_, index): [number, number, number] => [index + 2, index + 3, index + 4]).forEach(([a, b, h], index) => {
-        const volume = a * b * h
-        const sxq = 2 * (a + b) * h
-        calc(`Hình hộp chữ nhật dài ${a} cm, rộng ${b} cm, cao ${h} cm. Thể tích là?`, numericOptions(volume, 'cm³'), `${volume} cm³`, 'medium', 'calculation', 'volume', `V=${a}\\times${b}\\times${h}=${volume}\\,cm^3$.`, 'rectangular-volume-direct', true)
-        calc(`Hình hộp chữ nhật có đáy ${a} cm × ${b} cm và cao ${h} cm. Diện tích xung quanh là?`, numericOptions(sxq, 'cm²'), `${sxq} cm²`, 'medium', 'calculation', 'sxq', `S_{xq}=2(${a}+${b})\\times${h}=${sxq}\\,cm^2$.`, 'rectangular-sxq-direct')
+      blankFormula('Thể tích hình hộp chữ nhật có kích thước $a,b,c$ là $V = [[blank]]$.', ['$a+b+c$', '$2(ab+bc+ac)$', '$abc$', '$4(a+b+c)$'], '$abc$', 'volume', 'Thể tích là tích của ba kích thước.')
+      blankFormula('Diện tích xung quanh hình hộp chữ nhật là $S_{xq} = [[blank]]$.', ['$ab$', '$2c(a+b)$', '$2(ab+bc+ac)$', '$abc$'], '$2c(a+b)$', 'sxq', 'Diện tích xung quanh bằng chu vi đáy nhân chiều cao c.')
+      blankFormula('Diện tích toàn phần hình hộp chữ nhật là $S_{tp} = [[blank]]$.', ['$2(ab+bc+ac)$', '$2c(a+b)$', '$abc$', '$a+b+c$'], '$2(ab+bc+ac)$', 'stp', 'Có ba cặp mặt đối diện bằng nhau.')
+      blankFormula('Một mặt đáy có kích thước $a$ và $b$ nên diện tích đáy là [[blank]].', ['$a+b$', '$2(a+b)$', '$ab$', '$abc$'], '$ab$', 'base-area', 'Diện tích hình chữ nhật bằng dài nhân rộng.')
+      ;Array.from({ length: 15 }, (_, index): [number, number, number] => [index + 2, index + 3, index + 4]).forEach(([a, b, c], index) => {
+        const volume = a * b * c
+        const sxq = 2 * (a + b) * c
+        calc(`Hình hộp chữ nhật dài ${a} cm, rộng ${b} cm, cao ${c} cm. Thể tích là?`, numericOptions(volume, 'cm³'), `${volume} cm³`, 'medium', 'calculation', 'volume', `V=${a}\\times${b}\\times${c}=${volume}\\,cm^3$.`, 'rectangular-volume-direct', true)
+        calc(`Hình hộp chữ nhật có đáy ${a} cm × ${b} cm và cao ${c} cm. Diện tích xung quanh là?`, numericOptions(sxq, 'cm²'), `${sxq} cm²`, 'medium', 'calculation', 'sxq', `S_{xq}=2(${a}+${b})\\times${c}=${sxq}\\,cm^2$.`, 'rectangular-sxq-direct')
       })
-      calc('Một hình hộp chữ nhật có thể tích 120 cm³, dài 6 cm và rộng 5 cm. Chiều cao là?', ['2 cm', '3 cm', '4 cm', '5 cm'], '4 cm', 'hard', 'calculation', 'inverse-height', 'h=V:(a\\times b)=120:(6\\times5)=4 cm.', 'rectangular-inverse-height')
+      calc('Một hình hộp chữ nhật có thể tích 120 cm³, dài 6 cm và rộng 5 cm. Chiều cao c là?', ['2 cm', '3 cm', '4 cm', '5 cm'], '4 cm', 'hard', 'calculation', 'inverse-height', 'c=V:(a\\times b)=120:(6\\times5)=4 cm.', 'rectangular-inverse-height')
       calc('Nếu chiều dài, rộng và cao cùng tăng gấp đôi thì thể tích tăng bao nhiêu lần?', ['2 lần', '4 lần', '6 lần', '8 lần'], '8 lần', 'hard', 'reasoning', 'scale-volume', 'Tích của ba kích thước đều tăng gấp đôi nên thể tích tăng $2^3=8$ lần.', 'rectangular-scale-volume')
       break
     }

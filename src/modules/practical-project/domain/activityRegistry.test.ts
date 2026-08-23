@@ -25,7 +25,7 @@ describe('practical activity registry', () => {
       for (const activity of activities) {
         expect(versionIds.has(activity.versionId)).toBe(false)
         versionIds.add(activity.versionId)
-        expect(activity.steps.length).toBeGreaterThanOrEqual(activity.kind === 'basic_build' ? 7 : 6)
+        expect(activity.steps.length).toBeGreaterThanOrEqual(activity.lessonKey === 'rectangular_prism' && activity.kind === 'basic_build' ? 5 : activity.kind === 'basic_build' ? 7 : 6)
         expect(activity.materials.length).toBeGreaterThanOrEqual(4)
         expect(activity.safetyNotes.length).toBeGreaterThanOrEqual(2)
         expect(activity.checklist.length).toBeGreaterThanOrEqual(4)
@@ -41,6 +41,8 @@ describe('practical activity registry', () => {
         }
       }
     }
+    const rectangularBasic = getPracticalActivitiesForLesson('rectangular_prism').find((activity) => activity.kind === 'basic_build')!
+    expect(rectangularBasic.steps.some((step) => step.id === 'add-glue-tabs')).toBe(false)
     expect(versionIds.size).toBe(18)
   })
 

@@ -64,8 +64,8 @@ describe('legacyCurriculumAdapter', () => {
 
   it('places guided examples before the cube assessment', () => {
     const cube = legacyCurriculumAdapter.getCoreLesson('cube')
-    expect(cube?.examples).toHaveLength(3)
-    expect(cube?.examples.filter((example) => example.required)).toHaveLength(3)
+    expect(cube?.examples).toHaveLength(5)
+    expect(cube?.examples.filter((example) => example.required)).toHaveLength(5)
     expect(cube?.steps.map((step) => step.kind).slice(-2)).toEqual(['examples', 'practice'])
     expect(cube?.formulas.map((formula) => formula.id)).toEqual(['lateral-area', 'volume'])
   })
@@ -73,7 +73,7 @@ describe('legacyCurriculumAdapter', () => {
   it('exposes the quadrilateral prism as a complete guided lesson', () => {
     const lesson = legacyCurriculumAdapter.getCoreLesson('quadrilateral_prism')
 
-    expect(lesson?.examples).toHaveLength(3)
+    expect(lesson?.examples).toHaveLength(5)
     expect(lesson?.examples.every((example) => example.required)).toBe(true)
     expect(lesson?.formulas.map((formula) => formula.id)).toEqual(['lateral-area', 'volume'])
     expect(lesson?.geometry.vertices).toHaveProperty('D1')
@@ -84,7 +84,7 @@ describe('legacyCurriculumAdapter', () => {
     const lesson = legacyCurriculumAdapter.getCoreLesson('triangular_pyramid')
 
     expect(lesson?.band).toBe('grade-8')
-    expect(lesson?.examples).toHaveLength(3)
+    expect(lesson?.examples).toHaveLength(5)
     expect(lesson?.examples.every((example) => example.required)).toBe(true)
     expect(lesson?.formulas.map((formula) => formula.id)).toEqual(['lateral-area', 'volume'])
     expect(lesson?.topology).toEqual({ vertices: 4, edges: 6, faces: 4 })
@@ -96,6 +96,8 @@ describe('legacyCurriculumAdapter', () => {
         'triangular-pyramid-example-recognition',
         'triangular-pyramid-example-lateral-area',
         'triangular-pyramid-example-volume',
+        'triangular-pyramid-example-base-area',
+        'triangular-pyramid-example-unit-conversion',
       ] })
   })
 
@@ -103,7 +105,7 @@ describe('legacyCurriculumAdapter', () => {
     const lesson = legacyCurriculumAdapter.getCoreLesson('square_pyramid')
 
     expect(lesson?.band).toBe('grade-8')
-    expect(lesson?.examples).toHaveLength(3)
+    expect(lesson?.examples).toHaveLength(5)
     expect(lesson?.examples.every((example) => example.required)).toBe(true)
     expect(lesson?.formulas.map((formula) => formula.id)).toEqual(['lateral-area', 'volume'])
     expect(lesson?.topology).toEqual({ vertices: 5, edges: 8, faces: 5 })
@@ -115,6 +117,8 @@ describe('legacyCurriculumAdapter', () => {
         'square-pyramid-example-recognition',
         'square-pyramid-example-lateral-area',
         'square-pyramid-example-volume',
+        'square-pyramid-example-real-object',
+        'square-pyramid-example-unit-conversion',
       ] })
   })
 
@@ -122,7 +126,7 @@ describe('legacyCurriculumAdapter', () => {
     const lesson = legacyCurriculumAdapter.getCoreLesson('cylinder')
 
     expect(lesson?.band).toBe('grade-9')
-    expect(lesson?.examples).toHaveLength(3)
+    expect(lesson?.examples).toHaveLength(5)
     expect(lesson?.examples.every((example) => example.required)).toBe(true)
     expect(lesson?.formulas.map((formula) => formula.id)).toEqual(['lateral-area', 'volume'])
     expect(lesson?.topology).toEqual({ vertices: 0, edges: 0, faces: 3 })
@@ -133,6 +137,8 @@ describe('legacyCurriculumAdapter', () => {
         'cylinder-example-recognition',
         'cylinder-example-lateral-area',
         'cylinder-example-volume',
+        'cylinder-example-diameter',
+        'cylinder-example-unit-conversion',
       ] })
   })
 
@@ -140,7 +146,7 @@ describe('legacyCurriculumAdapter', () => {
     const lesson = legacyCurriculumAdapter.getCoreLesson('cone')
 
     expect(lesson?.band).toBe('grade-9')
-    expect(lesson?.examples).toHaveLength(3)
+    expect(lesson?.examples).toHaveLength(5)
     expect(lesson?.examples.every((example) => example.required)).toBe(true)
     expect(lesson?.formulas.map((formula) => formula.id)).toEqual(['lateral-area', 'volume'])
     expect(lesson?.topology).toEqual({ vertices: 1, edges: 0, faces: 2 })
@@ -151,6 +157,8 @@ describe('legacyCurriculumAdapter', () => {
         'cone-example-recognition',
         'cone-example-lateral-area',
         'cone-example-volume',
+        'cone-example-find-height',
+        'cone-example-real-object',
       ] })
   })
 
@@ -158,7 +166,7 @@ describe('legacyCurriculumAdapter', () => {
     const lesson = legacyCurriculumAdapter.getCoreLesson('sphere')
 
     expect(lesson?.band).toBe('grade-9')
-    expect(lesson?.examples).toHaveLength(3)
+    expect(lesson?.examples).toHaveLength(5)
     expect(lesson?.examples.every((example) => example.required)).toBe(true)
     expect(lesson?.formulas.map((formula) => formula.id)).toEqual(['surface-area', 'volume'])
     expect(lesson?.topology).toEqual({ vertices: 0, edges: 0, faces: 1 })
@@ -169,6 +177,8 @@ describe('legacyCurriculumAdapter', () => {
         'sphere-example-recognition',
         'sphere-example-surface-area',
         'sphere-example-volume',
+        'sphere-example-diameter',
+        'sphere-example-unit-conversion',
       ] })
   })
 

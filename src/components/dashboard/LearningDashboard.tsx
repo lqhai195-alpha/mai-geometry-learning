@@ -213,7 +213,7 @@ export function LearningDashboard() {
                 && stat.label === 'Giáo viên phụ trách'
               return (
               <div key={stat.label} className={isTeacherContact ? 'learning-home-contact-stat' : undefined}>
-                <dt>{stat.label}</dt>
+                <dt>{stat.label === 'Bài học 3D' ? 'Hình khối trong thực tiễn' : stat.label}</dt>
                 <dd>{stat.value}</dd>
                 {isTeacherContact ? (
                   dashboard.teacherContact?.displayPhone ? (
@@ -307,6 +307,19 @@ export function LearningDashboard() {
           <p>{openAssignments[0]?.title}</p>
           <a href={`/learn/${openAssignments[0]?.shapeKey}${openAssignments[0]?.id.startsWith('preview-') ? '' : `?assignment=${openAssignments[0]?.id}`}`}>Mở bài được giao →</a>
         </aside>
+      )}
+
+      {!staffView && (
+        <section className="learning-home-agenda" aria-label="Lịch học hôm nay">
+          <article>
+            <div><span>Hôm nay luyện tập gì</span><h2>Ôn lại điều em chưa chắc</h2><p>Chọn hình khối hoặc chủ đề kiến thức để làm một lượt 10 câu theo nhịp của em.</p></div>
+            <a href="/practice">Mở Luyện tập <i aria-hidden="true">→</i></a>
+          </article>
+          <article>
+            <div><span>Hôm nay kiểm tra gì</span><h2>{openAssignments[0]?.title ?? 'Chưa có bài kiểm tra mới'}</h2><p>{openAssignments[0]?.instructions ?? 'Khi giáo viên giao bài, đề sẽ xuất hiện ở đây cùng thời gian và trạng thái.'}</p></div>
+            <a href={openAssignments[0] ? `/exams?assignment=${openAssignments[0].id}` : '/exams'}>{openAssignments[0] ? 'Vào bài kiểm tra' : 'Xem mục Vào thi'} <i aria-hidden="true">→</i></a>
+          </article>
+        </section>
       )}
 
       <section className="learning-path" aria-labelledby="learning-path-title">

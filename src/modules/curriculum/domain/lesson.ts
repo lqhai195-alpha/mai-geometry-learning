@@ -73,6 +73,7 @@ export interface GuidedExample {
   hints?: string[]
   solutionSteps?: string[]
   takeaway?: string
+  visualAsset?: string
   required?: boolean
   sourceReference?: string
 }

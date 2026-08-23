@@ -1,33 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" role="img" aria-labelledby="title desc">
-  <title id="title">Bản triển khai hình nón có đáy tròn với vòng tai dán</title>
-  <desc id="desc">Hình quạt bán kính 10 centimet, góc 144 độ và đáy tròn bán kính 4 centimet có vành ngoài rộng 1 centimet chia thành tai dán.</desc>
+  <title id="title">Bản triển khai hình nón không có tai dán</title>
+  <desc id="desc">Hình quạt bán kính 10 centimet, góc 144 độ và đáy tròn bán kính 4 centimet; các mép được cố định bằng băng dính giấy phía trong.</desc>
   <rect width="960" height="640" rx="32" fill="#f6fbf8"/>
   <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35">
-    <text x="48" y="58" font-size="28" font-weight="800">Mặt nón + đáy có vòng tai dán</text>
+    <text x="48" y="58" font-size="28" font-weight="800">Mặt nón + đáy tròn</text>
     <text x="48" y="90" font-size="18" fill="#557169">R = 4 cm · l = 10 cm · góc quạt 144°</text>
   </g>
   <g stroke="#173d35" stroke-width="4" stroke-linejoin="round">
     <path d="M310 382 363 218A172 172 0 0 1 363 546Z" fill="#b9e4d2"/>
-    <path d="M310 382 363 218 382 224 329 388Z" fill="#fff1e5" stroke="#ec7b43" stroke-dasharray="9 7"/>
-    <path d="M310 382h172" fill="none" stroke="#ec7b43" stroke-dasharray="9 7"/>
+    <path d="M310 382h172" fill="none" stroke="#557169" stroke-dasharray="9 7"/>
   </g>
   <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35" text-anchor="middle">
     <text x="420" y="392" font-size="20" font-weight="800">144°</text>
     <text x="315" y="196" font-size="18" font-weight="750">l = 10 cm</text>
-    <text x="286" y="548" font-size="16" fill="#7d4b2e">Mép dán 1 cm</text>
+    <text x="286" y="548" font-size="16" fill="#557169">Hai mép ghép gặp nhau</text>
   </g>
   <g transform="translate(700 355)">
-    <circle r="116" fill="#fff1e5" stroke="#ec7b43" stroke-width="4" stroke-dasharray="9 7"/>
     <circle r="92" fill="#d8efe5" stroke="#173d35" stroke-width="4"/>
-    <g stroke="#ec7b43" stroke-width="3">
-      <path d="M0-92V-116M35-85 44-107M65-65 82-82M85-35 107-44M92 0h24M85 35l22 9M65 65l17 17M35 85l9 22M0 92v24M-35 85l-9 22M-65 65l-17 17M-85 35l-22 9M-92 0h-24M-85-35l-22-9M-65-65l-17-17M-35-85l-9-22"/>
-    </g>
-    <path d="M0 0h92" stroke="#173d35" stroke-width="3" stroke-dasharray="8 7"/>
+    <path d="M0 0h92" stroke="#557169" stroke-width="3" stroke-dasharray="8 7"/>
   </g>
   <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35" text-anchor="middle">
     <text x="700" y="363" font-size="20" font-weight="800">R = 4 cm</text>
-    <text x="700" y="510" font-size="17" fill="#7d4b2e">Vành ngoài rộng 1 cm</text>
-    <text x="700" y="535" font-size="17" fill="#7d4b2e">cắt tia → gập thành tai</text>
+    <text x="700" y="510" font-size="17" fill="#557169">Đáy tròn rời</text>
+    <text x="700" y="535" font-size="17" fill="#557169">Cố định từ phía trong</text>
   </g>
-  <text x="48" y="612" font-family="Be Vietnam Pro, sans-serif" font-size="16" fill="#557169">Đường tròn R = 4 cm là đường gấp; chỉ cắt các đường hướng tâm trong vành ngoài, không cắt vào mặt đáy.</text>
+  <text x="48" y="612" font-family="Be Vietnam Pro, sans-serif" font-size="16" fill="#557169">Cắt đúng đường bao; giữ nguyên mặt quạt và hình tròn, sau đó dùng băng dính giấy ở phía trong.</text>
 </svg>

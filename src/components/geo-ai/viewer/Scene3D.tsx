@@ -33,6 +33,7 @@ interface Scene3DProps {
   showAxisTicks?: boolean
   showGrid?: boolean
   showLabels?: boolean
+  showDimensions?: boolean
   showFaces?: boolean
   hiddenEdges?: boolean
   measurementMode?: 'none' | 'distance' | 'angle'
@@ -334,6 +335,7 @@ export const Scene3D = forwardRef<Scene3DHandle, Scene3DProps>(function Scene3D(
   showAxisTicks = false,
   showGrid = true,
   showLabels,
+  showDimensions = true,
   showFaces,
   hiddenEdges,
   measurementMode,
@@ -489,6 +491,7 @@ export const Scene3D = forwardRef<Scene3DHandle, Scene3DProps>(function Scene3D(
             stepVisibility={stepVisibility}
             waterLevel={waterLevel}
             showLabels={showLabels ?? true}
+            showDimensions={showDimensions}
             showFaces={showFaces ?? true}
             hiddenEdges={hiddenEdges ?? false}
             is2D={is2D}

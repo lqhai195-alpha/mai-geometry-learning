@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" role="img" aria-labelledby="title desc">
   <title id="title">Mẫu một múi giấy cho mô hình cầu tám múi</title>
-  <desc id="desc">Múi dài 18 centimet, rộng nhất 4,5 centimet, có các điểm đo mỗi 3 centimet và tai dán rộng 0,8 centimet.</desc>
+  <desc id="desc">Múi dài 18 centimet, rộng nhất 4,5 centimet, có các điểm đo mỗi 3 centimet; không có tai dán.</desc>
   <rect width="960" height="640" rx="32" fill="#f6fbf8"/>
   <g font-family="Be Vietnam Pro, sans-serif" fill="#173d35">
     <text x="48" y="58" font-size="28" font-weight="800">Mẫu 1 múi · can đủ 8 múi</text>
-    <text x="48" y="90" font-size="18" fill="#557169">Dài 18 cm · thân rộng nhất 4,5 cm · tai dán 0,8 cm</text>
+    <text x="48" y="90" font-size="18" fill="#557169">Dài 18 cm · thân rộng nhất 4,5 cm · không có tai dán</text>
   </g>
   <g transform="translate(70 68)">
     <g stroke="#c8ded5" stroke-width="2" stroke-dasharray="6 7">
@@ -12,8 +12,7 @@
       <path d="M90 20h300M90 100h300M90 180h300M90 260h300M90 340h300M90 420h300M90 500h300"/>
     </g>
     <path d="M240 20C214 62 190 108 172 180C164 214 158 238 158 260C158 282 164 306 172 340C190 412 214 458 240 500C266 458 290 412 308 340C316 306 322 282 322 260C322 238 316 214 308 180C290 108 266 62 240 20Z" fill="#b9e4d2" stroke="#173d35" stroke-width="4"/>
-    <path d="M240 20C272 62 298 108 316 180C324 214 330 238 330 260C330 282 324 306 316 340C298 412 272 458 240 500L252 506C287 463 315 415 334 342C343 307 349 282 349 260C349 238 343 213 334 178C315 105 287 57 252 14Z" fill="#fff1e5" stroke="#ec7b43" stroke-width="3" stroke-dasharray="9 7"/>
-    <path d="M240 20v480" stroke="#ec7b43" stroke-width="3" stroke-dasharray="9 7"/>
+    <path d="M240 20v480" stroke="#557169" stroke-width="3" stroke-dasharray="9 7"/>
     <g fill="#173d35" font-family="Be Vietnam Pro, sans-serif" font-size="15">
       <text x="16" y="26">0 cm</text><text x="16" y="106">3 cm</text><text x="16" y="186">6 cm</text><text x="16" y="266">9 cm</text><text x="16" y="346">12 cm</text><text x="16" y="426">15 cm</text><text x="16" y="506">18 cm</text>
     </g>
