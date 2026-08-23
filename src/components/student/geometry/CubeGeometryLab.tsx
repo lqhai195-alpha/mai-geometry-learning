@@ -365,8 +365,6 @@ export function CubeGeometryLab({
               onClick={() => setRotationPaused((value) => !value)}
             >{rotationPaused ? 'Xoay tiếp' : 'Dừng quay'}</button>
           )}
-          <button type="button" aria-pressed={is2D} onClick={() => { setIs2D(true); setUnfoldMode('closed') }}>2D</button>
-          {(isCuboid || isCurvedUnfoldable) && <button type="button" aria-pressed={unfoldMode === 'full'} onClick={() => { setIs2D(false); setUnfoldMode((value) => value === 'full' ? 'closed' : 'full') }}>Trải hình</button>}
           <button
             type="button"
             className="student-layer-trigger"
@@ -374,11 +372,18 @@ export function CubeGeometryLab({
             aria-controls="student-layer-panel"
             onClick={() => setLayerPanelOpen((value) => !value)}
           >Hiển thị</button>
-          <button type="button" onClick={reset}>Đặt lại</button>
         </div>
         {layerPanelOpen && (
           <div id="student-layer-panel" className="student-layer-panel" role="group" aria-label="Bật tắt thành phần hình học">
             <header><span>Tập trung quan sát</span><button type="button" onClick={() => setLayerPanelOpen(false)} aria-label="Đóng bộ lọc hiển thị">×</button></header>
+            <div className="student-layer-modes" role="group" aria-label="Chế độ xem mô hình">
+              <span>Chế độ xem</span>
+              <div>
+                <button type="button" aria-pressed={!is2D && unfoldMode === 'closed'} onClick={() => { setIs2D(false); setUnfoldMode('closed') }}>3D</button>
+                <button type="button" aria-pressed={is2D} onClick={() => { setIs2D(true); setUnfoldMode('closed') }}>2D</button>
+                {(isCuboid || isCurvedUnfoldable) && <button type="button" aria-pressed={unfoldMode === 'full'} onClick={() => { setIs2D(false); setUnfoldMode((value) => value === 'full' ? 'closed' : 'full') }}>Trải hình</button>}
+              </div>
+            </div>
             <div>
               {layerOptions.map(([key, label]) => (
                 <button
@@ -389,6 +394,7 @@ export function CubeGeometryLab({
                 ><span aria-hidden="true">{layers[key] ? '✓' : ''}</span>{label}</button>
               ))}
             </div>
+            <footer><button type="button" onClick={reset}>Đặt lại mô hình</button></footer>
           </div>
         )}
       </div>

@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation'
 
 export const metadata: Metadata = {
   title: 'Hôm nay học gì - Hình học 3D',
-  description: 'Chọn bài học hình học theo đúng hành trình Khối 7-9.',
+  description: 'Chọn bài học hình khối theo đúng hành trình Toán 7-9.',
   robots: { index: false, follow: false },
 }
 

@@ -192,7 +192,7 @@ export function LearningDashboard() {
   const teacherResults = dashboard.submissions.slice(0, 4)
   const teacherAttentionCount = dashboard.submissions.filter((submission) => scorePercent(submission.score, submission.total) < 70).length
 
-  const lessonTitle = (lessonKey: string) => lessons.find((lesson) => lesson.key === lessonKey)?.title ?? 'Bài hình học 3D'
+  const lessonTitle = (lessonKey: string) => lessons.find((lesson) => lesson.key === lessonKey)?.title ?? 'Bài hình khối'
 
   return (
     <main id="main-content" className="learning-home-shell">
@@ -325,7 +325,7 @@ export function LearningDashboard() {
       <section className="learning-path" aria-labelledby="learning-path-title">
         <header className="learning-path-heading">
           <div>
-            <p>{staffView ? 'Thư viện nội dung Khối 7-9' : 'Hành trình Khối 7-9'}</p>
+            <p>{staffView ? 'Thư viện nội dung Toán 7-9' : 'Hành trình Toán 7-9'}</p>
             <ScrollTypingHeadline
               id="learning-path-title"
               text={staffView ? 'Mở một bài để xem trải nghiệm học sinh.' : 'Chọn một hình để bắt đầu.'}

@@ -366,7 +366,7 @@ export function CubeLessonPlayer({
 
       <header className="student-lesson-heading">
         <div>
-          <a href="/dashboard">Khối 7 / Hình khối trong thực tế</a>
+          <a href="/dashboard">Toán 7 / Hình khối trong thực tiễn</a>
           <h1>{lesson.shortTitle}</h1>
         </div>
         <div className={`student-progress-summary ${staffPreview ? 'is-admin-preview' : ''}`} aria-label={staffPreview ? `${viewerRoleLabel} đang xem toàn bộ bài` : `Đã hoàn thành ${percent}% bài học lý thuyết`}>
