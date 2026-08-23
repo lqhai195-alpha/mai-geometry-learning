@@ -6,6 +6,7 @@ import { Button, Dialog, DialogTrigger, Modal, ModalOverlay } from 'react-aria-c
 import type { CoreLesson } from '@/modules/curriculum/domain/lesson'
 import {
   canOpenCubeSection,
+  canonicalLessonSectionId,
   cubeSectionForStepId,
   cubeSectionStepIds,
   getLessonSections,
@@ -34,6 +35,7 @@ import {
   lessonViewerRoleLabel,
 } from '@/modules/learning/presentation/lessonViewerMode'
 import { PracticalProjectPanel } from './practical/PracticalProjectPanel'
+import { StudentProductShowcase } from './practical/StudentProductShowcase'
 
 const PREVIEW_MODE = process.env.NEXT_PUBLIC_APP_MODE === 'preview'
 
@@ -41,7 +43,7 @@ function sectionHref(lesson: CoreLesson, section: CubeLessonSection, assignmentI
   const stepId = cubeSectionStepIds(section, lesson.steps)[0]
   const query = new URLSearchParams()
   if (stepId) query.set('step', stepId)
-  query.set('section', section.id)
+  query.set('section', canonicalLessonSectionId(section.id) ?? section.id)
   if (assignmentId) query.set('assignment', assignmentId)
   return `/learn/${lesson.key}${query.size ? `?${query.toString()}` : ''}`
 }
@@ -70,7 +72,7 @@ function lessonSectionInstruction(lesson: CoreLesson, section: CubeLessonSection
   if (section.id === 'formula-discovery' && profile?.family === 'sphere') {
     return 'Đi lần lượt qua thí nghiệm diện tích mặt cầu và thí nghiệm thể tích.'
   }
-  if (section.id === 'workshop') {
+  if (section.id === 'basic-build' || section.id === 'workshop') {
     return 'Đây là phần mở rộng tự chọn, không bắt buộc để hoàn thành bài lý thuyết.'
   }
   return section.instruction.replace('hình lập phương', lesson.title.toLowerCase())
@@ -99,7 +101,7 @@ function lessonSectionPrompt(lesson: CoreLesson, section: CubeLessonSection): st
   if (section.id === 'formula-memory') {
     return 'Chốt công thức, ý nghĩa của từng đại lượng và cách ghi đúng đơn vị đo.'
   }
-  if (section.id === 'workshop') {
+  if (section.id === 'basic-build' || section.id === 'workshop') {
     return 'Dựng mô hình bằng bìa, đo các kích thước rồi kiểm chứng công thức.'
   }
   return section.prompt.replace('hình lập phương', lesson.title.toLowerCase())
@@ -213,9 +215,27 @@ export function PolyhedronLessonPlayer({
   }
 
   async function completeSection(section: CubeLessonSection) {
-    if (section.id === 'practice') { setPracticeOpen(true); return }
+    if (section.id === 'exercises') {
+      if (canPreviewAllSections) { setPracticeOpen(true); return }
+      const examplesStep = lesson.steps.find((step) => step.kind === 'examples')
+      const examplesViewed = lesson.examples.every((example) => !example.required || completedExampleIds.includes(example.id))
+      if (!examplesViewed) return
+      if (examplesStep && !state.completedStepIds.includes(examplesStep.id)) {
+        dispatch({ type: 'save-started' })
+        try {
+          const next = nextLessonProgress({ steps: lesson.steps, completedStepIds: state.completedStepIds, currentStepId: examplesStep.id })
+          if (!next) throw new Error('Thứ tự phần học chưa hợp lệ. Hãy tải lại trang.')
+          const saved = await persistProgress(next.currentStepId, next.completedStepIds)
+          dispatch({ type: 'save-succeeded', currentStepId: saved.currentStepId, completedStepIds: saved.completedStepIds, preview: PREVIEW_MODE, message: 'Đã ghi nhận phần ví dụ. Em có thể mở bài trắc nghiệm.' })
+        } catch (reason) {
+          dispatch({ type: 'save-failed', message: reason instanceof Error ? reason.message : 'Chưa lưu được phần ví dụ.' })
+        }
+        return
+      }
+      setPracticeOpen(true)
+      return
+    }
     if (section.optional) return
-    if (section.id === 'examples' && lesson.examples.some((example) => example.required && !completedExampleIds.includes(example.id))) return
     if (canPreviewAllSections) {
       const next = lessonSections[sectionIndex + 1]
       if (next) goToSection(next)
@@ -250,7 +270,7 @@ export function PolyhedronLessonPlayer({
   }
 
   async function completePracticeSection() {
-    const practiceIndex = lessonSections.findIndex((section) => section.id === 'practice')
+    const practiceIndex = lessonSections.findIndex((section) => section.id === 'exercises')
     const workshopSection = lessonSections[practiceIndex + 1]
     const continueToWorkshop = () => {
       if (!workshopSection) return
@@ -277,7 +297,7 @@ export function PolyhedronLessonPlayer({
       currentStepId: saved.currentStepId,
       completedStepIds: saved.completedStepIds,
       preview: PREVIEW_MODE,
-      message: lessonSectionCompletionMessage('Luyện tập', learnerName),
+      message: lessonSectionCompletionMessage('Bài tập', learnerName),
     })
     continueToWorkshop()
   }
@@ -285,7 +305,7 @@ export function PolyhedronLessonPlayer({
   if (practiceOpen) {
     return (
       <main id="main-content" className="student-practice-shell">
-        <div className="student-practice-topbar"><div><span>Phần 5/{sectionCount} · Luyện tập</span><h1>{lesson.shortTitle}</h1></div><button type="button" onClick={() => setPracticeOpen(false)}>Quay lại bài học</button></div>
+        <div className="student-practice-topbar"><div><span>Phần 4/{sectionCount} · Bài tập</span><h1>{lesson.shortTitle}</h1></div><button type="button" onClick={() => setPracticeOpen(false)}>Quay lại bài học</button></div>
         <PracticePanel shape={profile.key} onClose={() => setPracticeOpen(false)} onAssessmentSubmitted={completePracticeSection} viewerMode={staffPreview} />
       </main>
     )
@@ -293,7 +313,7 @@ export function PolyhedronLessonPlayer({
 
   const sectionComplete = isCubeSectionComplete(activeSection, lesson.steps, state.completedStepIds)
   const sectionRepeatable = isCubeSectionRepeatable(activeSection)
-  const examplesReady = sectionComplete || activeSection.id !== 'examples' || lesson.examples.every((example) => !example.required || completedExampleIds.includes(example.id))
+  const examplesReady = sectionComplete || activeSection.id !== 'exercises' || lesson.examples.every((example) => !example.required || completedExampleIds.includes(example.id))
 
   return (
     <main id="main-content" className={`student-lesson-shell ${practicalSection ? 'is-practical-project' : ''}`}>
@@ -341,7 +361,7 @@ export function PolyhedronLessonPlayer({
       </header>
 
       <header className="student-lesson-heading"><div><a href="/dashboard">{lessonBandLabel(lesson)} / Hình khối trong thực tế</a><h1>{lesson.shortTitle}</h1></div><div className={`student-progress-summary ${staffPreview ? 'is-admin-preview' : ''}`} aria-label={staffPreview ? `${viewerRoleLabel} đang xem toàn bộ bài` : `Đã hoàn thành ${percent}% bài học`}><span><i style={{ width: staffPreview ? '100%' : `${percent}%` }} /></span><b>{staffPreview ? 'Toàn bài' : `${percent}%`}</b><small>{staffPreview ? `${viewerRoleLabel} xem toàn bộ bài; không lưu tiến độ.` : state.saveMessage ?? 'Tiến độ được lưu sau mỗi phần'}</small></div></header>
-      <nav className="student-step-nav" style={{ gridTemplateColumns: `repeat(${sectionCount}, minmax(6.5rem, 1fr))` }} aria-label={`${sectionCount} phần của bài học`}>{lessonSections.map((section, index) => { const complete = isCubeSectionComplete(section, lesson.steps, state.completedStepIds); const active = section.id === activeSection.id; const enabled = canPreviewAllSections || canOpenCubeSection(section, lesson.steps, state.completedStepIds, lessonSections); return <button key={section.id} type="button" className={active ? 'is-active' : complete ? 'is-complete' : section.optional ? 'is-optional' : ''} disabled={!enabled} aria-current={active ? 'step' : undefined} onClick={() => goToSection(section)}><span>{complete ? '✓' : index + 1}</span><b>{section.id === 'explore' ? 'Khám phá' : section.id === 'formula-discovery' ? 'Hình thành' : section.id === 'formula-memory' ? 'Ghi nhớ' : section.label}</b>{section.optional && <small>tự chọn</small>}</button> })}</nav>
+      <nav className="student-step-nav" style={{ gridTemplateColumns: `repeat(${sectionCount}, minmax(6.5rem, 1fr))` }} aria-label={`${sectionCount} phần của bài học`}>{lessonSections.map((section, index) => { const complete = isCubeSectionComplete(section, lesson.steps, state.completedStepIds); const active = section.id === activeSection.id; const enabled = canPreviewAllSections || canOpenCubeSection(section, lesson.steps, state.completedStepIds, lessonSections); return <button key={section.id} type="button" className={active ? 'is-active' : complete ? 'is-complete' : section.optional ? 'is-optional' : ''} disabled={!enabled} aria-current={active ? 'step' : undefined} onClick={() => goToSection(section)}><span>{complete ? '✓' : index + 1}</span><b>{section.label}</b>{section.optional && <small>tự chọn</small>}</button> })}</nav>
       <div className={`student-lesson-grid ${practicalSection ? 'is-practical-project' : ''}`}>
         <section className="student-mobile-mission"><div><span>Phần {sectionIndex + 1}/{sectionCount} · {activeSection.label}</span><strong>{activeSection.id === 'explore' ? `Quan sát, xoay và gọi tên các thành phần của ${lesson.title.toLowerCase()}.` : lessonSectionInstruction(lesson, activeSection)}</strong></div><a href="#student-task-sheet">Xem nhiệm vụ</a></section>
         {!practicalSection && <div className="student-lab-column"><CubeGeometryLab lesson={lesson} sectionId={activeSection.id} formulaMode={formulaMode} areaStage={areaStage} experimentProgress={experimentProgress} workshopFolded={false} workshopNetId="cross" /></div>}
@@ -374,12 +394,14 @@ export function PolyhedronLessonPlayer({
           <div className="student-task-scroll">
             {!practicalSection && <>
               <div className="student-task-number"><span>Phần {String(sectionIndex + 1).padStart(2, '0')}</span><b>{activeSection.optional ? 'Mở rộng tự chọn' : activeSection.label}</b></div>
-              <h2>{activeSection.id === 'explore' ? `Quan sát ${lesson.title.toLowerCase()}` : activeSection.id === 'formula-discovery' ? 'Hình thành công thức' : activeSection.title}</h2>
+            <h2>{activeSection.title}</h2>
               <p className="student-task-prompt">{lessonSectionPrompt(lesson, activeSection)}</p>
               <p className="student-task-instruction">{lessonSectionInstruction(lesson, activeSection)}</p>
             </>}
             {practicalSection
-              ? <PracticalProjectPanel lessonKey={lesson.key} sectionId={activeSection.id} assignmentId={assignmentId} viewerMode={staffPreview} />
+              ? activeSection.id === 'student-showcase'
+                ? <StudentProductShowcase lessonKey={lesson.key} assignmentId={assignmentId} viewerMode={staffPreview} />
+                : <PracticalProjectPanel lessonKey={lesson.key} sectionId={activeSection.id} assignmentId={assignmentId} viewerMode={staffPreview} />
               : <PolyhedronSectionContent lesson={lesson} sectionId={activeSection.id} formulaMode={formulaMode} onFormulaModeChange={setFormulaMode} areaStage={areaStage} onAreaStageChange={setAreaStage} experimentProgress={experimentProgress} onExperimentProgress={setExperimentProgress} completedExampleIds={completedExampleIds} onCompleteExample={(id) => setCompletedExampleIds((ids) => ids.includes(id) ? ids : [...ids, id])} />}
           </div>
 
@@ -405,7 +427,7 @@ export function PolyhedronLessonPlayer({
               </span>
               <button type="button" disabled={state.saveState === 'saving' || !examplesReady || (!staffPreview && sectionComplete && !sectionRepeatable)} onClick={() => void completeSection(activeSection)}>
                 {staffPreview
-                  ? activeSection.id === 'practice' ? 'Mở 10 câu luyện tập' : 'Xem phần tiếp theo'
+                  ? activeSection.id === 'exercises' ? 'Mở phần trắc nghiệm' : 'Xem phần tiếp theo'
                   : lessonSectionActionLabel(activeSection.id, sectionComplete)}
                 <span aria-hidden="true">→</span>
               </button>
@@ -442,6 +464,7 @@ function PolyhedronSectionContent({ lesson, sectionId, formulaMode, onFormulaMod
         definition={profile.definition}
         stats={stats}
         notes={profile.faceNotes}
+        objects={lesson.objects}
       />
     )
   }
@@ -522,7 +545,7 @@ function PolyhedronSectionContent({ lesson, sectionId, formulaMode, onFormulaMod
     )
   }
   if (sectionId === 'formula-memory') return <div className="cube-memory"><div className="student-formula-stack">{lesson.formulas.map((formula, index) => <section key={formula.id} className={index < 2 ? 'is-main' : ''}><span>{formula.label}</span><strong>{formula.plainText}</strong><p>{formula.description}</p><FormulaListenButton narration={narration} lessonKey={lesson.key} formulaId={formula.id} /></section>)}</div><div className="cube-unit-note">{profile.memoryNotes.map((note) => <p key={note}>{note}</p>)}</div></div>
-  if (sectionId === 'examples') return <PrismExampleReader examples={lesson.examples} completedExampleIds={completedExampleIds} onCompleteExample={onCompleteExample} />
+  if (sectionId === 'exercises') return <PrismExampleReader examples={lesson.examples} completedExampleIds={completedExampleIds} onCompleteExample={onCompleteExample} />
   if (sectionId === 'workshop') return <div className="student-practice-preview"><strong>Thực hành mở rộng</strong><p>{profile.workshopText}</p></div>
   return <div className="student-practice-preview"><strong>10 câu kiến thức · chấm điểm sau khi nộp</strong><p>Mỗi lượt học nhận một bộ câu khác nhau. Sau khi nộp, em xem điểm, đáp án và lời giải từng câu.</p></div>
 }

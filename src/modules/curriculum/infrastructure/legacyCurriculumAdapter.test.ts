@@ -67,12 +67,7 @@ describe('legacyCurriculumAdapter', () => {
     expect(cube?.examples).toHaveLength(3)
     expect(cube?.examples.filter((example) => example.required)).toHaveLength(3)
     expect(cube?.steps.map((step) => step.kind).slice(-2)).toEqual(['examples', 'practice'])
-    expect(cube?.formulas.map((formula) => formula.id)).toEqual([
-      'face-area',
-      'lateral-area',
-      'total-area',
-      'volume',
-    ])
+    expect(cube?.formulas.map((formula) => formula.id)).toEqual(['lateral-area', 'volume'])
   })
 
   it('exposes the quadrilateral prism as a complete guided lesson', () => {
@@ -80,7 +75,7 @@ describe('legacyCurriculumAdapter', () => {
 
     expect(lesson?.examples).toHaveLength(3)
     expect(lesson?.examples.every((example) => example.required)).toBe(true)
-    expect(lesson?.formulas.map((formula) => formula.id)).toEqual(['lateral-area', 'total-area', 'volume'])
+    expect(lesson?.formulas.map((formula) => formula.id)).toEqual(['lateral-area', 'volume'])
     expect(lesson?.geometry.vertices).toHaveProperty('D1')
     expect(lesson?.geometry.faces).toHaveLength(6)
   })

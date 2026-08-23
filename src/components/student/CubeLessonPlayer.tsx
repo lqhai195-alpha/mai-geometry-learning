@@ -7,6 +7,7 @@ import type { CoreLesson } from '@/modules/curriculum/domain/lesson'
 import {
   canOpenCubeSection,
   DEFAULT_CUBE_LESSON_SECTION,
+  canonicalLessonSectionId,
   cubeSectionForStepId,
   cubeSectionStepIds,
   getLessonSections,
@@ -41,6 +42,7 @@ import {
   lessonViewerRoleLabel,
 } from '@/modules/learning/presentation/lessonViewerMode'
 import { PracticalProjectPanel } from './practical/PracticalProjectPanel'
+import { StudentProductShowcase } from './practical/StudentProductShowcase'
 
 const PREVIEW_MODE = process.env.NEXT_PUBLIC_APP_MODE === 'preview'
 
@@ -48,7 +50,7 @@ function sectionHref(lessonKey: string, section: CubeLessonSection, lesson: Core
   const stepId = cubeSectionStepIds(section, lesson.steps)[0]
   const query = new URLSearchParams()
   if (stepId) query.set('step', stepId)
-  query.set('section', section.id)
+  query.set('section', canonicalLessonSectionId(section.id) ?? section.id)
   if (assignmentId) query.set('assignment', assignmentId)
   return `/learn/${lessonKey}${query.size > 0 ? `?${query.toString()}` : ''}`
 }
@@ -179,15 +181,30 @@ export function CubeLessonPlayer({
   }
 
   async function completeSection(section: CubeLessonSection) {
-    if (section.id === 'practice') {
+    if (section.id === 'exercises') {
+      if (canPreviewAllSections) {
+        setPracticeOpen(true)
+        return
+      }
+      const examplesStep = lesson.steps.find((step) => step.kind === 'examples')
+      const examplesViewed = lesson.examples.every((example) => !example.required || completedExampleIds.includes(example.id))
+      if (!examplesViewed) return
+      if (examplesStep && !state.completedStepIds.includes(examplesStep.id)) {
+        dispatch({ type: 'save-started' })
+        try {
+          const next = nextLessonProgress({ steps: lesson.steps, completedStepIds: state.completedStepIds, currentStepId: examplesStep.id })
+          if (!next) throw new Error('Thứ tự phần học chưa hợp lệ. Hãy tải lại trang.')
+          const saved = await persistProgress(next.currentStepId, next.completedStepIds)
+          dispatch({ type: 'save-succeeded', currentStepId: saved.currentStepId, completedStepIds: saved.completedStepIds, preview: PREVIEW_MODE, message: 'Đã ghi nhận phần ví dụ. Em có thể mở bài trắc nghiệm.' })
+        } catch (reason) {
+          dispatch({ type: 'save-failed', message: reason instanceof Error ? reason.message : 'Chưa lưu được phần ví dụ.' })
+        }
+        return
+      }
       setPracticeOpen(true)
       return
     }
     if (section.optional) return
-    if (section.id === 'examples' && lesson.examples.some((example) => (
-      example.required && !completedExampleIds.includes(example.id)
-    ))) return
-
     if (canPreviewAllSections) {
       const nextSection = lessonSections[sectionIndex + 1]
       if (nextSection) goToSection(nextSection)
@@ -265,7 +282,7 @@ export function CubeLessonPlayer({
         currentStepId: saved.currentStepId,
         completedStepIds: saved.completedStepIds,
         preview: PREVIEW_MODE,
-        message: lessonSectionCompletionMessage('Luyện tập', learnerName),
+        message: lessonSectionCompletionMessage('Bài tập', learnerName),
       })
       continueToPractical()
     } catch (reason) {
@@ -281,7 +298,7 @@ export function CubeLessonPlayer({
       <main id="main-content" className="student-practice-shell">
         <div className="student-practice-topbar">
           <div>
-            <span>Phần 5/{sectionCount} · Luyện tập</span>
+            <span>Phần 4/{sectionCount} · Bài tập</span>
             <h1>{lesson.shortTitle}</h1>
           </div>
           <button type="button" onClick={() => setPracticeOpen(false)}>Quay lại bài học</button>
@@ -298,7 +315,7 @@ export function CubeLessonPlayer({
 
   const sectionComplete = isCubeSectionComplete(activeSection, lesson.steps, state.completedStepIds)
   const sectionRepeatable = isCubeSectionRepeatable(activeSection)
-  const examplesReady = sectionComplete || activeSection.id !== 'examples' || lesson.examples.every((example) => (
+  const examplesReady = sectionComplete || activeSection.id !== 'exercises' || lesson.examples.every((example) => (
     !example.required || completedExampleIds.includes(example.id)
   ))
 
@@ -437,7 +454,9 @@ export function CubeLessonPlayer({
             <p className="student-task-instruction">{activeSection.instruction}</p>
 
             {practicalSection
-              ? <PracticalProjectPanel lessonKey={lesson.key} sectionId={activeSection.id} assignmentId={assignmentId} viewerMode={staffPreview} />
+              ? activeSection.id === 'student-showcase'
+                ? <StudentProductShowcase lessonKey={lesson.key} assignmentId={assignmentId} viewerMode={staffPreview} />
+                : <PracticalProjectPanel lessonKey={lesson.key} sectionId={activeSection.id} assignmentId={assignmentId} viewerMode={staffPreview} />
               : <CubeSectionContent
               lesson={lesson}
               sectionId={activeSection.id}
@@ -486,7 +505,7 @@ export function CubeLessonPlayer({
                 onClick={() => void completeSection(activeSection)}
               >
                 {staffPreview
-                  ? activeSection.id === 'practice' ? 'Mở 10 câu luyện tập' : 'Xem phần tiếp theo'
+                  ? activeSection.id === 'exercises' ? 'Mở phần trắc nghiệm' : 'Xem phần tiếp theo'
                   : lessonSectionActionLabel(activeSection.id, sectionComplete)}
                 <span aria-hidden="true">→</span>
               </button>
@@ -549,7 +568,7 @@ function CubeSectionContent({
     )
   }
   if (sectionId === 'formula-memory') return <CubeFormulaMemory lesson={lesson} />
-  if (sectionId === 'examples') {
+  if (sectionId === 'exercises') {
     return (
       <GuidedExampleReader
         examples={lesson.examples}
@@ -558,7 +577,7 @@ function CubeSectionContent({
       />
     )
   }
-  if (sectionId === 'workshop') {
+  if (sectionId === 'basic-build' || sectionId === 'workshop') {
     return (
       <CubeWorkshop
         folded={workshopFolded}
@@ -590,6 +609,7 @@ function CubeExploreContent({ lesson }: { lesson: CoreLesson }) {
         { label: 'Hai mặt đáy', text: 'ABCD và A′B′C′D′ song song, bằng nhau.' },
         { label: 'Bốn mặt bên', text: 'ABB′A′, BCC′B′, CDD′C′, DAA′D′.' },
       ]}
+      objects={lesson.objects}
     />
   )
 }

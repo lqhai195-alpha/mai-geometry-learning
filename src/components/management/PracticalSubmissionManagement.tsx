@@ -43,7 +43,7 @@ function lessonLabel(lessonKey: string) {
 }
 
 function activityLabel(activityKey: PracticalActivityKey) {
-  return activityKey === 'basic_build' ? 'Xếp khối cơ bản' : 'Thử thách sáng tạo'
+  return activityKey === 'basic_build' ? 'Thực hành cơ bản' : 'Sản phẩm thực tế'
 }
 
 function statusLabel(status: string) {
@@ -227,8 +227,8 @@ export function PracticalSubmissionManagement({
 
     <nav className="management-practical-tabs" aria-label="Loại sản phẩm thực hành">
       <button type="button" className={activity === 'all' ? 'is-active' : ''} onClick={() => setActivity('all')}>Tất cả <span>{activityCounts.all}</span></button>
-      <button type="button" className={activity === 'basic_build' ? 'is-active' : ''} onClick={() => setActivity('basic_build')}>Xếp khối cơ bản <span>{activityCounts.basic_build}</span></button>
-      <button type="button" className={activity === 'creative_build' ? 'is-active' : ''} onClick={() => setActivity('creative_build')}>Thử thách sáng tạo <span>{activityCounts.creative_build}</span></button>
+      <button type="button" className={activity === 'basic_build' ? 'is-active' : ''} onClick={() => setActivity('basic_build')}>Thực hành cơ bản <span>{activityCounts.basic_build}</span></button>
+      <button type="button" className={activity === 'creative_build' ? 'is-active' : ''} onClick={() => setActivity('creative_build')}>Sản phẩm thực tế <span>{activityCounts.creative_build}</span></button>
     </nav>
 
     <div className={`management-practical-toolbar ${role === 'admin' ? 'is-admin' : ''}`}>
@@ -245,7 +245,7 @@ export function PracticalSubmissionManagement({
     {loading
       ? <div className="management-empty-state"><strong>Đang tải sản phẩm...</strong></div>
       : filtered.length === 0
-        ? <div className="management-empty-state"><strong>{rows.length === 0 ? 'Chưa có sản phẩm được nộp' : 'Không có sản phẩm phù hợp'}</strong><p>{rows.length === 0 ? 'Khi học sinh nộp phần xếp khối hoặc sáng tạo, bài sẽ xuất hiện tại đây.' : 'Thử đổi hình khối, lớp hoặc trạng thái.'}</p></div>
+        ? <div className="management-empty-state"><strong>{rows.length === 0 ? 'Chưa có sản phẩm được nộp' : 'Không có sản phẩm phù hợp'}</strong><p>{rows.length === 0 ? 'Khi học sinh nộp phần thực hành cơ bản hoặc sản phẩm thực tế, bài sẽ xuất hiện tại đây.' : 'Thử đổi hình khối, lớp hoặc trạng thái.'}</p></div>
         : <div className="management-practical-table">
           <header><span>Học sinh</span><span>Chủ đề và hoạt động</span><span>Loại</span><span>Lần nộp</span><span>Trạng thái</span><span>Cập nhật</span><span /></header>
           {filtered.map((row) => {

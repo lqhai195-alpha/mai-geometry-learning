@@ -41,25 +41,11 @@ export const GRADE_7_9_LESSON_PROFILES = {
     sourceDocument: 'KHỐI 7 / HÌNH LẬP PHƯƠNG',
     formulas: [
       {
-        id: 'face-area',
-        label: 'Diện tích một mặt',
-        description: 'Mỗi mặt là một hình vuông cạnh a.',
-        plainText: 'Smặt = a²',
-        latex: 'S_{mặt} = a^2',
-      },
-      {
         id: 'lateral-area',
         label: 'Diện tích xung quanh',
         description: 'Bằng bốn lần diện tích một mặt.',
         plainText: 'Sxq = 4a²',
         latex: 'S_{xq} = 4a^2',
-      },
-      {
-        id: 'total-area',
-        label: 'Diện tích toàn phần',
-        description: 'Bằng tổng diện tích của sáu mặt vuông.',
-        plainText: 'Stp = 6a²',
-        latex: 'S_{tp} = 6a^2',
       },
       {
         id: 'volume',
@@ -106,13 +92,6 @@ export const GRADE_7_9_LESSON_PROFILES = {
         description: 'Bằng chu vi đáy nhân chiều cao lăng trụ.',
         plainText: 'Sxq = Cđáy.h',
         latex: 'S_{xq} = C_{đáy}h',
-      },
-      {
-        id: 'total-area',
-        label: 'Diện tích toàn phần',
-        description: 'Bằng diện tích xung quanh cộng diện tích hai đáy.',
-        plainText: 'Stp = Sxq + 2Sđáy',
-        latex: 'S_{tp} = S_{xq} + 2S_{đáy}',
       },
       {
         id: 'volume',
@@ -225,7 +204,7 @@ export const GRADE_7_9_LESSON_PROFILES = {
       {
         id: 'surface-area',
         label: 'Diện tích mặt cầu',
-        description: 'Bằng bốn lần diện tích hình tròn có cùng bán kính.',
+        description: 'Bằng bốn lần diện tích hình tròn có bán kính R.',
         plainText: 'S = 4πR²',
         latex: 'S = 4\\pi R^2',
       },

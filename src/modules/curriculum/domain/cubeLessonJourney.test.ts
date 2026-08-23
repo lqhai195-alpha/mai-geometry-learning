@@ -35,11 +35,11 @@ describe('cube lesson journey', () => {
     expect(canOpenCubeSection(practical, lesson.steps, lesson.steps.map((step) => step.id))).toBe(true)
   })
 
-  it('keeps completed practice repeatable without making other sections repeat actions', () => {
-    const examples = CUBE_LESSON_SECTIONS.find((section) => section.id === 'examples')!
-    const practice = CUBE_LESSON_SECTIONS.find((section) => section.id === 'practice')!
-    expect(isCubeSectionRepeatable(examples)).toBe(false)
-    expect(isCubeSectionRepeatable(practice)).toBe(true)
+  it('keeps the exercise section repeatable without making other sections repeat actions', () => {
+    const exercises = CUBE_LESSON_SECTIONS.find((section) => section.id === 'exercises')!
+    const formulas = CUBE_LESSON_SECTIONS.find((section) => section.id === 'formula-memory')!
+    expect(isCubeSectionRepeatable(formulas)).toBe(false)
+    expect(isCubeSectionRepeatable(exercises)).toBe(true)
   })
 
   it('gives every lesson the same two independent practical sections', () => {
@@ -48,10 +48,10 @@ describe('cube lesson journey', () => {
       'explore',
       'formula-discovery',
       'formula-memory',
-      'examples',
-      'practice',
+      'exercises',
       'basic-build',
-      'creative-build',
+      'real-product',
+      'student-showcase',
     ])
     expect(rectangularPrismSections.slice(5).every((section) => section.progressDomain === 'practical')).toBe(true)
     expect(getLessonSections('cylinder')).toHaveLength(7)

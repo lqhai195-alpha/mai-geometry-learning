@@ -19,6 +19,6 @@ describe('learner feedback', () => {
     expect(lessonSectionActionLabel('practice', true)).toBe('Làm lượt luyện mới')
     expect(lessonSectionRepeatMessage('practice')).toContain('một bộ 10 câu khác')
     expect(lessonSectionReadyMessage({ sectionId: 'examples', completedExamples: 2, totalExamples: 3 }))
-      .toBe('em đã xem 2/3 ví dụ. Hãy xem đủ trước khi luyện tập.')
+      .toBe('em đã xem 2/3 ví dụ. Hãy xem đủ trước khi làm bài.')
   })
 })

@@ -9,14 +9,21 @@ export type RelationNote = {
   text: string
 }
 
+export type ObjectGroup = {
+  label: string
+  items: string[]
+}
+
 export function LessonExploreOverview({
   definition,
   stats,
   notes,
+  objects = [],
 }: {
   definition: string
   stats: TopologyStat[]
   notes: RelationNote[]
+  objects?: ObjectGroup[]
 }) {
   return (
     <section className="lesson-explore-overview" aria-label="Tổng quan đặc điểm hình khối">
@@ -52,6 +59,20 @@ export function LessonExploreOverview({
             ))}
           </div>
         </section>
+      )}
+
+      {objects.length > 0 && (
+        <details className="lesson-explore-source-objects">
+          <summary>Danh sách yếu tố theo tài liệu</summary>
+          <div>
+            {objects.map((group) => (
+              <section key={group.label}>
+                <h3>{group.label}</h3>
+                <ul>{group.items.map((item) => <li key={item}>{item}</li>)}</ul>
+              </section>
+            ))}
+          </div>
+        </details>
       )}
     </section>
   )

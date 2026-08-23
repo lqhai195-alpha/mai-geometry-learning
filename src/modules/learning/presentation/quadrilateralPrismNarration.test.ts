@@ -18,7 +18,7 @@ describe('quadrilateral prism presentation registry', () => {
 
   it('resolves geometry, formulas and lesson copy through shared registries', () => {
     expect(isPrismLessonKey('quadrilateral_prism')).toBe(true)
-    expect(getPrismLessonProfile('quadrilateral_prism')?.supportsAreaUnfolding).toBe(false)
+    expect(getPrismLessonProfile('quadrilateral_prism')?.supportsAreaUnfolding).toBe(true)
     expect(displayLessonGeometryLabel('quadrilateral_prism', 'A1B1')).toBe('A′B′')
     expect(getLessonGeometryNarration('quadrilateral_prism', 'ABCD', 'face')?.audioSrc)
       .toBe('/audio/quadrilateral_prism/v2/face-abcd.mp3')

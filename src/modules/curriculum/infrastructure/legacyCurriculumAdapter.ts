@@ -25,6 +25,7 @@ import {
   type LessonStep,
 } from '../domain/lesson'
 import { GRADE_7_9_LESSON_PROFILES } from '../domain/grade79Curriculum'
+import { SOURCE_OBJECTS, SOURCE_RECOGNITION } from '../domain/sourceAlignedLessonContent'
 import { CUBE_GUIDED_EXAMPLES, REQUIRED_CUBE_EXAMPLE_IDS } from '../domain/cubeExamples'
 import { RECTANGULAR_PRISM_GUIDED_EXAMPLES, REQUIRED_RECTANGULAR_PRISM_EXAMPLE_IDS } from '../domain/rectangularPrismExamples'
 import { TRIANGULAR_PRISM_GUIDED_EXAMPLES, REQUIRED_TRIANGULAR_PRISM_EXAMPLE_IDS } from '../domain/triangularPrismExamples'
@@ -215,8 +216,9 @@ function buildLesson(key: CoreLessonKey): CoreLesson | null {
         givenParams: example.givenParams ?? [],
       }))
   const experiment = EXPERIMENTS[key] ?? null
-  const recognition = [...(CURATED_RECOGNITION[key] ?? shape.lessonContent.recognition)]
-  const lessonObjects = CURATED_OBJECTS[key]
+  const recognition = [...(SOURCE_RECOGNITION[key] ?? CURATED_RECOGNITION[key] ?? shape.lessonContent.recognition)]
+  const lessonObjects = SOURCE_OBJECTS[key]
+    ?? CURATED_OBJECTS[key]
     ?? shape.lessonContent.objects.map((group) => ({ label: group.category, items: group.items }))
   const formulas = meta.formulas.map((formula) => ({ ...formula }))
   const steps = buildLessonSteps({ key, title: meta.title, recognition, formulas, experiment })

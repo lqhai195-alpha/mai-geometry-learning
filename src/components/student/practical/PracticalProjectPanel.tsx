@@ -17,7 +17,7 @@ type SubmissionDetail = {
 }
 
 function activityKeyForSection(sectionId: CubeLessonSectionId) {
-  return sectionId === 'creative-build' ? 'creative_build' : 'basic_build'
+  return sectionId === 'real-product' || sectionId === 'creative-build' ? 'creative_build' : 'basic_build'
 }
 
 async function videoDuration(file: File): Promise<number | null> {
@@ -55,6 +55,7 @@ export function PracticalProjectPanel({
   viewerMode: boolean
 }) {
   const [activities, setActivities] = useState<ActivityState[]>([])
+  const [apiViewerMode, setApiViewerMode] = useState(false)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null)
@@ -76,6 +77,7 @@ export function PracticalProjectPanel({
       const response = await fetch(`/api/practical/lessons/${lessonKey}${query}`, { cache: 'no-store' })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.error ?? 'Chưa tải được hoạt động thực hành.')
+      setApiViewerMode(Boolean(data.viewerMode))
       setActivities(data.activities ?? [])
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : 'Chưa tải được hoạt động thực hành.')
@@ -127,7 +129,7 @@ export function PracticalProjectPanel({
   }
 
   async function submitProject() {
-    if (!activity || viewerMode) return
+    if (!activity || readOnlyViewer) return
     if (!activity.checklist.every((item) => checklist[item.id])) {
       setMessage('Em hãy kiểm tra đủ các mục trước khi nộp.')
       return
@@ -216,8 +218,9 @@ export function PracticalProjectPanel({
   if (loadError || !activity) return <div className="practical-empty"><strong>Chưa mở được hoạt động</strong><p>{loadError ?? 'Nội dung thực hành đang được chuẩn bị.'}</p><button type="button" onClick={() => void loadActivities()}>Thử lại</button></div>
 
   const selectedStep = activity.steps.find((step) => step.id === selectedStepId) ?? activity.steps[0]
+  const readOnlyViewer = viewerMode || apiViewerMode
   const canSubmit = files.length > 0 && activity.checklist.every((item) => checklist[item.id])
-  const canUpload = !activity.submission || activity.submission.status === 'redo_requested'
+  const canUpload = !readOnlyViewer && (!activity.submission || activity.submission.status === 'redo_requested')
   const latestRedoComment = detail?.comments.filter((item) => item.kind === 'redo_reason').at(-1)
 
   return (
@@ -260,8 +263,8 @@ export function PracticalProjectPanel({
         <header><div><span>Nộp sản phẩm</span><h4>{activity.submission ? statusLabel(activity.submission.status) : 'Sẵn sàng khi em hoàn thành'}</h4></div>{activity.submission && <button type="button" className="is-secondary" onClick={() => void openSubmission()}>Xem bài đã nộp</button>}</header>
         {activity.submission?.status === 'redo_requested' && <div className="practical-redo-note"><strong>Giáo viên yêu cầu em làm lại</strong><p>{latestRedoComment?.body ?? 'Mở bài đã nộp để đọc nhận xét chi tiết.'}</p></div>}
         {activity.submission?.status === 'submitted' && <p className="practical-submitted-note">Bài đã được gửi. Em không cần nộp lại trừ khi giáo viên yêu cầu sửa.</p>}
-        {viewerMode && <p className="practical-submitted-note">Chế độ xem của giáo viên/quản trị viên không lưu tiến độ và không nộp sản phẩm.</p>}
-        {canUpload && !viewerMode && <>
+        {readOnlyViewer && <p className="practical-submitted-note">Chế độ xem này chỉ đọc hướng dẫn; không lưu tiến độ và không nộp sản phẩm.</p>}
+        {canUpload && <>
           <div className="practical-checklist"><strong>Kiểm tra trước khi nộp</strong>{activity.checklist.map((item) => <label key={item.id}><input type="checkbox" checked={Boolean(checklist[item.id])} onChange={(event) => setChecklist((current) => ({ ...current, [item.id]: event.target.checked }))} /><span>{item.label}</span></label>)}</div>
           <label className="practical-file-picker"><input type="file" accept="image/jpeg,image/png,image/webp,video/mp4" multiple disabled={busy} onChange={(event) => void chooseFiles(event.target.files)} /><span><b>Chọn ảnh hoặc video</b><small>Tối đa 4 ảnh (5 MB/ảnh) và 1 video MP4 (60 giây, 50 MB)</small></span></label>
           {files.length > 0 && <div className="practical-file-list">{files.map((file) => <span key={`${file.name}-${file.size}`}>{file.type.startsWith('video/') ? 'Video' : 'Ảnh'} · {file.name}</span>)}</div>}
