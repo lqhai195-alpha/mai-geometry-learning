@@ -2921,6 +2921,7 @@ body:has(.geo-workbench) .site-footer { display: none; }
 .learning-home-resume-copy { position: relative; z-index: 2; display: flex; flex-direction: column; padding: 2.2rem 2.3rem 2rem; }
 .learning-home-resume-copy > p { margin: .65rem 0 0; color: var(--student-cobalt); font-size: .64rem; font-weight: 750; }
 .learning-home-resume-copy h2 { max-width: 10ch; margin: .55rem 0 0; font-size: clamp(2.4rem, 4.1vw, 4.7rem); letter-spacing: -.065em; line-height: .95; }
+.learning-home-resume-copy h2.is-single-line { max-width: none; white-space: nowrap; font-size: clamp(2rem, 3.2vw, 3.55rem); }
 .learning-home-resume-copy > small { max-width: 44ch; margin-top: .85rem; color: var(--student-muted); font-size: .72rem; line-height: 1.6; }
 .learning-home-resume-copy > strong { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 1rem; color: var(--student-cobalt-strong); font-size: .7rem; }
 .learning-home-resume-copy > strong i { font-size: 1.2rem; font-style: normal; transition: transform 220ms ease; }
@@ -2931,7 +2932,7 @@ body:has(.geo-workbench) .site-footer { display: none; }
 .learning-home-resume-progress i { display: block; height: 100%; background: var(--student-cobalt); }
 .learning-home-resume-progress b { color: var(--student-muted); font-size: .56rem; }
 
-.learning-home-resume-shape { position: absolute; top: 50%; right: 4%; bottom: auto; z-index: 1; width: min(46%, 23rem); aspect-ratio: 1; color: var(--student-cobalt); transform: translateY(-50%) rotate(-3deg); }
+.learning-home-resume-shape { position: absolute; top: 50%; right: 2%; bottom: auto; z-index: 1; display: grid; place-items: center; width: min(50%, 25rem); aspect-ratio: 1; color: var(--student-cobalt); transform: translateY(-50%) rotate(-3deg); }
 .learning-home-resume-shape .learning-shape-glyph { filter: drop-shadow(0 20px 25px rgb(var(--theme-accent-rgb) / .14)); animation: learning-shape-float 6s ease-in-out infinite; }
 .learning-home-resume-shape > span { position: absolute; right: 10%; bottom: 1%; color: rgb(var(--theme-accent-rgb) / .44); font-size: .66rem; font-weight: 850; }
 
@@ -3087,7 +3088,7 @@ body:has(.geo-workbench) .site-footer { display: none; }
 .learning-shape-glyph .shape-fill-soft { fill: rgb(var(--theme-surface-rgb) / .5); }
 .learning-shape-glyph .shape-line,
 .learning-shape-glyph .shape-dash { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.learning-shape-glyph .shape-dash { opacity: .42; stroke-dasharray: 5 6; }
+.learning-shape-glyph .shape-dash { opacity: .62; stroke-dasharray: 5 6; }
 .learning-shape-glyph .shape-node { fill: #2d8b78; stroke: white; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 
 .learning-home-loading,
@@ -3152,9 +3153,10 @@ body:has(.geo-workbench) .site-footer { display: none; }
   .learning-home-resume { min-height: 27.5rem; border-radius: 1.35rem .35rem 1.35rem .35rem; }
   .learning-home-resume-copy { padding: 1.25rem; }
   .learning-home-resume-copy h2 { max-width: 8ch; font-size: 2.65rem; }
+  .learning-home-resume-copy h2.is-single-line { max-width: none; font-size: clamp(1.55rem, 7.2vw, 2.25rem); }
   .learning-home-resume-copy > small { max-width: 29ch; font-size: .63rem; }
   .learning-home-resume-copy > strong { font-size: .64rem; }
-  .learning-home-resume-shape { top: 52%; right: 1%; width: 55%; transform: translateY(-50%) rotate(-3deg); }
+  .learning-home-resume-shape { top: 52%; right: 0; width: 58%; transform: translateY(-50%) rotate(-3deg); }
   .learning-home-role-focus { min-height:auto; border-radius:1.35rem .35rem 1.35rem .35rem; }
   .learning-home-role-focus > header { padding:1.3rem 1.25rem 1rem; }
   .learning-home-role-focus > header > span { font-size:.68rem; }

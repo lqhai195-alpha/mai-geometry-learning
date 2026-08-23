@@ -238,7 +238,7 @@ export function LearningDashboard() {
             <div className="learning-home-resume-copy">
               <span>{staffView ? 'Bài học nổi bật' : resumePercent > 0 ? 'Tiếp tục bài đang học' : 'Gợi ý mở đầu'}</span>
               <p>{LEARNING_PATH_GRADES.find((grade) => grade.band === resumeLesson.band)?.label} · {lessonKindLabel(resumeLesson)}</p>
-              <h2>{resumeLesson.title}</h2>
+              <h2 className={resumeLesson.key === 'cube' ? 'is-single-line' : undefined}>{resumeLesson.title}</h2>
               <div className="learning-home-resume-progress">
                 <b>{staffView ? 'Toàn bộ nội dung' : resumePercent > 0 ? `${resumePercent}% đã hoàn thành` : 'Sẵn sàng bắt đầu'}</b>
                 <span><i style={{ width: `${staffView ? 100 : resumePercent}%` }} /></span>
