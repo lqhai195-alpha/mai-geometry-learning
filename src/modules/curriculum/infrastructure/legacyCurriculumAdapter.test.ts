@@ -62,6 +62,15 @@ describe('legacyCurriculumAdapter', () => {
     expect(cuboid?.band).toBe('grade-7')
   })
 
+  it('uses distinct dimensions for the rectangular prism lesson model', () => {
+    const cuboid = legacyCurriculumAdapter.getCoreLesson('rectangular_prism')
+
+    expect(cuboid?.defaultSpec.params).toMatchObject({ a: 4, b: 3, h: 2 })
+    expect(cuboid?.geometry.edges.find((edge) => edge.id === 'AB')?.length).toBe(4)
+    expect(cuboid?.geometry.edges.find((edge) => edge.id === 'BC')?.length).toBe(3)
+    expect(cuboid?.geometry.edges.find((edge) => edge.id === 'AA1')?.length).toBe(2)
+  })
+
   it('places guided examples before the cube assessment', () => {
     const cube = legacyCurriculumAdapter.getCoreLesson('cube')
     expect(cube?.examples).toHaveLength(5)

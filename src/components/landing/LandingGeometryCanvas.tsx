@@ -78,7 +78,9 @@ function ShapeLayer({
     metalness: 0.03,
     transmission: 0.12,
     thickness: 0.6,
-    depthWrite: false,
+    // Let the solid edge layer respect the front faces. The dashed layer is
+    // rendered underneath it so hidden edges remain visible as dashed lines.
+    depthWrite: true,
   }), [phase])
   const edgeMaterial = useMemo(() => new LineBasicMaterial({
     color: '#0d5f9d',

@@ -2572,6 +2572,25 @@ body:has(.geo-workbench) .site-footer { display: none; }
 .student-task-instruction { font-size: var(--task-copy-size); line-height: 1.58; }
 
 .lesson-explore-overview { display: grid; gap: 1.15rem; }
+.lesson-explore-summary-slot { min-width: 0; }
+.lesson-explore-summary-slot > .student-geometry-summary {
+  grid-template-columns: 1fr;
+  gap: .9rem;
+  border-block: 1px solid var(--student-line);
+  border-top: 0;
+  padding: .95rem 0;
+}
+.lesson-explore-summary-slot .student-geometry-groups {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .65rem;
+}
+.lesson-explore-summary-slot .student-geometry-groups h3 { font-size: .62rem; }
+.lesson-explore-summary-slot .student-geometry-groups button {
+  min-width: 2rem;
+  min-height: 2.1rem;
+  padding: .34rem .42rem;
+  font-size: .59rem;
+}
 .lesson-explore-insight {
   border-left: 5px solid var(--student-cobalt);
   background: linear-gradient(110deg, var(--student-cobalt-soft), rgba(255, 255, 255, .58));

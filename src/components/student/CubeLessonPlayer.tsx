@@ -445,13 +445,15 @@ export function CubeLessonPlayer({
             </div>
           </div>
           <div className="student-task-scroll">
-            <div className="student-task-number">
-              <span>Phần {String(sectionIndex + 1).padStart(2, '0')}</span>
-              <b>{activeSection.optional ? 'Mở rộng tự chọn' : activeSection.label}</b>
-            </div>
-            <h2>{activeSection.title}</h2>
-            <p className="student-task-prompt">{activeSection.prompt}</p>
-            <p className="student-task-instruction">{activeSection.instruction}</p>
+            {activeSection.id !== 'explore' && <>
+              <div className="student-task-number">
+                <span>Phần {String(sectionIndex + 1).padStart(2, '0')}</span>
+                <b>{activeSection.optional ? 'Mở rộng tự chọn' : activeSection.label}</b>
+              </div>
+              <h2>{activeSection.title}</h2>
+              <p className="student-task-prompt">{activeSection.prompt}</p>
+              <p className="student-task-instruction">{activeSection.instruction}</p>
+            </>}
 
             {practicalSection
               ? activeSection.id === 'student-showcase'
@@ -555,7 +557,7 @@ function CubeSectionContent({
   workshopNetId: CubeNetId
   onWorkshopNetIdChange: (value: CubeNetId) => void
 }) {
-  if (sectionId === 'explore') return <CubeExploreContent lesson={lesson} />
+  if (sectionId === 'explore') return <CubeExploreContent />
   if (sectionId === 'formula-discovery') {
     return (
       <CubeFormulaDiscovery
@@ -597,23 +599,13 @@ function CubeExamplesPracticeTabs({ examples, completedExampleIds, onCompleteExa
   return <div className="student-example-practice-tabs"><div className="student-example-practice-tablist" role="tablist" aria-label="Ví dụ và luyện tập"><button type="button" role="tab" aria-selected={tab === 'examples'} onClick={() => setTab('examples')}>VÍ DỤ MINH HỌA</button><button type="button" role="tab" aria-selected={tab === 'practice'} onClick={() => setTab('practice')}>LUYỆN TẬP</button></div>{tab === 'examples' ? <GuidedExampleReader examples={examples} completedExampleIds={completedExampleIds} onCompleteExample={onCompleteExample} /> : <div className="student-practice-tab-panel"><span>10 câu theo chủ đề hình khối</span><h3>Luyện tập ngay sau khi xem ví dụ</h3><p>Em có thể chọn một bộ câu hỏi ngẫu nhiên, làm không giới hạn số lần và xem lời giải sau khi nộp.</p><button type="button" className="is-primary" onClick={onOpenPractice}>Mở bài luyện tập <span aria-hidden="true">→</span></button></div>}</div>
 }
 
-function CubeExploreContent({ lesson }: { lesson: CoreLesson }) {
+function CubeExploreContent() {
   return (
     <LessonExploreOverview
       heading="QUAN SÁT HÌNH VÀ KHÁM PHÁ CÁC YẾU TỐ CỦA HÌNH LẬP PHƯƠNG"
       definition="Hình lập phương là hình hộp chữ nhật có ba kích thước bằng nhau."
       interactionPrompt="Hãy kích vào các đỉnh, cạnh, đường chéo và mặt của hình lập phương. Em có thể xoay, phóng to, thu nhỏ mô hình để quan sát hình từ nhiều góc độ khác nhau."
-      stats={[
-        { label: 'Đỉnh', detail: 'A, B, C, D, A′, B′, C′, D′', value: lesson.topology.vertices },
-        { label: 'Cạnh', detail: 'Tất cả các cạnh bằng nhau', value: lesson.topology.edges },
-        { label: 'Mặt', detail: 'Các mặt vuông bằng nhau', value: lesson.topology.faces },
-        { label: 'Đường chéo khối', detail: 'AC′, BD′, CA′, DB′', value: 4 },
-      ]}
-      notes={[
-        { label: 'Hai mặt đáy', text: 'ABCD và A′B′C′D′ song song, bằng nhau.' },
-        { label: 'Bốn mặt bên', text: 'ABB′A′, BCC′B′, CDD′C′, DAA′D′.' },
-      ]}
-      objects={lesson.objects}
+      summarySlotId="student-geometry-summary-slot-cube"
     />
   )
 }

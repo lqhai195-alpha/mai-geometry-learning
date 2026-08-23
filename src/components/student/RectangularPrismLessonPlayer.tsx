@@ -392,7 +392,7 @@ export function PolyhedronLessonPlayer({
           </div>
 
           <div className="student-task-scroll">
-            {!practicalSection && <>
+            {!practicalSection && activeSection.id !== 'explore' && <>
               <div className="student-task-number"><span>Phần {String(sectionIndex + 1).padStart(2, '0')}</span><b>{activeSection.optional ? 'Mở rộng tự chọn' : activeSection.label}</b></div>
             <h2>{activeSection.title}</h2>
               <p className="student-task-prompt">{lessonSectionPrompt(lesson, activeSection)}</p>
@@ -445,28 +445,12 @@ function PolyhedronSectionContent({ lesson, sectionId, formulaMode, onFormulaMod
   if (!profile) return null
 
   if (sectionId === 'explore') {
-    const vertexDetail = profile.vertexLabel.replace(/^Đỉnh(?: chóp)?\s*/u, '')
-    const faceDetail = profile.faceLabel === 'Mặt'
-      ? profile.faceNotes.map((note) => note.label).join(' · ')
-      : profile.faceLabel.replace(/^Mặt\s*/u, '')
-    const stats = profile.topologyStats?.map((stat) => ({
-      label: stat.label,
-      detail: stat.detail,
-      value: lesson.topology[stat.value],
-    })) ?? [
-      { label: 'Đỉnh', detail: vertexDetail, value: lesson.topology.vertices },
-      { label: 'Cạnh', detail: 'Gồm cạnh đáy và cạnh bên', value: lesson.topology.edges },
-      { label: 'Mặt', detail: faceDetail, value: lesson.topology.faces },
-    ]
-
     return (
       <LessonExploreOverview
         heading={`QUAN SÁT HÌNH VÀ KHÁM PHÁ CÁC YẾU TỐ CỦA ${lesson.title.toUpperCase()}`}
         definition={profile.definition}
         interactionPrompt={`Hãy kích vào các đỉnh, cạnh, đường chéo và mặt của ${lesson.title.toLowerCase()}. Em có thể xoay, phóng to, thu nhỏ mô hình để quan sát hình từ nhiều góc độ khác nhau.`}
-        stats={stats}
-        notes={profile.faceNotes}
-        objects={lesson.objects}
+        summarySlotId={`student-geometry-summary-slot-${lesson.key}`}
       />
     )
   }

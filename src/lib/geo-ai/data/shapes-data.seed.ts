@@ -480,9 +480,9 @@ const shapesDatabase = {
           "D1"
         ],
         "params": {
-          "a": 1,
-          "b": 1,
-          "h": 1
+          "a": 4,
+          "b": 3,
+          "h": 2
         },
         "conditions": []
       },

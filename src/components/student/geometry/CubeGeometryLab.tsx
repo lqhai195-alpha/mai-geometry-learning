@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic'
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import type { CoreLesson } from '@/modules/curriculum/domain/lesson'
 import type { CubeLessonSectionId } from '@/modules/curriculum/domain/cubeLessonJourney'
 import type { Scene3DHandle } from '@/components/geo-ai/viewer/Scene3D'
@@ -137,6 +138,7 @@ export function CubeGeometryLab({
   const [hoveredObjectId, setHoveredObjectId] = useState<string | null>(null)
   const [layerPanelOpen, setLayerPanelOpen] = useState(false)
   const [layers, setLayers] = useState(() => defaultLayersForLesson(lesson.key))
+  const [summaryTarget, setSummaryTarget] = useState<HTMLElement | null>(null)
   const narration = useStaticNarration()
   const profile = getInteractiveLessonProfile(lesson.key)
   const view = sectionViewerState(
@@ -170,6 +172,21 @@ export function CubeGeometryLab({
   }, [areaStage, formulaMode, sectionId, workshopFolded])
 
   useEffect(() => adapter.subscribe(setSelection), [adapter])
+
+  useEffect(() => {
+    if (sectionId !== 'explore') {
+      setSummaryTarget(null)
+      return
+    }
+
+    const targetId = `student-geometry-summary-slot-${lesson.key}`
+    let frame = 0
+    const syncTarget = () => setSummaryTarget(document.getElementById(targetId))
+
+    syncTarget()
+    frame = window.requestAnimationFrame(syncTarget)
+    return () => window.cancelAnimationFrame(frame)
+  }, [lesson.key, sectionId])
 
   useEffect(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -271,6 +288,55 @@ export function CubeGeometryLab({
         ['diagonals', 'Đường chéo'],
         ['heights', 'Đường cao'],
       ]
+
+  const geometrySummary = (
+    <aside className="student-geometry-summary">
+      <div aria-live="polite" aria-atomic="true">
+        <span>Đang chọn</span>
+        <strong>{selectedLabel}</strong>
+        <p className="student-geometry-narration">
+          {selectedNarration?.displayText ?? selectedFallbackText ?? 'Chạm vào mô hình hoặc dùng danh sách dưới đây để đọc giải thích.'}
+        </p>
+        {narration.enabled && narration.playbackState === 'loading' && (
+          <small className="student-audio-status">Đang chuẩn bị lời đọc...</small>
+        )}
+        {narration.enabled && narration.playbackState === 'unavailable' && (
+          <small className="student-audio-status" role="status">Chưa phát được âm thanh. Em vẫn có thể đọc phần giải thích phía trên.</small>
+        )}
+      </div>
+      <div className="student-geometry-groups">
+        {([
+          ['Đỉnh', 'vertex', semanticState.vertices],
+          ['Cạnh', 'edge', semanticState.edges],
+          ['Mặt', 'face', semanticState.faces],
+          ['Điểm đặc biệt', 'vertex', semanticState.specialPoints],
+          ['Đường đặc biệt', 'edge', semanticState.auxiliaryEdges],
+        ] as const).filter(([, , items]) => items.length > 0).map(([label, type, items]) => {
+          const accessibleTarget = label === 'Điểm đặc biệt'
+            ? 'điểm'
+            : label === 'Đường đặc biệt' ? 'đường' : targetLabel(type).toLowerCase()
+          return <section key={`${label}-${type}`}>
+            <h3>{label} <span>{items.length}</span></h3>
+            <div>
+              {items.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={selection?.id === id && selection.type === type}
+                  aria-label={`Chọn ${accessibleTarget} ${displayLessonGeometryLabel(lesson.key, id)} và nghe giải thích`}
+                  onClick={() => handleSelection(id, type)}
+                  onPointerEnter={() => setHoveredObjectId(id)}
+                  onPointerLeave={() => setHoveredObjectId(null)}
+                >
+                  {displayLessonGeometryLabel(lesson.key, id)}
+                </button>
+              ))}
+            </div>
+          </section>
+        })}
+      </div>
+    </aside>
+  )
 
   return (
     <section className="student-geometry-lab" aria-label={`Phòng thí nghiệm ${lesson.title.toLowerCase()}`}>
@@ -399,52 +465,9 @@ export function CubeGeometryLab({
         )}
       </div>
 
-      <aside className="student-geometry-summary">
-        <div aria-live="polite" aria-atomic="true">
-          <span>Đang chọn</span>
-          <strong>{selectedLabel}</strong>
-          <p className="student-geometry-narration">
-            {selectedNarration?.displayText ?? selectedFallbackText ?? 'Chạm vào mô hình hoặc dùng danh sách dưới đây để đọc giải thích.'}
-          </p>
-          {narration.enabled && narration.playbackState === 'loading' && (
-            <small className="student-audio-status">Đang chuẩn bị lời đọc...</small>
-          )}
-          {narration.enabled && narration.playbackState === 'unavailable' && (
-            <small className="student-audio-status" role="status">Chưa phát được âm thanh. Em vẫn có thể đọc phần giải thích phía trên.</small>
-          )}
-        </div>
-        <div className="student-geometry-groups">
-          {([
-            ['Đỉnh', 'vertex', semanticState.vertices],
-            ['Cạnh', 'edge', semanticState.edges],
-            ['Mặt', 'face', semanticState.faces],
-            ['Điểm đặc biệt', 'vertex', semanticState.specialPoints],
-            ['Đường đặc biệt', 'edge', semanticState.auxiliaryEdges],
-          ] as const).filter(([, , items]) => items.length > 0).map(([label, type, items]) => {
-            const accessibleTarget = label === 'Điểm đặc biệt'
-              ? 'điểm'
-              : label === 'Đường đặc biệt' ? 'đường' : targetLabel(type).toLowerCase()
-            return <section key={`${label}-${type}`}>
-              <h3>{label} <span>{items.length}</span></h3>
-              <div>
-                {items.map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={selection?.id === id && selection.type === type}
-                    aria-label={`Chọn ${accessibleTarget} ${displayLessonGeometryLabel(lesson.key, id)} và nghe giải thích`}
-                    onClick={() => handleSelection(id, type)}
-                    onPointerEnter={() => setHoveredObjectId(id)}
-                    onPointerLeave={() => setHoveredObjectId(null)}
-                  >
-                    {displayLessonGeometryLabel(lesson.key, id)}
-                  </button>
-                ))}
-              </div>
-            </section>
-          })}
-        </div>
-      </aside>
+      {sectionId === 'explore' && summaryTarget
+        ? createPortal(geometrySummary, summaryTarget)
+        : geometrySummary}
     </section>
   )
 }
