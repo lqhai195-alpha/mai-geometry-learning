@@ -24,6 +24,18 @@ describe('cube lesson journey', () => {
     expect(cubeSectionForStepId('cube:verify').id).toBe('formula-discovery')
   })
 
+  it('uses the source-aligned seven labels for every shape journey', () => {
+    expect(CUBE_LESSON_SECTIONS.map((section) => section.label)).toEqual([
+      'KHÁM PHÁ CÁC YẾU TỐ CƠ BẢN',
+      'HÌNH THÀNH CÔNG THỨC',
+      'GHI NHỚ CÔNG THỨC',
+      'VÍ DỤ MINH HỌA – LUYỆN TẬP',
+      'THỰC HÀNH TẠO HÌNH KHỐI CƠ BẢN',
+      'THỰC HÀNH TẠO SẢN PHẨM THỰC TẾ',
+      'SẢN PHẨM SÁNG TẠO CỦA HỌC SINH',
+    ])
+  })
+
   it('unlocks knowledge sections in order and keeps practical sections outside progress', () => {
     const explore = CUBE_LESSON_SECTIONS[0]!
     const discovery = CUBE_LESSON_SECTIONS[1]!

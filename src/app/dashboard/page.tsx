@@ -5,7 +5,7 @@ import { getSignedLearningSession } from '@/lib/learningAuth'
 import { redirect } from 'next/navigation'
 
 export const metadata: Metadata = {
-  title: 'Hôm nay học gì - Hình học 3D',
+  title: 'Hôm nay học gì - Hình khối trong thực tiễn',
   description: 'Chọn bài học hình khối theo đúng hành trình Toán 7-9.',
   robots: { index: false, follow: false },
 }

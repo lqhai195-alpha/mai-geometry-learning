@@ -5,7 +5,7 @@ import { StudentShell } from '@/components/student/StudentShell'
 import { getSignedLearningSession } from '@/lib/learningAuth'
 
 export const metadata: Metadata = {
-  title: 'Vào thi - Hình học 3D',
+  title: 'Hôm nay kiểm tra gì - Hình khối trong thực tiễn',
   description: 'Lịch bài kiểm tra theo lớp và kết quả được giáo viên công bố.',
   robots: { index: false, follow: false },
 }

@@ -600,7 +600,9 @@ function CubeExamplesPracticeTabs({ examples, completedExampleIds, onCompleteExa
 function CubeExploreContent({ lesson }: { lesson: CoreLesson }) {
   return (
     <LessonExploreOverview
+      heading="QUAN SÁT HÌNH VÀ KHÁM PHÁ CÁC YẾU TỐ CỦA HÌNH LẬP PHƯƠNG"
       definition="Hình lập phương là hình hộp chữ nhật có ba kích thước bằng nhau."
+      interactionPrompt="Hãy kích vào các đỉnh, cạnh, đường chéo và mặt của hình lập phương. Em có thể xoay, phóng to, thu nhỏ mô hình để quan sát hình từ nhiều góc độ khác nhau."
       stats={[
         { label: 'Đỉnh', detail: 'A, B, C, D, A′, B′, C′, D′', value: lesson.topology.vertices },
         { label: 'Cạnh', detail: 'Tất cả các cạnh bằng nhau', value: lesson.topology.edges },
@@ -640,6 +642,7 @@ function CubeFormulaDiscovery({
 
   return (
     <div className="cube-formula-discovery">
+      <p className="cube-formula-intro">Hãy kích chuột vào lần lượt các bước dưới đây để tìm ra công thức tính diện tích xung quanh và thể tích của hình lập phương.</p>
       <div className="cube-formula-tabs" role="tablist" aria-label="Hai thí nghiệm hình thành công thức">
         <button type="button" role="tab" aria-selected={mode === 'area'} onClick={() => onModeChange('area')}>Diện tích xung quanh</button>
         <button type="button" role="tab" aria-selected={mode === 'volume'} onClick={() => onModeChange('volume')}>Thể tích</button>

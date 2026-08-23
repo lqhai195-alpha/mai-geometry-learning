@@ -21,19 +21,18 @@ export function StudentHeader({
 
   return (
     <header className="student-header">
-      <a href="/dashboard" className="student-brand" aria-label="Hình học 3D - trang Hôm nay học gì">
+      <a href="/dashboard" className="student-brand" aria-label="Hình khối trong thực tiễn - trang Hôm nay học gì">
         <GeometryBrandMark className="student-brand-mark" />
         <span>
-          <b>Hình học 3D</b>
-          <small>phòng thí nghiệm hình học</small>
+          <b>HÌNH KHỐI TRONG THỰC TIỄN</b>
         </span>
       </a>
 
       <nav className="student-nav" aria-label="Điều hướng chính">
         <a href="/dashboard" className={isHome ? 'is-active' : ''} aria-current={isHome ? 'page' : undefined}>Hôm nay học gì</a>
         {user?.role === 'student' && <>
-          <a href="/exams" className={isExams ? 'is-active' : ''} aria-current={isExams ? 'page' : undefined}>Vào thi</a>
-          <a href="/practice" className={isPractice ? 'is-active' : ''} aria-current={isPractice ? 'page' : undefined}>Luyện tập</a>
+          <a href="/practice" className={isPractice ? 'is-active' : ''} aria-current={isPractice ? 'page' : undefined}>Hôm nay luyện tập gì</a>
+          <a href="/exams" className={isExams ? 'is-active' : ''} aria-current={isExams ? 'page' : undefined}>Hôm nay kiểm tra gì</a>
         </>}
       </nav>
 

@@ -81,10 +81,9 @@ export async function ManagementShell({
     <ColorThemeProvider initialTheme={initialTheme}>
       <div className="management-app-shell">
         <aside className="management-sidebar">
-          <a className="management-brand" href="/dashboard" aria-label="Hình học 3D - về trang học">
+          <a className="management-brand" href="/dashboard" aria-label="Hình khối trong thực tiễn - về trang học">
             <span aria-hidden="true"><i /><i /><i /></span>
-            <strong>Hình học 3D</strong>
-            <small>Không gian quản lý</small>
+            <strong>HÌNH KHỐI TRONG THỰC TIỄN</strong>
           </a>
           <nav className="management-nav" aria-label="Điều hướng quản lý">
             {visibleGroups.map((group) => (
@@ -112,7 +111,7 @@ export async function ManagementShell({
         </aside>
         <div className="management-stage">
           <header className="management-mobile-header">
-            <a href="/dashboard"><span aria-hidden="true"><i /><i /><i /></span><b>Hình học 3D</b></a>
+            <a href="/dashboard"><span aria-hidden="true"><i /><i /><i /></span><b>HÌNH KHỐI TRONG THỰC TIỄN</b></a>
             <details className="management-mobile-menu">
               <summary aria-label="Mở menu quản lý"><MenuIcon /><span>Menu</span></summary>
               <div className="management-mobile-drawer">

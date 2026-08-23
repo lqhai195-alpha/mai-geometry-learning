@@ -7,7 +7,7 @@ import { isCoreLessonKey } from '@/modules/curriculum/domain/lesson'
 import type { PracticeTopicCode, QuestionDifficulty } from '@/modules/assessment/domain/question'
 
 export const metadata: Metadata = {
-  title: 'Luyện tập - Hình học 3D',
+  title: 'Hôm nay luyện tập gì - Hình khối trong thực tiễn',
   description: 'Tự luyện đề 10 câu theo từng chủ đề hình học.',
   robots: { index: false, follow: false },
 }

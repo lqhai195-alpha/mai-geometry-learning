@@ -16,9 +16,9 @@ export function LegalDocument({
   return (
     <main id="main-content" className="legal-page">
       <header className="legal-header">
-        <Link href="/" className="legal-brand" aria-label="Về trang chủ Hình học 3D">
+        <Link href="/" className="legal-brand" aria-label="Về trang chủ Hình khối trong thực tiễn">
           <GeometryBrandMark className="legal-brand-mark" />
-          <span><b>Hình học 3D</b><small>Khối 7–9</small></span>
+          <span><b>HÌNH KHỐI TRONG THỰC TIỄN</b></span>
         </Link>
         <Link href="/" className="legal-home-link">Về trang chủ</Link>
       </header>

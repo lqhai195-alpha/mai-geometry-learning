@@ -461,7 +461,9 @@ function PolyhedronSectionContent({ lesson, sectionId, formulaMode, onFormulaMod
 
     return (
       <LessonExploreOverview
+        heading={`QUAN SÁT HÌNH VÀ KHÁM PHÁ CÁC YẾU TỐ CỦA ${lesson.title.toUpperCase()}`}
         definition={profile.definition}
+        interactionPrompt={`Hãy kích vào các đỉnh, cạnh, đường chéo và mặt của ${lesson.title.toLowerCase()}. Em có thể xoay, phóng to, thu nhỏ mô hình để quan sát hình từ nhiều góc độ khác nhau.`}
         stats={stats}
         notes={profile.faceNotes}
         objects={lesson.objects}
@@ -486,6 +488,7 @@ function PolyhedronSectionContent({ lesson, sectionId, formulaMode, onFormulaMod
 
     return (
       <div className="cube-formula-discovery">
+        <p className="cube-formula-intro">Hãy kích chuột vào lần lượt các bước dưới đây để tìm ra công thức tính diện tích xung quanh và thể tích của {lesson.title.toLowerCase()}.</p>
         <div className="cube-formula-tabs" role="tablist" aria-label={`Hình thành công thức ${lesson.title.toLowerCase()}`}>
           <button type="button" role="tab" aria-selected={formulaMode === 'area'} onClick={() => onFormulaModeChange('area')}>
             {profile.areaTabLabel ?? 'Diện tích xung quanh'}

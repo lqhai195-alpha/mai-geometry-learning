@@ -8,13 +8,13 @@ import './globals.css';
 import 'katex/dist/katex.min.css';
 
 export const metadata: Metadata = {
-  title: 'Hình học 3D - Phòng thí nghiệm hình học',
+  title: 'Hình khối trong thực tiễn',
   description: 'Học hình học Khối 7-9 bằng quan sát, thao tác, dự đoán và kiểm chứng trên mô hình tương tác.',
-  applicationName: 'Hình học 3D',
+  applicationName: 'Hình khối trong thực tiễn',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'Hình học 3D',
+    title: 'Hình khối trong thực tiễn',
   },
   formatDetection: {
     telephone: false,

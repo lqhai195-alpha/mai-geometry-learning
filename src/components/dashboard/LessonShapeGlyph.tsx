@@ -20,6 +20,7 @@ export function LessonShapeGlyph({ lessonKey }: { lessonKey: CoreLessonKey }) {
           <path className="shape-fill shape-fill-soft" d="m42 51 57-21 27 25-57 22Z" />
           <path className="shape-fill" d="m69 77 57-22v57l-57 23Z" />
           <path className="shape-line" d="m42 51 57-21 27 25v57l-57 23-27-25Zm0 0 27 26 57-22M69 77v58" />
+          <path className="shape-dash" d="m42 108 27 27M99 30v25M42 51v57" />
           <circle className="shape-node" cx="42" cy="51" r="3" />
           <circle className="shape-node" cx="126" cy="55" r="3" />
           <circle className="shape-node" cx="69" cy="135" r="3" />

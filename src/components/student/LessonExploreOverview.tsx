@@ -15,12 +15,16 @@ export type ObjectGroup = {
 }
 
 export function LessonExploreOverview({
+  heading,
   definition,
+  interactionPrompt,
   stats,
   notes,
   objects = [],
 }: {
+  heading?: string
   definition: string
+  interactionPrompt?: string
   stats: TopologyStat[]
   notes: RelationNote[]
   objects?: ObjectGroup[]
@@ -28,10 +32,11 @@ export function LessonExploreOverview({
   return (
     <section className="lesson-explore-overview" aria-label="Tổng quan đặc điểm hình khối">
       <section className="lesson-explore-insight">
-        <span>Điểm cần nhớ</span>
-        <p>{definition}</p>
+        <span>{heading ?? 'QUAN SÁT HÌNH VÀ KHÁM PHÁ CÁC YẾU TỐ'}</span>
+        <p>{interactionPrompt ?? 'Hãy kích vào các thành phần của mô hình để quan sát từ nhiều góc độ khác nhau.'}</p>
       </section>
 
+      <p className="lesson-explore-observation-label">NHẬN XÉT</p>
       <dl className="lesson-explore-stats">
         {stats.map((stat) => (
           <div key={stat.label}>
@@ -43,6 +48,8 @@ export function LessonExploreOverview({
           </div>
         ))}
       </dl>
+
+      <p className="lesson-explore-definition">{definition}</p>
 
       {notes.length > 0 && (
         <section className="lesson-explore-relations">

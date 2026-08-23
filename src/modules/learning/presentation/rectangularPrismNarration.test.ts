@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { GeometryEngine } from '@/lib/geo-ai/geometry-engine'
 import { getRectangularPrismNarration, missingRectangularPrismNarrations } from './rectangularPrismNarration'
+import { getRectangularPrismFormulaNarration } from './rectangularPrismFormulaNarration'
 
 describe('rectangular prism narration', () => {
   it('covers every selectable geometry target', () => {
@@ -17,5 +18,10 @@ describe('rectangular prism narration', () => {
     expect(getRectangularPrismNarration('A1', 'vertex')?.speechText).toContain('A phẩy')
     expect(getRectangularPrismNarration('A1', 'vertex')?.speechText).toContain('hình hộp chữ nhật')
     expect(getRectangularPrismNarration('A1', 'vertex')?.speechText).not.toContain('hình lập phương')
+  })
+
+  it('keeps formula narration explicit about the c dimension', () => {
+    expect(getRectangularPrismFormulaNarration('lateral-area').speechText).toContain('nhân với c')
+    expect(getRectangularPrismFormulaNarration('volume').speechText).toContain('nhân với c')
   })
 })

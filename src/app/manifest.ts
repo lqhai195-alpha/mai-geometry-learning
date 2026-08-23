@@ -2,8 +2,8 @@ import type { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Hình học 3D - Phòng thí nghiệm hình học',
-    short_name: 'Hình học 3D',
+    name: 'Hình khối trong thực tiễn',
+    short_name: 'Hình khối thực tiễn',
     description: 'Học hình học Khối 7-9 bằng mô hình tương tác và luyện tập theo tiến trình.',
     start_url: '/dashboard',
     scope: '/',

@@ -37,7 +37,7 @@ export function MobileAppChrome({
   const isHome = pathname === '/dashboard'
   const isExams = pathname.startsWith('/exams')
   const isPractice = pathname.startsWith('/practice')
-  const pageLabel = isHome ? 'Hôm nay học gì' : isExams ? 'Vào thi' : isPractice ? 'Luyện tập' : 'Không gian học tập'
+  const pageLabel = isHome ? 'Hôm nay học gì' : isExams ? 'Hôm nay kiểm tra gì' : isPractice ? 'Hôm nay luyện tập gì' : 'Không gian học tập'
   const profileLabel = user?.role === 'admin'
     ? 'Quản trị hệ thống'
     : user?.role === 'teacher'
@@ -51,9 +51,9 @@ export function MobileAppChrome({
   return (
     <div className="student-mobile-chrome">
       <header className="student-mobile-appbar">
-        <a href="/dashboard" className="student-mobile-brand" aria-label="Hình học 3D">
+        <a href="/dashboard" className="student-mobile-brand" aria-label="Hình khối trong thực tiễn">
           <GeometryBrandMark className="student-brand-mark" />
-          <span><small>Hình học 3D</small><b>{pageLabel}</b></span>
+          <span><b>HÌNH KHỐI TRONG THỰC TIỄN</b><small>{pageLabel}</small></span>
         </a>
         {PREVIEW_MODE ? <span className="student-mobile-preview">Công khai</span> : <span className="student-mobile-avatar" aria-hidden="true">{user?.name.trim().slice(0, 1).toUpperCase() || '?'}</span>}
       </header>
@@ -63,10 +63,10 @@ export function MobileAppChrome({
           <TodayIcon /><span>Hôm nay học gì</span>
         </a>
         {user?.role === 'student' && <a href="/exams" className={isExams ? 'is-active' : ''} aria-current={isExams ? 'page' : undefined}>
-          <ExamIcon /><span>Vào thi</span>
+          <ExamIcon /><span>Hôm nay kiểm tra gì</span>
         </a>}
         {user?.role === 'student' && <a href="/practice" className={isPractice ? 'is-active' : ''} aria-current={isPractice ? 'page' : undefined}>
-          <PracticeIcon /><span>Luyện tập</span>
+          <PracticeIcon /><span>Hôm nay luyện tập gì</span>
         </a>}
         <DialogTrigger>
           <Button className="student-mobile-account-tab"><AccountIcon /><span>Tài khoản</span></Button>

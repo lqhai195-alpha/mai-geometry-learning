@@ -21,9 +21,9 @@ export function PublicLanding({
       <div className="landing-page">
       <LandingAmbientCanvas />
       <header className="landing-header">
-        <a href="#main-content" className="landing-brand" aria-label="Hình học 3D - trang chủ">
+        <a href="#main-content" className="landing-brand" aria-label="Hình khối trong thực tiễn - trang chủ">
           <GeometryBrandMark className="landing-brand-mark" />
-          <span><b>Hình học 3D</b><small>phòng thí nghiệm hình học</small></span>
+          <span><b>HÌNH KHỐI TRONG THỰC TIỄN</b></span>
         </a>
         <nav aria-label="Điều hướng trang chủ">
           <a href="#cach-hoc">Cách học</a>

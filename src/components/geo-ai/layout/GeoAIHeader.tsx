@@ -42,9 +42,9 @@ export function GeoAIHeader() {
   return (
     <StudentLearningRecordProvider studentName={user?.role === 'student' ? user.name : null}>
       <header className="student-header geo-header">
-        <a href="/" className="student-brand" aria-label="Hình học 3D - trang chủ">
+        <a href="/" className="student-brand" aria-label="Hình khối trong thực tiễn - trang chủ">
           <GeometryBrandMark className="student-brand-mark" />
-          <span><b>Hình học 3D</b><small>phòng thí nghiệm hình học</small></span>
+          <span><b>HÌNH KHỐI TRONG THỰC TIỄN</b></span>
         </a>
         <nav className="student-nav" aria-label="Điều hướng chính">
           <a href="/learn">Bài học</a>

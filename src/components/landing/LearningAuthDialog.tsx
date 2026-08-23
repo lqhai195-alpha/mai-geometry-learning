@@ -53,7 +53,7 @@ export function LearningAuthDialog({
         <div className="landing-auth-heading">
           <GeometryBrandMark className="landing-brand-mark" />
           <div>
-            <p>Hình học 3D</p>
+            <p>HÌNH KHỐI TRONG THỰC TIỄN</p>
             <h2 id="landing-auth-title">Đăng nhập để bắt đầu</h2>
           </div>
         </div>

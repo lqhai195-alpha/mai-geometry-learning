@@ -363,7 +363,7 @@ export function CubeGeometryLab({
               aria-label={rotationPaused ? 'Tiếp tục tự xoay mô hình' : 'Dừng tự xoay mô hình'}
               aria-pressed={!rotationPaused}
               onClick={() => setRotationPaused((value) => !value)}
-            >{rotationPaused ? 'Xoay tiếp' : 'Dừng quay'}</button>
+            >Xoay</button>
           )}
           <button
             type="button"

@@ -47,7 +47,7 @@ export function LearningAuthGate({ children }: { children: ReactNode }) {
         <section className="auth-gate-card">
           <a href="/" className="student-brand auth-gate-brand">
             <GeometryBrandMark className="student-brand-mark" />
-            <span><b>Hình học 3D</b><small>phòng thí nghiệm hình học</small></span>
+            <span><b>HÌNH KHỐI TRONG THỰC TIỄN</b></span>
           </a>
           <div className="auth-gate-heading">
             <span>Công cụ hình học 3D</span>
