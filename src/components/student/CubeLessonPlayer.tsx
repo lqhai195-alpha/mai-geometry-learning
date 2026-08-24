@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useReducer, useState } from 'react'
+import Link from 'next/link'
 import { motion } from 'motion/react'
 import { Button, Dialog, DialogTrigger, Modal, ModalOverlay } from 'react-aria-components'
 import type { CoreLesson } from '@/modules/curriculum/domain/lesson'
@@ -322,7 +323,7 @@ export function CubeLessonPlayer({
   return (
     <main id="main-content" className="student-lesson-shell">
       <header className="student-mobile-lesson-bar">
-        <a href="/dashboard" aria-label="Quay lại Hôm nay học gì">←</a>
+          <Link href="/dashboard" aria-label="Quay lại Hôm nay học gì">←</Link>
         <div>
           <small>Phần {sectionIndex + 1}/{sectionCount} · {activeSection.label}</small>
           <b>{lesson.shortTitle}</b>
@@ -366,7 +367,7 @@ export function CubeLessonPlayer({
 
       <header className="student-lesson-heading">
         <div>
-          <a href="/dashboard">Toán 7 / Hình khối trong thực tiễn</a>
+          <Link href="/dashboard">Toán 7 / Hình khối trong thực tiễn</Link>
           <h1>{lesson.shortTitle}</h1>
         </div>
         <div className={`student-progress-summary ${staffPreview ? 'is-admin-preview' : ''}`} aria-label={staffPreview ? `${viewerRoleLabel} đang xem toàn bộ bài` : `Đã hoàn thành ${percent}% bài học lý thuyết`}>
@@ -376,7 +377,7 @@ export function CubeLessonPlayer({
         </div>
       </header>
 
-      <nav className="student-step-nav" style={{ gridTemplateColumns: `repeat(${sectionCount}, minmax(6.5rem, 1fr))` }} aria-label={`${sectionCount} phần của bài học`}>
+      <nav className="student-step-nav" aria-label={`${sectionCount} phần của bài học`}>
         {lessonSections.map((section, index) => {
           const complete = isCubeSectionComplete(section, lesson.steps, state.completedStepIds)
           const active = section.id === activeSection.id

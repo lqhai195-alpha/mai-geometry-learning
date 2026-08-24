@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import Link from 'next/link'
 import { cookies } from 'next/headers'
 import type { LearningUser } from '@/components/geo-ai/auth/AuthRolePanel'
 import { ColorThemeProvider } from '@/components/theme/ColorThemeProvider'
@@ -81,16 +82,16 @@ export async function ManagementShell({
     <ColorThemeProvider initialTheme={initialTheme}>
       <div className="management-app-shell">
         <aside className="management-sidebar">
-          <a className="management-brand" href="/dashboard" aria-label="Hình khối trong thực tiễn - về trang học">
+          <Link className="management-brand" href="/dashboard" aria-label="Hình khối trong thực tiễn - về trang học">
             <span aria-hidden="true"><i /><i /><i /></span>
             <strong>HÌNH KHỐI TRONG THỰC TIỄN</strong>
-          </a>
+          </Link>
           <nav className="management-nav" aria-label="Điều hướng quản lý">
             {visibleGroups.map((group) => (
               <section key={group.label} className="management-nav-group">
                 <h2>{group.label}</h2>
                 {group.items.map((item) => (
-                  <a
+                  <Link
                     key={item.id}
                     href={`/management?section=${item.id}`}
                     className={activeSection === item.id ? 'is-active' : ''}
@@ -98,7 +99,7 @@ export async function ManagementShell({
                   >
                     <span className="management-nav-icon">{item.icon}</span>
                     <span><b>{item.label}</b><small>{item.description}</small></span>
-                  </a>
+                  </Link>
                 ))}
               </section>
             ))}
@@ -106,12 +107,12 @@ export async function ManagementShell({
           <footer className="management-sidebar-footer">
             <span aria-hidden="true">{user.name.trim().slice(0, 1).toUpperCase()}</span>
             <div><strong>{user.name}</strong><small>{roleLabel} · @{user.username}</small></div>
-            <a href="/dashboard" aria-label="Trở lại không gian học"><ArrowIcon /></a>
+            <Link href="/dashboard" aria-label="Trở lại không gian học"><ArrowIcon /></Link>
           </footer>
         </aside>
         <div className="management-stage">
           <header className="management-mobile-header">
-            <a href="/dashboard"><span aria-hidden="true"><i /><i /><i /></span><b>HÌNH KHỐI TRONG THỰC TIỄN</b></a>
+            <Link href="/dashboard"><span aria-hidden="true"><i /><i /><i /></span><b>HÌNH KHỐI TRONG THỰC TIỄN</b></Link>
             <details className="management-mobile-menu">
               <summary aria-label="Mở menu quản lý"><MenuIcon /><span>Menu</span></summary>
               <div className="management-mobile-drawer">
@@ -121,14 +122,14 @@ export async function ManagementShell({
                     <section key={group.label}>
                       <h2>{group.label}</h2>
                       {group.items.map((item) => (
-                        <a key={item.id} href={`/management?section=${item.id}`} className={activeSection === item.id ? 'is-active' : ''} aria-current={activeSection === item.id ? 'page' : undefined}>
+                        <Link key={item.id} href={`/management?section=${item.id}`} className={activeSection === item.id ? 'is-active' : ''} aria-current={activeSection === item.id ? 'page' : undefined}>
                           <span>{item.icon}</span><div><b>{item.label}</b><small>{item.description}</small></div>
-                        </a>
+                        </Link>
                       ))}
                     </section>
                   ))}
                 </nav>
-                <a className="management-mobile-return" href="/dashboard">Trở lại không gian học <ArrowIcon /></a>
+                <Link className="management-mobile-return" href="/dashboard">Trở lại không gian học <ArrowIcon /></Link>
               </div>
             </details>
           </header>

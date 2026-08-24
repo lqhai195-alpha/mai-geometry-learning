@@ -219,6 +219,7 @@ export function PracticalProjectPanel({
 
   const selectedStep = activity.steps.find((step) => step.id === selectedStepId) ?? activity.steps[0]
   const readOnlyViewer = viewerMode || apiViewerMode
+  const isProductActivity = activity.kind === 'creative_build'
   const canSubmit = files.length > 0 && activity.checklist.every((item) => checklist[item.id])
   const canUpload = !readOnlyViewer && (!activity.submission || activity.submission.status === 'redo_requested')
   const latestRedoComment = detail?.comments.filter((item) => item.kind === 'redo_reason').at(-1)
@@ -226,8 +227,7 @@ export function PracticalProjectPanel({
   return (
     <div className="practical-project">
       <header className="practical-project-intro">
-        <div><span>{activity.eyebrow}</span><h3>{activity.title}</h3><p>{activity.summary}</p></div>
-        <div className="practical-project-meta"><span><b>{activity.estimatedMinutes}</b> phút dự kiến</span><span><b>{activity.steps.length}</b> bước hướng dẫn</span></div>
+        <div><span>{activity.eyebrow}</span><h3>{activity.title}</h3></div>
       </header>
 
       <section className="practical-material-strip" aria-label="Vật liệu cần chuẩn bị">
@@ -257,9 +257,7 @@ export function PracticalProjectPanel({
         </article>}
       </div>
 
-      <section className="practical-safety"><strong>Làm an toàn</strong><div>{activity.safetyNotes.map((note) => <p key={note}>{note}</p>)}</div></section>
-
-      <section className="practical-submit-zone">
+      {isProductActivity && <section className="practical-submit-zone">
         <header><div><span>Nộp sản phẩm</span><h4>{activity.submission ? statusLabel(activity.submission.status) : 'Sẵn sàng khi em hoàn thành'}</h4></div>{activity.submission && <button type="button" className="is-secondary" onClick={() => void openSubmission()}>Xem bài đã nộp</button>}</header>
         {activity.submission?.status === 'redo_requested' && <div className="practical-redo-note"><strong>Giáo viên yêu cầu em làm lại</strong><p>{latestRedoComment?.body ?? 'Mở bài đã nộp để đọc nhận xét chi tiết.'}</p></div>}
         {activity.submission?.status === 'submitted' && <p className="practical-submitted-note">Bài đã được gửi. Em không cần nộp lại trừ khi giáo viên yêu cầu sửa.</p>}
@@ -272,9 +270,9 @@ export function PracticalProjectPanel({
           <button type="button" className="practical-submit-button" disabled={!canSubmit || busy} onClick={() => void submitProject()}>{busy ? 'Đang xử lý...' : activity.submission?.status === 'redo_requested' ? 'Nộp bài làm mới' : 'Nộp sản phẩm'}</button>
         </>}
         {message && <p className="practical-message" aria-live="polite">{message}</p>}
-      </section>
+      </section>}
 
-      {detailOpen && <section className="practical-detail-drawer" aria-label="Bài thực hành đã nộp">
+      {isProductActivity && detailOpen && <section className="practical-detail-drawer" aria-label="Bài thực hành đã nộp">
         <header><div><span>Lịch sử bài làm</span><h4>Hai lần nộp gần nhất</h4></div><button type="button" onClick={() => setDetailOpen(false)} aria-label="Đóng">×</button></header>
         {!detail ? <p>Đang tải bài đã nộp...</p> : <>
           {detail.attempts.map((attempt) => <article key={attempt.id}><header><b>Lần {attempt.attemptNumber}</b><span>{attempt.submittedAt ? new Date(attempt.submittedAt * 1000).toLocaleString('vi-VN') : 'Đang xử lý'}</span></header>{attempt.studentNote && <p>{attempt.studentNote}</p>}<div className="practical-media-grid">{detail.assets.filter((asset) => asset.attemptId === attempt.id).map((asset) => asset.kind === 'video' ? <video key={asset.id} controls preload="metadata" src={asset.url} /> : <img key={asset.id} src={asset.url} alt={asset.fileName} />)}</div><div className="practical-comments">{detail.comments.filter((item) => item.attemptId === attempt.id).map((item) => <p key={item.id} className={item.kind === 'redo_reason' ? 'is-redo' : ''}><b>{item.authorName}</b><span>{item.body}</span></p>)}</div></article>)}

@@ -69,7 +69,7 @@ const PRACTICAL_LESSON_SECTIONS: readonly CubeLessonSection[] = [
     label: 'THỰC HÀNH TẠO HÌNH KHỐI CƠ BẢN',
     title: 'THỰC HÀNH TẠO HÌNH KHỐI CƠ BẢN',
     prompt: 'Đo, vẽ mẫu, cắt, gấp và ghép mô hình hình khối đang học bằng bìa.',
-    instruction: 'Xem hướng dẫn từng bước, làm đúng thứ tự và kiểm tra sản phẩm trước khi nộp.',
+    instruction: 'Xem hướng dẫn từng bước, làm đúng thứ tự và tự kiểm tra mô hình sau khi hoàn thành.',
     stepKinds: [],
     progressDomain: 'practical',
   },

@@ -1,6 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
+import Link from 'next/link'
 import { AnimatePresence, motion } from 'motion/react'
 import { Button, Dialog, DialogTrigger, Modal, ModalOverlay } from 'react-aria-components'
 import { AuthRolePanel, type LearningUser } from '@/components/geo-ai/auth/AuthRolePanel'
@@ -51,23 +52,23 @@ export function MobileAppChrome({
   return (
     <div className="student-mobile-chrome">
       <header className="student-mobile-appbar">
-        <a href="/dashboard" className="student-mobile-brand" aria-label="Hình khối trong thực tiễn">
+        <Link href="/dashboard" className="student-mobile-brand" aria-label="Hình khối trong thực tiễn">
           <GeometryBrandMark className="student-brand-mark" />
           <span><b>HÌNH KHỐI TRONG THỰC TIỄN</b><small>{pageLabel}</small></span>
-        </a>
+        </Link>
         {PREVIEW_MODE ? <span className="student-mobile-preview">Công khai</span> : <span className="student-mobile-avatar" aria-hidden="true">{user?.name.trim().slice(0, 1).toUpperCase() || '?'}</span>}
       </header>
 
       <nav className="student-mobile-bottom-nav" aria-label="Điều hướng ứng dụng">
-        <a href="/dashboard" className={isHome ? 'is-active' : ''} aria-current={isHome ? 'page' : undefined}>
+        <Link href="/dashboard" className={isHome ? 'is-active' : ''} aria-current={isHome ? 'page' : undefined}>
           <TodayIcon /><span>Hôm nay học gì</span>
-        </a>
-        {user?.role === 'student' && <a href="/exams" className={isExams ? 'is-active' : ''} aria-current={isExams ? 'page' : undefined}>
+        </Link>
+        {user?.role === 'student' && <Link href="/exams" className={isExams ? 'is-active' : ''} aria-current={isExams ? 'page' : undefined}>
           <ExamIcon /><span>Hôm nay kiểm tra gì</span>
-        </a>}
-        {user?.role === 'student' && <a href="/practice" className={isPractice ? 'is-active' : ''} aria-current={isPractice ? 'page' : undefined}>
+        </Link>}
+        {user?.role === 'student' && <Link href="/practice" className={isPractice ? 'is-active' : ''} aria-current={isPractice ? 'page' : undefined}>
           <PracticeIcon /><span>Hôm nay luyện tập gì</span>
-        </a>}
+        </Link>}
         <DialogTrigger>
           <Button className="student-mobile-account-tab"><AccountIcon /><span>Tài khoản</span></Button>
           <AnimatePresence>

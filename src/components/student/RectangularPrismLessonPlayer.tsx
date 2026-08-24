@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useReducer, useState } from 'react'
+import Link from 'next/link'
 import { motion } from 'motion/react'
 import { Button, Dialog, DialogTrigger, Modal, ModalOverlay } from 'react-aria-components'
 import type { CoreLesson } from '@/modules/curriculum/domain/lesson'
@@ -318,7 +319,7 @@ export function PolyhedronLessonPlayer({
   return (
     <main id="main-content" className={`student-lesson-shell ${practicalSection ? 'is-practical-project' : ''}`}>
       <header className="student-mobile-lesson-bar">
-        <a href="/dashboard" aria-label="Quay lại Hôm nay học gì">←</a>
+          <Link href="/dashboard" aria-label="Quay lại Hôm nay học gì">←</Link>
         <div>
           <small>Phần {sectionIndex + 1}/{sectionCount} · {activeSection.label}</small>
           <b>{lesson.shortTitle}</b>
@@ -360,8 +361,8 @@ export function PolyhedronLessonPlayer({
         <div className="student-mobile-lesson-progress" aria-label={staffPreview ? `${viewerRoleLabel} đang xem toàn bộ bài` : `Đã hoàn thành ${percent}%`}><span><i style={{ width: staffPreview ? '100%' : `${percent}%` }} /></span><b>{staffPreview ? 'Toàn bài' : `${percent}%`}</b></div>
       </header>
 
-      <header className="student-lesson-heading"><div><a href="/dashboard">{lessonBandLabel(lesson)} / Hình khối trong thực tiễn</a><h1>{lesson.shortTitle}</h1></div><div className={`student-progress-summary ${staffPreview ? 'is-admin-preview' : ''}`} aria-label={staffPreview ? `${viewerRoleLabel} đang xem toàn bộ bài` : `Đã hoàn thành ${percent}% bài học`}><span><i style={{ width: staffPreview ? '100%' : `${percent}%` }} /></span><b>{staffPreview ? 'Toàn bài' : `${percent}%`}</b><small>{staffPreview ? `${viewerRoleLabel} xem toàn bộ bài; không lưu tiến độ.` : state.saveMessage ?? 'Tiến độ được lưu sau mỗi phần'}</small></div></header>
-      <nav className="student-step-nav" style={{ gridTemplateColumns: `repeat(${sectionCount}, minmax(6.5rem, 1fr))` }} aria-label={`${sectionCount} phần của bài học`}>{lessonSections.map((section, index) => { const complete = isCubeSectionComplete(section, lesson.steps, state.completedStepIds); const active = section.id === activeSection.id; const enabled = canPreviewAllSections || canOpenCubeSection(section, lesson.steps, state.completedStepIds, lessonSections); return <button key={section.id} type="button" className={active ? 'is-active' : complete ? 'is-complete' : section.optional ? 'is-optional' : ''} disabled={!enabled} aria-current={active ? 'step' : undefined} onClick={() => goToSection(section)}><span>{complete ? '✓' : index + 1}</span><b>{section.label}</b>{section.optional && <small>tự chọn</small>}</button> })}</nav>
+      <header className="student-lesson-heading"><div><Link href="/dashboard">{lessonBandLabel(lesson)} / Hình khối trong thực tiễn</Link><h1>{lesson.shortTitle}</h1></div><div className={`student-progress-summary ${staffPreview ? 'is-admin-preview' : ''}`} aria-label={staffPreview ? `${viewerRoleLabel} đang xem toàn bộ bài` : `Đã hoàn thành ${percent}% bài học`}><span><i style={{ width: staffPreview ? '100%' : `${percent}%` }} /></span><b>{staffPreview ? 'Toàn bài' : `${percent}%`}</b><small>{staffPreview ? `${viewerRoleLabel} xem toàn bộ bài; không lưu tiến độ.` : state.saveMessage ?? 'Tiến độ được lưu sau mỗi phần'}</small></div></header>
+      <nav className="student-step-nav" aria-label={`${sectionCount} phần của bài học`}>{lessonSections.map((section, index) => { const complete = isCubeSectionComplete(section, lesson.steps, state.completedStepIds); const active = section.id === activeSection.id; const enabled = canPreviewAllSections || canOpenCubeSection(section, lesson.steps, state.completedStepIds, lessonSections); return <button key={section.id} type="button" className={active ? 'is-active' : complete ? 'is-complete' : section.optional ? 'is-optional' : ''} disabled={!enabled} aria-current={active ? 'step' : undefined} onClick={() => goToSection(section)}><span>{complete ? '✓' : index + 1}</span><b>{section.label}</b>{section.optional && <small>tự chọn</small>}</button> })}</nav>
       <div className={`student-lesson-grid ${practicalSection ? 'is-practical-project' : ''}`}>
         <section className="student-mobile-mission"><div><span>Phần {sectionIndex + 1}/{sectionCount} · {activeSection.label}</span><strong>{activeSection.id === 'explore' ? `Quan sát, xoay và gọi tên các thành phần của ${lesson.title.toLowerCase()}.` : lessonSectionInstruction(lesson, activeSection)}</strong></div><a href="#student-task-sheet">Xem nhiệm vụ</a></section>
         {!practicalSection && <div className="student-lab-column"><CubeGeometryLab lesson={lesson} sectionId={activeSection.id} formulaMode={formulaMode} areaStage={areaStage} experimentProgress={experimentProgress} workshopFolded={false} workshopNetId="cross" /></div>}

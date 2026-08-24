@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { motion } from 'motion/react'
 import type { LearningDashboardData } from '@/modules/classroom/domain/models'
 import type { CoreLessonSummary } from '@/modules/curriculum/domain/lesson'
@@ -234,7 +235,7 @@ export function LearningDashboard() {
         </div>
 
         {!staffView && resumeLesson && (
-          <a href={resumeHref} className="learning-home-resume">
+          <Link href={resumeHref} className="learning-home-resume">
             <div className="learning-home-resume-copy">
               <span>{staffView ? 'Bài học nổi bật' : resumePercent > 0 ? 'Tiếp tục bài đang học' : 'Gợi ý mở đầu'}</span>
               <p>{LEARNING_PATH_GRADES.find((grade) => grade.band === resumeLesson.band)?.label} · {lessonKindLabel(resumeLesson)}</p>
@@ -249,7 +250,7 @@ export function LearningDashboard() {
               <LessonShapeGlyph lessonKey={resumeLesson.key} />
               <span aria-hidden="true">{resumeLesson.primaryFormula ?? '3D'}</span>
             </div>
-          </a>
+          </Link>
         )}
 
         {dashboard.role === 'teacher' && (
@@ -274,7 +275,7 @@ export function LearningDashboard() {
               )}
             </div>
             <footer>
-              <a href="/management">Mở không gian giáo viên <i aria-hidden="true">→</i></a>
+              <Link href="/management">Mở không gian giáo viên <i aria-hidden="true">→</i></Link>
               <small>{dashboard.classrooms.length > 0 ? `${dashboard.classrooms.length} lớp · ${dashboard.assignments.length} bài đã giao` : `${dashboard.stats[0]?.value ?? '0'} học sinh đang quản lý`}</small>
             </footer>
           </section>
@@ -288,12 +289,12 @@ export function LearningDashboard() {
               <h2 id="admin-focus-title">Bắt đầu từ việc cần xử lý ngay.</h2>
             </header>
             <div className="learning-home-admin-actions">
-              <a href="/management"><span>01</span><div><b>Quản lý giáo viên</b><small>Tạo tài khoản, cập nhật liên hệ và reset mật khẩu.</small></div><i aria-hidden="true">↗</i></a>
-              <a href="/management"><span>02</span><div><b>Quản lý học sinh</b><small>Xem giáo viên phụ trách, tiến trình và kết quả gần nhất.</small></div><i aria-hidden="true">↗</i></a>
-              <a href="#learning-path-title"><span>03</span><div><b>Kiểm tra nội dung học</b><small>Mở toàn bộ bài với chế độ xem không lưu tiến độ.</small></div><i aria-hidden="true">↓</i></a>
+              <Link href="/management"><span>01</span><div><b>Quản lý giáo viên</b><small>Tạo tài khoản, cập nhật liên hệ và reset mật khẩu.</small></div><i aria-hidden="true">↗</i></Link>
+              <Link href="/management"><span>02</span><div><b>Quản lý học sinh</b><small>Xem giáo viên phụ trách, tiến trình và kết quả gần nhất.</small></div><i aria-hidden="true">↗</i></Link>
+              <Link href="#learning-path-title"><span>03</span><div><b>Kiểm tra nội dung học</b><small>Mở toàn bộ bài với chế độ xem không lưu tiến độ.</small></div><i aria-hidden="true">↓</i></Link>
             </div>
             <footer>
-              <a href="/management">Vào trang quản trị <i aria-hidden="true">→</i></a>
+              <Link href="/management">Vào trang quản trị <i aria-hidden="true">→</i></Link>
               <small>Dữ liệu tổng quan được cập nhật theo lần tải trang gần nhất.</small>
             </footer>
           </section>
@@ -304,7 +305,7 @@ export function LearningDashboard() {
         <aside className="learning-home-reminder">
           <span>{openAssignments.length} bài đang chờ</span>
           <p>{openAssignments[0]?.title}</p>
-          <a href={`/learn/${openAssignments[0]?.shapeKey}${openAssignments[0]?.id.startsWith('preview-') ? '' : `?assignment=${openAssignments[0]?.id}`}`}>Mở bài được giao →</a>
+          <Link href={`/learn/${openAssignments[0]?.shapeKey}${openAssignments[0]?.id.startsWith('preview-') ? '' : `?assignment=${openAssignments[0]?.id}`}`}>Mở bài được giao →</Link>
         </aside>
       )}
 
@@ -312,11 +313,11 @@ export function LearningDashboard() {
         <section className="learning-home-agenda" aria-label="Lịch học hôm nay">
           <article>
             <div><span>Hôm nay luyện tập gì</span><h2>Ôn lại điều em chưa chắc</h2><p>Chọn hình khối hoặc chủ đề kiến thức để làm một lượt 10 câu theo nhịp của em.</p></div>
-            <a href="/practice">Mở Luyện tập <i aria-hidden="true">→</i></a>
+            <Link href="/practice">Mở Luyện tập <i aria-hidden="true">→</i></Link>
           </article>
           <article>
             <div><span>Hôm nay kiểm tra gì</span><h2>{openAssignments[0]?.title ?? 'Chưa có bài kiểm tra mới'}</h2><p>{openAssignments[0]?.instructions ?? 'Khi giáo viên giao bài, đề sẽ xuất hiện ở đây cùng thời gian và trạng thái.'}</p></div>
-            <a href={openAssignments[0] ? `/exams?assignment=${openAssignments[0].id}` : '/exams'}>{openAssignments[0] ? 'Vào bài kiểm tra' : 'Xem mục Vào thi'} <i aria-hidden="true">→</i></a>
+            <Link href={openAssignments[0] ? `/exams?assignment=${openAssignments[0].id}` : '/exams'}>{openAssignments[0] ? 'Vào bài kiểm tra' : 'Xem mục Vào thi'} <i aria-hidden="true">→</i></Link>
           </article>
         </section>
       )}
@@ -353,14 +354,10 @@ export function LearningDashboard() {
                 </header>
                 <div className="learning-grade-grid">
                   {gradeLessons.map((lesson, lessonIndex) => (
-                    <motion.a
+                    <Link
                       href={`/learn/${lesson.key}`}
                       className={`learning-lesson-card ${lesson.key === resumeLesson?.key ? 'is-current' : ''}`}
                       key={lesson.key}
-                      initial={{ opacity: 0, y: 20 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, amount: 0.2 }}
-                      transition={{ duration: 0.46, delay: lessonIndex * 0.055 }}
                     >
                       <div className="learning-lesson-card-top">
                         <span>{String(lessonIndex + 1).padStart(2, '0')}</span>
@@ -375,7 +372,7 @@ export function LearningDashboard() {
                         <span>{lesson.primaryFormula ?? `${lesson.exampleCount} ví dụ`}</span>
                         <b>{lesson.key === resumeLesson?.key && resumePercent > 0 ? 'Học tiếp' : staffView ? 'Xem bài' : 'Vào học'} <i aria-hidden="true">↗</i></b>
                       </footer>
-                    </motion.a>
+                    </Link>
                   ))}
                 </div>
               </motion.section>
