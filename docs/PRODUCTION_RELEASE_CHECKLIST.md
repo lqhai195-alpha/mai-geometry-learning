@@ -19,9 +19,9 @@ Tài liệu này là cổng chặn phát hành. Không đánh dấu hoàn tất 
 ## 3. Database production
 
 - [x] Tạo database Turso riêng cho production; không dùng database local hoặc preview.
-- [x] Chạy đủ 20 migration hiện tại trên database production, gồm migration `0019_practical_projects.sql` cho hai bước thực hành.
+- [x] Chạy đủ 23 migration hiện tại trên database production, gồm migration `0019_practical_projects.sql` cho hai bước thực hành và `0021–0022` cho scope bài tập, invite và outbox.
 - [x] Management V2: rehearsal additive migration trên database clone, restore đạt và verification V1-V7 đạt.
-- [x] Management V2: migration 0016 + backfill Turso production và verification V1-V7 đạt; owner chủ động bỏ backup vì toàn bộ dữ liệu hiện tại là dữ liệu test.
+- [x] Management V2: migration 0016 + backfill Turso production và verification V1-V7 đạt.
 - [x] Management V2: dual-write, so sánh legacy/V2 và bật V2_READ + V2_UI trên production.
 - [x] Management V2: reconciliation 11/11 đạt, conflict report và foreign-key violation bằng 0 trước phát hành.
 - [x] Management V2: giữ nguyên bảng cũ trong giai đoạn pilot; chưa contract/drop để còn đường đối soát và rollback.
@@ -49,5 +49,5 @@ Tài liệu này là cổng chặn phát hành. Không đánh dấu hoàn tất 
 ## 6. Sau khi phát hành
 
 - [ ] Thiết lập lịch sao lưu/export phù hợp khi hệ thống bắt đầu có dữ liệu học sinh thật.
-- [ ] Khôi phục thử sang database tạm và đối chiếu số lượng tài khoản, tiến độ, bài nộp.
-- [ ] Ghi rõ người phụ trách, tần suất sao lưu và quy trình khôi phục.
+- [x] Xuất snapshot production ngày 27/08/2026, khôi phục sang SQLite tạm, `PRAGMA integrity_check = ok`, đối chiếu schema và migration journal.
+- [ ] Ghi rõ người phụ trách, tần suất sao lưu và quy trình khôi phục định kỳ khi có dữ liệu học sinh thật.

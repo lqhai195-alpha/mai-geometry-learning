@@ -1,6 +1,6 @@
 # Bàn giao hạ tầng production
 
-Cập nhật: 15/08/2026 (Asia/Ho_Chi_Minh)
+Cập nhật: 27/08/2026 (Asia/Ho_Chi_Minh)
 
 > Đây là snapshot bàn giao hạ tầng trước kiến trúc Management V2 ngày 16/08/2026. Không dùng số migration hoặc trạng thái quản trị trong tài liệu này để kết luận Management V2 đã triển khai. Nguồn chuẩn mới là MANAGEMENT_WORKSPACE_ARCHITECTURE.md, MANAGEMENT_DOMAIN_DATA_API_CONTRACT.md và MANAGEMENT_MIGRATION_ACCEPTANCE_PLAN.md.
 
@@ -31,7 +31,7 @@ Bản nghiệm thu kỹ thuật đã được triển khai thành công. Đây c
 - Database: `mai-geometry-production`
 - Group: `apac-production`
 - Region: `aws-ap-northeast-1` (Tokyo)
-- Migration: 15
+- Migration: 23 (`0022_security_outboxes_and_invites.sql` là migration mới nhất)
 - Dữ liệu kiểm tra: 35 hình khối, 61 ví dụ theo hình
 
 ## Tài khoản quản trị
@@ -50,6 +50,7 @@ Bản nghiệm thu kỹ thuật đã được triển khai thành công. Đây c
 - Xóa credential bootstrap cũ khỏi `.env.local`.
 - Build Cloudflare khi `.env.local` được tách khỏi thư mục và quét gói `.open-next` trước khi deploy.
 - Vbee chỉ dùng để tạo audio offline; Worker không có credential Vbee.
+- Trong giai đoạn chuyển tiếp, `ALLOW_LEGACY_TEACHER_CODES=true` để mã giáo viên 4 số hiện hữu tiếp tục hoạt động song song với invite token.
 - Số điện thoại giáo viên được chuẩn hóa dạng `+84`, chỉ học sinh được gán đúng giáo viên mới lấy được qua API liên hệ.
 - Nhật ký cập nhật liên hệ chỉ ghi nhận thao tác, không lưu số điện thoại trong metadata audit.
 
@@ -67,6 +68,7 @@ Bản nghiệm thu kỹ thuật đã được triển khai thành công. Đây c
 - Trang cần đăng nhập: chuyển tới popup auth đúng thiết kế
 - Audio Vbee của cả chín bài: truy cập thành công qua HTTP `200`
 - Trang chủ desktop, tablet 768 px và mobile 390 px: không tràn ngang
+- Backup/restore drill 27/08/2026: snapshot Turso 5,8 MB, restore SQLite đạt `PRAGMA integrity_check = ok`, 23 migration được ghi nhận.
 
 ## Việc còn chờ chủ sở hữu
 
