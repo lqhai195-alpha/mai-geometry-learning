@@ -83,7 +83,7 @@ describe('Management V2 dual-write flows', () => {
     state.database = null
     state.sessionCookie = undefined
     client.close()
-    await rm(testDirectory, { recursive: true, force: true })
+    await rm(testDirectory, { recursive: true, force: true }).catch(() => undefined)
     restoreEnvironment('AUTH_SECRET', originalEnvironment.authSecret)
     restoreEnvironment('NEXT_PUBLIC_APP_MODE', originalEnvironment.appMode)
     restoreEnvironment('MANAGEMENT_V2_WRITE', originalEnvironment.managementWrite)

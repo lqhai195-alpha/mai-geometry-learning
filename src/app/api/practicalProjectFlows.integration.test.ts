@@ -74,7 +74,7 @@ describe('practical project submission flows', () => {
     state.database = null
     state.sessionCookie = undefined
     client.close()
-    await rm(testDirectory, { recursive: true, force: true })
+    await rm(testDirectory, { recursive: true, force: true }).catch(() => undefined)
     if (originalAuthSecret === undefined) delete process.env.AUTH_SECRET
     else process.env.AUTH_SECRET = originalAuthSecret
   })
@@ -94,12 +94,22 @@ describe('practical project submission flows', () => {
     const studentSession = session(ids.student, 'Học sinh An', 'student.an.practical', 'student')
     const fileBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xd9])
     const payload = {
-      activityVersionId: 'cube-basic-build-v1',
+      activityVersionId: 'cube-creative-build-v1',
       assignmentId: null,
-      checklist: { 'six-faces': true, dimensions: true, stable: true, formula: true },
-      studentNote: 'Khối hộp đầu tiên của em.',
+      checklist: { 'three-cubes': true, stable: true, 'visible-geometry': true, explanation: true },
+      studentNote: 'Robot ghép từ các khối lập phương của em.',
       assets: [{ name: 'work.jpg', mimeType: 'image/jpeg', byteSize: fileBytes.byteLength, durationSeconds: null }],
     }
+    const guideOnlyPayload = {
+      ...payload,
+      activityVersionId: 'cube-basic-build-v1',
+      checklist: { 'equal-faces': true, closed: true, topology: true, formula: true },
+    }
+
+    state.sessionCookie = studentSession
+    const guideOnlyResponse = await submissionRoute.POST(request('http://test/api/practical/submissions', guideOnlyPayload))
+    expect(guideOnlyResponse.status).toBe(409)
+    expect(await guideOnlyResponse.json()).toMatchObject({ code: 'PRACTICAL_ACTIVITY_NOT_SUBMITTABLE' })
 
     async function uploadAndFinalize(endpoint: 'initial' | 'retry', submissionId?: string) {
       state.sessionCookie = studentSession
@@ -131,7 +141,7 @@ describe('practical project submission flows', () => {
     state.sessionCookie = session(ids.admin, 'Quản trị viên', 'admin.practical', 'admin')
     const adminList = await managementListRoute.GET()
     expect(adminList.status).toBe(200)
-    expect((await adminList.json() as { submissions: Array<{ lessonKey: string; activityKey: string }> }).submissions).toMatchObject([{ lessonKey: 'cube', activityKey: 'basic_build' }])
+    expect((await adminList.json() as { submissions: Array<{ lessonKey: string; activityKey: string }> }).submissions).toMatchObject([{ lessonKey: 'cube', activityKey: 'creative_build' }])
     expect((await detailRoute.GET(request(`http://test/api/practical/submissions/${first.submissionId}`, undefined, 'GET'), { params: Promise.resolve({ submissionId: first.submissionId }) })).status).toBe(200)
     expect((await database.select({ viewedAt: schema.practicalSubmissionAttempts.teacherViewedAt }).from(schema.practicalSubmissionAttempts).where(eq(schema.practicalSubmissionAttempts.id, first.attemptId)))[0]?.viewedAt).toBeNull()
 

@@ -52,6 +52,24 @@ export function lessonResumeHref(input: {
   return `/learn/${input.lessonKey}?${query.toString()}`
 }
 
+const PREVIOUS_COMPATIBLE_LESSON_REVISION = 3
+
+/**
+ * Revision 4 only renamed/grouped visible sections; the eight ordered step ids
+ * are unchanged. Adapt revision-3 payloads only when they still satisfy the
+ * current ordered-step contract. Other revisions must be reloaded explicitly.
+ */
+export function adaptLessonProgressRevision<T extends LessonProgressUpdate>(
+  lesson: CoreLesson,
+  input: T,
+): (Omit<T, 'lessonRevision'> & { lessonRevision: number }) | null {
+  if (input.lessonRevision === lesson.revision) return { ...input }
+  if (lesson.revision !== 4 || input.lessonRevision !== PREVIOUS_COMPATIBLE_LESSON_REVISION) return null
+
+  const adapted = { ...input, lessonRevision: lesson.revision }
+  return validateLessonProgress(lesson, adapted).ok ? adapted : null
+}
+
 export function validateLessonProgress(
   lesson: CoreLesson,
   input: LessonProgressUpdate,

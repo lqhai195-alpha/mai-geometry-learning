@@ -8,6 +8,10 @@ import {
   assessmentSessions,
   classroomStudents,
   learningUsers,
+  objectStorageDeletionOutbox,
+  practicalSubmissionAssets,
+  practicalSubmissionAttempts,
+  practicalSubmissions,
   studentLessonProgress,
   studentProfiles,
   studentSubmissions,
@@ -16,6 +20,11 @@ import { findLearningUserByUsername, requireLearningRole } from '@/lib/learningA
 import { getManagedStudentDetails } from '@/modules/identity/infrastructure/managementRepository'
 import { canAccessManagement } from '@/modules/identity/domain/managementAuthorization'
 import { canPermanentlyDeleteAccount, permanentDeletionAvailableAt } from '@/modules/identity/domain/accountLifecycle'
+import { getPracticalMediaStorage } from '@/modules/practical-project/infrastructure/mediaStorageFactory'
+import {
+  createObjectDeletionOutboxRows,
+  drainObjectStorageDeletionOutbox,
+} from '@/modules/practical-project/infrastructure/objectDeletionOutbox'
 
 export const runtime = 'nodejs'
 type Context = { params: Promise<{ studentId: string }> }
@@ -142,7 +151,23 @@ export async function DELETE(request: Request, context: Context) {
     }, { status: 409 })
   }
 
+  let mediaObjectKeys: string[] = []
   await db.transaction(async (tx) => {
+    const mediaAssets = await tx.select({ objectKey: practicalSubmissionAssets.objectKey })
+      .from(practicalSubmissionAssets)
+      .innerJoin(practicalSubmissionAttempts, eq(practicalSubmissionAssets.attemptId, practicalSubmissionAttempts.id))
+      .innerJoin(practicalSubmissions, eq(practicalSubmissionAttempts.submissionId, practicalSubmissions.id))
+      .where(eq(practicalSubmissions.studentId, studentId))
+    mediaObjectKeys = mediaAssets.map((asset) => asset.objectKey)
+    const outboxRows = createObjectDeletionOutboxRows({
+      objectKeys: mediaObjectKeys,
+      reason: 'student_account_purge',
+      subjectId: studentId,
+      now,
+    })
+    if (outboxRows.length > 0) {
+      await tx.insert(objectStorageDeletionOutbox).values(outboxRows).onConflictDoNothing()
+    }
     await tx.insert(adminAuditEvents).values({
       id: crypto.randomUUID(),
       actorId: auth.session.id,
@@ -158,5 +183,22 @@ export async function DELETE(request: Request, context: Context) {
     await tx.delete(learningUsers).where(eq(learningUsers.id, studentId))
   })
 
-  return NextResponse.json({ deleted: true })
+  let mediaCleanup: 'not_needed' | 'completed' | 'pending' = mediaObjectKeys.length === 0 ? 'not_needed' : 'pending'
+  if (mediaObjectKeys.length > 0) {
+    try {
+      const cleanup = await drainObjectStorageDeletionOutbox({
+        storage: getPracticalMediaStorage(),
+        objectKeys: mediaObjectKeys,
+        limit: mediaObjectKeys.length,
+        now,
+      })
+      mediaCleanup = cleanup.failed === 0 && cleanup.completed === mediaObjectKeys.length ? 'completed' : 'pending'
+    } catch {
+      // The durable outbox already committed. A later practical-media request
+      // or maintenance worker can retry without losing any object key.
+      mediaCleanup = 'pending'
+    }
+  }
+
+  return NextResponse.json({ deleted: true, mediaCleanup })
 }

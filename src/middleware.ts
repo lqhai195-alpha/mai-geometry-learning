@@ -100,7 +100,10 @@ function isAdminRoute(pathname: string) {
 }
 
 function isPublicPage(pathname: string) {
-  return pathname === '/' || pathname === '/privacy' || pathname === '/terms'
+  return pathname === '/'
+    || pathname === '/privacy'
+    || pathname === '/terms'
+    || pathname === '/manifest.webmanifest'
 }
 
 function isProtectedApi(pathname: string) {
@@ -218,6 +221,6 @@ export const config = {
     '/admin/:path*',
     '/api/:path*',
     '/geo-v1/:path*',
-    '/((?!_next/static|_next/image|favicon.ico|icon.svg|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|css|js|map|txt|csv|json|mp3|wav|ogg)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|icon.svg|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|css|js|map|txt|csv|json|webmanifest|mp3|wav|ogg)$).*)',
   ],
 }

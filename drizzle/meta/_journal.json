@@ -148,6 +148,20 @@
       "when": 1787068034483,
       "tag": "0020_question_bank_canonical",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1787731200000,
+      "tag": "0021_teacher_exercise_scope",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1787734800000,
+      "tag": "0022_security_outboxes_and_invites",
+      "breakpoints": true
     }
   ]
 }

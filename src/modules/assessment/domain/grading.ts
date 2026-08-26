@@ -6,12 +6,53 @@ function answerAsString(answer: AnswerValue | undefined): string {
   return typeof answer === 'string' ? answer : JSON.stringify(answer ?? {})
 }
 
+function normalizeChoice(value: string): string {
+  return value.trim().normalize('NFC').replace(/\s+/g, ' ')
+}
+
+function answerSpecValue(question: AssessmentQuestion, key: string): unknown {
+  return question.answerSpec && typeof question.answerSpec === 'object'
+    ? question.answerSpec[key]
+    : undefined
+}
+
 function isCorrect(question: AssessmentQuestion, answer: AnswerValue | undefined): boolean {
   if (question.type === 'matching') {
     const pairs = Array.isArray(question.options) ? question.options as MatchingPair[] : []
     return isMatchingCorrect(pairs, parseMatchingAnswer(answerAsString(answer)))
   }
-  return isEquivalentMathAnswer(answerAsString(answer), question.answer)
+
+  const selectedAnswer = answerAsString(answer)
+  if (!selectedAnswer.trim()) return false
+
+  // Choice responses must match the selected option. Applying algebraic or
+  // punctuation normalization here can turn distinct distractors into the
+  // same value (for example `314` and `3.14`).
+  if ((question.type === 'choice' || question.type === 'choice_blank')
+    && Array.isArray(question.options)
+    && question.options.every((option) => typeof option === 'string')) {
+    return normalizeChoice(selectedAnswer) === normalizeChoice(question.answer)
+  }
+
+  const acceptedAnswers = answerSpecValue(question, 'acceptedAnswers')
+  const expectedAnswers = [
+    question.answer,
+    ...(Array.isArray(acceptedAnswers)
+      ? acceptedAnswers.filter((value): value is string => typeof value === 'string')
+      : []),
+  ]
+  const toleranceValue = answerSpecValue(question, 'tolerance')
+  const unitValue = answerSpecValue(question, 'unit')
+  const tolerance = typeof toleranceValue === 'number' && Number.isFinite(toleranceValue)
+    ? Math.max(0, toleranceValue)
+    : undefined
+  const expectedUnit = typeof unitValue === 'string' ? unitValue : undefined
+
+  return expectedAnswers.some((expectedAnswer) => isEquivalentMathAnswer(selectedAnswer, expectedAnswer, {
+    tolerance,
+    expectedUnit,
+    requireUnit: Boolean(expectedUnit),
+  }))
 }
 
 export function gradeAssessment(

@@ -5,7 +5,13 @@ import { buildSpecialPoints } from '../compute/intersections'
 export function buildRectangularPrism(spec: GeometrySpec): GeometryModel {
   const a = spec.params.a ?? 1
   const b = spec.params.b ?? 1
-  const h = spec.params.h ?? 1
+  const c = spec.params.c ?? spec.params.h ?? 1
+  const canonicalParams = { ...spec.params }
+  delete canonicalParams.h
+  const normalizedSpec: GeometrySpec = {
+    ...spec,
+    params: { ...canonicalParams, c },
+  }
 
   const labels = spec.vertices.length >= 8
     ? spec.vertices
@@ -20,10 +26,10 @@ export function buildRectangularPrism(spec: GeometrySpec): GeometryModel {
     [vB]:  vec3(a, 0, 0),
     [vC]:  vec3(a, 0, b),
     [vD]:  vec3(0, 0, b),
-    [vA1]: vec3(0, h, 0),
-    [vB1]: vec3(a, h, 0),
-    [vC1]: vec3(a, h, b),
-    [vD1]: vec3(0, h, b),
+    [vA1]: vec3(0, c, 0),
+    [vB1]: vec3(a, c, 0),
+    [vC1]: vec3(a, c, b),
+    [vD1]: vec3(0, c, b),
   }
 
   const vertices: Record<string, GeometryVertex> = {}
@@ -40,10 +46,10 @@ export function buildRectangularPrism(spec: GeometrySpec): GeometryModel {
     { id: `${vB1}${vC1}`, from: vB1, to: vC1, type: 'base',    length: b },
     { id: `${vC1}${vD1}`, from: vC1, to: vD1, type: 'base',    length: a },
     { id: `${vD1}${vA1}`, from: vD1, to: vA1, type: 'base',    length: b },
-    { id: `${vA}${vA1}`,  from: vA,  to: vA1, type: 'lateral', length: h, paramKey: 'h' },
-    { id: `${vB}${vB1}`,  from: vB,  to: vB1, type: 'lateral', length: h },
-    { id: `${vC}${vC1}`,  from: vC,  to: vC1, type: 'lateral', length: h },
-    { id: `${vD}${vD1}`,  from: vD,  to: vD1, type: 'lateral', length: h },
+    { id: `${vA}${vA1}`,  from: vA,  to: vA1, type: 'lateral', length: c, paramKey: 'c' },
+    { id: `${vB}${vB1}`,  from: vB,  to: vB1, type: 'lateral', length: c },
+    { id: `${vC}${vC1}`,  from: vC,  to: vC1, type: 'lateral', length: c },
+    { id: `${vD}${vD1}`,  from: vD,  to: vD1, type: 'lateral', length: c },
   ]
 
   const baseArea = a * b
@@ -51,20 +57,20 @@ export function buildRectangularPrism(spec: GeometrySpec): GeometryModel {
   const faces: GeometryFace[] = [
     { id: `${vA}${vB}${vC}${vD}`,     vertices: [vA, vB, vC, vD],     type: 'base',    area: baseArea,  normal: vec3(0, -1, 0) },
     { id: `${vA1}${vB1}${vC1}${vD1}`, vertices: [vA1, vB1, vC1, vD1], type: 'top',     area: baseArea,  normal: vec3(0,  1, 0) },
-    { id: `${vA}${vB}${vB1}${vA1}`,   vertices: [vA, vB, vB1, vA1],   type: 'lateral', area: a * h },
-    { id: `${vB}${vC}${vC1}${vB1}`,   vertices: [vB, vC, vC1, vB1],   type: 'lateral', area: b * h },
-    { id: `${vC}${vD}${vD1}${vC1}`,   vertices: [vC, vD, vD1, vC1],   type: 'lateral', area: a * h },
-    { id: `${vD}${vA}${vA1}${vD1}`,   vertices: [vD, vA, vA1, vD1],   type: 'lateral', area: b * h },
+    { id: `${vA}${vB}${vB1}${vA1}`,   vertices: [vA, vB, vB1, vA1],   type: 'lateral', area: a * c },
+    { id: `${vB}${vC}${vC1}${vB1}`,   vertices: [vB, vC, vC1, vB1],   type: 'lateral', area: b * c },
+    { id: `${vC}${vD}${vD1}${vC1}`,   vertices: [vC, vD, vD1, vC1],   type: 'lateral', area: a * c },
+    { id: `${vD}${vA}${vA1}${vD1}`,   vertices: [vD, vA, vA1, vD1],   type: 'lateral', area: b * c },
   ]
 
-  const specialPoints = buildSpecialPoints(spec, vertices)
+  const specialPoints = buildSpecialPoints(normalizedSpec, vertices)
 
   const measurements: ShapeMeasurements = {
-    volume:      a * b * h,
+    volume:      a * b * c,
     baseArea,
-    lateralArea: 2 * (a + b) * h,
-    surfaceArea: 2 * baseArea + 2 * (a + b) * h,
-    height:      h,
+    lateralArea: 2 * (a + b) * c,
+    surfaceArea: 2 * baseArea + 2 * (a + b) * c,
+    height:      c,
   }
 
   const constructionSteps: ConstructionStep[] = [
@@ -81,7 +87,7 @@ export function buildRectangularPrism(spec: GeometrySpec): GeometryModel {
     {
       index: 1,
       description: 'Dựng các cạnh đứng',
-      narration:   'Từ mỗi đỉnh đáy, dựng cạnh đứng có độ dài h hướng lên trên.',
+      narration:   'Từ mỗi đỉnh đáy, dựng cạnh đứng có độ dài c hướng lên trên.',
       highlightEdges: [`${vA}${vA1}`, `${vB}${vB1}`, `${vC}${vC1}`, `${vD}${vD1}`],
       visibleVertices: [vA, vB, vC, vD, vA1, vB1, vC1, vD1],
       visibleEdges: [
@@ -113,5 +119,5 @@ export function buildRectangularPrism(spec: GeometrySpec): GeometryModel {
     },
   ]
 
-  return { spec, vertices, edges, faces, specialPoints, measurements, constructionSteps }
+  return { spec: normalizedSpec, vertices, edges, faces, specialPoints, measurements, constructionSteps }
 }

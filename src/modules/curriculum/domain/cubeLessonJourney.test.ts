@@ -8,6 +8,7 @@ import {
   isCubeSectionComplete,
   isCubeSectionRepeatable,
   getLessonSections,
+  canonicalLessonSectionId,
 } from './cubeLessonJourney'
 
 describe('cube lesson journey', () => {
@@ -48,26 +49,36 @@ describe('cube lesson journey', () => {
   })
 
   it('keeps the exercise section repeatable without making other sections repeat actions', () => {
-    const exercises = CUBE_LESSON_SECTIONS.find((section) => section.id === 'exercises')!
+    const exercises = CUBE_LESSON_SECTIONS.find((section) => section.id === 'examples-practice')!
     const formulas = CUBE_LESSON_SECTIONS.find((section) => section.id === 'formula-memory')!
     expect(isCubeSectionRepeatable(formulas)).toBe(false)
     expect(isCubeSectionRepeatable(exercises)).toBe(true)
   })
 
-  it('gives every lesson the same two independent practical sections', () => {
+  it('gives every lesson the same canonical seven-section contract', () => {
     const rectangularPrismSections = getLessonSections('rectangular_prism')
     expect(rectangularPrismSections.map((section) => section.id)).toEqual([
       'explore',
       'formula-discovery',
       'formula-memory',
-      'exercises',
+      'examples-practice',
       'basic-build',
       'real-product',
-      'student-showcase',
+      'student-products',
     ])
     expect(rectangularPrismSections.slice(5).every((section) => section.progressDomain === 'practical')).toBe(true)
     expect(getLessonSections('cylinder')).toHaveLength(7)
     expect(getLessonSections('cube').slice(5).every((section) => section.progressDomain === 'practical')).toBe(true)
+  })
+
+  it('maps old bookmarks to canonical section ids without emitting legacy ids', () => {
+    expect(canonicalLessonSectionId('examples')).toBe('examples-practice')
+    expect(canonicalLessonSectionId('practice')).toBe('examples-practice')
+    expect(canonicalLessonSectionId('exercises')).toBe('examples-practice')
+    expect(canonicalLessonSectionId('workshop')).toBe('basic-build')
+    expect(canonicalLessonSectionId('creative-build')).toBe('real-product')
+    expect(canonicalLessonSectionId('student-showcase')).toBe('student-products')
+    expect(CUBE_LESSON_SECTIONS.some((section) => ['examples', 'practice', 'exercises', 'workshop', 'creative-build', 'student-showcase'].includes(section.id))).toBe(false)
   })
 
   it('keeps shared section copy neutral so one shape does not leak into another lesson', () => {

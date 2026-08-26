@@ -21,6 +21,7 @@
   "vars": {
     "NEXT_PUBLIC_APP_MODE": "production",
     "ENABLE_LEGACY_TOOLS": "false",
+    "ALLOW_LEGACY_TEACHER_CODES": "true",
     "MANAGEMENT_V2_WRITE": "true",
     "MANAGEMENT_V2_READ": "true",
     "MANAGEMENT_V2_UI": "true",

@@ -38,20 +38,21 @@ import type { LearningUser } from '@/components/geo-ai/auth/AuthRolePanel'
 import { useStaticNarration } from '@/components/student/audio/useStaticNarration'
 import { getCubeFormulaNarration } from '@/modules/learning/presentation/cubeFormulaNarration'
 import { LessonExploreOverview } from './LessonExploreOverview'
+import { LessonExamplesPracticeTabs } from './LessonExamplesPracticeTabs'
 import {
   isStaffLessonViewer,
   lessonViewerRoleLabel,
 } from '@/modules/learning/presentation/lessonViewerMode'
 import { PracticalProjectPanel } from './practical/PracticalProjectPanel'
-import { StudentProductShowcase } from './practical/StudentProductShowcase'
 
 const PREVIEW_MODE = process.env.NEXT_PUBLIC_APP_MODE === 'preview'
 
-function sectionHref(lessonKey: string, section: CubeLessonSection, lesson: CoreLesson, assignmentId?: string | null) {
+function sectionHref(lessonKey: string, section: CubeLessonSection, lesson: CoreLesson, assignmentId?: string | null, childTab?: 'examples' | 'practice') {
   const stepId = cubeSectionStepIds(section, lesson.steps)[0]
   const query = new URLSearchParams()
   if (stepId) query.set('step', stepId)
   query.set('section', canonicalLessonSectionId(section.id) ?? section.id)
+  if (section.id === 'examples-practice' && childTab) query.set('tab', childTab)
   if (assignmentId) query.set('assignment', assignmentId)
   return `/learn/${lessonKey}${query.size > 0 ? `?${query.toString()}` : ''}`
 }
@@ -60,12 +61,14 @@ export function CubeLessonPlayer({
   lesson,
   requestedStepId,
   requestedSectionId,
+  requestedTabId,
   assignmentId,
   user,
 }: {
   lesson: CoreLesson
   requestedStepId?: string | null
   requestedSectionId?: string | null
+  requestedTabId?: string | null
   assignmentId?: string | null
   user?: LearningUser | null
 }) {
@@ -75,6 +78,11 @@ export function CubeLessonPlayer({
   const learnerName = user?.role === 'student' ? user.name : null
   const lessonSections = getLessonSections(lesson.key)
   const requestedSection = cubeSectionForStepId(requestedStepId, lessonSections, requestedSectionId)
+  const requestedExamplesPracticeTab: 'examples' | 'practice' = requestedTabId === 'practice'
+    || requestedSectionId === 'practice'
+    || requestedStepId?.endsWith(':practice')
+    ? 'practice'
+    : 'examples'
   const initialSection = !canPreviewAllSections && requestedSection.progressDomain === 'practical'
     ? cubeSectionForStepId(requestedStepId, lessonSections)
     : requestedSection
@@ -162,6 +170,13 @@ export function CubeLessonPlayer({
     window.history.replaceState(null, '', sectionHref(lesson.key, section, lesson, assignmentId))
   }
 
+  function changeExamplesPracticeTab(tab: 'examples' | 'practice') {
+    const url = new URL(window.location.href)
+    url.searchParams.set('section', 'examples-practice')
+    url.searchParams.set('tab', tab)
+    window.history.replaceState(null, '', `${url.pathname}?${url.searchParams.toString()}`)
+  }
+
   async function persistProgress(currentStepId: string, completedStepIds: string[]) {
     if (PREVIEW_MODE || staffPreview) return { currentStepId, completedStepIds }
     const response = await fetch('/api/student/progress', {
@@ -182,7 +197,7 @@ export function CubeLessonPlayer({
   }
 
   async function completeSection(section: CubeLessonSection) {
-    if (section.id === 'exercises') {
+    if (section.id === 'examples-practice') {
       if (canPreviewAllSections) {
         setPracticeOpen(true)
         return
@@ -197,6 +212,7 @@ export function CubeLessonPlayer({
           if (!next) throw new Error('Thứ tự phần học chưa hợp lệ. Hãy tải lại trang.')
           const saved = await persistProgress(next.currentStepId, next.completedStepIds)
           dispatch({ type: 'save-succeeded', currentStepId: saved.currentStepId, completedStepIds: saved.completedStepIds, preview: PREVIEW_MODE, message: 'Đã ghi nhận phần ví dụ. Em có thể mở bài trắc nghiệm.' })
+          setPracticeOpen(true)
         } catch (reason) {
           dispatch({ type: 'save-failed', message: reason instanceof Error ? reason.message : 'Chưa lưu được phần ví dụ.' })
         }
@@ -316,7 +332,7 @@ export function CubeLessonPlayer({
 
   const sectionComplete = isCubeSectionComplete(activeSection, lesson.steps, state.completedStepIds)
   const sectionRepeatable = isCubeSectionRepeatable(activeSection)
-  const examplesReady = sectionComplete || activeSection.id !== 'exercises' || lesson.examples.every((example) => (
+  const examplesReady = canPreviewAllSections || sectionComplete || activeSection.id !== 'examples-practice' || lesson.examples.every((example) => (
     !example.required || completedExampleIds.includes(example.id)
   ))
 
@@ -457,9 +473,7 @@ export function CubeLessonPlayer({
             </>}
 
             {practicalSection
-              ? activeSection.id === 'student-showcase'
-                ? <StudentProductShowcase lessonKey={lesson.key} assignmentId={assignmentId} viewerMode={staffPreview} />
-                : <PracticalProjectPanel lessonKey={lesson.key} sectionId={activeSection.id} assignmentId={assignmentId} viewerMode={staffPreview} />
+              ? <PracticalProjectPanel lessonKey={lesson.key} sectionId={activeSection.id} assignmentId={assignmentId} viewerMode={staffPreview} />
               : <CubeSectionContent
               lesson={lesson}
               sectionId={activeSection.id}
@@ -475,7 +489,11 @@ export function CubeLessonPlayer({
               onCompleteExample={(exampleId) => setCompletedExampleIds((current) => (
                 current.includes(exampleId) ? current : [...current, exampleId]
               ))}
-              onOpenPractice={() => setPracticeOpen(true)}
+              onOpenPractice={() => void completeSection(activeSection)}
+              practiceReady={examplesReady}
+              practicePending={state.saveState === 'saving'}
+              initialExamplesPracticeTab={requestedExamplesPracticeTab}
+              onExamplesPracticeTabChange={changeExamplesPracticeTab}
               workshopFolded={workshopFolded}
               onWorkshopFoldedChange={setWorkshopFolded}
               workshopNetId={workshopNetId}
@@ -483,7 +501,7 @@ export function CubeLessonPlayer({
             />}
           </div>
 
-          {!activeSection.optional && !practicalSection && (
+          {!activeSection.optional && !practicalSection && activeSection.id !== 'examples-practice' && (
             <div className="student-task-footer">
               <span aria-live="polite" className={`save-${state.saveState}`}>
                 {staffPreview
@@ -509,7 +527,7 @@ export function CubeLessonPlayer({
                 onClick={() => void completeSection(activeSection)}
               >
                 {staffPreview
-                  ? activeSection.id === 'exercises' ? 'Mở phần trắc nghiệm' : 'Xem phần tiếp theo'
+                  ? 'Xem phần tiếp theo'
                   : lessonSectionActionLabel(activeSection.id, sectionComplete)}
                 <span aria-hidden="true">→</span>
               </button>
@@ -535,6 +553,10 @@ function CubeSectionContent({
   completedExampleIds,
   onCompleteExample,
   onOpenPractice,
+  practiceReady,
+  practicePending,
+  initialExamplesPracticeTab,
+  onExamplesPracticeTabChange,
   workshopFolded,
   onWorkshopFoldedChange,
   workshopNetId,
@@ -553,6 +575,10 @@ function CubeSectionContent({
   completedExampleIds: string[]
   onCompleteExample: (exampleId: string) => void
   onOpenPractice: () => void
+  practiceReady: boolean
+  practicePending: boolean
+  initialExamplesPracticeTab: 'examples' | 'practice'
+  onExamplesPracticeTabChange: (tab: 'examples' | 'practice') => void
   workshopFolded: boolean
   onWorkshopFoldedChange: (value: boolean) => void
   workshopNetId: CubeNetId
@@ -574,8 +600,8 @@ function CubeSectionContent({
     )
   }
   if (sectionId === 'formula-memory') return <CubeFormulaMemory lesson={lesson} />
-  if (sectionId === 'exercises') {
-    return <CubeExamplesPracticeTabs examples={lesson.examples} completedExampleIds={completedExampleIds} onCompleteExample={onCompleteExample} onOpenPractice={onOpenPractice} />
+  if (sectionId === 'examples-practice') {
+    return <CubeExamplesPracticeTabs examples={lesson.examples} completedExampleIds={completedExampleIds} onCompleteExample={onCompleteExample} onOpenPractice={onOpenPractice} practiceReady={practiceReady} practicePending={practicePending} initialTab={initialExamplesPracticeTab} onTabChange={onExamplesPracticeTabChange} />
   }
   if (sectionId === 'basic-build' || sectionId === 'workshop') {
     return (
@@ -595,9 +621,8 @@ function CubeSectionContent({
   )
 }
 
-function CubeExamplesPracticeTabs({ examples, completedExampleIds, onCompleteExample, onOpenPractice }: { examples: CoreLesson['examples']; completedExampleIds: string[]; onCompleteExample: (id: string) => void; onOpenPractice: () => void }) {
-  const [tab, setTab] = useState<'examples' | 'practice'>('examples')
-  return <div className="student-example-practice-tabs"><div className="student-example-practice-tablist" role="tablist" aria-label="Ví dụ và luyện tập"><button type="button" role="tab" aria-selected={tab === 'examples'} onClick={() => setTab('examples')}>VÍ DỤ MINH HỌA</button><button type="button" role="tab" aria-selected={tab === 'practice'} onClick={() => setTab('practice')}>LUYỆN TẬP</button></div>{tab === 'examples' ? <GuidedExampleReader examples={examples} completedExampleIds={completedExampleIds} onCompleteExample={onCompleteExample} /> : <div className="student-practice-tab-panel"><span>10 câu theo chủ đề hình khối</span><h3>Luyện tập ngay sau khi xem ví dụ</h3><p>Em có thể chọn một bộ câu hỏi ngẫu nhiên, làm không giới hạn số lần và xem lời giải sau khi nộp.</p><button type="button" className="is-primary" onClick={onOpenPractice}>Mở bài luyện tập <span aria-hidden="true">→</span></button></div>}</div>
+function CubeExamplesPracticeTabs({ examples, completedExampleIds, onCompleteExample, onOpenPractice, practiceReady, practicePending, initialTab, onTabChange }: { examples: CoreLesson['examples']; completedExampleIds: string[]; onCompleteExample: (id: string) => void; onOpenPractice: () => void; practiceReady: boolean; practicePending: boolean; initialTab: 'examples' | 'practice'; onTabChange: (tab: 'examples' | 'practice') => void }) {
+  return <LessonExamplesPracticeTabs examplesPanel={<GuidedExampleReader examples={examples} completedExampleIds={completedExampleIds} onCompleteExample={onCompleteExample} />} onOpenPractice={onOpenPractice} practiceReady={practiceReady} practicePending={practicePending} initialTab={initialTab} onTabChange={onTabChange} />
 }
 
 function CubeExploreContent() {
@@ -637,11 +662,39 @@ function CubeFormulaDiscovery({
     <div className="cube-formula-discovery">
       <p className="cube-formula-intro">Hãy kích chuột vào lần lượt các bước dưới đây để tìm ra công thức tính diện tích xung quanh và thể tích của hình lập phương.</p>
       <div className="cube-formula-tabs" role="tablist" aria-label="Hai thí nghiệm hình thành công thức">
-        <button type="button" role="tab" aria-selected={mode === 'area'} onClick={() => onModeChange('area')}>Diện tích xung quanh</button>
-        <button type="button" role="tab" aria-selected={mode === 'volume'} onClick={() => onModeChange('volume')}>Thể tích</button>
+        <button
+          id="formula-cube-area-tab"
+          type="button"
+          role="tab"
+          aria-selected={mode === 'area'}
+          aria-controls="formula-cube-area-panel"
+          tabIndex={mode === 'area' ? 0 : -1}
+          onClick={() => onModeChange('area')}
+          onKeyDown={(event) => {
+            if (!['ArrowRight', 'ArrowDown', 'End'].includes(event.key)) return
+            event.preventDefault()
+            onModeChange('volume')
+            event.currentTarget.nextElementSibling instanceof HTMLElement && event.currentTarget.nextElementSibling.focus()
+          }}
+        >Diện tích xung quanh</button>
+        <button
+          id="formula-cube-volume-tab"
+          type="button"
+          role="tab"
+          aria-selected={mode === 'volume'}
+          aria-controls="formula-cube-volume-panel"
+          tabIndex={mode === 'volume' ? 0 : -1}
+          onClick={() => onModeChange('volume')}
+          onKeyDown={(event) => {
+            if (!['ArrowLeft', 'ArrowUp', 'Home'].includes(event.key)) return
+            event.preventDefault()
+            onModeChange('area')
+            event.currentTarget.previousElementSibling instanceof HTMLElement && event.currentTarget.previousElementSibling.focus()
+          }}
+        >Thể tích</button>
       </div>
       {mode === 'area' ? (
-        <div className="cube-area-lab">
+        <div id="formula-cube-area-panel" className="cube-area-lab" role="tabpanel" aria-labelledby="formula-cube-area-tab" tabIndex={0}>
           <div className="cube-stage-buttons">
             {([
               ['closed', '1. Khối 3D'],
@@ -666,7 +719,7 @@ function CubeFormulaDiscovery({
           </div>
         </div>
       ) : (
-        <div className="student-experiment-control">
+        <div id="formula-cube-volume-panel" className="student-experiment-control" role="tabpanel" aria-labelledby="formula-cube-volume-tab" tabIndex={0}>
           <label>
             <span>Xếp các lớp khối đơn vị</span>
             <input type="range" min="0.05" max="1" step="0.05" value={experimentProgress} onChange={(event) => onExperimentProgress(Number(event.target.value))} />

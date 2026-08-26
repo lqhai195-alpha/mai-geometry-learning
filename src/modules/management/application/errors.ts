@@ -6,6 +6,7 @@ export type ManagementApplicationErrorCode =
   | 'PRIMARY_MEMBERSHIP_CONFLICT'
   | 'STUDENT_TEACHER_MISMATCH'
   | 'USERNAME_EXISTS'
+  | 'INVITE_UNAVAILABLE'
   | 'RESOURCE_CONFLICT'
 
 export class ManagementApplicationError extends Error {

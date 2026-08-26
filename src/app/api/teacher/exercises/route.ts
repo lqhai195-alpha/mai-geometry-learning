@@ -5,6 +5,7 @@ import { db, isDbConfigured } from '@/db/client'
 import { teacherExercises } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { matchingAnswerFromPairs, type MatchingPair } from '@/lib/geo-ai/practice/matching'
+import { listStudentTeacherExerciseAccess } from '@/modules/assessment/infrastructure/teacherExerciseAccess'
 
 export const runtime = 'nodejs'
 
@@ -67,14 +68,20 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Học sinh chỉ được tải bài theo nội dung đang học.' }, { status: 400 })
   }
 
-  const rows = await db.select().from(teacherExercises)
-    .where(auth.session.role === 'teacher'
-      ? and(
-          eq(teacherExercises.teacherId, auth.session.id),
-          shapeKey ? eq(teacherExercises.shapeKey, shapeKey) : undefined,
-        )
-      : shapeKey ? eq(teacherExercises.shapeKey, shapeKey) : undefined)
-    .orderBy(desc(teacherExercises.createdAt)).limit(50)
+  const rows = auth.session.role === 'student'
+    ? (await listStudentTeacherExerciseAccess({
+        studentId: auth.session.id,
+        shapeKey: shapeKey!,
+        limit: 50,
+      })).map((access) => access.exercise)
+    : await db.select().from(teacherExercises)
+      .where(auth.session.role === 'teacher'
+        ? and(
+            eq(teacherExercises.teacherId, auth.session.id),
+            shapeKey ? eq(teacherExercises.shapeKey, shapeKey) : undefined,
+          )
+        : shapeKey ? eq(teacherExercises.shapeKey, shapeKey) : undefined)
+      .orderBy(desc(teacherExercises.createdAt)).limit(50)
 
   const serialize = auth.session.role === 'student' ? serializeForStudent : serializeForAuthor
   return NextResponse.json({ exercises: rows.map(serialize) })

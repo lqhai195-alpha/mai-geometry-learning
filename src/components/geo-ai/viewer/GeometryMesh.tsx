@@ -1841,7 +1841,7 @@ export function GeometryMesh({
         <PrismVolumeFill model={model} progress={volumeUnitCubeProgress} />
       )}
 
-      {!is2D && !isUnfolding && spec.shape === 'cube' && showCubeDiagonals && (
+      {!is2D && !isUnfolding && isCuboid && showCubeDiagonals && (
         <group>
           {([
             ['A', 'C1'],
@@ -1852,24 +1852,33 @@ export function GeometryMesh({
             const fromVertex = vertices[from]
             const toVertex = vertices[to]
             if (!fromVertex || !toVertex) return null
+            const diagonalId = `${from}${to}`
+            const isSelected = selectedObjectId === diagonalId
+            const isHovered = hoveredObjectId === diagonalId
             return (
-              <Line
-                key={`${from}-${to}`}
-                points={[toV3(fromVertex.position), toV3(toVertex.position)]}
-                color="#d97706"
-                lineWidth={1.4}
-                dashed
-                dashSize={0.12}
-                gapSize={0.08}
-                transparent
-                opacity={0.8}
-              />
+              <group
+                key={diagonalId}
+                onClick={(event) => { event.stopPropagation(); onObjectSelect(diagonalId, 'edge') }}
+                onPointerOver={(event) => { event.stopPropagation(); onObjectHover?.(diagonalId) }}
+                onPointerOut={(event) => { event.stopPropagation(); onObjectHover?.(null) }}
+              >
+                <Line
+                  points={[toV3(fromVertex.position), toV3(toVertex.position)]}
+                  color={isSelected ? SELECTED_COLOR : isHovered ? HOVER_COLOR : '#d97706'}
+                  lineWidth={isSelected ? 3.2 : isHovered ? 2.3 : 1.4}
+                  dashed={!isSelected}
+                  dashSize={0.12}
+                  gapSize={0.08}
+                  transparent
+                  opacity={isSelected ? 1 : 0.8}
+                />
+              </group>
             )
           })}
         </group>
       )}
 
-      {!is2D && !isUnfolding && spec.shape === 'cube' && showCubeHeights && (
+      {!is2D && !isUnfolding && isCuboid && showCubeHeights && (
         <group>
           {([
             ['A', 'A1'],
@@ -1899,7 +1908,7 @@ export function GeometryMesh({
                 />
                 {index === 0 && (
                   <Html zIndexRange={[12, 0]} position={[midpoint.x - 0.12, midpoint.y, midpoint.z]} center>
-                    <span className="cube-height-label">đường cao = a</span>
+                    <span className="cube-height-label">{spec.shape === 'rectangular_prism' ? 'chiều cao = c' : 'đường cao = a'}</span>
                   </Html>
                 )}
               </group>

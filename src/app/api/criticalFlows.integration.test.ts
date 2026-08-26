@@ -71,7 +71,7 @@ describe('critical account, learning, and management flows', () => {
     state.database = null
     state.sessionCookie = undefined
     client.close()
-    await rm(testDirectory, { recursive: true, force: true })
+    await rm(testDirectory, { recursive: true, force: true }).catch(() => undefined)
     if (originalAuthSecret === undefined) delete process.env.AUTH_SECRET
     else process.env.AUTH_SECRET = originalAuthSecret
     if (originalAppMode === undefined) delete process.env.NEXT_PUBLIC_APP_MODE
@@ -125,6 +125,7 @@ describe('critical account, learning, and management flows', () => {
     const createdTeacher = await createTeacher.json() as {
       teacher: { id: string; name: string; teacherCode: string; teacherTitle: string; phoneNumber: string; displayPhone: string }
       temporaryPassword: string
+      teacherInvite: { token: string; expiresAt: number; maxUses: number }
     }
     expect(createdTeacher.teacher.teacherCode).toMatch(/^[1-9]\d{3}$/)
     expect(createdTeacher.teacher.name).toBe('Cô Mai kiểm thử')
@@ -132,6 +133,10 @@ describe('critical account, learning, and management flows', () => {
     expect(createdTeacher.teacher.phoneNumber).toBe('+84901234567')
     expect(createdTeacher.teacher.displayPhone).toBe('0901 234 567')
     expect(createdTeacher.temporaryPassword).toMatch(/^\d{6}$/)
+    expect(createdTeacher.teacherInvite.token).toMatch(/^mai_inv_[A-Za-z0-9_-]{43}$/)
+    const [storedInvite] = await database.select().from(schema.teacherInvites)
+      .where(eq(schema.teacherInvites.teacherId, createdTeacher.teacher.id)).limit(1)
+    expect(storedInvite?.tokenHash).not.toBe(createdTeacher.teacherInvite.token)
 
     const updateTeacher = await teacherUpdateRoute.PATCH(
       await jsonRequest('http://test/api/management/teachers/teacher-id', {
@@ -178,13 +183,12 @@ describe('critical account, learning, and management flows', () => {
     expect(updatedTeacherContact.contact.displayPhone).toBe('0935 111 222')
 
     state.sessionCookie = undefined
-    const invalidTeacherCode = createdTeacher.teacher.teacherCode === '9999' ? '9998' : '9999'
     const invalidTeacherRegistration = await registerRoute.POST(await jsonRequest('http://test/api/auth/register', {
       name: 'Học sinh thử',
       username: 'student.e2e',
       password: 'student-safe-password',
       passwordConfirmation: 'student-safe-password',
-      teacherCode: invalidTeacherCode,
+      teacherInvite: `mai_inv_${'A'.repeat(43)}`,
     }))
     expect(invalidTeacherRegistration.status).toBe(404)
 
@@ -193,7 +197,7 @@ describe('critical account, learning, and management flows', () => {
       username: 'student.e2e',
       password: 'student-safe-password',
       passwordConfirmation: 'student-safe-password',
-      teacherCode: createdTeacher.teacher.teacherCode,
+      teacherInvite: createdTeacher.teacherInvite.token,
     }))
     expect(registration.status).toBe(200)
     const registered = await registration.json() as { user: { id: string } }
@@ -201,6 +205,9 @@ describe('critical account, learning, and management flows', () => {
     const [profile] = await database.select().from(schema.studentProfiles)
       .where(eq(schema.studentProfiles.userId, registered.user.id)).limit(1)
     expect(profile?.teacherId).toBe(createdTeacher.teacher.id)
+    const [consumedInvite] = await database.select().from(schema.teacherInvites)
+      .where(eq(schema.teacherInvites.id, storedInvite!.id)).limit(1)
+    expect(consumedInvite?.useCount).toBe(1)
     const studentTeacherContact = await contactRoute.GET()
     expect(studentTeacherContact.status).toBe(200)
     await expect(studentTeacherContact.json()).resolves.toMatchObject({
@@ -511,7 +518,7 @@ describe('critical account, learning, and management flows', () => {
       { params: Promise.resolve({ studentId: managedStudentCreated.student.id }) },
     )
     expect(permanentDeletion.status).toBe(200)
-    await expect(permanentDeletion.json()).resolves.toEqual({ deleted: true })
+    await expect(permanentDeletion.json()).resolves.toEqual({ deleted: true, mediaCleanup: 'not_needed' })
     expect(await database.select().from(schema.learningUsers)
       .where(eq(schema.learningUsers.id, managedStudentCreated.student.id))).toHaveLength(0)
     expect(await database.select().from(schema.adminAuditEvents)

@@ -1,6 +1,7 @@
 import { resolveAssessmentAttribution } from '@/modules/assessment/infrastructure/assessmentAttribution'
 import {
   assertCanCreatePracticalAttempt,
+  assertPracticalActivitySubmittable,
   practicalAssetKind,
   selectPracticalAttemptsToPrune,
   validatePracticalAssets,
@@ -8,6 +9,7 @@ import {
 } from '../domain/practicalProject'
 import { getPracticalActivity } from '../domain/activityRegistry'
 import type { MediaStorage } from '../infrastructure/mediaStorage'
+import { drainObjectStorageDeletionOutbox } from '../infrastructure/objectDeletionOutbox'
 import {
   createPracticalAttemptRecords,
   ensurePracticalActivityVersion,
@@ -36,6 +38,7 @@ export async function createPracticalAttempt(input: {
 }) {
   const activity = getPracticalActivity(input.activityVersionId)
   if (!activity) throw new Error('PRACTICAL_ACTIVITY_NOT_FOUND')
+  assertPracticalActivitySubmittable(activity.kind)
   validatePracticalAssets(input.assets)
   await ensurePracticalActivityVersion(activity)
   const existing = await findPracticalSubmissionForStudent(input)
@@ -136,6 +139,13 @@ async function verifyMp4Duration(storage: MediaStorage, objectKey: string, byteS
 }
 
 export async function retryPendingPracticalDeletions(storage: MediaStorage) {
+  try {
+    await drainObjectStorageDeletionOutbox({ storage })
+  } catch {
+    // Account-purge cleanup has its own durable retry state. Do not prevent a
+    // student from finalizing a new submission when maintenance is unavailable.
+    console.error('[practical] durable media cleanup could not run')
+  }
   const pending = await findPendingPracticalDeletions()
   const groups = new Map<string, typeof pending>()
   for (const item of pending) groups.set(item.attemptId, [...(groups.get(item.attemptId) ?? []), item])

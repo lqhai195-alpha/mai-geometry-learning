@@ -18,10 +18,10 @@ describe('nine-shape go-live readiness', () => {
       'explore',
       'formula-discovery',
       'formula-memory',
-      'exercises',
+      'examples-practice',
       'basic-build',
       'real-product',
-      'student-showcase',
+      'student-products',
     ])
 
     expect(lesson?.recognition.length).toBeGreaterThanOrEqual(3)

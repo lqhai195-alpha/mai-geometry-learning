@@ -32,7 +32,7 @@ const CURRICULUM_META: Record<string, CurriculumMeta> = {
     nameVi: 'Hình hộp chữ nhật',
     type: 'polyhedron',
     parserKeywords: ['hình hộp chữ nhật', 'hộp chữ nhật', 'hình hộp'],
-    spec: { shape: 'rectangular_prism', vertices: [], params: { a: 4, b: 3, h: 5 }, conditions: [] },
+    spec: { shape: 'rectangular_prism', vertices: [], params: { a: 4, b: 3, c: 5 }, conditions: [] },
   },
   cube: {
     nameVi: 'Hình lập phương',

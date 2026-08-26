@@ -5,7 +5,7 @@
 
 import { Resend } from 'resend'
 
-type NotificationData = {
+export type NotificationData = {
   studentName: string
   studentEmail: string
   score: number
@@ -15,6 +15,32 @@ type NotificationData = {
   shapeKey: string
   parentEmail?: string | null
   phoneNumber?: string | null
+}
+
+export type ParentNotificationStatus = 'not_configured' | 'queued' | 'sent' | 'failed'
+export type ParentNotificationChannel = 'email' | 'sms' | 'none'
+export type ParentNotificationProvider = 'resend' | 'sms' | 'none'
+
+export type ParentNotificationDeliveryResult = {
+  status: Exclude<ParentNotificationStatus, 'queued'>
+  channel: ParentNotificationChannel
+  provider: ParentNotificationProvider
+  messageId?: string
+  errorCode?: string
+}
+
+type EmailMessage = {
+  from: string
+  to: string
+  subject: string
+  html: string
+  text: string
+}
+
+export type ParentNotificationDependencies = {
+  apiKey?: string | null
+  fromEmail?: string
+  sendEmail?: (message: EmailMessage) => Promise<{ id?: string | null }>
 }
 
 const TOPIC_LABELS: Record<string, string> = {
@@ -165,60 +191,66 @@ Hệ thống học tập Hình học
  * Send email notification to parent via Resend.
  * Gracefully skips (with a warning) when RESEND_API_KEY is not configured.
  */
-export async function sendParentNotification(data: NotificationData): Promise<{ success: boolean; error?: string }> {
-  // Skip if no parent contact info
+export function planParentNotification(
+  input: Pick<NotificationData, 'parentEmail' | 'phoneNumber'>,
+  apiKey: string | null | undefined = process.env.RESEND_API_KEY,
+) {
+  if (input.parentEmail) {
+    return apiKey
+      ? { status: 'queued' as const, channel: 'email' as const, provider: 'resend' as const }
+      : { status: 'not_configured' as const, channel: 'email' as const, provider: 'resend' as const, errorCode: 'email_provider_not_configured' }
+  }
+  if (input.phoneNumber) {
+    return { status: 'not_configured' as const, channel: 'sms' as const, provider: 'sms' as const, errorCode: 'sms_provider_not_configured' }
+  }
+  return { status: 'not_configured' as const, channel: 'none' as const, provider: 'none' as const, errorCode: 'parent_contact_missing' }
+}
+
+export async function sendParentNotification(
+  data: NotificationData,
+  dependencies: ParentNotificationDependencies = {},
+): Promise<ParentNotificationDeliveryResult> {
   if (!data.parentEmail && !data.phoneNumber) {
-    return { success: false, error: 'No parent contact info' }
+    return { status: 'not_configured', channel: 'none', provider: 'none', errorCode: 'parent_contact_missing' }
   }
 
-  // ── Email notification via Resend (priority) ──────────────────────────────
   if (data.parentEmail) {
-    const apiKey = process.env.RESEND_API_KEY
-    if (!apiKey) {
-      console.warn('[Notification] RESEND_API_KEY is not set — skipping email notification.')
-      return { success: false, error: 'RESEND_API_KEY not configured' }
+    const apiKey = dependencies.apiKey === undefined ? process.env.RESEND_API_KEY : dependencies.apiKey
+    if (!apiKey && !dependencies.sendEmail) {
+      return { status: 'not_configured', channel: 'email', provider: 'resend', errorCode: 'email_provider_not_configured' }
     }
 
     try {
-      const resend = new Resend(apiKey)
-      const fromEmail = process.env.RESEND_FROM_EMAIL ?? 'onboarding@resend.dev'
-
-      const { data: result, error } = await resend.emails.send({
-        from: fromEmail,
-        to: [data.parentEmail],
+      const message: EmailMessage = {
+        from: dependencies.fromEmail ?? process.env.RESEND_FROM_EMAIL ?? 'onboarding@resend.dev',
+        to: data.parentEmail,
         subject: `Thông báo kết quả học tập - ${data.studentName}`,
         html: generateEmailHTML(data),
         text: generateEmailText(data),
-      })
-
-      if (error) {
-        console.error('[Notification] Resend error:', error)
-        return { success: false, error: error.message }
+      }
+      if (dependencies.sendEmail) {
+        const result = await dependencies.sendEmail(message)
+        return { status: 'sent', channel: 'email', provider: 'resend', messageId: result.id ?? undefined }
       }
 
-      console.log('[Notification] Email sent via Resend, id:', result?.id)
-      return { success: true }
-    } catch (error) {
-      console.error('[Notification] Email error:', error)
-      return { success: false, error: 'Failed to send email' }
+      const resend = new Resend(apiKey!)
+      const { data: result, error } = await resend.emails.send({
+        ...message,
+        to: [message.to],
+      })
+      if (error) throw new Error('provider_rejected')
+      return { status: 'sent', channel: 'email', provider: 'resend', messageId: result?.id }
+    } catch {
+      // Do not include recipient, student data, provider payload or provider
+      // exception details in logs. Those can contain child/parent PII.
+      console.error('[notification] resend delivery failed')
+      return { status: 'failed', channel: 'email', provider: 'resend', errorCode: 'email_delivery_failed' }
     }
   }
 
-  // ── SMS notification (fallback — not yet integrated) ─────────────────────
   if (data.phoneNumber) {
-    try {
-      const smsText = `[Học tập] ${data.studentName} vừa hoàn thành bài tập ${data.shapeKey}. Điểm: ${data.score}/${data.total} (${data.scorePercent}%). ${data.weakTopics.length > 0 ? `Cần luyện thêm: ${data.weakTopics.map((topic) => TOPIC_LABELS[topic] || topic).join(', ')}` : 'Xuất sắc!'}`
-
-      // TODO: Integrate with SMS service (Twilio, AWS SNS)
-      console.log('[Notification] SMS would be sent to:', data.phoneNumber)
-      console.log('[Notification] SMS text:', smsText)
-
-      return { success: true }
-    } catch (error) {
-      console.error('[Notification] SMS error:', error)
-      return { success: false, error: 'Failed to send SMS' }
-    }
+    return { status: 'not_configured', channel: 'sms', provider: 'sms', errorCode: 'sms_provider_not_configured' }
   }
 
-  return { success: false, error: 'No notification method available' }
+  return { status: 'not_configured', channel: 'none', provider: 'none', errorCode: 'parent_contact_missing' }
 }

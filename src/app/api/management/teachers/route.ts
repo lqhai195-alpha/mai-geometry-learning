@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { consumeRateLimit } from '@/core/security/rateLimit'
 import { db, isDbConfigured } from '@/db/client'
-import { adminAuditEvents, learningUsers, teacherProfiles } from '@/db/schema'
+import { adminAuditEvents, learningUsers, teacherInvites, teacherProfiles } from '@/db/schema'
 import { findLearningUserByUsername, hashPassword, requireLearningRole } from '@/lib/learningAuth'
 import { generateTeacherCode, generateTemporaryPassword } from '@/lib/studentAccount'
 import {
@@ -13,6 +13,10 @@ import {
 } from '@/lib/teacherIdentity'
 import { formatVietnamMobileNumber, normalizeVietnamMobileNumber } from '@/lib/vietnamPhone'
 import { canAccessManagement } from '@/modules/identity/domain/managementAuthorization'
+import {
+  createTeacherInvite,
+  isLegacyTeacherCodeEnabled,
+} from '@/modules/identity/infrastructure/teacherInvite'
 
 export const runtime = 'nodejs'
 
@@ -71,7 +75,8 @@ export async function POST(request: Request) {
   const teacherCode = await createUniqueTeacherCode()
   if (!teacherCode) return NextResponse.json({ error: 'Chưa tạo được mã giáo viên an toàn.' }, { status: 503 })
   const temporaryPassword = generateTemporaryPassword()
-  const expiresAt = Math.floor(Date.now() / 1000) + 24 * 60 * 60
+  const now = Math.floor(Date.now() / 1000)
+  const expiresAt = now + 24 * 60 * 60
   const teacher = {
     id: crypto.randomUUID(),
     name: normalizedName,
@@ -85,6 +90,12 @@ export async function POST(request: Request) {
     temporaryPasswordExpiresAt: expiresAt,
     phoneNumber,
   }
+  const teacherInvite = createTeacherInvite({
+    teacherId: teacher.id,
+    createdBy: auth.session.id,
+    maxUses: 100,
+    now,
+  })
 
   await db.transaction(async (tx) => {
     await tx.insert(learningUsers).values(teacher)
@@ -93,12 +104,19 @@ export async function POST(request: Request) {
       teacherCode,
       teacherTitle: parsed.data.teacherTitle,
     })
+    await tx.insert(teacherInvites).values(teacherInvite.record)
     await tx.insert(adminAuditEvents).values({
       id: crypto.randomUUID(),
       actorId: auth.session.id,
       targetUserId: teacher.id,
       action: 'teacher_account_created',
-      metadata: JSON.stringify({ teacherCode, teacherTitle: parsed.data.teacherTitle, expiresAt }),
+      metadata: JSON.stringify({
+        teacherTitle: parsed.data.teacherTitle,
+        temporaryPasswordExpiresAt: expiresAt,
+        inviteId: teacherInvite.record.id,
+        inviteExpiresAt: teacherInvite.record.expiresAt,
+        inviteMaxUses: teacherInvite.record.maxUses,
+      }),
     })
   })
 
@@ -107,12 +125,17 @@ export async function POST(request: Request) {
       id: teacher.id,
       name: formatTeacherName(teacher.name, parsed.data.teacherTitle as TeacherTitle),
       username: teacher.username,
-      teacherCode,
+      teacherCode: isLegacyTeacherCodeEnabled() ? teacherCode : null,
       teacherTitle: parsed.data.teacherTitle,
       phoneNumber,
       displayPhone: formatVietnamMobileNumber(phoneNumber),
     },
     temporaryPassword,
     expiresAt,
+    teacherInvite: {
+      token: teacherInvite.token,
+      expiresAt: teacherInvite.record.expiresAt,
+      maxUses: teacherInvite.record.maxUses,
+    },
   }, { status: 201 })
 }

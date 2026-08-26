@@ -1,11 +1,10 @@
-import { desc, eq } from 'drizzle-orm'
-import { db, isDbConfigured } from '@/db/client'
-import { teacherExercises } from '@/db/schema'
+import { isDbConfigured } from '@/db/client'
 import { getShapeRecord } from '@/lib/geo-ai/data/serverShapes'
 import { buildLessonAssessment } from '../domain/lessonQuestions'
 import type { AssessmentQuestion, ExerciseSource, GradedTopic, PracticeTopicCode, QuestionDifficulty } from '../domain/question'
 import { selectCuratedLessonAssessment } from '../domain/lessonAssessmentRegistry'
 import { selectPublishedRemediation, selectPublishedStandardAssessment } from './questionBankRepository'
+import { getStudentTeacherExerciseAccess } from './teacherExerciseAccess'
 
 function parseOptions(value: string | null): AssessmentQuestion['options'] {
   if (!value) return undefined
@@ -25,6 +24,8 @@ export async function selectQuestionsForSession(input: {
   excludeQuestionIds?: string[]
   practiceTopicCode?: PracticeTopicCode
   difficulty?: QuestionDifficulty
+  studentId?: string
+  exerciseId?: string
 }): Promise<AssessmentQuestion[]> {
   if (input.source === 'lesson_practice' || input.source === 'self_practice') {
     if (input.blueprint === 'standard' || input.blueprint === 'self-practice-standard-10-v1') {
@@ -52,13 +53,15 @@ export async function selectQuestionsForSession(input: {
 
   if (!isDbConfigured()) return []
   if (input.source === 'teacher_exercise') {
-    const rows = await db
-      .select()
-      .from(teacherExercises)
-      .where(eq(teacherExercises.shapeKey, input.shapeKey))
-      .orderBy(desc(teacherExercises.createdAt))
-      .limit(10)
-    return rows.map((row): AssessmentQuestion => ({
+    if (!input.studentId || !input.exerciseId) return []
+    const access = await getStudentTeacherExerciseAccess({
+      studentId: input.studentId,
+      exerciseId: input.exerciseId,
+      shapeKey: input.shapeKey,
+    })
+    if (!access) return []
+    const row = access.exercise
+    return [{
       id: `teacher-${row.id}`,
       type: row.questionType as AssessmentQuestion['type'],
       topic: (row.topic === 'self' ? 'custom' : row.topic) as GradedTopic,
@@ -66,7 +69,7 @@ export async function selectQuestionsForSession(input: {
       options: parseOptions(row.options),
       answer: row.answer,
       hint: 'Xem lại bài học rồi thử lại.',
-    }))
+    }]
   }
 
   if (!input.remediationTopic) return []

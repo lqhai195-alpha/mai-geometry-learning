@@ -11,7 +11,7 @@ export function CoreLessonCatalog({ lessons }: { lessons: CoreLessonSummary[] })
     <main id="main-content" className="lesson-catalog-shell">
       <header className="lesson-catalog-hero">
         <div>
-          <p className="lesson-eyebrow">Thư viện Hình học 3D</p>
+          <p className="lesson-eyebrow">Thư viện hình khối trong thực tiễn</p>
           <h1>Chín bài học theo hành trình Khối 7–9.</h1>
         </div>
         <p>

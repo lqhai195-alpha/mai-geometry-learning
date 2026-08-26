@@ -17,7 +17,12 @@ type SubmissionDetail = {
 }
 
 function activityKeyForSection(sectionId: CubeLessonSectionId) {
-  return sectionId === 'real-product' || sectionId === 'creative-build' ? 'creative_build' : 'basic_build'
+  return sectionId === 'real-product'
+    || sectionId === 'student-products'
+    || sectionId === 'student-showcase'
+    || sectionId === 'creative-build'
+    ? 'creative_build'
+    : 'basic_build'
 }
 
 async function videoDuration(file: File): Promise<number | null> {
@@ -218,11 +223,16 @@ export function PracticalProjectPanel({
   if (loadError || !activity) return <div className="practical-empty"><strong>Chưa mở được hoạt động</strong><p>{loadError ?? 'Nội dung thực hành đang được chuẩn bị.'}</p><button type="button" onClick={() => void loadActivities()}>Thử lại</button></div>
 
   const selectedStep = activity.steps.find((step) => step.id === selectedStepId) ?? activity.steps[0]
-  const readOnlyViewer = viewerMode || apiViewerMode
+  const submissionWorkspace = sectionId === 'student-products' || sectionId === 'student-showcase'
+  const readOnlyViewer = viewerMode || apiViewerMode || !submissionWorkspace
   const isProductActivity = activity.kind === 'creative_build'
   const canSubmit = files.length > 0 && activity.checklist.every((item) => checklist[item.id])
-  const canUpload = !readOnlyViewer && (!activity.submission || activity.submission.status === 'redo_requested')
+  const canUpload = submissionWorkspace && !readOnlyViewer && (!activity.submission || activity.submission.status === 'redo_requested')
   const latestRedoComment = detail?.comments.filter((item) => item.kind === 'redo_reason').at(-1)
+  const guideHref = `/learn/${encodeURIComponent(lessonKey)}?${new URLSearchParams({
+    section: 'real-product',
+    ...(assignmentId ? { assignment: assignmentId } : {}),
+  }).toString()}`
 
   return (
     <div className="practical-project">
@@ -230,12 +240,12 @@ export function PracticalProjectPanel({
         <div><span>{activity.eyebrow}</span><h3>{activity.title}</h3></div>
       </header>
 
-      <section className="practical-material-strip" aria-label="Vật liệu cần chuẩn bị">
+      {!submissionWorkspace && <section className="practical-material-strip" aria-label="Vật liệu cần chuẩn bị">
         <strong>Chuẩn bị</strong>
         <p>{activity.materials.join(' · ')}</p>
-      </section>
+      </section>}
 
-      <div className="practical-step-layout">
+      {!submissionWorkspace && <div className="practical-step-layout">
         <nav aria-label="Các bước hướng dẫn thực hành">
           {activity.steps.map((step, index) => (
             <button key={step.id} type="button" className={selectedStep?.id === step.id ? 'is-active' : ''} onClick={() => setSelectedStepId(step.id)}>
@@ -255,10 +265,20 @@ export function PracticalProjectPanel({
             <span>Chạm để xem lớn</span>
           </button>}
         </article>}
-      </div>
+      </div>}
 
-      {isProductActivity && <section className="practical-submit-zone">
-        <header><div><span>Nộp sản phẩm</span><h4>{activity.submission ? statusLabel(activity.submission.status) : 'Sẵn sàng khi em hoàn thành'}</h4></div>{activity.submission && <button type="button" className="is-secondary" onClick={() => void openSubmission()}>Xem bài đã nộp</button>}</header>
+      {submissionWorkspace && <section className="student-products-source">
+        <div><span>Sản phẩm từ phần 6</span><h4>{activity.title}</h4><p>Ảnh và video chỉ hiển thị cho em, giáo viên phụ trách và quản trị viên được phân quyền.</p></div>
+        <a href={guideHref}>Xem lại hướng dẫn làm sản phẩm</a>
+      </section>}
+
+      {!submissionWorkspace && <section className="practical-submit-zone practical-guide-note">
+        <header><div><span>Hướng dẫn thực hành</span><h4>Không yêu cầu nộp bài ở phần này</h4></div></header>
+        <p className="practical-submitted-note">Em có thể xem lại các bước bất cứ lúc nào. Khi hoàn thành sản phẩm thực tế, hãy chuyển sang phần 7 để nộp ảnh hoặc video riêng cho giáo viên.</p>
+      </section>}
+
+      {submissionWorkspace && isProductActivity && <section className="practical-submit-zone">
+        <header><div><span>Khu vực riêng của em</span><h4>{activity.submission ? statusLabel(activity.submission.status) : 'Sẵn sàng khi em hoàn thành'}</h4></div>{activity.submission && <button type="button" className="is-secondary" onClick={() => void openSubmission()}>Xem bài đã nộp</button>}</header>
         {activity.submission?.status === 'redo_requested' && <div className="practical-redo-note"><strong>Giáo viên yêu cầu em làm lại</strong><p>{latestRedoComment?.body ?? 'Mở bài đã nộp để đọc nhận xét chi tiết.'}</p></div>}
         {activity.submission?.status === 'submitted' && <p className="practical-submitted-note">Bài đã được gửi. Em không cần nộp lại trừ khi giáo viên yêu cầu sửa.</p>}
         {readOnlyViewer && <p className="practical-submitted-note">Chế độ xem này chỉ đọc hướng dẫn; không lưu tiến độ và không nộp sản phẩm.</p>}
@@ -272,7 +292,7 @@ export function PracticalProjectPanel({
         {message && <p className="practical-message" aria-live="polite">{message}</p>}
       </section>}
 
-      {isProductActivity && detailOpen && <section className="practical-detail-drawer" aria-label="Bài thực hành đã nộp">
+      {submissionWorkspace && isProductActivity && detailOpen && <section className="practical-detail-drawer" aria-label="Bài thực hành đã nộp">
         <header><div><span>Lịch sử bài làm</span><h4>Hai lần nộp gần nhất</h4></div><button type="button" onClick={() => setDetailOpen(false)} aria-label="Đóng">×</button></header>
         {!detail ? <p>Đang tải bài đã nộp...</p> : <>
           {detail.attempts.map((attempt) => <article key={attempt.id}><header><b>Lần {attempt.attemptNumber}</b><span>{attempt.submittedAt ? new Date(attempt.submittedAt * 1000).toLocaleString('vi-VN') : 'Đang xử lý'}</span></header>{attempt.studentNote && <p>{attempt.studentNote}</p>}<div className="practical-media-grid">{detail.assets.filter((asset) => asset.attemptId === attempt.id).map((asset) => asset.kind === 'video' ? <video key={asset.id} controls preload="metadata" src={asset.url} /> : <img key={asset.id} src={asset.url} alt={asset.fileName} />)}</div><div className="practical-comments">{detail.comments.filter((item) => item.attemptId === attempt.id).map((item) => <p key={item.id} className={item.kind === 'redo_reason' ? 'is-redo' : ''}><b>{item.authorName}</b><span>{item.body}</span></p>)}</div></article>)}

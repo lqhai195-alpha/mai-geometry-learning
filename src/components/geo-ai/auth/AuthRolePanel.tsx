@@ -28,6 +28,15 @@ type TeacherLookup = {
   classSelectionEnabled: boolean
 }
 
+function normalizeEnrollmentCredential(value: string): string {
+  const trimmed = value.trim()
+  return /^[\d\s-]+$/.test(trimmed) ? trimmed.replace(/[\s-]+/g, '') : trimmed
+}
+
+function isEnrollmentCredential(value: string): boolean {
+  return /^\d{4}$/.test(value) || /^mai_inv_[A-Za-z0-9_-]{43}$/.test(value)
+}
+
 function ManagementIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -84,8 +93,8 @@ export function AuthRolePanel({
 
   useEffect(() => {
     if (mode !== 'register') return
-    const normalizedCode = teacherCode.trim().replace(/[\s-]+/g, '')
-    if (!/^\d{4}$/.test(normalizedCode)) {
+    const normalizedCode = normalizeEnrollmentCredential(teacherCode)
+    if (!isEnrollmentCredential(normalizedCode)) {
       setTeacherLookup({ status: 'idle', classrooms: [], classSelectionEnabled: false })
       setClassroomId('')
       return
@@ -99,7 +108,7 @@ export function AuthRolePanel({
         const response = await fetch('/api/auth/enrollment-options', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ teacherCode: normalizedCode }),
+          body: JSON.stringify({ teacherInvite: normalizedCode }),
           signal: controller.signal,
         })
         const data = await response.json().catch(() => ({}))
@@ -111,13 +120,15 @@ export function AuthRolePanel({
           })
           return
         }
+        const classrooms = Array.isArray(data.classrooms) ? data.classrooms : []
         setTeacherLookup({
           status: 'found',
           name: data.teacher?.displayName,
           academicYearLabel: data.academicYear?.label,
-          classrooms: Array.isArray(data.classrooms) ? data.classrooms : [],
+          classrooms,
           classSelectionEnabled: data.classSelectionEnabled === true,
         })
+        if (classrooms.length === 1) setClassroomId(classrooms[0].id)
       } catch (reason) {
         if (!(reason instanceof DOMException && reason.name === 'AbortError')) {
           setTeacherLookup({ status: 'missing', classrooms: [], classSelectionEnabled: false })
@@ -147,7 +158,7 @@ export function AuthRolePanel({
         body: JSON.stringify(
           mode === 'login' 
             ? { identifier: username, password }
-            : { name, username, password, passwordConfirmation, teacherCode, classroomId: classroomId || null }
+            : { name, username, password, passwordConfirmation, teacherInvite: normalizeEnrollmentCredential(teacherCode), classroomId: classroomId || null }
         ),
       })
       const data = await res.json()
@@ -264,13 +275,13 @@ export function AuthRolePanel({
                 <input id={`${formId}-name`} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ví dụ: Nguyễn Minh Anh" autoComplete="name" required />
               </label>
               <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-teacher-code`}>
-                <span>Mã giáo viên</span>
-                <input id={`${formId}-teacher-code`} value={teacherCode} onChange={(e) => setTeacherCode(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="Ví dụ: 2486" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} autoComplete="off" required />
-                {teacherLookup.status === 'loading' && <small>Đang kiểm tra mã giáo viên...</small>}
+                <span>Mã mời giáo viên</span>
+                <input id={`${formId}-teacher-code`} value={teacherCode} onChange={(e) => setTeacherCode(e.target.value.slice(0, 96))} placeholder="Dán mã mời do giáo viên cung cấp" maxLength={96} autoComplete="one-time-code" spellCheck={false} required />
+                {teacherLookup.status === 'loading' && <small>Đang kiểm tra mã mời...</small>}
                 {teacherLookup.status === 'found' && <small className="auth-teacher-confirmed">Giáo viên: {teacherLookup.name}</small>}
-                {teacherLookup.status === 'missing' && <small className="auth-teacher-missing">Chưa tìm thấy giáo viên với mã này.</small>}
+                {teacherLookup.status === 'missing' && <small className="auth-teacher-missing">Mã mời không hợp lệ hoặc đã hết hạn.</small>}
                 {teacherLookup.status === 'unavailable' && <small className="auth-teacher-missing">Năm học chưa mở đăng ký. Em vui lòng liên hệ giáo viên.</small>}
-                {teacherLookup.status === 'idle' && <small>Nhập 4 số để kiểm tra giáo viên.</small>}
+                {teacherLookup.status === 'idle' && <small>Mã mời mới có thời hạn và không chứa thông tin tài khoản.</small>}
               </label>
               {teacherLookup.status === 'found' && teacherLookup.classSelectionEnabled && teacherLookup.classrooms.length > 0 && (
                 <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-classroom`}>

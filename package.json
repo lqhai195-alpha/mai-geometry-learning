@@ -46,6 +46,7 @@
     "question-bank:publish-images": "tsx scripts/publish-question-bank-images.ts",
     "db:seed-showcase": "tsx --env-file=.env.local scripts/seed-showcase-params.ts",
     "db:create-admin": "tsx --env-file=.env.local scripts/create-admin.ts",
+    "db:seed-audit-users": "tsx --env-file=.env.local scripts/seed-local-audit-users.ts",
     "management:inspect": "tsx --env-file=.env.local scripts/inspect-management-legacy.ts",
     "management:backfill": "tsx --env-file=.env.local scripts/backfill-management-v2.ts",
     "management:rehearse": "tsx --env-file=.env.local scripts/rehearse-management-migration.ts",

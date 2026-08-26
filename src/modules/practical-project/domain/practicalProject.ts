@@ -80,6 +80,15 @@ export function assertCanCreatePracticalAttempt(currentStatus: PracticalSubmissi
   }
 }
 
+export function assertPracticalActivitySubmittable(kind: 'basic_build' | 'creative_build'): void {
+  if (kind !== 'creative_build') {
+    throw new PracticalDomainError(
+      'PRACTICAL_ACTIVITY_NOT_SUBMITTABLE',
+      'Phần dựng hình khối cơ bản chỉ là hướng dẫn và không nhận bài nộp.',
+    )
+  }
+}
+
 export function assertPracticalTransition(from: PracticalSubmissionStatus, to: PracticalSubmissionStatus): void {
   const valid = (from === 'uploading' && to === 'submitted')
     || (from === 'submitted' && to === 'redo_requested')

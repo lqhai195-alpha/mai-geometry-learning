@@ -7,6 +7,7 @@ import { studentCanAccessAssignment } from '@/modules/classroom/infrastructure/s
 import {
   lessonProgressQuerySchema,
   lessonProgressUpdateSchema,
+  adaptLessonProgressRevision,
   canAdvanceLessonProgress,
   validateLessonProgress,
 } from '@/modules/learning/domain/progress'
@@ -61,7 +62,12 @@ export async function GET(request: Request) {
         assignmentId: parsed.data.assignmentId ?? null,
       })
     : await findLatestLessonProgress(auth.session.id)
-  return NextResponse.json({ progress: row ? toLessonProgressDto(row) : null })
+  if (!row) return NextResponse.json({ progress: null })
+  const progress = toLessonProgressDto(row)
+  const progressLesson = getCoreLesson(legacyCurriculumAdapter, progress.lessonKey)
+  return NextResponse.json({
+    progress: progressLesson ? adaptLessonProgressRevision(progressLesson, progress) ?? progress : progress,
+  })
 }
 
 export async function PATCH(request: Request) {
@@ -80,7 +86,10 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'Bài giao không thuộc tài khoản học sinh này.' }, { status: 403 })
   }
 
-  const validated = validateLessonProgress(lesson, parsed.data)
+  const compatibleInput = adaptLessonProgressRevision(lesson, parsed.data)
+  const validated = compatibleInput
+    ? validateLessonProgress(lesson, compatibleInput)
+    : { ok: false as const, reason: 'revision_mismatch' as const }
   if (!validated.ok) {
     const status = validated.reason === 'revision_mismatch' ? 409 : 400
     return NextResponse.json({

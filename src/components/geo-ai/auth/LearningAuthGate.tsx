@@ -50,7 +50,7 @@ export function LearningAuthGate({ children }: { children: ReactNode }) {
             <span><b>HÌNH KHỐI TRONG THỰC TIỄN</b></span>
           </a>
           <div className="auth-gate-heading">
-            <span>Công cụ hình học 3D</span>
+            <span>Công cụ hình khối tương tác</span>
             <h1>Tiếp tục hành trình học.</h1>
             <p>Đăng nhập để mở phòng thực hành, lưu tiến trình và quay lại đúng bài em đang học.</p>
           </div>

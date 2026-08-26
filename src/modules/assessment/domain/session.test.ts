@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  assessmentSessionStartSchema,
   assessmentUnitKey,
   getAssessmentSessionAccess,
   getAssessmentSessionState,
@@ -42,5 +43,21 @@ describe('assessment session snapshot', () => {
     expect(assessmentUnitKey({ source: 'self_practice', shapeKey: 'cube', practiceTopicCode: 'formula', difficulty: 'medium' })).toBe('self_practice:cube:formula:medium')
     expect(assessmentUnitKey({ source: 'classroom_exam', shapeKey: 'cube', classroomExamId: 'exam-1' })).toBe('classroom_exam:exam-1')
     expect(assessmentUnitKey({ source: 'lesson_practice', shapeKey: 'cube', assignmentId: 'assignment-1' })).toBe('assignment:assignment-1')
+    expect(assessmentUnitKey({ source: 'teacher_exercise', shapeKey: 'cube', exerciseId: 'exercise-1' })).toBe('teacher_exercise:exercise-1')
+  })
+
+  it('requires an explicit exercise id only for teacher exercises', () => {
+    const base = { shapeKey: 'cube', blueprint: 'standard' as const, excludeQuestionIds: [] }
+    expect(assessmentSessionStartSchema.safeParse({ ...base, source: 'teacher_exercise' }).success).toBe(false)
+    expect(assessmentSessionStartSchema.safeParse({
+      ...base,
+      source: 'teacher_exercise',
+      exerciseId: '6be34aa5-07a7-4ea6-aa1e-f82fb3021633',
+    }).success).toBe(true)
+    expect(assessmentSessionStartSchema.safeParse({
+      ...base,
+      source: 'lesson_practice',
+      exerciseId: '6be34aa5-07a7-4ea6-aa1e-f82fb3021633',
+    }).success).toBe(false)
   })
 })

@@ -47,7 +47,7 @@ const DEFAULT_SPECS: Record<string, GeometrySpec> = {
   cone:               { shape: 'cone',              params: { r: 2, h: 4 },       vertices: [] },
   sphere:             { shape: 'sphere',            params: { r: 2 },             vertices: [] },
   cube:               { shape: 'cube',              params: { a: 3 },             vertices: [] },
-  rectangular_prism:  { shape: 'rectangular_prism', params: { a: 4, b: 3, h: 5 }, vertices: [] },
+  rectangular_prism:  { shape: 'rectangular_prism', params: { a: 4, b: 3, c: 5 }, vertices: [] },
   triangular_prism:   { shape: 'triangular_prism',  params: { a: 3, h: 5 },       vertices: [] },
   square_pyramid:     { shape: 'square_pyramid',    params: { a: 4, h: 5 },       vertices: [] },
   triangular_pyramid: { shape: 'triangular_pyramid',params: { a: 4, h: 5 },       vertices: [] },

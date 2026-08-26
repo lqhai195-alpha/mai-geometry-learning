@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   assertCanCreatePracticalAttempt,
+  assertPracticalActivitySubmittable,
   assertPracticalTransition,
   normalizePracticalComment,
   normalizeRedoReason,
@@ -38,6 +39,13 @@ describe('practical project domain', () => {
     expect(() => assertCanCreatePracticalAttempt('redo_requested')).not.toThrow()
     expect(() => assertCanCreatePracticalAttempt('uploading')).toThrow(expect.objectContaining({ code: 'ATTEMPT_IN_PROGRESS' }))
     expect(() => assertCanCreatePracticalAttempt('submitted')).toThrow(expect.objectContaining({ code: 'REDO_NOT_REQUESTED' }))
+  })
+
+  it('accepts submissions only for the real-product activity', () => {
+    expect(() => assertPracticalActivitySubmittable('creative_build')).not.toThrow()
+    expect(() => assertPracticalActivitySubmittable('basic_build')).toThrow(expect.objectContaining({
+      code: 'PRACTICAL_ACTIVITY_NOT_SUBMITTABLE',
+    }))
   })
 
   it('requires a useful redo reason while normal comments do not alter state', () => {

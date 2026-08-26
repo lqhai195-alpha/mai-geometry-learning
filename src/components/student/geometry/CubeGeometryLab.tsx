@@ -83,6 +83,8 @@ const DEFAULT_GEOMETRY_LAYERS: Record<GeometryLayer, boolean> = {
   heights: false,
 }
 
+const CUBOID_SPACE_DIAGONAL_IDS = ['AC1', 'BD1', 'CA1', 'DB1'] as const
+
 function defaultLayersForLesson(lessonKey: CoreLesson['key']): Record<GeometryLayer, boolean> {
   return {
     ...DEFAULT_GEOMETRY_LAYERS,
@@ -253,14 +255,23 @@ export function CubeGeometryLab({
   }, [adapter, lesson.geometry, lesson.key, narration])
 
   const semanticState = adapter.describeState()
+  const isCuboid = lesson.geometry.spec.shape === 'cube' || lesson.geometry.spec.shape === 'rectangular_prism'
+  const cuboidDiagonalIds = isCuboid
+    ? CUBOID_SPACE_DIAGONAL_IDS.filter((id) => lesson.geometry.vertices[id[0]!] && lesson.geometry.vertices[id.slice(1)])
+    : []
+  const selectedIsSpaceDiagonal = Boolean(selection && cuboidDiagonalIds.includes(selection.id as (typeof CUBOID_SPACE_DIAGONAL_IDS)[number]))
   const selectedNarration = selection ? getNarration(selection.id, selection.type) : null
-  const selectedFallbackText = selection
+  const selectedFallbackText = selectedIsSpaceDiagonal
+    ? 'Đường chéo không gian nối hai đỉnh đối diện và đi qua bên trong hình hộp chữ nhật.'
+    : selection
     ? lesson.objects
       .flatMap((group) => group.items)
       .find((item) => item.split(' — ')[0]?.replaceAll("'", '1') === selection.id)
       ?.split(' — ')[1] ?? null
     : null
-  const selectedTargetLabel = selection?.type === 'edge' && semanticState.auxiliaryEdges.includes(selection.id)
+  const selectedTargetLabel = selectedIsSpaceDiagonal
+    ? 'Đường chéo'
+    : selection?.type === 'edge' && semanticState.auxiliaryEdges.includes(selection.id)
     ? 'Đường'
     : selection?.type === 'vertex' && semanticState.specialPoints.includes(selection.id)
       ? 'Điểm'
@@ -268,7 +279,6 @@ export function CubeGeometryLab({
   const selectedLabel = selection
     ? `${selectedTargetLabel} ${selectedNarration?.displayLabel ?? displayLessonGeometryLabel(lesson.key, selection.id)}`
     : 'Chưa chọn thành phần'
-  const isCuboid = lesson.geometry.spec.shape === 'cube' || lesson.geometry.spec.shape === 'rectangular_prism'
   const isCylinder = lesson.geometry.spec.shape === 'cylinder'
   const isCone = lesson.geometry.spec.shape === 'cone'
   const isSphere = lesson.geometry.spec.shape === 'sphere'
@@ -308,13 +318,14 @@ export function CubeGeometryLab({
         {([
           ['Đỉnh', 'vertex', semanticState.vertices],
           ['Cạnh', 'edge', semanticState.edges],
+          ['Đường chéo', 'edge', cuboidDiagonalIds],
           ['Mặt', 'face', semanticState.faces],
           ['Điểm đặc biệt', 'vertex', semanticState.specialPoints],
           ['Đường đặc biệt', 'edge', semanticState.auxiliaryEdges],
         ] as const).filter(([, , items]) => items.length > 0).map(([label, type, items]) => {
           const accessibleTarget = label === 'Điểm đặc biệt'
             ? 'điểm'
-            : label === 'Đường đặc biệt' ? 'đường' : targetLabel(type).toLowerCase()
+            : label === 'Đường đặc biệt' ? 'đường' : label === 'Đường chéo' ? 'đường chéo' : targetLabel(type).toLowerCase()
           return <section key={`${label}-${type}`}>
             <h3>{label} <span>{items.length}</span></h3>
             <div>
@@ -323,7 +334,7 @@ export function CubeGeometryLab({
                   key={id}
                   type="button"
                   aria-pressed={selection?.id === id && selection.type === type}
-                  aria-label={`Chọn ${accessibleTarget} ${displayLessonGeometryLabel(lesson.key, id)} và nghe giải thích`}
+                  aria-label={`Chọn ${accessibleTarget} ${displayLessonGeometryLabel(lesson.key, id)} và đọc giải thích`}
                   onClick={() => handleSelection(id, type)}
                   onPointerEnter={() => setHoveredObjectId(id)}
                   onPointerLeave={() => setHoveredObjectId(null)}

@@ -65,10 +65,13 @@ describe('legacyCurriculumAdapter', () => {
   it('uses distinct dimensions for the rectangular prism lesson model', () => {
     const cuboid = legacyCurriculumAdapter.getCoreLesson('rectangular_prism')
 
-    expect(cuboid?.defaultSpec.params).toMatchObject({ a: 4, b: 3, h: 2 })
+    expect(cuboid?.defaultSpec.params).toMatchObject({ a: 4, b: 3, c: 2 })
     expect(cuboid?.geometry.edges.find((edge) => edge.id === 'AB')?.length).toBe(4)
     expect(cuboid?.geometry.edges.find((edge) => edge.id === 'BC')?.length).toBe(3)
     expect(cuboid?.geometry.edges.find((edge) => edge.id === 'AA1')?.length).toBe(2)
+    expect(cuboid?.geometry.edges.find((edge) => edge.id === 'AA1')?.paramKey).toBe('c')
+    expect(cuboid?.objects.find((group) => group.label === 'Đường chéo')?.items)
+      .toEqual(['AC′, BD′, CA′, DB′ — bốn đường chéo không gian'])
   })
 
   it('places guided examples before the cube assessment', () => {

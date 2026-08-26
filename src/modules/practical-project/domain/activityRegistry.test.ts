@@ -43,6 +43,18 @@ describe('practical activity registry', () => {
     }
     const rectangularBasic = getPracticalActivitiesForLesson('rectangular_prism').find((activity) => activity.kind === 'basic_build')!
     expect(rectangularBasic.steps.some((step) => step.id === 'add-glue-tabs')).toBe(false)
+    expect(rectangularBasic.steps.every((step) => !`${step.instruction} ${step.tip ?? ''}`.toLowerCase().includes('tai dán'))).toBe(true)
+    expect(rectangularBasic.steps.map((step) => step.diagram)).not.toEqual(expect.arrayContaining([
+      '/practical/rectangular-prism/ai-guides/basic-04-add-glue-tabs.webp',
+      '/practical/rectangular-prism/ai-guides/basic-05-cut-outline.webp',
+      '/practical/rectangular-prism/ai-guides/basic-06-score-and-fold.webp',
+      '/practical/rectangular-prism/ai-guides/basic-07-glue-assemble.webp',
+    ]))
+
+    const rectangularCreative = getPracticalActivitiesForLesson('rectangular_prism').find((activity) => activity.kind === 'creative_build')!
+    expect(rectangularCreative.steps.every((step) => step.diagram?.includes('/ai-guides/'))).toBe(true)
+    expect(rectangularCreative.steps.find((step) => step.id === 'build-base-and-lid')?.diagram)
+      .toContain('no-tabs-v2')
     expect(versionIds.size).toBe(18)
   })
 

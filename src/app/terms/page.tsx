@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import { LegalDocument } from '@/components/legal/LegalDocument'
 
 export const metadata: Metadata = {
-  title: 'Điều khoản sử dụng - Hình học 3D',
-  description: 'Điều khoản dành cho người học, giáo viên và quản trị viên Hình học 3D.',
+  title: 'Điều khoản sử dụng - Hình khối trong thực tiễn',
+  description: 'Điều khoản dành cho người học, giáo viên và quản trị viên Hình khối trong thực tiễn.',
 }
 
 export default function TermsPage() {
@@ -13,11 +13,11 @@ export default function TermsPage() {
     <LegalDocument
       eyebrow="Nguyên tắc sử dụng"
       title="Điều khoản sử dụng"
-      intro="Khi sử dụng Hình học 3D, người học, giáo viên và quản trị viên đồng ý tuân thủ các nguyên tắc dưới đây."
+      intro="Khi sử dụng Hình khối trong thực tiễn, người học, giáo viên và quản trị viên đồng ý tuân thủ các nguyên tắc dưới đây."
     >
       <section>
         <h2>1. Mục đích của hệ thống</h2>
-        <p>Hình học 3D là nền tảng học tập dành cho chương trình Hình học Khối 7–9. Mô hình, ví dụ, công thức và bài tập hỗ trợ quá trình học và không thay thế trách nhiệm hướng dẫn của giáo viên.</p>
+        <p>Hình khối trong thực tiễn là nền tảng học tập dành cho chương trình Toán 7–9. Mô hình, ví dụ, công thức và bài tập hỗ trợ quá trình học và không thay thế trách nhiệm hướng dẫn của giáo viên.</p>
       </section>
 
       <section>

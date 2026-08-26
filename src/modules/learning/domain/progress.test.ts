@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { legacyCurriculumAdapter } from '@/modules/curriculum/infrastructure/legacyCurriculumAdapter'
 import {
+  adaptLessonProgressRevision,
   canAdvanceLessonProgress,
   lessonProgressContextKey,
   lessonResumeHref,
@@ -67,6 +68,27 @@ describe('lesson progress contract', () => {
       ok: true,
       value: expect.objectContaining({ status: 'completed', percent: 100 }),
     })
+  })
+
+  it('adapts valid revision-3 progress to revision 4 without changing step completion', () => {
+    const completedStepIds = lesson.steps.slice(0, 4).map((step) => step.id)
+    const legacyProgress = {
+      lessonKey: lesson.key,
+      lessonRevision: 3,
+      assignmentId: null,
+      currentStepId: lesson.steps[4]!.id,
+      completedStepIds,
+    }
+
+    expect(adaptLessonProgressRevision(lesson, legacyProgress)).toEqual({
+      ...legacyProgress,
+      lessonRevision: 4,
+    })
+    expect(adaptLessonProgressRevision(lesson, {
+      ...legacyProgress,
+      completedStepIds: [lesson.steps[1]!.id],
+    })).toBeNull()
+    expect(adaptLessonProgressRevision(lesson, { ...legacyProgress, lessonRevision: 2 })).toBeNull()
   })
 
   it('keeps self-study and assignment progress in separate contexts', () => {

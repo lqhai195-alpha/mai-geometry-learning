@@ -188,6 +188,30 @@ export const classrooms = sqliteTable('classrooms', {
     .where(sql`${table.status} <> 'archived'`),
 ])
 
+export const teacherInvites = sqliteTable('teacher_invites', {
+  id: text('id').primaryKey(),
+  tokenHash: text('token_hash').notNull(),
+  teacherId: text('teacher_id')
+    .notNull()
+    .references(() => learningUsers.id, { onDelete: 'cascade' }),
+  classroomId: text('classroom_id')
+    .references(() => classrooms.id, { onDelete: 'cascade' }),
+  scope: text('scope').notNull().default('teacher'),
+  status: text('status').notNull().default('active'),
+  maxUses: integer('max_uses').notNull().default(50),
+  useCount: integer('use_count').notNull().default(0),
+  expiresAt: integer('expires_at').notNull(),
+  lastUsedAt: integer('last_used_at'),
+  createdBy: text('created_by')
+    .references(() => learningUsers.id, { onDelete: 'set null' }),
+  createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
+  revokedAt: integer('revoked_at'),
+}, (table) => [
+  uniqueIndex('teacher_invites_token_hash_unique').on(table.tokenHash),
+  index('teacher_invites_teacher_status_idx').on(table.teacherId, table.status, table.expiresAt),
+  index('teacher_invites_classroom_status_idx').on(table.classroomId, table.status, table.expiresAt),
+])
+
 export const classroomStudents = sqliteTable('classroom_students', {
   id: text('id').primaryKey(),
   classroomId: text('classroom_id')
@@ -378,6 +402,26 @@ export const practicalSubmissionAssets = sqliteTable('practical_submission_asset
   index('practical_submission_assets_deletion_idx').on(table.deletionStatus, table.updatedAt),
 ])
 
+// This queue intentionally has no foreign key to a student or submission. It
+// must survive account cascades long enough to delete the corresponding object.
+export const objectStorageDeletionOutbox = sqliteTable('object_storage_deletion_outbox', {
+  id: text('id').primaryKey(),
+  objectKey: text('object_key').notNull(),
+  storageKind: text('storage_kind').notNull().default('practical_media'),
+  reason: text('reason').notNull(),
+  subjectId: text('subject_id'),
+  status: text('status').notNull().default('pending'),
+  attempts: integer('attempts').notNull().default(0),
+  nextAttemptAt: integer('next_attempt_at').notNull().default(0),
+  lastErrorCode: text('last_error_code'),
+  createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
+  updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
+  deletedAt: integer('deleted_at'),
+}, (table) => [
+  uniqueIndex('object_storage_deletion_outbox_key_unique').on(table.storageKind, table.objectKey),
+  index('object_storage_deletion_outbox_pending_idx').on(table.status, table.nextAttemptAt, table.createdAt),
+])
+
 export const practicalComments = sqliteTable('practical_comments', {
   id: text('id').primaryKey(),
   submissionId: text('submission_id')
@@ -552,6 +596,7 @@ export const assessmentSessions = sqliteTable('assessment_sessions', {
   blueprint: text('blueprint').notNull().default('standard'),
   assessmentUnitKey: text('assessment_unit_key'),
   assignmentId: text('assignment_id').references(() => assignments.id, { onDelete: 'set null' }),
+  exerciseId: text('exercise_id').references(() => teacherExercises.id, { onDelete: 'set null' }),
   definitionVersionId: text('definition_version_id').references(() => assessmentDefinitionVersions.id, { onDelete: 'restrict' }),
   classroomExamId: text('classroom_exam_id').references(() => classroomExams.id, { onDelete: 'restrict' }),
   teacherIdAtStart: text('teacher_id_at_start').references(() => learningUsers.id, { onDelete: 'restrict' }),
@@ -569,6 +614,7 @@ export const assessmentSessions = sqliteTable('assessment_sessions', {
   submittedAt: integer('submitted_at'),
 }, (table) => [
   index('assessment_sessions_student_status_idx').on(table.studentId, table.status),
+  index('assessment_sessions_exercise_student_idx').on(table.exerciseId, table.studentId),
   index('assessment_sessions_expires_idx').on(table.expiresAt),
   index('assessment_sessions_attribution_idx').on(table.academicYearIdAtStart, table.classroomIdAtStart, table.createdAt),
   index('assessment_sessions_exam_student_idx').on(table.classroomExamId, table.studentId, table.status),
@@ -624,6 +670,26 @@ export const studentSubmissions = sqliteTable('student_submissions', {
   index('student_submissions_exam_student_idx').on(table.classroomExamId, table.studentId, table.createdAt),
 ])
 
+export const parentNotificationDeliveries = sqliteTable('parent_notification_deliveries', {
+  id: text('id').primaryKey(),
+  submissionId: text('submission_id')
+    .notNull()
+    .references(() => studentSubmissions.id, { onDelete: 'cascade' }),
+  channel: text('channel').notNull(),
+  provider: text('provider').notNull(),
+  status: text('status').notNull(),
+  attempts: integer('attempts').notNull().default(0),
+  nextAttemptAt: integer('next_attempt_at').notNull().default(0),
+  providerMessageId: text('provider_message_id'),
+  lastErrorCode: text('last_error_code'),
+  createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
+  updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
+  sentAt: integer('sent_at'),
+}, (table) => [
+  uniqueIndex('parent_notification_deliveries_submission_unique').on(table.submissionId),
+  index('parent_notification_deliveries_pending_idx').on(table.status, table.nextAttemptAt, table.createdAt),
+])
+
 export const learningActivityEvents = sqliteTable('learning_activity_events', {
   id: text('id').primaryKey(),
   studentId: text('student_id')
@@ -677,6 +743,7 @@ export const classroomReportingSnapshots = sqliteTable('classroom_reporting_snap
 export type LearningUserRow = typeof learningUsers.$inferSelect
 export type AdminAuditEventRow = typeof adminAuditEvents.$inferSelect
 export type TeacherProfileRow = typeof teacherProfiles.$inferSelect
+export type TeacherInviteRow = typeof teacherInvites.$inferSelect
 export type StudentProfileRow = typeof studentProfiles.$inferSelect
 export type SecurityRateLimitRow = typeof securityRateLimits.$inferSelect
 export type ClassroomRow = typeof classrooms.$inferSelect
@@ -688,9 +755,11 @@ export type PracticalActivityVersionRow = typeof practicalActivityVersions.$infe
 export type PracticalSubmissionRow = typeof practicalSubmissions.$inferSelect
 export type PracticalSubmissionAttemptRow = typeof practicalSubmissionAttempts.$inferSelect
 export type PracticalSubmissionAssetRow = typeof practicalSubmissionAssets.$inferSelect
+export type ObjectStorageDeletionOutboxRow = typeof objectStorageDeletionOutbox.$inferSelect
 export type PracticalCommentRow = typeof practicalComments.$inferSelect
 export type PracticalModerationEventRow = typeof practicalModerationEvents.$inferSelect
 export type AssessmentDefinitionRow = typeof assessmentDefinitions.$inferSelect
+export type ParentNotificationDeliveryRow = typeof parentNotificationDeliveries.$inferSelect
 export type AssessmentDefinitionVersionRow = typeof assessmentDefinitionVersions.$inferSelect
 export type ClassroomExamRow = typeof classroomExams.$inferSelect
 export type ClassroomExamParticipantRow = typeof classroomExamParticipants.$inferSelect

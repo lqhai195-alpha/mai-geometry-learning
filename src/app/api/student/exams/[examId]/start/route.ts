@@ -91,6 +91,7 @@ export async function POST(_request: Request, context: { params: Promise<{ examI
     blueprint: 'classroom-exam-configurable-v2',
     assessmentUnitKey: assessmentUnitKey({ source: 'classroom_exam', shapeKey: exam.shapeKey, classroomExamId: exam.id }),
     assignmentId: null,
+    exerciseId: null,
     definitionVersionId: exam.definitionVersionId,
     classroomExamId: exam.id,
     teacherIdAtStart: exam.teacherId ?? exam.legacyTeacherId,

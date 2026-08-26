@@ -9,10 +9,17 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { db, isDbConfigured } from '@/db/client'
-import { exerciseBank } from '@/db/schema'
-import { eq, and, sql, notInArray } from 'drizzle-orm'
+import { isDbConfigured } from '@/db/client'
 import { requireLearningRole } from '@/lib/learningAuth'
+import { isCoreLessonKey } from '@/modules/curriculum/domain/lesson'
+import type { GradedTopic } from '@/modules/assessment/domain/question'
+import { selectPublishedRemediation } from '@/modules/assessment/infrastructure/questionBankRepository'
+
+const REMEDIATION_TOPICS: readonly GradedTopic[] = ['recognition', 'objects', 'formulas', 'matching']
+
+function isRemediationTopic(value: string): value is GradedTopic {
+  return REMEDIATION_TOPICS.includes(value as GradedTopic)
+}
 
 export async function GET(req: NextRequest) {
   if (!isDbConfigured()) {
@@ -33,8 +40,12 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Topic is required' }, { status: 400 })
     }
 
-    if (!['recognition', 'objects', 'formulas', 'matching'].includes(topic)) {
+    if (!isRemediationTopic(topic)) {
       return NextResponse.json({ error: 'Invalid topic' }, { status: 400 })
+    }
+
+    if (!isCoreLessonKey(shape)) {
+      return NextResponse.json({ error: 'Invalid shape' }, { status: 400 })
     }
 
     // Parse excluded IDs (strip the 'remediation-' prefix added by the client)
@@ -42,32 +53,23 @@ export async function GET(req: NextRequest) {
       ? excludeParam.split(',').map((id) => id.trim().replace(/^remediation-/, '')).filter(Boolean)
       : []
 
-    // Build where conditions
-    const baseConditions = and(
-      eq(exerciseBank.topic, topic),
-      eq(exerciseBank.shapeKey, shape)
-    )
-    const whereConditions = excludeIds.length > 0
-      ? and(baseConditions, notInArray(exerciseBank.id, excludeIds))
-      : baseConditions
+    // Use the shared repository selector so archived/draft rows can never be
+    // returned by a route-specific query.
+    const exercises = await selectPublishedRemediation({
+      shapeKey: shape,
+      topic,
+      excludeQuestionIds: excludeIds,
+      count: limit,
+    })
 
-    // Fetch random exercises, excluding already-correct ones
-    const exercises = await db
-      .select()
-      .from(exerciseBank)
-      .where(whereConditions)
-      .orderBy(sql`RANDOM()`)
-      .limit(limit)
-
-    // Parse JSON fields
-    const parsedExercises = exercises.map((ex) => ({
-      id: ex.id,
-      shapeKey: ex.shapeKey,
-      topic: ex.topic,
-      questionType: ex.questionType,
-      difficulty: ex.difficulty,
-      prompt: ex.prompt,
-      options: ex.options ? JSON.parse(ex.options) : null,
+    const parsedExercises = exercises.map((exercise) => ({
+      id: exercise.id,
+      shapeKey: exercise.shapeKey,
+      topic: exercise.topic,
+      questionType: exercise.type,
+      difficulty: exercise.difficulty,
+      prompt: exercise.prompt,
+      options: exercise.options ?? null,
     }))
 
     return NextResponse.json({ exercises: parsedExercises })

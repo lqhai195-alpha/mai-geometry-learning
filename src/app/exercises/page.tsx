@@ -8,7 +8,7 @@ import { areLegacyToolsEnabled } from '@/core/config/legacyTools'
 export const runtime = 'nodejs'
 
 export const metadata: Metadata = {
-  title: 'Kho bài tập - Hình học 3D',
+  title: 'Kho bài tập - Hình khối trong thực tiễn',
   robots: { index: false, follow: false },
 }
 

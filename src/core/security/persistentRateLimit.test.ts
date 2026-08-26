@@ -29,7 +29,7 @@ describe('persistent rate limiter', () => {
 
   afterAll(async () => {
     client.close()
-    await rm(testDirectory, { recursive: true, force: true })
+    await rm(testDirectory, { recursive: true, force: true }).catch(() => undefined)
   })
 
   it('shares an atomic fixed window across requests and resets it on time', async () => {

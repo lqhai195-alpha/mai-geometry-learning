@@ -1924,6 +1924,7 @@ body:has(.geo-workbench) .site-footer { display: none; }
 .learning-admin-temp-password span { display:block; color:#805014; font-size:.56rem; font-weight:800; }
 .learning-admin-temp-password strong { display:block; margin-top:.2rem; font-size:2rem; letter-spacing:.16em; }
 .learning-admin-temp-password p { margin:0; color:#73501f; font-size:.6rem; line-height:1.5; }
+.learning-admin-temp-password code { display:inline-block; max-width:100%; border:1px solid rgba(115,80,31,.25); background:rgba(255,255,255,.72); padding:.38rem .5rem; color:#513610; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:.65rem; overflow-wrap:anywhere; user-select:all; }
 .learning-admin-temp-password button,.learning-admin-teacher-table button,.learning-admin-teacher-detail-view button,.learning-admin-own-code button { border:0; background:var(--theme-action); padding:.68rem .82rem; color:var(--theme-action-ink); font:inherit; font-size:.56rem; font-weight:800; cursor:pointer; transition:background 180ms ease,transform 180ms ease,border-color 180ms ease; }
 .learning-admin-temp-password button:hover,.learning-admin-teacher-table button:hover,.learning-admin-teacher-detail-view button:hover,.learning-admin-own-code button:hover { background:var(--theme-action-hover); color:var(--theme-action-hover-ink); transform:translateY(-1px); }
 .learning-admin-temp-password button:active,.learning-admin-teacher-table button:active,.learning-admin-teacher-detail-view button:active,.learning-admin-own-code button:active { transform:translateY(1px); }
@@ -3593,6 +3594,8 @@ body:has(.management-app-shell) .site-footer { display:none; }
 .management-section-heading.is-overview { align-items:start; border-bottom:0; padding-bottom:.15rem; }
 .management-section-heading.is-overview h1 { margin-top:.24rem; font-size:clamp(1.75rem,3vw,2.65rem); line-height:1; letter-spacing:-.045em; }
 .management-overview-teacher-code { display:flex; flex:none; align-items:center; gap:.65rem; margin-top:.15rem; }
+.management-overview-teacher-code > button { min-height:2.25rem; border:0; background:var(--theme-action); padding:.5rem .72rem; color:var(--theme-action-ink); font:inherit; font-size:.55rem; font-weight:850; cursor:pointer; }
+.management-overview-teacher-code > button:hover { background:var(--theme-action-hover); color:var(--theme-action-hover-ink); }
 .management-overview-teacher-code > span { color:var(--student-muted); font-size:.5rem; letter-spacing:.055em; }
 .management-overview-teacher-code > strong { display:flex; align-items:center; gap:.5rem; }
 .management-overview-teacher-code code { color:var(--student-cobalt); font-family:inherit; font-size:1.15rem; font-weight:900; font-variant-numeric:tabular-nums; letter-spacing:.14em; }
@@ -4251,3 +4254,22 @@ body:has(.management-app-shell) .site-footer { display:none; }
   .management-practical-media { grid-template-columns:1fr; }
   .management-practical-comments p { grid-template-columns:1fr; gap:.15rem; }
 }
+/* Worked examples pair the source image with a parameter-accurate interactive model. */
+.student-example-geometry { display:grid; gap:.45rem; margin:.75rem 0 0; border:1px solid var(--student-line); background:linear-gradient(145deg,rgb(var(--theme-surface-rgb) / .96),rgb(var(--theme-accent-rgb) / .08)); padding:.5rem; }
+.student-example-geometry-canvas { position:relative; height:clamp(13rem,32vw,18rem); overflow:hidden; border-radius:.5rem; background:radial-gradient(circle at 50% 35%,rgb(var(--theme-accent-rgb) / .12),transparent 62%); }
+.student-example-geometry figcaption { display:flex; align-items:center; justify-content:space-between; gap:.6rem; color:var(--student-muted); font-size:var(--text-caption,.55rem); }
+.student-example-geometry figcaption b { color:var(--student-ink); }
+.student-example-geometry-fallback { display:grid; height:100%; place-content:center; gap:.35rem; padding:1rem; text-align:center; color:var(--student-muted); }
+.student-example-geometry-fallback b { color:var(--student-ink); }
+@media (max-width: 640px) { .student-example-geometry figcaption { align-items:flex-start; flex-direction:column; } }
+.rectangular-prism-net-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.4rem; margin-top:.7rem; }
+.rectangular-prism-net-summary span { border:1px solid var(--student-line); background:rgb(var(--theme-surface-rgb) / .7); padding:.55rem; color:var(--student-cobalt-strong); font-size:var(--text-caption,.55rem); font-weight:800; text-align:center; }
+.rectangular-prism-net-summary b { grid-column:1 / -1; border-left:3px solid var(--student-cobalt); background:var(--student-cobalt-soft); padding:.65rem .75rem; font-size:var(--text-body,.65rem); }
+@media (max-width: 640px) { .rectangular-prism-net-summary { grid-template-columns:1fr; } .rectangular-prism-net-summary b { grid-column:auto; } }
+.student-products-source { display:flex; align-items:center; justify-content:space-between; gap:1rem; border:1px solid var(--student-line); background:var(--student-cobalt-soft); padding:.85rem 1rem; }
+.student-products-source span { color:var(--student-cobalt); font-size:var(--text-caption,.55rem); font-weight:900; letter-spacing:.06em; text-transform:uppercase; }
+.student-products-source h4 { margin:.2rem 0; font-size:var(--text-heading-sm,1rem); }
+.student-products-source p { margin:0; color:var(--student-muted); font-size:var(--text-body,.65rem); line-height:1.5; }
+.student-products-source a { flex:0 0 auto; min-height:2.75rem; display:inline-flex; align-items:center; border:1px solid var(--student-cobalt); padding:.55rem .75rem; color:var(--student-cobalt-strong); font-size:var(--text-label,.58rem); font-weight:900; text-decoration:none; }
+.student-viewer-actions button { min-height:2.75rem; }
+@media (max-width: 640px) { .student-products-source { align-items:stretch; flex-direction:column; } .student-products-source a { justify-content:center; } }

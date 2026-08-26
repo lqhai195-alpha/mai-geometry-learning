@@ -11,7 +11,7 @@ export type AssessmentAttribution = {
   teacherId: string | null
   classroomId: string | null
   academicYearId: string | null
-  source: 'assignment' | 'current_membership' | 'unassigned'
+  source: 'assignment' | 'teacher_exercise' | 'current_membership' | 'unassigned'
 }
 
 export async function resolveAssessmentAttribution(input: {

@@ -4,10 +4,10 @@ export const CUBE_LESSON_SECTION_IDS = [
   'explore',
   'formula-discovery',
   'formula-memory',
-  'exercises',
+  'examples-practice',
   'basic-build',
   'real-product',
-  'student-showcase',
+  'student-products',
 ] as const
 
 /** Old section ids remain accepted so existing bookmarks continue to resolve. */
@@ -16,6 +16,8 @@ export type CubeLessonSectionId = (typeof CUBE_LESSON_SECTION_IDS)[number]
   | 'practice'
   | 'creative-build'
   | 'workshop'
+  | 'exercises'
+  | 'student-showcase'
 
 export interface CubeLessonSection {
   id: CubeLessonSectionId
@@ -54,7 +56,7 @@ const KNOWLEDGE_LESSON_SECTIONS: readonly CubeLessonSection[] = [
     stepKinds: ['explain'],
   },
   {
-    id: 'exercises',
+    id: 'examples-practice',
     label: 'VÍ DỤ MINH HỌA – LUYỆN TẬP',
     title: 'VÍ DỤ MINH HỌA – LUYỆN TẬP',
     prompt: 'Xem ví dụ, làm câu hỏi trắc nghiệm và kiểm tra lại cách giải.',
@@ -83,11 +85,11 @@ const PRACTICAL_LESSON_SECTIONS: readonly CubeLessonSection[] = [
     progressDomain: 'practical',
   },
   {
-    id: 'student-showcase',
+    id: 'student-products',
     label: 'SẢN PHẨM SÁNG TẠO CỦA HỌC SINH',
     title: 'SẢN PHẨM SÁNG TẠO CỦA HỌC SINH',
-    prompt: 'Xem sản phẩm của các bạn để tham khảo cách vận dụng hình khối vào đời sống.',
-    instruction: 'Quan sát hình/video, đọc nhận xét và rút ra một ý tưởng em muốn thử; mục này không bắt buộc nộp lại.',
+    prompt: 'Nộp hình ảnh hoặc video sản phẩm của em và xem phản hồi riêng từ giáo viên.',
+    instruction: 'Đây là khu vực riêng tư của em. Kiểm tra sản phẩm theo danh sách, chọn tệp cần nộp và đọc phản hồi hoặc yêu cầu làm lại từ giáo viên.',
     stepKinds: [],
     progressDomain: 'practical',
   },
@@ -132,9 +134,10 @@ export function cubeSectionForStepId(
 
 export function canonicalLessonSectionId(value?: string | null): CubeLessonSectionId | null {
   if (!value) return null
-  if (value === 'examples' || value === 'practice') return 'exercises'
+  if (value === 'examples' || value === 'practice' || value === 'exercises') return 'examples-practice'
   if (value === 'creative-build') return 'real-product'
   if (value === 'workshop') return 'basic-build'
+  if (value === 'student-showcase') return 'student-products'
   return (CUBE_LESSON_SECTION_IDS as readonly string[]).includes(value) ? value as CubeLessonSectionId : null
 }
 
@@ -149,7 +152,7 @@ export function isCubeSectionComplete(
 }
 
 export function isCubeSectionRepeatable(section: CubeLessonSection): boolean {
-  return canonicalLessonSectionId(section.id) === 'exercises'
+  return canonicalLessonSectionId(section.id) === 'examples-practice'
 }
 
 export function canOpenCubeSection(

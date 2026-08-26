@@ -17,4 +17,54 @@ describe('gradeAssessment', () => {
     expect(result.total).toBe(2)
     expect(result.weakTopics).toEqual(['recognition'])
   })
+
+  it('does not collapse distinct numeric or multiplication choices', () => {
+    const result = gradeAssessment([
+      { id: 'decimal', type: 'choice', topic: 'formulas', prompt: 'Chọn số đúng', answer: '3.14', options: ['3.14', '314'] },
+      { id: 'product', type: 'choice', topic: 'formulas', prompt: 'Chọn tích đúng', answer: '2×3', options: ['2×3', '23'] },
+    ], {
+      decimal: '314',
+      product: '23',
+    })
+
+    expect(result.score).toBe(0)
+  })
+
+  it('accepts equivalent free-response formulas and declared numeric tolerance', () => {
+    const result = gradeAssessment([
+      { id: 'formula', type: 'blank', topic: 'formulas', prompt: 'Rút gọn', answer: '2(a+b)' },
+      {
+        id: 'numeric',
+        type: 'blank',
+        topic: 'formulas',
+        prompt: 'Đo gần đúng',
+        answer: '3.14 cm',
+        answerSpec: { tolerance: 0.01, unit: 'cm' },
+      },
+    ], {
+      formula: '2a+2b',
+      numeric: '3,141 cm',
+    })
+
+    expect(result.score).toBe(2)
+  })
+
+  it('rejects empty free-response answers and missing required units', () => {
+    const result = gradeAssessment([
+      { id: 'empty', type: 'blank', topic: 'formulas', prompt: 'Điền số', answer: '0' },
+      {
+        id: 'unit',
+        type: 'blank',
+        topic: 'formulas',
+        prompt: 'Điền độ dài',
+        answer: '12 cm',
+        answerSpec: { unit: 'cm' },
+      },
+    ], {
+      empty: '',
+      unit: '12',
+    })
+
+    expect(result.score).toBe(0)
+  })
 })

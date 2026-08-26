@@ -9,6 +9,7 @@ import { assessmentSessionStartSchema, assessmentUnitKey, parseAssessmentSnapsho
 import { resolveAssessmentAttribution } from '@/modules/assessment/infrastructure/assessmentAttribution'
 import { selectQuestionsForSession } from '@/modules/assessment/infrastructure/questionRepository'
 import { assessmentSessionDto } from '@/modules/assessment/infrastructure/sessionDto'
+import { getStudentTeacherExerciseAccess } from '@/modules/assessment/infrastructure/teacherExerciseAccess'
 
 export const runtime = 'nodejs'
 
@@ -35,6 +36,17 @@ export async function POST(request: Request) {
     lessonKey: data.shapeKey,
   })) {
     return NextResponse.json({ error: 'Bài giao không thuộc tài khoản học sinh này.' }, { status: 403 })
+  }
+
+  const teacherExerciseAccess = data.source === 'teacher_exercise' && data.exerciseId
+    ? await getStudentTeacherExerciseAccess({
+        studentId: auth.session.id,
+        exerciseId: data.exerciseId,
+        shapeKey: data.shapeKey,
+      })
+    : null
+  if (data.source === 'teacher_exercise' && !teacherExerciseAccess) {
+    return NextResponse.json({ error: 'Bài tập giáo viên không thuộc lớp của học sinh này.' }, { status: 403 })
   }
 
   if (data.source === 'self_practice') {
@@ -97,6 +109,8 @@ export async function POST(request: Request) {
     excludeQuestionIds: [...new Set([...data.excludeQuestionIds, ...recentQuestionIds])],
     practiceTopicCode: data.practiceTopicCode,
     difficulty: data.difficulty,
+    studentId: auth.session.id,
+    exerciseId: data.exerciseId ?? undefined,
   })
   if (questions.length === 0) {
     return NextResponse.json({ error: 'Chưa có bộ câu hỏi phù hợp.' }, { status: 422 })
@@ -106,10 +120,17 @@ export async function POST(request: Request) {
   }
 
   const now = Math.floor(Date.now() / 1000)
-  const attribution = await resolveAssessmentAttribution({
-    studentId: auth.session.id,
-    assignmentId: data.assignmentId,
-  })
+  const attribution = teacherExerciseAccess
+    ? {
+        teacherId: teacherExerciseAccess.teacherId,
+        classroomId: teacherExerciseAccess.classroomId,
+        academicYearId: teacherExerciseAccess.academicYearId,
+        source: 'teacher_exercise' as const,
+      }
+    : await resolveAssessmentAttribution({
+        studentId: auth.session.id,
+        assignmentId: data.assignmentId,
+      })
   const session = {
     id: crypto.randomUUID(),
     studentId: auth.session.id,
@@ -120,11 +141,13 @@ export async function POST(request: Request) {
       source: data.source,
       shapeKey: data.shapeKey,
       assignmentId: data.assignmentId,
+      exerciseId: data.exerciseId,
       remediationTopic: data.remediationTopic,
       practiceTopicCode: data.practiceTopicCode,
       difficulty: data.difficulty,
     }),
     assignmentId: data.assignmentId ?? null,
+    exerciseId: data.exerciseId ?? null,
     definitionVersionId: null,
     classroomExamId: null,
     teacherIdAtStart: attribution.teacherId,

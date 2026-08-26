@@ -3,15 +3,19 @@ import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { isManagementV2WriteEnabled } from '@/core/config/managementV2'
 import { db, isDbConfigured } from '@/db/client'
-import { classrooms, learningUsers, studentProfiles, teacherProfiles } from '@/db/schema'
+import { classrooms, learningUsers, studentProfiles } from '@/db/schema'
 import { findLearningUserByUsername, hashPassword, publicUser, setLearningCookie } from '@/lib/learningAuth'
-import { isTeacherCode, normalizeTeacherCode } from '@/lib/studentAccount'
 import { isSessionSecurityConfigured } from '@/core/security/sessionConfig'
 import { isPublicPreview } from '@/core/config/appMode'
 import { consumeRateLimit, requestClientKey } from '@/core/security/rateLimit'
 import { formatTeacherName, isTeacherTitle } from '@/lib/teacherIdentity'
 import { assignStudentToClassroomDual, findRegistrationYear } from '@/modules/management/infrastructure/managementV2Repository'
 import { ManagementApplicationError } from '@/modules/management/application/errors'
+import {
+  consumeTeacherInvite,
+  hashTeacherInviteToken,
+  resolveTeacherEnrollmentCredential,
+} from '@/modules/identity/infrastructure/teacherInvite'
 
 export const runtime = 'nodejs'
 
@@ -37,8 +41,12 @@ const schema = z.object({
   username: z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{3,32}$/),
   password: z.string().min(6).max(64),
   passwordConfirmation: z.string().min(6).max(64),
-  teacherCode: z.string().min(4).max(8),
+  teacherInvite: z.string().trim().min(4).max(96).optional(),
+  teacherCode: z.string().trim().min(4).max(96).optional(),
   classroomId: z.string().uuid().nullable().optional(),
+}).refine((value) => Boolean(value.teacherInvite || value.teacherCode), {
+  message: 'Mã mời giáo viên là bắt buộc.',
+  path: ['teacherInvite'],
 }).refine((value) => value.password === value.passwordConfirmation, {
   message: 'Mật khẩu nhập lại chưa trùng khớp.',
   path: ['passwordConfirmation'],
@@ -71,24 +79,26 @@ export async function POST(request: Request) {
   const existed = await findLearningUserByUsername(username)
   if (existed) return NextResponse.json({ error: 'Tên đăng nhập này đã tồn tại.' }, { status: 409 })
 
-  const teacherCode = normalizeTeacherCode(parsed.data.teacherCode)
-  if (!isTeacherCode(teacherCode)) {
-    return NextResponse.json({ error: 'Mã giáo viên không hợp lệ.' }, { status: 400 })
-  }
-  const [teacher] = await db.select({
-    id: learningUsers.id,
-    name: learningUsers.name,
-    teacherTitle: teacherProfiles.teacherTitle,
+  const credentialValue = parsed.data.teacherInvite ?? parsed.data.teacherCode ?? ''
+  const credentialLimit = await consumeRateLimit({
+    key: `register-invite:${requestClientKey(request)}:${hashTeacherInviteToken(credentialValue)}`,
+    limit: 12,
+    windowMs: 60 * 60 * 1000,
   })
-    .from(teacherProfiles)
-    .innerJoin(learningUsers, eq(learningUsers.id, teacherProfiles.userId))
-    .where(and(
-      eq(teacherProfiles.teacherCode, teacherCode),
-      eq(teacherProfiles.codeStatus, 'active'),
-      eq(learningUsers.role, 'teacher'),
-      eq(learningUsers.status, 'active'),
-    )).limit(1)
-  if (!teacher) return NextResponse.json({ error: 'Mã giáo viên không tồn tại hoặc đã ngừng sử dụng.' }, { status: 404 })
+  if (!credentialLimit.allowed) {
+    return NextResponse.json(
+      { error: 'Đã thử mã mời quá nhiều lần. Vui lòng thử lại sau.' },
+      { status: 429, headers: { 'Retry-After': String(credentialLimit.retryAfterSeconds) } },
+    )
+  }
+  const enrollmentCredential = await resolveTeacherEnrollmentCredential({ credential: credentialValue })
+  const invalidInviteMessage = 'Mã mời không hợp lệ, đã hết hạn hoặc đã hết lượt sử dụng.'
+  if (!enrollmentCredential) return NextResponse.json({ error: invalidInviteMessage }, { status: 404 })
+  const teacher = {
+    id: enrollmentCredential.teacherId,
+    name: enrollmentCredential.teacherName,
+    teacherTitle: enrollmentCredential.teacherTitle,
+  }
 
   const v2WriteEnabled = isManagementV2WriteEnabled()
   let selectedClassroomId: string | null = null
@@ -106,6 +116,7 @@ export async function POST(request: Request) {
         eq(classrooms.academicYearId, registrationYear.id),
         eq(classrooms.status, 'active'),
         eq(classrooms.enrollmentOpen, 1),
+        enrollmentCredential.classroomId ? eq(classrooms.id, enrollmentCredential.classroomId) : undefined,
       ))
     const requestedClassroomId = parsed.data.classroomId ?? null
     if (eligibleClassrooms.length > 0 && !requestedClassroomId) {
@@ -139,6 +150,13 @@ export async function POST(request: Request) {
       const duplicate = await findLearningUserByUsername(username)
       if (duplicate) throw new ManagementApplicationError('USERNAME_EXISTS', 409, 'Tên đăng nhập này đã tồn tại.')
       await db.transaction(async (tx) => {
+        if (enrollmentCredential.inviteId && !await consumeTeacherInvite({
+          inviteId: enrollmentCredential.inviteId,
+          database: tx,
+          now: Math.floor(Date.now() / 1000),
+        })) {
+          throw new ManagementApplicationError('INVITE_UNAVAILABLE', 409, invalidInviteMessage)
+        }
         await tx.insert(learningUsers).values(user)
         await tx.insert(studentProfiles).values({
           userId: user.id,

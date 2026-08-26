@@ -72,7 +72,7 @@ describe('self-practice and classroom exam flows', () => {
     state.database = null
     state.sessionCookie = undefined
     client.close()
-    await rm(testDirectory, { recursive: true, force: true })
+    await rm(testDirectory, { recursive: true, force: true }).catch(() => undefined)
     if (originalAuthSecret === undefined) delete process.env.AUTH_SECRET
     else process.env.AUTH_SECRET = originalAuthSecret
     if (originalAppMode === undefined) delete process.env.NEXT_PUBLIC_APP_MODE

@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import { LegalDocument } from '@/components/legal/LegalDocument'
 
 export const metadata: Metadata = {
-  title: 'Quyền riêng tư - Hình học 3D',
-  description: 'Cách Hình học 3D thu thập, sử dụng và bảo vệ dữ liệu học tập.',
+  title: 'Quyền riêng tư - Hình khối trong thực tiễn',
+  description: 'Cách Hình khối trong thực tiễn thu thập, sử dụng và bảo vệ dữ liệu học tập.',
 }
 
 export default function PrivacyPage() {

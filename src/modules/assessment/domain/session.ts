@@ -15,10 +15,26 @@ export const assessmentSessionStartSchema = z.object({
   source: exerciseSourceSchema,
   blueprint: assessmentBlueprintSchema.default('standard'),
   assignmentId: z.string().uuid().optional().nullable(),
+  exerciseId: z.string().uuid().optional().nullable(),
   remediationTopic: gradedTopicSchema.optional(),
   practiceTopicCode: practiceTopicCodeSchema.optional(),
   difficulty: questionDifficultySchema.optional(),
   excludeQuestionIds: z.array(z.string().min(1).max(120)).max(50).default([]),
+}).superRefine((value, context) => {
+  if (value.source === 'teacher_exercise' && !value.exerciseId) {
+    context.addIssue({
+      code: 'custom',
+      path: ['exerciseId'],
+      message: 'Bài giáo viên cần mã bài tập cụ thể.',
+    })
+  }
+  if (value.source !== 'teacher_exercise' && value.exerciseId) {
+    context.addIssue({
+      code: 'custom',
+      path: ['exerciseId'],
+      message: 'Mã bài tập giáo viên không hợp lệ với nguồn đã chọn.',
+    })
+  }
 })
 
 export const assessmentSubmissionSchema = z.object({

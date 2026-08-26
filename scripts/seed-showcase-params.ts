@@ -19,7 +19,7 @@ const SHOWCASE_PARAMS: Record<string, Record<string, number>> = {
   cone:               { r: 1.2, h: 2.5 },
   sphere:             { r: 1.2 },
   square_pyramid:     { a: 2.2, h: 2.5 },
-  rectangular_prism:  { a: 2.5, b: 1.5, h: 1.5 },
+  rectangular_prism:  { a: 2.5, b: 1.5, c: 1.5 },
   triangular_prism:   { a: 2,   h: 2 },
   triangular_pyramid: { a: 2.2, h: 2.5 },
   tetrahedron:        { a: 2.2 },

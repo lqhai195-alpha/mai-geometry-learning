@@ -65,7 +65,7 @@ export const SOURCE_OBJECTS: Record<CoreLessonKey, readonly LessonObjectGroup[]>
   rectangular_prism: [
     { label: 'Đỉnh', items: ['A, B, C, D — bốn đỉnh của đáy', 'A′, B′, C′, D′ — bốn đỉnh của đáy còn lại'] },
     { label: 'Cạnh', items: ['AB, BC, CD, DA — bốn cạnh đáy', 'A′B′, B′C′, C′D′, D′A′ — bốn cạnh đáy tương ứng', 'AA′, BB′, CC′, DD′ — bốn cạnh bên'] },
-    { label: 'Đường chéo', items: ['AC′, BD′, C′A, D′B — bốn đường chéo không gian'] },
+    { label: 'Đường chéo', items: ['AC′, BD′, CA′, DB′ — bốn đường chéo không gian'] },
     { label: 'Mặt', items: ['ABCD và A′B′C′D′ — hai mặt đáy', 'ABB′A′, BCC′B′, CDD′C′, DAA′D′ — bốn mặt bên'] },
   ],
   cube: [

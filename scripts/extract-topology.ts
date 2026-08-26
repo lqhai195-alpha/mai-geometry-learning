@@ -14,7 +14,7 @@ const SPECS: Record<string, GeometrySpec> = {
   cylinder:          { shape: 'cylinder',          params: { r: 1, h: 2 }, vertices: [] },
   cone:              { shape: 'cone',               params: { r: 1, h: 2 }, vertices: [] },
   cube:              { shape: 'cube',               params: { a: 2 },       vertices: [] },
-  rectangular_prism: { shape: 'rectangular_prism',  params: { a: 2, b: 1.5, h: 1 }, vertices: [] },
+  rectangular_prism: { shape: 'rectangular_prism',  params: { a: 2, b: 1.5, c: 1 }, vertices: [] },
   square_pyramid:    { shape: 'square_pyramid',     params: { a: 2, h: 2 }, vertices: [] },
   triangular_pyramid:{ shape: 'triangular_pyramid', params: { a: 2, h: 2 }, vertices: [] },
   triangular_prism:  { shape: 'triangular_prism',   params: { a: 2, h: 2 }, vertices: [] },

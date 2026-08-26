@@ -45,6 +45,9 @@ export function productionReadinessErrors(
   if (!status.legalContentApproved) {
     errors.push('Chủ sở hữu chưa duyệt nội dung Quyền riêng tư và Điều khoản.')
   }
+  if (!status.backupAndRestoreVerified) {
+    errors.push('Chưa xác minh quy trình sao lưu và khôi phục dữ liệu production.')
+  }
   if (!hasValidEmail(env.NEXT_PUBLIC_SUPPORT_EMAIL) && !status.privacyContactRouteApproved) {
     errors.push('Chưa duyệt kênh tiếp nhận yêu cầu về dữ liệu.')
   }

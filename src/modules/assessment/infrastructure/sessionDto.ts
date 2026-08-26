@@ -22,6 +22,7 @@ export function assessmentSessionDto(session: AssessmentSessionRow, draft?: Asse
     source: session.source,
     blueprint: session.blueprint,
     assignmentId: session.assignmentId,
+    exerciseId: session.exerciseId,
     classroomExamId: session.classroomExamId,
     startedAt: session.startedAt ?? session.createdAt,
     deadlineAt: session.deadlineAt,

@@ -10,6 +10,7 @@ import {
 describe('learner feedback', () => {
   it('uses a compact familiar name in learning messages', () => {
     expect(learnerDisplayName('Nguyễn Minh Anh')).toBe('Minh Anh')
+    expect(learnerDisplayName('Học sinh audit')).toBe('Học sinh audit')
     expect(lessonSectionCompletionMessage('Khám phá', 'Nguyễn Minh Anh')).toBe('Minh Anh, em đã hoàn thành phần khám phá.')
   })
 

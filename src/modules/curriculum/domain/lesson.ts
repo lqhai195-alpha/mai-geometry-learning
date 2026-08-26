@@ -15,7 +15,7 @@ export const CORE_LESSON_KEYS = [
 export type CoreLessonKey = (typeof CORE_LESSON_KEYS)[number]
 export type LessonBand = 'grade-7' | 'grade-8' | 'grade-9'
 export type LessonShapeKind = 'polyhedron' | 'curved'
-export const CORE_LESSON_REVISION = 3
+export const CORE_LESSON_REVISION = 4
 
 export const LESSON_STEP_KINDS = [
   'observe',

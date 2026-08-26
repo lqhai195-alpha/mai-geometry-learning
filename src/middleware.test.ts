@@ -93,6 +93,14 @@ describe('learning page redirects', () => {
     expect(terms.headers.get('x-middleware-next')).toBe('1')
   })
 
+  it('keeps the generated web app manifest public', async () => {
+    const response = await middleware(new Request('http://localhost/manifest.webmanifest'))
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('x-middleware-next')).toBe('1')
+    expect(config.matcher.at(-1)).toContain('webmanifest')
+  })
+
   it('routes the retired admin page through learning authentication', async () => {
     const response = await middleware(new Request('http://localhost/admin'))
 

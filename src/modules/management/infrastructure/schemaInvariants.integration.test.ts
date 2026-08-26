@@ -28,7 +28,7 @@ describe('management schema invariant indexes', () => {
 
   afterEach(async () => {
     client.close()
-    await rm(directory, { recursive: true, force: true })
+    await rm(directory, { recursive: true, force: true }).catch(() => undefined)
   })
 
   it('allows only one registration year', async () => {

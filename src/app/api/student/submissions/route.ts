@@ -5,10 +5,10 @@ import {
   assessmentSessions,
   classroomExams,
   learningUsers,
+  parentNotificationDeliveries,
   studentSubmissions,
 } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
-import { sendParentNotification } from '@/services/notification'
 import { and, desc, eq } from 'drizzle-orm'
 import { gradeAssessment } from '@/modules/assessment/domain/grading'
 import {
@@ -16,6 +16,11 @@ import {
   getAssessmentSessionAccess,
   parseAssessmentSnapshot,
 } from '@/modules/assessment/domain/session'
+import {
+  createParentNotificationDeliveryRow,
+  processParentNotificationDelivery,
+} from '@/modules/assessment/infrastructure/parentNotificationOutbox'
+import type { ParentNotificationStatus } from '@/services/notification'
 
 export const runtime = 'nodejs'
 
@@ -109,6 +114,20 @@ export async function POST(request: Request) {
   // Insert submission record
   const submissionId = crypto.randomUUID()
   const submittedAt = Math.floor(Date.now() / 1000)
+  const [notificationStudent] = session.source === 'lesson_practice'
+    ? await db.select({
+      parentEmail: learningUsers.parentEmail,
+      phoneNumber: learningUsers.phoneNumber,
+    }).from(learningUsers).where(eq(learningUsers.id, auth.session.id)).limit(1)
+    : []
+  const notificationDelivery = session.source === 'lesson_practice'
+    ? createParentNotificationDeliveryRow({
+      submissionId,
+      parentEmail: notificationStudent?.parentEmail,
+      phoneNumber: notificationStudent?.phoneNumber,
+      now: submittedAt,
+    })
+    : null
   try {
     await db.transaction(async (tx) => {
       const updated = await tx.update(assessmentSessions)
@@ -123,7 +142,7 @@ export async function POST(request: Request) {
         shapeKey: session.shapeKey,
         source: session.source,
         assessmentUnitKey: session.assessmentUnitKey,
-        exerciseId: null,
+        exerciseId: session.exerciseId,
         assignmentId: session.assignmentId,
         definitionVersionId: session.definitionVersionId,
         classroomExamId: session.classroomExamId,
@@ -142,6 +161,9 @@ export async function POST(request: Request) {
         remediationAttempts,
         parentNotified: 0,
       })
+      if (notificationDelivery) {
+        await tx.insert(parentNotificationDeliveries).values(notificationDelivery)
+      }
       await tx.delete(assessmentSessionDrafts).where(eq(assessmentSessionDrafts.sessionId, session.id))
     })
   } catch (error) {
@@ -151,42 +173,19 @@ export async function POST(request: Request) {
     throw error
   }
 
-  // Send parent notification for lesson_practice submissions (not remediation)
-  if (session.source === 'lesson_practice') {
+  let parentNotificationStatus: ParentNotificationStatus | 'not_applicable' = notificationDelivery?.status ?? 'not_applicable'
+  if (notificationDelivery?.status === 'queued') {
     try {
-      // Fetch student user data with parent contact info
-      const [student] = await db
-        .select()
-        .from(learningUsers)
-        .where(eq(learningUsers.id, auth.session.id))
-        .limit(1)
-
-      if (student && (student.parentEmail || student.phoneNumber)) {
-        const scorePercent = result.total > 0 ? Math.round((result.score / result.total) * 100) : 0
-        
-        const notificationResult = await sendParentNotification({
-          studentName: student.name,
-          studentEmail: student.email,
-          score: result.score,
-          total: result.total,
-          scorePercent,
-          weakTopics: result.weakTopics,
-          shapeKey: session.shapeKey,
-          parentEmail: student.parentEmail,
-          phoneNumber: student.phoneNumber,
-        })
-
-        // Update parentNotified flag if successful
-        if (notificationResult.success) {
-          await db
-            .update(studentSubmissions)
-            .set({ parentNotified: 1 })
-            .where(eq(studentSubmissions.id, submissionId))
-        }
-      }
-    } catch (error) {
-      console.error('[Notification] Error sending parent notification:', error)
-      // Don't fail the submission if notification fails
+      const delivery = await processParentNotificationDelivery({
+        deliveryId: notificationDelivery.id,
+        now: submittedAt,
+      })
+      parentNotificationStatus = delivery.status ?? 'queued'
+    } catch {
+      // Submission success is independent of the provider. The durable queued
+      // row remains available for retry and no child/parent PII is logged.
+      console.error('[notification] queued delivery could not be processed')
+      parentNotificationStatus = 'queued'
     }
   }
 
@@ -195,5 +194,6 @@ export async function POST(request: Request) {
     submissionId,
     result: resultReleaseState === 'hidden' ? null : result,
     resultPending: resultReleaseState === 'hidden',
+    parentNotificationStatus,
   })
 }

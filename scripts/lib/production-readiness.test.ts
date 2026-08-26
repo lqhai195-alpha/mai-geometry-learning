@@ -43,7 +43,7 @@ describe('production release gate', () => {
 
     expect(errors.some((error) => error.includes('NEXT_PUBLIC_APP_MODE'))).toBe(true)
     expect(errors.some((error) => error.includes('database production'))).toBe(true)
-    expect(errors.some((error) => error.includes('sao lưu'))).toBe(false)
+    expect(errors.some((error) => error.includes('sao lưu'))).toBe(true)
     expect(errors.some((error) => error.includes('Bài cube'))).toBe(true)
   })
 })

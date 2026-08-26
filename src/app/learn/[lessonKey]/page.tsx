@@ -11,7 +11,7 @@ import { isInteractiveLessonKey } from '@/modules/learning/presentation/interact
 
 type PageProps = {
   params: Promise<{ lessonKey: string }>
-  searchParams: Promise<{ step?: string; section?: string; assignment?: string }>
+  searchParams: Promise<{ step?: string; section?: string; tab?: string; assignment?: string }>
 }
 
 export default async function CoreLessonPage({ params, searchParams }: PageProps) {
@@ -21,10 +21,11 @@ export default async function CoreLessonPage({ params, searchParams }: PageProps
   if (!lesson) notFound()
   const user = await getSignedLearningSession()
   if (!isPublicPreview() && !user) {
-    const next = `/learn/${lessonKey}${query.step || query.section || query.assignment
+    const next = `/learn/${lessonKey}${query.step || query.section || query.tab || query.assignment
       ? `?${new URLSearchParams({
           ...(query.step ? { step: query.step } : {}),
           ...(query.section ? { section: query.section } : {}),
+          ...(query.tab ? { tab: query.tab } : {}),
           ...(query.assignment ? { assignment: query.assignment } : {}),
         }).toString()}`
       : ''}`
@@ -39,6 +40,7 @@ export default async function CoreLessonPage({ params, searchParams }: PageProps
           lesson={lesson}
           requestedStepId={query.step}
           requestedSectionId={query.section}
+          requestedTabId={query.tab}
           assignmentId={query.assignment}
           user={user}
         />
@@ -53,6 +55,7 @@ export default async function CoreLessonPage({ params, searchParams }: PageProps
           lesson={lesson}
           requestedStepId={query.step}
           requestedSectionId={query.section}
+          requestedTabId={query.tab}
           assignmentId={query.assignment}
           user={user}
         />
