@@ -8,6 +8,10 @@ export type ManagementApplicationErrorCode =
   | 'USERNAME_EXISTS'
   | 'INVITE_UNAVAILABLE'
   | 'RESOURCE_CONFLICT'
+  | 'CLASSROOM_OWNER_REQUIRED'
+  | 'CLASSROOM_OWNER_INVALID'
+  | 'CLASSROOM_CODE_UNAVAILABLE'
+  | 'CLASSROOM_NAME_EXISTS'
 
 export class ManagementApplicationError extends Error {
   constructor(

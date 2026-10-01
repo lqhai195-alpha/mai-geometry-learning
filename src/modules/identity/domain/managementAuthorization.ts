@@ -1,4 +1,4 @@
-import type { LearningRole } from '@/lib/learningAuth'
+import type { LearningRole } from './session'
 
 export function canAccessManagement(actor: { role: LearningRole; mustChangePassword: boolean }): boolean {
   return !actor.mustChangePassword && (actor.role === 'admin' || actor.role === 'teacher')

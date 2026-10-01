@@ -13,7 +13,7 @@ import {
   studentSubmissions,
   teacherProfiles,
 } from '@/db/schema'
-import type { LearningSession } from '@/lib/learningAuth'
+import type { LearningSession } from '@/modules/identity/domain/session'
 import { formatTeacherName, isTeacherTitle } from '@/lib/teacherIdentity'
 import { formatVietnamMobileNumber } from '@/lib/vietnamPhone'
 import { getStudentAssessmentSummaries } from '@/modules/assessment/infrastructure/practiceMetricsRepository'

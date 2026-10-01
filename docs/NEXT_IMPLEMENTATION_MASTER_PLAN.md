@@ -508,7 +508,7 @@ Quy trình mỗi migration:
 | B-018 | P1 | B-004 | Question-bank semantic/provenance review | `not-started` | Reviewed corpus report |
 | B-019 | P1 | B-018 | Versioned 4/4/2 blueprint | `not-started` | Distribution/session tests |
 | B-020 | P2 | — | Public manifest | `not-started` | Unauthenticated 200 E2E |
-| B-021 | P2 | — | Display-name helper | `not-started` | Vietnamese name unit tests |
+| B-021 | P2 | — | Display-name helper | `verified` | `src/lib/displayName.test.ts` + typecheck |
 | B-022 | P2 | — | Management V2 audit profile | `not-started` | Repro command + smoke |
 | B-023 | P2 | B-022 | Management responsive/a11y | `not-started` | Visual/a11y evidence |
 | B-024 | P1 | B-003..B-023 | Full Playwright/visual CI | `not-started` | CI artifacts |

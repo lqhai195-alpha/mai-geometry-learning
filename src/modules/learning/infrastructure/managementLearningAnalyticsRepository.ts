@@ -9,7 +9,7 @@ import {
   studentProfiles,
   studentSubmissions,
 } from '@/db/schema'
-import type { LearningSession } from '@/lib/learningAuth'
+import type { LearningSession } from '@/modules/identity/domain/session'
 import { canManageStudent } from '@/modules/identity/domain/managementAuthorization'
 import { findCurrentAcademicYear } from '@/modules/management/infrastructure/managementV2Repository'
 import {

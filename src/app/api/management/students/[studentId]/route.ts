@@ -16,8 +16,10 @@ import {
   studentProfiles,
   studentSubmissions,
 } from '@/db/schema'
-import { findLearningUserByUsername, requireLearningRole } from '@/lib/learningAuth'
-import { getManagedStudentDetails } from '@/modules/identity/infrastructure/managementRepository'
+import { getLearningSession, requireLearningRole } from '@/lib/learningAuth'
+import { updateManagedStudentAccount } from '@/modules/identity/application/managedStudentAccounts'
+import { ManagedAccountError } from '@/modules/identity/application/managedAccountError'
+import { loadManagedStudentForActor } from '@/modules/identity/application/managementQueries'
 import { canAccessManagement } from '@/modules/identity/domain/managementAuthorization'
 import { canPermanentlyDeleteAccount, permanentDeletionAvailableAt } from '@/modules/identity/domain/accountLifecycle'
 import { getPracticalMediaStorage } from '@/modules/practical-project/infrastructure/mediaStorageFactory'
@@ -37,17 +39,11 @@ const updateSchema = z.object({
 const deleteSchema = z.object({ confirmation: z.string().trim().min(1).max(80) })
 
 export async function GET(_request: Request, context: Context) {
-  const auth = await requireLearningRole()
-  if (!auth.ok) return NextResponse.json({ error: 'Bạn cần đăng nhập.' }, { status: 401 })
-  if (!canAccessManagement(auth.session)) {
-    return NextResponse.json({ error: 'Tài khoản này không có quyền xem học sinh.' }, { status: 403 })
-  }
-
   const { studentId } = await context.params
-  const details = await getManagedStudentDetails(auth.session, studentId)
-  if (details === 'forbidden') return NextResponse.json({ error: 'Học sinh này không thuộc phạm vi quản lý.' }, { status: 403 })
-  if (!details) return NextResponse.json({ error: 'Không tìm thấy học sinh.' }, { status: 404 })
-  return NextResponse.json({ details })
+  const result = await loadManagedStudentForActor(await getLearningSession(), studentId)
+  return result.ok
+    ? NextResponse.json({ details: result.value })
+    : NextResponse.json({ error: result.error }, { status: result.status })
 }
 
 export async function PATCH(request: Request, context: Context) {
@@ -72,37 +68,12 @@ export async function PATCH(request: Request, context: Context) {
   const parsed = updateSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: 'Thông tin học sinh không hợp lệ.' }, { status: 400 })
   const { studentId } = await context.params
-  const [target] = await db.select({ id: learningUsers.id }).from(learningUsers)
-    .where(and(eq(learningUsers.id, studentId), eq(learningUsers.role, 'student'))).limit(1)
-  if (!target) return NextResponse.json({ error: 'Không tìm thấy học sinh.' }, { status: 404 })
-
-  const duplicate = await findLearningUserByUsername(parsed.data.username)
-  if (duplicate && duplicate.id !== studentId) {
-    return NextResponse.json({ error: 'Tên đăng nhập này đã tồn tại.' }, { status: 409 })
+  try {
+    return NextResponse.json({ student: await updateManagedStudentAccount(auth.session.id, studentId, parsed.data) })
+  } catch (error) {
+    if (error instanceof ManagedAccountError) return NextResponse.json({ error: error.message }, { status: error.status })
+    throw error
   }
-  const normalizedName = parsed.data.name.replace(/\s+/g, ' ')
-  await db.transaction(async (tx) => {
-    await tx.update(learningUsers).set({
-      name: normalizedName,
-      username: parsed.data.username,
-      email: `${parsed.data.username}@student.local.invalid`,
-    }).where(eq(learningUsers.id, studentId))
-    await tx.insert(adminAuditEvents).values({
-      id: crypto.randomUUID(),
-      actorId: auth.session.id,
-      targetUserId: studentId,
-      action: 'student_account_updated',
-      metadata: JSON.stringify({ username: parsed.data.username }),
-    })
-  })
-
-  return NextResponse.json({
-    student: {
-      id: studentId,
-      name: normalizedName,
-      username: parsed.data.username,
-    },
-  })
 }
 
 export async function DELETE(request: Request, context: Context) {
