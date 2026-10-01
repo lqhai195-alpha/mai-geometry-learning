@@ -1,0 +1,34 @@
+# Bàn giao duyệt kho đề trên product
+
+## Trạng thái trước khi cô Mai kiểm tra
+
+- Kho cục bộ sau khi seed: 169 câu không do AI tạo đang ở trạng thái `published`; 1.631 câu gắn cờ AI ở trạng thái `archived`.
+- `published` chỉ là trạng thái kỹ thuật. Chưa có xác nhận duyệt toán học và sư phạm của cô Mai cho 169 câu.
+- 34 câu có nguồn PDF ngoài phần ví dụ mở đầu đã được đối chiếu trong [báo cáo kiểm tra](QUESTION_BANK_PDF_AUDIT_2026-09-30.md). Các câu tự biên còn lại cần cô Mai duyệt riêng.
+- Chưa triển khai product trong đợt bàn giao này. Số liệu trên product cần kiểm tra lại sau khi chạy migration `0023_archive_ai_question_bank` và seed cho môi trường đó.
+
+## Tài liệu đối chiếu
+
+Chín PDF hiệu đính nằm tại `../Kho đề/Bản hiệu đính 2026-09-30/` tính từ gốc repo. PDF gốc nằm ở thư mục cha và được giữ nguyên. Mỗi bản hiệu đính đặt câu, đáp án và lời giải đã sửa ở đầu tập; vùng sai trong trang gốc có chỉ dẫn đối chiếu.
+
+| Hình khối | PDF hiệu đính |
+| --- | --- |
+| Hình hộp chữ nhật | `BAI TAP HH CHU NHAT.pdf` |
+| Hình lập phương | `BAI TAP HINH LAP PHUONG.pdf` |
+| Lăng trụ đứng tam giác | `BAI TAP LANG TRU DUNG TAM GIAC.pdf` |
+| Lăng trụ đứng tứ giác | `BAI TAP LANG TRU DUNG TU GIAC.pdf` |
+| Chóp tam giác đều | `BAI TAP HINH CHOP TAM GIAC DEU.pdf` |
+| Chóp tứ giác đều | `BAI TAP HINH CHOP TU GIAC DEU.pdf` |
+| Hình trụ | `BT HINH TRU.pdf` |
+| Hình nón | `BT HINH NON.pdf` |
+| Hình cầu | `BT HINH CAU.pdf` |
+
+## Cách cô Mai kiểm tra trên product
+
+1. Mở phần Luyện tập của từng hình khối, làm thử các câu và xem đáp án, lời giải, đơn vị và hình minh họa.
+2. Đối chiếu câu có nguồn PDF với bản hiệu đính, đặc biệt 27 mục sửa hoặc bổ sung trong báo cáo. Kiểm tra thêm 4 hình vẽ lại: lều, thùng rác, Xích đạo và bồn hai đầu nửa cầu.
+3. Rà soát các câu tự biên về độ chính xác, cách diễn đạt, mức độ khó và đáp án nhiều lựa chọn. Ghi lại ID câu và nội dung cần sửa.
+4. Xác nhận không có câu gắn cờ AI xuất hiện trong Luyện tập, Tự luyện, đề kiểm tra và bài luyện lại.
+5. Chỉ ghi nhận đã duyệt khi có danh sách câu, phiên bản nội dung, người duyệt và ngày duyệt. Câu được sửa sau duyệt cần được duyệt lại.
+
+Trạng thái bàn giao: **chờ cô Mai kiểm tra trên product**.
