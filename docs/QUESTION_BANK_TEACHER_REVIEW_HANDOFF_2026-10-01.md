@@ -3,9 +3,9 @@
 ## Trạng thái trước khi cô Mai kiểm tra
 
 - Kho cục bộ sau khi seed: 169 câu không do AI tạo đang ở trạng thái `published`; 1.631 câu gắn cờ AI ở trạng thái `archived`.
-- `published` chỉ là trạng thái kỹ thuật. Chưa có xác nhận duyệt toán học và sư phạm của cô Mai cho 169 câu.
+- Chủ dự án đã duyệt đưa nội dung hiện tại lên product ngày 01/10/2026. Cô Mai sẽ kiểm tra và đề xuất cập nhật 169 câu ở đợt sau; không ghi nhận đây là kết quả duyệt sư phạm của cô Mai.
 - 34 câu có nguồn PDF ngoài phần ví dụ mở đầu đã được đối chiếu trong [báo cáo kiểm tra](QUESTION_BANK_PDF_AUDIT_2026-09-30.md). Các câu tự biên còn lại cần cô Mai duyệt riêng.
-- Chưa triển khai product trong đợt bàn giao này. Số liệu trên product cần kiểm tra lại sau khi chạy migration `0023_archive_ai_question_bank` và seed cho môi trường đó.
+- Số liệu trên product cần kiểm tra lại sau khi chạy migration `0023_archive_ai_question_bank` và seed cho môi trường đó.
 
 ## Tài liệu đối chiếu
 
@@ -31,4 +31,4 @@ Chín PDF hiệu đính nằm tại `../Kho đề/Bản hiệu đính 2026-
 4. Xác nhận không có câu gắn cờ AI xuất hiện trong Luyện tập, Tự luyện, đề kiểm tra và bài luyện lại.
 5. Chỉ ghi nhận đã duyệt khi có danh sách câu, phiên bản nội dung, người duyệt và ngày duyệt. Câu được sửa sau duyệt cần được duyệt lại.
 
-Trạng thái bàn giao: **chờ cô Mai kiểm tra trên product**.
+Trạng thái bàn giao: **chủ dự án đã duyệt phát hành nội dung hiện tại; cô Mai kiểm tra trên product ở đợt sau**.
