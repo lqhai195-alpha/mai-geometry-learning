@@ -6,26 +6,7 @@ import { PracticePanel } from '@/components/geo-ai/educational/PracticePanel'
 import { useStudentSession } from '@/components/student/StudentChrome'
 import type { CoreLessonKey, LessonBand } from '@/modules/curriculum/domain/lesson'
 import type { PracticeTopicCode, QuestionDifficulty } from '@/modules/assessment/domain/question'
-
-type PracticeCatalog = {
-  grades: Array<{ band: LessonBand; label: string; title: string; description: string }>
-  lessons: Array<{
-    key: CoreLessonKey
-    title: string
-    shortTitle: string
-    band: LessonBand
-    description: string
-    practice: {
-      attemptCount: number
-      latestScore: number | null
-      latestTotal: number | null
-      latestAt: number | null
-      bestScore10: number | null
-    }
-  }>
-  activeSession: { id: string; shapeKey: CoreLessonKey; assessmentUnitKey: string | null; answeredCount: number; updatedAt: number } | null
-  recentAttempts: Array<{ id: string; shapeKey: CoreLessonKey; score: number; total: number; createdAt: number }>
-}
+import { abandonPracticeSession, loadPracticeCatalog, type PracticeCatalog } from './practiceApi'
 
 function formatDate(timestamp: number) {
   return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(timestamp * 1000))
@@ -75,11 +56,9 @@ export function SelfPracticeWorkspace({
     setLoading(true)
     setError(null)
     try {
-      const response = await fetch('/api/student/practice', { cache: 'no-store' })
-      const data = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(data.error ?? 'Chưa tải được không gian luyện tập.')
-      setCatalog(data as PracticeCatalog)
-      const activeLesson = (data as PracticeCatalog).lessons.find((lesson) => lesson.key === (data as PracticeCatalog).activeSession?.shapeKey)
+      const data = await loadPracticeCatalog()
+      setCatalog(data)
+      const activeLesson = data.lessons.find((lesson) => lesson.key === data.activeSession?.shapeKey)
       if (activeLesson) setActiveBand(activeLesson.band)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Chưa tải được không gian luyện tập.')
@@ -113,9 +92,7 @@ export function SelfPracticeWorkspace({
     setBusy(true)
     setError(null)
     try {
-      const response = await fetch(`/api/student/assessment-sessions/${catalog.activeSession.id}/abandon`, { method: 'POST' })
-      const data = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(data.error ?? 'Chưa thể tạo lượt mới.')
+      await abandonPracticeSession(catalog.activeSession.id)
       const params = new URLSearchParams({ lesson: pendingLesson })
       if (practiceTopic !== 'all') params.set('topic', practiceTopic)
       if (practiceDifficulty !== 'balanced') params.set('difficulty', practiceDifficulty)
