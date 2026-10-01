@@ -5,12 +5,10 @@ import Link from 'next/link'
 import { motion } from 'motion/react'
 import type { LearningDashboardData } from '@/modules/classroom/domain/models'
 import type { CoreLessonSummary } from '@/modules/curriculum/domain/lesson'
-import {
-  LEARNING_PATH_GRADES,
-  lessonsInLearningPathGrade,
-  orderLearningPathLessons,
-} from '@/modules/curriculum/domain/learningPath'
+import { LEARNING_PATH_GRADES, lessonsInLearningPathGrade } from '@/modules/curriculum/domain/learningPath'
 import { LessonShapeGlyph } from './LessonShapeGlyph'
+import { loadDashboardData } from './dashboardData'
+import { displayNameForGreeting } from '@/lib/displayName'
 
 function todayLabel(): string {
   const value = new Intl.DateTimeFormat('vi-VN', {
@@ -38,11 +36,6 @@ function roleHeadline(role: LearningDashboardData['role']): string {
   if (role === 'admin') return 'hôm nay cần xử lý gì?'
   if (role === 'teacher') return 'lớp mình cần gì hôm nay?'
   return 'hôm nay học gì?'
-}
-
-function greetingName(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean)
-  return words.length > 3 ? words.slice(-2).join(' ') : name
 }
 
 function scorePercent(score: number, total: number): number {
@@ -139,18 +132,9 @@ export function LearningDashboard() {
     setLoading(true)
     setError(null)
     try {
-      const [dashboardResponse, curriculumResponse] = await Promise.all([
-        fetch('/api/dashboard', { cache: 'no-store' }),
-        fetch('/api/curriculum/lessons', { cache: 'no-store' }),
-      ])
-      const [dashboardData, curriculumData] = await Promise.all([
-        dashboardResponse.json(),
-        curriculumResponse.json(),
-      ])
-      if (!dashboardResponse.ok) throw new Error(dashboardData.error ?? 'Không tải được không gian học tập.')
-      if (!curriculumResponse.ok) throw new Error(curriculumData.error ?? 'Không tải được bài học.')
-      setDashboard(dashboardData.dashboard)
-      setLessons(orderLearningPathLessons(curriculumData.lessons ?? []))
+      const data = await loadDashboardData()
+      setDashboard(data.dashboard)
+      setLessons(data.lessons)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Không tải được không gian học tập.')
     } finally {
@@ -206,7 +190,7 @@ export function LearningDashboard() {
       >
         <div className="learning-home-intro">
           <p className="learning-home-kicker">{todayLabel()} · {roleLabel(dashboard.role)}</p>
-          <h1><span>Chào <em title={dashboard.name}>{greetingName(dashboard.name)}</em>,</span><span>{roleHeadline(dashboard.role)}</span></h1>
+          <h1><span>Chào <em title={dashboard.name}>{displayNameForGreeting(dashboard.name)}</em>,</span><span>{roleHeadline(dashboard.role)}</span></h1>
           <p>{rolePrompt(dashboard.role)}</p>
           <dl className="learning-home-pulse" data-count={dashboard.stats.length} data-role={dashboard.role} aria-label="Tổng quan học tập">
             {dashboard.stats.map((stat) => {

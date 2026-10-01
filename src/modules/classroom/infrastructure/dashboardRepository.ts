@@ -10,7 +10,7 @@ import {
   studentSubmissions,
   teacherProfiles,
 } from '@/db/schema'
-import type { LearningSession } from '@/lib/learningAuth'
+import type { LearningSession } from '@/modules/identity/domain/session'
 import { formatTeacherName, isTeacherTitle } from '@/lib/teacherIdentity'
 import { vietnamMobileContact } from '@/lib/vietnamPhone'
 import { averageStudentScores } from '@/modules/assessment/domain/practiceMetrics'
