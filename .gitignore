@@ -35,6 +35,7 @@ yarn-error.log*
 
 # testing
 /coverage
+__pycache__/
 /.playwright-cli/
 /output/playwright/
 /output/imagegen/
