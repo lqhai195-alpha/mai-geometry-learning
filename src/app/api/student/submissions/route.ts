@@ -20,6 +20,7 @@ import {
   createParentNotificationDeliveryRow,
   processParentNotificationDelivery,
 } from '@/modules/assessment/infrastructure/parentNotificationOutbox'
+import { finalizeExpiredLessonPracticeSession } from '@/modules/assessment/infrastructure/lessonPracticeSubmission'
 import type { ParentNotificationStatus } from '@/services/notification'
 
 export const runtime = 'nodejs'
@@ -70,6 +71,10 @@ export async function POST(request: Request) {
     })
   }
   if (sessionAccess === 'expired') {
+    if (session.source === 'lesson_practice') {
+      const finalized = await finalizeExpiredLessonPracticeSession(session, Math.floor(Date.now() / 1000))
+      if (finalized) return NextResponse.json({ ok: true, autoSubmitted: true, ...finalized })
+    }
     await db.update(assessmentSessions).set({ status: 'expired' }).where(eq(assessmentSessions.id, session.id))
     return NextResponse.json({ error: 'Phiên làm bài đã hết hạn. Hãy bắt đầu lượt mới.' }, { status: 410 })
   }

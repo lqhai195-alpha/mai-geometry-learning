@@ -26,6 +26,7 @@ describe('assessment session snapshot', () => {
     expect(getAssessmentSessionState({ status: 'active', expiresAt: 999, now: 100 })).toBe('active')
     expect(getAssessmentSessionState({ source: 'self_practice', status: 'active', expiresAt: 99, now: 100 })).toBe('active')
     expect(getAssessmentSessionState({ source: 'classroom_exam', status: 'active', expiresAt: 999, deadlineAt: 100, now: 100 })).toBe('expired')
+    expect(getAssessmentSessionState({ source: 'lesson_practice', status: 'active', expiresAt: 999, deadlineAt: 100, now: 100 })).toBe('expired')
   })
 
   it('hides sessions owned by another student', () => {
