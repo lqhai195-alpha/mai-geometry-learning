@@ -7,7 +7,7 @@ import {
   classrooms,
   studentSubmissions,
 } from '@/db/schema'
-import type { LearningSession } from '@/lib/learningAuth'
+import type { LearningSession } from '@/modules/identity/domain/session'
 import { classroomExamEffectiveStatus } from '../domain/exam'
 
 export async function findManagedClassroom(session: LearningSession, classroomId: string) {

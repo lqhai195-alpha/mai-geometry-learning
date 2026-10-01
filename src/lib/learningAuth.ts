@@ -1,35 +1,26 @@
-import { createHmac, pbkdf2Sync, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createHmac } from 'node:crypto'
 import { cookies } from 'next/headers'
 import { eq } from 'drizzle-orm'
 import { db, isDbConfigured } from '@/db/client'
-import { learningUsers, teacherProfiles, type LearningUserRow } from '@/db/schema'
+import { learningUsers } from '@/db/schema'
 import {
   getSessionSecret,
   LEARNING_SESSION_COOKIE,
   LEARNING_SESSION_MAX_AGE_SECONDS,
 } from '@/core/security/sessionConfig'
-import { formatTeacherName, isTeacherTitle, type TeacherTitle } from './teacherIdentity'
+import { isTeacherTitle } from './teacherIdentity'
+import { findLearningUserByUsername, publicUser } from '@/modules/identity/infrastructure/learningUserRepository'
+import { hashPassword, verifyPassword } from '@/modules/identity/infrastructure/password'
+import { sessionMatchesUser, type LearningRole, type LearningSession } from '@/modules/identity/domain/session'
 
-export type LearningRole = 'admin' | 'teacher' | 'student'
-
-export type LearningSession = {
-  id: string
-  name: string
-  username: string
-  role: LearningRole
-  teacherTitle: TeacherTitle | null
-  passwordVersion: number
-  mustChangePassword: boolean
-}
+export { hashPassword, verifyPassword, findLearningUserByUsername, publicUser, sessionMatchesUser }
+export type { LearningRole, LearningSession }
 
 type CachedLearningSession = {
   expiresAt: number
   user: LearningSession
 }
 
-const PASSWORD_HASH_SCHEME = 'pbkdf2-sha256'
-const PASSWORD_HASH_ITERATIONS = 100_000
-const LEGACY_PASSWORD_HASH_ITERATIONS = 120_000
 const SESSION_VALIDATION_CACHE_TTL_MS = 5_000
 const SESSION_VALIDATION_CACHE_MAX_ENTRIES = 128
 const sessionValidationCache = new Map<string, CachedLearningSession>()
@@ -43,37 +34,6 @@ function sign(payload: string) {
   const secret = getSessionSecret()
   if (!secret) throw new Error('AUTH_SECRET must contain at least 32 characters.')
   return createHmac('sha256', secret).update(payload).digest('base64url')
-}
-
-export function hashPassword(password: string) {
-  const salt = randomBytes(16).toString('base64url')
-  const hash = pbkdf2Sync(password, salt, PASSWORD_HASH_ITERATIONS, 32, 'sha256').toString('base64url')
-  return `${PASSWORD_HASH_SCHEME}$${PASSWORD_HASH_ITERATIONS}$${salt}$${hash}`
-}
-
-export function verifyPassword(password: string, stored: string) {
-  const versioned = stored.split('$')
-  const legacy = stored.split('.')
-  const isVersioned = versioned.length === 4 && versioned[0] === PASSWORD_HASH_SCHEME
-  const iterations = isVersioned ? Number(versioned[1]) : LEGACY_PASSWORD_HASH_ITERATIONS
-  const salt = isVersioned ? versioned[2] : legacy[0]
-  const hash = isVersioned ? versioned[3] : legacy[1]
-  if (!salt || !hash || !Number.isSafeInteger(iterations) || iterations < 1) return false
-
-  try {
-    const next = pbkdf2Sync(password, salt, iterations, 32, 'sha256')
-    const original = Buffer.from(hash, 'base64url')
-    return original.length === next.length && timingSafeEqual(original, next)
-  } catch {
-    // Legacy hashes above a runtime's PBKDF2 limit must be reset by an admin.
-    return false
-  }
-}
-
-export function sessionMatchesUser(session: LearningSession, user: Pick<LearningUserRow, 'role' | 'status' | 'passwordVersion'>): boolean {
-  return user.role === session.role
-    && user.status === 'active'
-    && user.passwordVersion === session.passwordVersion
 }
 
 export function createSessionToken(user: LearningSession) {
@@ -203,33 +163,4 @@ export async function requireLearningRole(role?: LearningRole) {
   if (session.role === 'admin' && role !== 'student') return { ok: true as const, status: 200 as const, session }
   if (role && session.role !== role) return { ok: false as const, status: 403 as const, session }
   return { ok: true as const, status: 200 as const, session }
-}
-
-export async function publicUser(row: Pick<LearningUserRow, 'id' | 'name' | 'username' | 'role' | 'passwordVersion' | 'mustChangePassword'>): Promise<LearningSession> {
-  const teacherTitle = row.role === 'teacher' && isDbConfigured()
-    ? (await db.select({ teacherTitle: teacherProfiles.teacherTitle })
-        .from(teacherProfiles)
-        .where(eq(teacherProfiles.userId, row.id))
-        .limit(1))[0]?.teacherTitle
-    : null
-  const normalizedTeacherTitle = isTeacherTitle(teacherTitle) ? teacherTitle : null
-  return {
-    id: row.id,
-    name: row.role === 'teacher' ? formatTeacherName(row.name, normalizedTeacherTitle) : row.name,
-    username: row.username,
-    role: row.role as LearningRole,
-    teacherTitle: normalizedTeacherTitle,
-    passwordVersion: row.passwordVersion,
-    mustChangePassword: Boolean(row.mustChangePassword),
-  }
-}
-
-export async function findLearningUserByUsername(username: string) {
-  if (!isDbConfigured()) return null
-  const [user] = await db
-    .select()
-    .from(learningUsers)
-    .where(eq(learningUsers.username, username.toLowerCase()))
-    .limit(1)
-  return user ?? null
 }

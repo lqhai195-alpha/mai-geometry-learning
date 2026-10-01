@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { GeometryBrandMark } from '@/components/brand/GeometryBrandMark'
 import { AuthRolePanel, type LearningUser } from './AuthRolePanel'
+import { loadLearningUser } from '@/components/auth/authApi'
 
 const PREVIEW_MODE = process.env.NEXT_PUBLIC_APP_MODE === 'preview'
 
@@ -16,9 +17,8 @@ export function LearningAuthGate({ children }: { children: ReactNode }) {
       return
     }
 
-    fetch('/api/auth/me', { cache: 'no-store' })
-      .then((res) => res.ok ? res.json() : { user: null })
-      .then((data) => setUser(data.user ?? null))
+    loadLearningUser()
+      .then((nextUser) => setUser(nextUser))
       .catch(() => setUser(null))
       .finally(() => setLoading(false))
 

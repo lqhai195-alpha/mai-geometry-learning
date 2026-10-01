@@ -8,7 +8,7 @@ import {
   classrooms,
   studentSubmissions,
 } from '@/db/schema'
-import type { LearningSession } from '@/lib/learningAuth'
+import type { LearningSession } from '@/modules/identity/domain/session'
 import { parseClassroomExamShapeKeys } from '../domain/exam'
 import { reconcileClassroomExam } from './examRepository'
 import { finalizeExpiredExamSessions } from './examSubmission'

@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { db, isDbConfigured } from '@/db/client'
-import { findLearningUserByUsername, publicUser, setLearningCookie, verifyPassword } from '@/lib/learningAuth'
+import { isDbConfigured } from '@/db/client'
+import { setLearningCookie } from '@/lib/learningAuth'
 import { isSessionSecurityConfigured } from '@/core/security/sessionConfig'
 import { consumeRateLimit, requestClientKey } from '@/core/security/rateLimit'
+import { authenticateLearningUser } from '@/modules/identity/application/loginUser'
 
 export const runtime = 'nodejs'
 
@@ -33,16 +34,14 @@ export async function POST(request: Request) {
     )
   }
 
-  const user = await findLearningUserByUsername(identifier)
-  const now = Math.floor(Date.now() / 1000)
-  if (!user
-    || user.status !== 'active'
-    || (user.temporaryPasswordExpiresAt !== null && user.temporaryPasswordExpiresAt <= now)
-    || !verifyPassword(parsed.data.password, user.passwordHash)) {
+  const session = await authenticateLearningUser({
+    identifier,
+    password: parsed.data.password,
+  })
+  if (!session) {
     return NextResponse.json({ error: 'Sai tên đăng nhập hoặc mật khẩu.' }, { status: 401 })
   }
 
-  const session = await publicUser(user)
   await setLearningCookie(session)
   return NextResponse.json({ user: session })
 }

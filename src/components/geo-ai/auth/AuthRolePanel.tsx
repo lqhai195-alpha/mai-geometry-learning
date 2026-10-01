@@ -5,36 +5,22 @@ import { AccountContactPanel } from '@/components/account/AccountContactPanel'
 import { StudentLearningRecordTrigger } from '@/components/learning/StudentLearningRecordTrigger'
 import { ColorThemeSelector } from '@/components/theme/ColorThemeSelector'
 import { safeNextPath } from '@/lib/safeNextPath'
+import {
+  changeLearningPassword,
+  isEnrollmentCredential,
+  loadLearningUser,
+  lookupTeacherEnrollment,
+  logoutLearningUser,
+  normalizeEnrollmentCredential,
+  submitAuth,
+  type LearningUser,
+  type TeacherLookupResult,
+} from '@/components/auth/authApi'
 
-export type LearningUser = {
-  id: string
-  name: string
-  username: string
-  role: 'admin' | 'teacher' | 'student'
-  mustChangePassword: boolean
-}
+export type { LearningUser } from '@/components/auth/authApi'
 
-type EnrollmentClassroom = {
-  id: string
-  name: string
-  gradeLevel: number
-}
-
-type TeacherLookup = {
+type TeacherLookup = TeacherLookupResult & {
   status: 'idle' | 'loading' | 'found' | 'missing' | 'unavailable'
-  name?: string
-  academicYearLabel?: string
-  classrooms: EnrollmentClassroom[]
-  classSelectionEnabled: boolean
-}
-
-function normalizeEnrollmentCredential(value: string): string {
-  const trimmed = value.trim()
-  return /^[\d\s-]+$/.test(trimmed) ? trimmed.replace(/[\s-]+/g, '') : trimmed
-}
-
-function isEnrollmentCredential(value: string): boolean {
-  return /^\d{4}$/.test(value) || /^mai_inv_[A-Za-z0-9_-]{43}$/.test(value)
 }
 
 function ManagementIcon() {
@@ -105,33 +91,21 @@ export function AuthRolePanel({
       setTeacherLookup({ status: 'loading', classrooms: [], classSelectionEnabled: false })
       setClassroomId('')
       try {
-        const response = await fetch('/api/auth/enrollment-options', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ teacherInvite: normalizedCode }),
-          signal: controller.signal,
-        })
-        const data = await response.json().catch(() => ({}))
-        if (!response.ok) {
-          setTeacherLookup({
-            status: data.code === 'REGISTRATION_YEAR_NOT_CONFIGURED' ? 'unavailable' : 'missing',
-            classrooms: [],
-            classSelectionEnabled: false,
-          })
-          return
-        }
-        const classrooms = Array.isArray(data.classrooms) ? data.classrooms : []
+        const result = await lookupTeacherEnrollment(normalizedCode, { signal: controller.signal })
+        const classrooms = result.classrooms
         setTeacherLookup({
           status: 'found',
-          name: data.teacher?.displayName,
-          academicYearLabel: data.academicYear?.label,
+          name: result.name,
+          academicYearLabel: result.academicYearLabel,
           classrooms,
-          classSelectionEnabled: data.classSelectionEnabled === true,
+          classSelectionEnabled: result.classSelectionEnabled,
         })
-        if (classrooms.length === 1) setClassroomId(classrooms[0].id)
+        const [onlyClassroom] = classrooms
+        if (onlyClassroom) setClassroomId(onlyClassroom.id)
       } catch (reason) {
         if (!(reason instanceof DOMException && reason.name === 'AbortError')) {
-          setTeacherLookup({ status: 'missing', classrooms: [], classSelectionEnabled: false })
+          const code = reason && typeof reason === 'object' && 'code' in reason ? reason.code : undefined
+          setTeacherLookup({ status: code === 'REGISTRATION_YEAR_NOT_CONFIGURED' ? 'unavailable' : 'missing', classrooms: [], classSelectionEnabled: false })
         }
       }
     }, 400)
@@ -152,18 +126,9 @@ export function AuthRolePanel({
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch(`/api/auth/${mode}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(
-          mode === 'login' 
-            ? { identifier: username, password }
-            : { name, username, password, passwordConfirmation, teacherInvite: normalizeEnrollmentCredential(teacherCode), classroomId: classroomId || null }
-        ),
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'Không đăng nhập được.')
-      const nextUser = data.user as LearningUser
+      const nextUser = await submitAuth(mode, mode === 'login'
+        ? { identifier: username, password }
+        : { name, username, password, passwordConfirmation, teacherInvite: normalizeEnrollmentCredential(teacherCode), classroomId: classroomId || null })
       notifyLearningAuthChange(nextUser)
       const destination = nextUser.mustChangePassword
         ? '/change-password'
@@ -177,7 +142,7 @@ export function AuthRolePanel({
   }
 
   async function logout() {
-    await fetch('/api/auth/logout', { method: 'POST' })
+    await logoutLearningUser()
     changeUser(null)
     window.location.assign('/')
   }
@@ -186,13 +151,7 @@ export function AuthRolePanel({
     setLoading(true)
     setError(null)
     try {
-      const response = await fetch('/api/auth/change-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: newPassword }),
-      })
-      const data = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(data.error ?? 'Không đổi được mật khẩu.')
+      await changeLearningPassword(newPassword)
       setNewPassword('')
       const nextUser = { ...user!, mustChangePassword: false }
       notifyLearningAuthChange(nextUser)
