@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-label="Gấp theo các đường nét đứt">
+  <defs><linearGradient id="wall" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#6eb0a7"/><stop offset="1" stop-color="#43877f"/></linearGradient></defs>
+  <rect width="640" height="420" rx="18" fill="#fbfaf6"/>
+  <g stroke="#214d4b" stroke-width="3" stroke-linejoin="round">
+    <path d="M160 245l115-64 180 0 85 64-85 60H275z" fill="#a9d2ca"/><path d="M160 245v81l115 61v-82z" fill="#43877f"/><path d="M455 181v82l85-18v-81z" fill="#5a9c92"/><path d="M275 181v82h180v-82z" fill="#72aea5"/>
+    <path d="M275 181l-65-57 88-49 77 44-100 62z" fill="#c8e2dd"/><path d="M455 181l66-58 79 40-60 45z" fill="#b5d9d2"/><path d="M275 181l-25-78 88-44 75 54-82 68z" fill="#9bc9c0"/>
+  </g>
+  <g fill="none" stroke="#173f3e" stroke-width="2.5" stroke-dasharray="8 8"><path d="M275 181h180M275 263h180M275 181l-115 64M455 181l85 64"/><path d="M275 181l-65-57M455 181l66-58"/></g>
+  <g fill="#d7ece7" stroke="#214d4b" stroke-width="2"><path d="M160 245l-33 18 29 18 34-18z"/><path d="M540 245l31-18 29 17-31 19z"/></g>
+</svg>

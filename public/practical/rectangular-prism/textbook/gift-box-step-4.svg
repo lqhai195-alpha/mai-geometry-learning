@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-label="Hộp quà hoàn thiện với nơ">
+  <defs><linearGradient id="box-front" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#24877d"/><stop offset="1" stop-color="#0f665f"/></linearGradient><linearGradient id="box-side" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#18766e"/><stop offset="1" stop-color="#0c574f"/></linearGradient></defs>
+  <rect width="640" height="420" rx="18" fill="#fbfaf6"/>
+  <g stroke="#214d4b" stroke-width="3" stroke-linejoin="round"><path d="M157 170l163-68 165 68-165 65z" fill="#56a399"/><path d="M157 170v123l163 67V235z" fill="#24877d"/><path d="M485 170v123l-165 67V235z" fill="#147067"/><path d="M175 145l145-58 145 58-145 58z" fill="#70b5aa"/><path d="M175 145l145 58 145-58" fill="none" stroke="#d2ebe5" stroke-width="2"/><path d="M300 96h40v183h-40z" fill="#f5e6b4" stroke="#c5a85f"/><path d="M157 223h328v40H157z" fill="#f7e6ae" stroke="#c5a85f"/></g>
+  <g fill="#f7e6ae" stroke="#c5a85f" stroke-width="3"><path d="M320 119c-28-41-73-28-61-1 8 18 38 17 61 1z"/><path d="M320 119c28-41 73-28 61-1-8 18-38 17-61 1z"/><path d="M320 119c-31 12-30 49 0 47 30 2 31-35 0-47z"/><path d="M309 151l-43 48 36-8 18-38z"/><path d="M331 151l43 48-36-8-18-38z"/></g>
+</svg>

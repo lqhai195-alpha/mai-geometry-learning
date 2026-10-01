@@ -401,6 +401,21 @@ function faceFormulaNumber(
   return numberByRole[role]
 }
 
+function cuboidEdgeDimensionLabel(
+  from: GeometryVertex,
+  to: GeometryVertex,
+): 'a' | 'b' | 'c' | null {
+  const delta = {
+    x: Math.abs(from.position.x - to.position.x),
+    y: Math.abs(from.position.y - to.position.y),
+    z: Math.abs(from.position.z - to.position.z),
+  }
+  if (delta.x > 0.0001) return 'a'
+  if (delta.z > 0.0001) return 'b'
+  if (delta.y > 0.0001) return 'c'
+  return null
+}
+
 function FaceFormulaLabel({
   label,
   positions,
@@ -1165,6 +1180,7 @@ function UnitCubeStack({
   progress: number
   unit: string
 }) {
+  const isRectangularPrism = model.spec.shape === 'rectangular_prism'
   const cubes = useMemo(() => {
     const verts = Object.values(model.vertices)
     if (verts.length === 0) return []
@@ -1193,17 +1209,19 @@ function UnitCubeStack({
       : clampInt(params.b ?? model.spec.params.b, inferredB, 1, 6)
     const cCount = shape === 'cube'
       ? aCount
-      : clampInt(params.h ?? model.spec.params.h, inferredC, 1, 6)
+      : clampInt(params.c ?? params.h ?? model.spec.params.c ?? model.spec.params.h, inferredC, 1, 6)
     const dx = length / aCount
     const dy = height / cCount
     const dz = width / bCount
     const total = aCount * bCount * cCount
     const visibleCount = Math.max(1, Math.ceil(total * Math.max(0, Math.min(1, progress))))
+    const highlightedOrder = visibleCount === total ? total - Math.ceil(aCount / 2) : visibleCount - 1
     const result: Array<{
       key: string
       position: [number, number, number]
       scale: [number, number, number]
       order: number
+      highlighted: boolean
       label?: string
     }> = []
 
@@ -1212,11 +1230,10 @@ function UnitCubeStack({
         for (let col = 0; col < aCount; col++) {
           const order = layer * aCount * bCount + row * aCount + col
           if (order >= visibleCount) continue
-          const isSinglePreview = visibleCount === 1 && order === 0
-          // Reduce scale to 0.75 so cubes have visible gaps between them
-          const scaleX = isSinglePreview ? Math.max(dx * 1.35, length * 0.24) : dx * 0.75
-          const scaleY = isSinglePreview ? Math.max(dy * 1.35, height * 0.24) : dy * 0.75
-          const scaleZ = isSinglePreview ? Math.max(dz * 1.35, width * 0.24) : dz * 0.75
+          const highlighted = order === highlightedOrder
+          const scaleX = isRectangularPrism ? dx : dx * 0.94
+          const scaleY = isRectangularPrism ? dy : dy * 0.94
+          const scaleZ = isRectangularPrism ? dz : dz * 0.94
           result.push({
             key: `${layer}-${row}-${col}`,
             position: [
@@ -1226,14 +1243,15 @@ function UnitCubeStack({
             ],
             scale: [scaleX, scaleY, scaleZ],
             order,
-            label: order === 0 ? `1 ${unit || 'đv'}³` : undefined,
+            highlighted,
+            label: highlighted ? `1 ${unit || 'đv'}³` : undefined,
           })
         }
       }
     }
 
     return result
-  }, [model, params, progress, unit])
+  }, [isRectangularPrism, model, params, progress, unit])
 
   if (cubes.length === 0) return null
 
@@ -1244,16 +1262,16 @@ function UnitCubeStack({
           <mesh renderOrder={4}>
             <boxGeometry args={cube.scale} />
             <meshStandardMaterial
-              color={cube.order === 0 ? '#facc15' : '#34d399'}
-              emissive={cube.order === 0 ? '#ca8a04' : '#10b981'}
-              emissiveIntensity={cube.order === 0 ? 0.75 : 0.45}
-              transparent
-              opacity={cube.order === 0 ? 0.9 : 0.78}
+              color={cube.highlighted ? '#facc15' : isRectangularPrism ? '#a5e4cf' : '#34d399'}
+              emissive={cube.highlighted ? '#ca8a04' : isRectangularPrism ? '#155c4c' : '#10b981'}
+              emissiveIntensity={isRectangularPrism ? 0.15 : cube.highlighted ? 0.75 : 0.45}
+              transparent={false}
+              opacity={1}
               roughness={0.25}
-              depthTest={false}
-              depthWrite={false}
+              depthTest
+              depthWrite
             />
-            <Edges color={cube.order === 0 ? '#fef08a' : '#ecfeff'} lineWidth={cube.order === 0 ? 2 : 1.6} />
+            <Edges color={isRectangularPrism ? '#0b6158' : cube.highlighted ? '#fef08a' : '#ecfeff'} lineWidth={cube.highlighted ? 2 : 1.6} />
           </mesh>
           {cube.label && (
             <Html zIndexRange={[850, 100]} position={[0, cube.scale[1] * 0.72, 0]} center>
@@ -1457,6 +1475,58 @@ export function GeometryMesh({
     computedPositions,
   ])
 
+  const unfoldedDimensionLabels = useMemo(() => {
+    if (!isUnfolding || spec.shape !== 'rectangular_prism') return []
+
+    const items: Array<{ key: string; label: 'a' | 'b' | 'c'; position: THREE.Vector3 }> = []
+    const seen = new Set<string>()
+    const coordinateKey = (position: THREE.Vector3) => [
+      Math.round(position.x * 10000) / 10000,
+      Math.round(position.y * 10000) / 10000,
+      Math.round(position.z * 10000) / 10000,
+    ].join(',')
+
+    for (const edge of edges) {
+      const fromVertex = vertices[edge.from]
+      const toVertex = vertices[edge.to]
+      if (!fromVertex || !toVertex) continue
+      const label = cuboidEdgeDimensionLabel(fromVertex, toVertex)
+      if (!label) continue
+
+      const face = faces.find((candidate) => (
+        candidate.vertices.includes(edge.from) && candidate.vertices.includes(edge.to)
+        && !(unfoldMode === 'strip' && (candidate.type === 'base' || candidate.type === 'top') && 1 - unfoldedAmount <= 0.15)
+        && (!stepVisibility || stepVisibility.faces.includes(candidate.id))
+      ))
+      if (!face) continue
+      const fromPosition = computedPositions[face.id]?.[edge.from]
+      const toPosition = computedPositions[face.id]?.[edge.to]
+      if (!fromPosition || !toPosition) continue
+
+      const endpointKeys = [coordinateKey(fromPosition), coordinateKey(toPosition)].sort()
+      const key = endpointKeys.join('|')
+      if (seen.has(key)) continue
+      seen.add(key)
+      items.push({
+        key,
+        label,
+        position: new THREE.Vector3().addVectors(fromPosition, toPosition).multiplyScalar(0.5),
+      })
+    }
+
+    return items
+  }, [
+    computedPositions,
+    edges,
+    faces,
+    isUnfolding,
+    unfoldMode,
+    unfoldedAmount,
+    spec.shape,
+    stepVisibility,
+    vertices,
+  ])
+
   // Adaptive node radius — scales with bounding box so nodes look right at any shape size.
   const nodeRadius = useMemo(() => {
     const verts = Object.values(vertices)
@@ -1505,7 +1575,7 @@ export function GeometryMesh({
           if (!fromV || !toV_) return null
           const fromPos = toV3(fromV.position)
           const toPos = toV3(toV_.position)
-          const showDim = edge.paramKey
+          const showDim = showDimensions && edge.paramKey
             && (givenParams === undefined || givenParams.includes(edge.paramKey))
             && effectiveParams[edge.paramKey] !== undefined
           const mid = showDim ? new THREE.Vector3().addVectors(fromPos, toPos).multiplyScalar(0.5) : null
@@ -1531,7 +1601,7 @@ export function GeometryMesh({
                     whiteSpace: 'nowrap',
                     textShadow: '0 1px 3px #000',
                   }}>
-                    {edge.paramKey} = {effectiveParams[edge.paramKey!]} {unit}
+                    {edge.paramKey}
                   </span>
                 </Html>
               )}
@@ -1554,7 +1624,7 @@ export function GeometryMesh({
               whiteSpace: 'nowrap',
               textShadow: '0 1px 3px #000',
             }}>
-              r = {spec.params.r} {unit ?? 'cm'}
+              r
             </span>
           </Html>
         )}
@@ -1723,7 +1793,7 @@ export function GeometryMesh({
                     whiteSpace: 'nowrap',
                     textShadow: '0 1px 3px #000',
                   }}>
-                    {dimensionLabel} = {effectiveParams[edge.paramKey!]} {unit}
+                    {dimensionLabel}
                   </span>
                 </Html>
               )}
@@ -1800,6 +1870,17 @@ export function GeometryMesh({
           </group>
         )
       })}
+
+      {unfoldedDimensionLabels.map(({ key, label, position }) => (
+        <Html
+          key={`dimension-${key}`}
+          position={[position.x, position.y, position.z + 0.08]}
+          center
+          zIndexRange={[910, 100]}
+        >
+          <span className="geometry-net-label" aria-hidden="true">{label}</span>
+        </Html>
+      ))}
 
       {isUnfolding && unfoldedVertexItems.map(({ key, vertexId, position }) => {
         const labelPosition = { x: position.x, y: position.y, z: position.z }
@@ -2011,7 +2092,7 @@ export function GeometryMesh({
                   whiteSpace: 'nowrap',
                   textShadow: '0 1px 3px #000',
                 }}>
-                  {edge.paramKey} = {effectiveParams[edge.paramKey!]} {unit}
+                    {edge.paramKey}
                 </span>
               </Html>
             )}

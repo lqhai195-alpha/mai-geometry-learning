@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-label="Hình khai triển hộp quà có mép gấp">
+  <rect width="640" height="420" rx="18" fill="#fbfaf6"/>
+  <g fill="#68a9a0" stroke="#214d4b" stroke-width="3" stroke-linejoin="round">
+    <rect x="72" y="160" width="102" height="100"/>
+    <rect x="174" y="160" width="180" height="100"/>
+    <rect x="354" y="160" width="78" height="100"/>
+    <rect x="432" y="160" width="180" height="100"/>
+    <path d="M174 160v-58h180v58z"/>
+    <path d="M174 260v58h180v-58z"/>
+    <path d="M72 160H42l-18 16v16l18 16h30z" fill="#cfe8e2"/>
+    <path d="M612 160h30l18 16v16l-18 16h-30z" fill="#cfe8e2"/>
+  </g>
+  <g fill="none" stroke="#173f3e" stroke-width="2.5" stroke-dasharray="8 8">
+    <path d="M174 160v100M354 160v100M432 160v100"/>
+    <path d="M174 160h180M174 260h180"/>
+    <path d="M72 160h102M432 160h180"/>
+  </g>
+</svg>

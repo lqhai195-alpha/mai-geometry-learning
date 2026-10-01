@@ -20,6 +20,8 @@ import {
   type GeometryTargetType,
 } from './viewerContract'
 import { getInteractiveLessonProfile } from '@/modules/learning/presentation/interactiveLessonProfile'
+import { buildCube } from '@/lib/geo-ai/geometry-engine/shapes/cube'
+import { buildRectangularPrism } from '@/lib/geo-ai/geometry-engine/shapes/rectangularPrism'
 
 const Scene3D = dynamic(
   () => import('@/components/geo-ai/viewer/Scene3D').then((module) => ({ default: module.Scene3D })),
@@ -143,6 +145,23 @@ export function CubeGeometryLab({
   const [summaryTarget, setSummaryTarget] = useState<HTMLElement | null>(null)
   const narration = useStaticNarration()
   const profile = getInteractiveLessonProfile(lesson.key)
+  const isRectangularPrismVolume = lesson.key === 'rectangular_prism' && sectionId === 'formula-discovery' && formulaMode === 'volume'
+  const isCubeVolume = lesson.key === 'cube' && sectionId === 'formula-discovery' && formulaMode === 'volume'
+  const viewerModel = useMemo(() => {
+    if (isRectangularPrismVolume) {
+      return buildRectangularPrism({
+        ...lesson.geometry.spec,
+        params: { ...lesson.geometry.spec.params, a: 5, b: 2, c: 4, unit: 'dm' },
+      })
+    }
+    if (isCubeVolume) {
+      return buildCube({
+        ...lesson.geometry.spec,
+        params: { ...lesson.geometry.spec.params, a: 4, unit: 'cm' },
+      })
+    }
+    return lesson.geometry
+  }, [isCubeVolume, isRectangularPrismVolume, lesson.geometry])
   const view = sectionViewerState(
     sectionId,
     formulaMode,
@@ -164,7 +183,7 @@ export function CubeGeometryLab({
       setUnfoldMode('closed')
       return
     }
-    if (sectionId === 'workshop') {
+    if (sectionId === 'basic-build' || sectionId === 'workshop') {
       setIs2D(false)
       setUnfoldMode(workshopFolded ? 'closed' : 'full')
       return
@@ -327,7 +346,7 @@ export function CubeGeometryLab({
             ? 'điểm'
             : label === 'Đường đặc biệt' ? 'đường' : label === 'Đường chéo' ? 'đường chéo' : targetLabel(type).toLowerCase()
           return <section key={`${label}-${type}`}>
-            <h3>{label} <span>{items.length}</span></h3>
+            <h3>{label} <span>({items.length})</span></h3>
             <div>
               {items.map((id) => (
                 <button
@@ -372,7 +391,7 @@ export function CubeGeometryLab({
               <Scene3D
                 key={webglRetry}
                 ref={sceneRef}
-                model={lesson.geometry}
+                model={viewerModel}
                 selectedObjectId={selection?.id ?? null}
                 hoveredObjectId={hoveredObjectId}
                 onObjectSelect={handleSelection}
@@ -383,7 +402,7 @@ export function CubeGeometryLab({
                 showAxes={false}
                 showGrid={false}
                 showLabels={view.showLabels && layers.labels && (layers.vertices || layers.heights)}
-                showDimensions={false}
+                showDimensions={sectionId === 'formula-memory'}
                 showFaces={view.showFaces && layers.faces}
                 hiddenEdges={layers.edges}
                 stepVisibility={{
@@ -403,10 +422,10 @@ export function CubeGeometryLab({
                 onToggle2D={() => setIs2D((value) => !value)}
                 volumeUnitCubeProgress={view.volumeUnitCubeProgress}
                 formulaFaceLabels={sectionId === 'formula-discovery' && formulaMode === 'area' ? 'lateral' : null}
-                showCubeDiagonals={layers.diagonals}
+                showCubeDiagonals={view.showCubeDiagonals && layers.diagonals}
                 showCubeHeights={layers.heights}
                 waterLevel={profile?.volumeVisualization === 'continuous-fill' && sectionId === 'formula-discovery' && formulaMode === 'volume' ? experimentProgress : 0}
-                unit={lesson.defaultSpec.params.unit ?? 'cm'}
+                unit={isRectangularPrismVolume ? 'dm' : lesson.defaultSpec.params.unit ?? 'cm'}
                 embedded
                 background="transparent"
                 accentColor={visuals.viewerAccent}

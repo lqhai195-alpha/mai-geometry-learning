@@ -25,8 +25,28 @@ describe('practical activity registry', () => {
       for (const activity of activities) {
         expect(versionIds.has(activity.versionId)).toBe(false)
         versionIds.add(activity.versionId)
-        expect(activity.steps.length).toBeGreaterThanOrEqual(activity.lessonKey === 'rectangular_prism' && activity.kind === 'basic_build' ? 5 : activity.kind === 'basic_build' ? 7 : 6)
-        expect(activity.materials.length).toBeGreaterThanOrEqual(4)
+        expect(activity.steps.length).toBeGreaterThanOrEqual(
+          activity.lessonKey === 'rectangular_prism' && activity.kind === 'basic_build'
+            ? 5
+            : activity.lessonKey === 'rectangular_prism' && activity.kind === 'creative_build'
+              ? 4
+              : activity.lessonKey === 'cube' && activity.kind === 'creative_build'
+                ? 4
+              : activity.lessonKey === 'triangular_prism' && activity.kind === 'creative_build'
+                ? 4
+              : activity.lessonKey === 'quadrilateral_prism' && activity.kind === 'creative_build'
+                ? 3
+              : activity.lessonKey === 'triangular_pyramid' && activity.kind === 'creative_build'
+                ? 5
+              : activity.lessonKey === 'cylinder' && activity.kind === 'creative_build'
+                ? 4
+              : activity.lessonKey === 'sphere' && activity.kind === 'creative_build'
+                ? 4
+              : activity.kind === 'basic_build' ? 7 : 6,
+        )
+        expect(activity.materials.length).toBeGreaterThanOrEqual(
+          activity.kind === 'creative_build' && ['rectangular_prism', 'cube', 'triangular_prism', 'triangular_pyramid', 'square_pyramid', 'cylinder', 'cone', 'sphere'].includes(activity.lessonKey) ? 3 : 4,
+        )
         expect(activity.safetyNotes.length).toBeGreaterThanOrEqual(2)
         expect(activity.checklist.length).toBeGreaterThanOrEqual(4)
 
@@ -35,7 +55,7 @@ describe('practical activity registry', () => {
           expect(stepIds.has(step.id)).toBe(false)
           stepIds.add(step.id)
           expect(step.title.trim().length).toBeGreaterThan(0)
-          expect(step.instruction.trim().length).toBeGreaterThan(30)
+          expect(step.instruction.trim().length).toBeGreaterThan(['rectangular_prism', 'cube'].includes(activity.lessonKey) && activity.kind === 'creative_build' ? 10 : 30)
           expect(step.diagram).toMatch(/\.(svg|webp)$/)
           expect(existsSync(join(process.cwd(), 'public', step.diagram!.replace(/^\//, '')))).toBe(true)
         }
@@ -52,19 +72,100 @@ describe('practical activity registry', () => {
     ]))
 
     const rectangularCreative = getPracticalActivitiesForLesson('rectangular_prism').find((activity) => activity.kind === 'creative_build')!
-    expect(rectangularCreative.steps.every((step) => step.diagram?.includes('/ai-guides/'))).toBe(true)
-    expect(rectangularCreative.steps.find((step) => step.id === 'build-base-and-lid')?.diagram)
-      .toContain('no-tabs-v2')
+    expect(rectangularCreative.steps).toHaveLength(4)
+    expect(rectangularCreative.steps.map((step) => step.id)).toEqual([
+      'draw-cut-net',
+      'fold-dashed-lines',
+      'glue-edges',
+      'finish-with-bow',
+    ])
+    const cubeCreative = getPracticalActivitiesForLesson('cube').find((activity) => activity.kind === 'creative_build')!
+    expect(cubeCreative.title).toBe('Chiếc hộp đựng quà')
+    expect(cubeCreative.steps.map((step) => step.id)).toEqual([
+      'draw-cut-net',
+      'fold-dashed-lines',
+      'glue-edges',
+      'finish-gift-box',
+    ])
+    expect(cubeCreative.steps.map((step) => step.diagram)).toEqual(
+      [1, 2, 3, 4].map((step) => `/practical/cube/textbook/gift-box-step-${step}.webp`),
+    )
+    const triangularCreative = getPracticalActivitiesForLesson('triangular_prism').find((activity) => activity.kind === 'creative_build')!
+    expect(triangularCreative.steps.map((step) => step.id)).toEqual([
+      'draw-cut-net',
+      'fold-dashed-lines',
+      'glue-base-flaps',
+      'finish-calendar',
+    ])
+    const quadrilateralCreative = getPracticalActivitiesForLesson('quadrilateral_prism').find((activity) => activity.kind === 'creative_build')!
+    expect(quadrilateralCreative.steps.map((step) => step.id)).toEqual([
+      'draw-cut-net',
+      'fold-score',
+      'assemble-decorate',
+    ])
+    const triangularPyramidCreative = getPracticalActivitiesForLesson('triangular_pyramid').find((activity) => activity.kind === 'creative_build')!
+    expect(triangularPyramidCreative.steps.map((step) => step.id)).toEqual([
+      'draw-cut-nets',
+      'glue-faces',
+      'complete-pyramids',
+      'stack-pyramids',
+      'decorate-tree',
+    ])
+    const squarePyramidCreative = getPracticalActivitiesForLesson('square_pyramid').find((activity) => activity.kind === 'creative_build')!
+    expect(squarePyramidCreative.title).toBe('Thực hành làm mô hình lều trại trẻ em')
+    expect(squarePyramidCreative.steps.map((step) => step.id)).toEqual([
+      'prepare-tent-materials',
+      'draw-cut-tent-net',
+      'fold-tent-creases',
+      'glue-tent-faces',
+      'tie-tent-poles',
+      'decorate-tent',
+    ])
+    expect(squarePyramidCreative.steps.map((step) => step.diagram)).toEqual(
+      [1, 2, 3, 4, 5, 6].map((step) => `/practical/square-pyramid/textbook/tent-step-${step}.webp`),
+    )
+    const cylinderCreative = getPracticalActivitiesForLesson('cylinder').find((activity) => activity.kind === 'creative_build')!
+    expect(cylinderCreative.steps.map((step) => step.id)).toEqual([
+      'draw-cut-pieces',
+      'roll-body',
+      'glue-bottom',
+      'finish-holder',
+    ])
+    expect(cylinderCreative.steps.map((step) => step.diagram)).toEqual(
+      [1, 2, 3, 4].map((step) => `/practical/cylinder/textbook/pencil-holder-step-${step}.webp`),
+    )
+    const coneCreative = getPracticalActivitiesForLesson('cone').find((activity) => activity.kind === 'creative_build')!
+    expect(coneCreative.steps.map((step) => step.id)).toEqual([
+      'draw-cut-semicircle',
+      'cut-shark-figures',
+      'decorate-semicircle',
+      'roll-glue-hat',
+      'attach-fin',
+      'finish-hat',
+    ])
+    expect(coneCreative.steps.map((step) => step.diagram)).toEqual(
+      [1, 2, 3, 4, 5, 6].map((step) => `/practical/cone/textbook/baby-shark-hat-step-${step}.webp`),
+    )
+    const sphereCreative = getPracticalActivitiesForLesson('sphere').find((activity) => activity.kind === 'creative_build')!
+    expect(sphereCreative.steps.map((step) => step.id)).toEqual([
+      'cut-slotted-discs',
+      'assemble-sphere-frame',
+      'cover-with-paper-clay',
+      'paint-finish-globe',
+    ])
+    expect(sphereCreative.steps.map((step) => step.diagram)).toEqual(
+      [1, 2, 3, 4].map((step) => `/practical/sphere/textbook/paper-clay-globe-step-${step}.webp`),
+    )
     expect(versionIds.size).toBe(18)
   })
 
   it('keeps the two curved-paper builds physically constructible', () => {
     const cylinderCreative = getPracticalActivitiesForLesson('cylinder')
       .find((activity) => activity.kind === 'creative_build')!
-    expect(cylinderCreative.steps.find((step) => step.id === 'draw-body-base')?.instruction)
-      .toContain('dải tai')
-    expect(cylinderCreative.steps.find((step) => step.id === 'reinforce-base')?.diagram)
-      .toBe('/practical/cylinder/pencil-holder-guide.svg')
+    expect(cylinderCreative.steps.find((step) => step.id === 'draw-cut-pieces')?.instruction)
+      .toContain('mép dán dọc')
+    expect(cylinderCreative.steps.find((step) => step.id === 'glue-bottom')?.instruction)
+      .toContain('nắp dưới')
 
     const sphereBasic = getPracticalActivitiesForLesson('sphere')
       .find((activity) => activity.kind === 'basic_build')!

@@ -11,6 +11,7 @@ export function LessonExamplesPracticeTabs({
   onTabChange,
   practiceReady = true,
   practicePending = false,
+  learnerName,
 }: {
   examplesPanel: ReactNode
   onOpenPractice: () => void
@@ -18,6 +19,7 @@ export function LessonExamplesPracticeTabs({
   onTabChange?: (tab: LessonChildTab) => void
   practiceReady?: boolean
   practicePending?: boolean
+  learnerName?: string | null
 }) {
   const [activeTab, setActiveTab] = useState<LessonChildTab>(initialTab)
   const instanceId = useId().replaceAll(':', '')
@@ -96,22 +98,41 @@ export function LessonExamplesPracticeTabs({
         tabIndex={0}
         hidden={activeTab !== 'practice'}
       >
-        <div className="student-practice-tab-panel">
-          <span>10 câu theo chủ đề hình khối</span>
-          <h3>Luyện tập ngay sau khi xem ví dụ</h3>
-          <p>{practiceReady
-            ? 'Em có thể chọn một bộ câu hỏi ngẫu nhiên, làm không giới hạn số lần và xem lời giải sau khi nộp.'
-            : 'Hãy xem đủ các ví dụ bắt buộc ở tab Ví dụ minh họa trước khi mở bài luyện tập.'}</p>
-          <button
-            type="button"
-            className="is-primary"
-            disabled={!practiceReady || practicePending}
-            onClick={onOpenPractice}
-          >
-            {practicePending ? 'Đang lưu phần ví dụ...' : 'Mở bài luyện tập'} <span aria-hidden="true">→</span>
-          </button>
-        </div>
+        <LessonPracticePanel onOpenPractice={onOpenPractice} practiceReady={practiceReady} practicePending={practicePending} learnerName={learnerName} />
       </div>
     </div>
+  )
+}
+
+export function LessonPracticePanel({
+  onOpenPractice,
+  practiceReady = true,
+  practicePending = false,
+  learnerName,
+}: {
+  onOpenPractice: () => void
+  practiceReady?: boolean
+  practicePending?: boolean
+  learnerName?: string | null
+}) {
+  const headingId = useId()
+
+  return (
+    <section className="student-practice-tab-panel" aria-labelledby={headingId}>
+      <header className="student-practice-intro">
+        <h2 id={headingId}>3 bước giúp <span>{learnerName?.trim() || 'em'}</span> cải thiện kiến thức</h2>
+      </header>
+      <ol className="student-practice-steps">
+        <li><span aria-hidden="true">01</span><p>Trả lời 10 câu trắc nghiệm trong vòng 15 phút</p></li>
+        <li><span aria-hidden="true">02</span><p>Xem đáp án và giải thích câu trả lời</p></li>
+        <li><span aria-hidden="true">03</span><p>Kiểm tra phần còn yếu và tiếp tục luyện tập</p></li>
+      </ol>
+      <div className="student-practice-actions">
+        {!practiceReady && <p role="status">Hãy xem đủ các ví dụ bắt buộc trước khi bắt đầu luyện tập.</p>}
+        <button type="button" className="student-practice-start" disabled={!practiceReady || practicePending} onClick={onOpenPractice}>
+          {practicePending ? 'Đang lưu phần ví dụ...' : 'Bắt đầu luyện tập'} <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
   )
 }

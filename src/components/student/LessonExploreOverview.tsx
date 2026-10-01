@@ -11,8 +11,10 @@ export function LessonExploreOverview({
 }) {
   return (
     <section className="lesson-explore-overview" aria-label="Quan sát và khám phá hình khối">
+      <h2 className="lesson-explore-heading">
+        {heading ?? 'Quan sát hình và khám phá các yếu tố'}
+      </h2>
       <section className="lesson-explore-insight">
-        <span>{heading ?? 'QUAN SÁT HÌNH VÀ KHÁM PHÁ CÁC YẾU TỐ'}</span>
         <p>{interactionPrompt ?? 'Hãy kích vào các thành phần của mô hình để quan sát từ nhiều góc độ khác nhau.'}</p>
       </section>
 

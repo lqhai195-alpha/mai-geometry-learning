@@ -4,16 +4,16 @@ export const CUBE_LESSON_SECTION_IDS = [
   'explore',
   'formula-discovery',
   'formula-memory',
-  'examples-practice',
-  'basic-build',
+  'examples',
+  'practice',
   'real-product',
   'student-products',
 ] as const
 
 /** Old section ids remain accepted so existing bookmarks continue to resolve. */
 export type CubeLessonSectionId = (typeof CUBE_LESSON_SECTION_IDS)[number]
-  | 'examples'
-  | 'practice'
+  | 'examples-practice'
+  | 'basic-build'
   | 'creative-build'
   | 'workshop'
   | 'exercises'
@@ -56,31 +56,30 @@ const KNOWLEDGE_LESSON_SECTIONS: readonly CubeLessonSection[] = [
     stepKinds: ['explain'],
   },
   {
-    id: 'examples-practice',
-    label: 'VÍ DỤ MINH HỌA – LUYỆN TẬP',
-    title: 'VÍ DỤ MINH HỌA – LUYỆN TẬP',
-    prompt: 'Xem ví dụ, làm câu hỏi trắc nghiệm và kiểm tra lại cách giải.',
-    instruction: 'Mục này gồm ví dụ có hướng dẫn, câu chọn đáp án và câu có chỗ trống để chọn A/B/C/D; sau khi nộp bài em xem điểm và lời giải.',
-    stepKinds: ['examples', 'practice'],
+    id: 'examples',
+    label: 'VÍ DỤ MINH HỌA',
+    title: 'VÍ DỤ MINH HỌA',
+    prompt: 'Xem từng ví dụ và cách giải trước khi luyện tập.',
+    instruction: 'Xem lời giải của các ví dụ để nhận biết cách áp dụng công thức.',
+    stepKinds: ['examples'],
+  },
+  {
+    id: 'practice',
+    label: 'LUYỆN TẬP',
+    title: 'LUYỆN TẬP',
+    prompt: 'Làm câu hỏi trắc nghiệm và kiểm tra lại cách giải.',
+    instruction: 'Chọn một bộ câu hỏi, nộp bài rồi xem điểm và lời giải.',
+    stepKinds: ['practice'],
   },
 ] as const
 
 const PRACTICAL_LESSON_SECTIONS: readonly CubeLessonSection[] = [
   {
-    id: 'basic-build',
-    label: 'THỰC HÀNH TẠO HÌNH KHỐI CƠ BẢN',
-    title: 'THỰC HÀNH TẠO HÌNH KHỐI CƠ BẢN',
-    prompt: 'Đo, vẽ mẫu, cắt, gấp và ghép mô hình hình khối đang học bằng bìa.',
-    instruction: 'Xem hướng dẫn từng bước, làm đúng thứ tự và tự kiểm tra mô hình sau khi hoàn thành.',
-    stepKinds: [],
-    progressDomain: 'practical',
-  },
-  {
     id: 'real-product',
-    label: 'THỰC HÀNH TẠO SẢN PHẨM THỰC TẾ',
-    title: 'THỰC HÀNH TẠO SẢN PHẨM THỰC TẾ',
-    prompt: 'Ứng dụng hình khối đang học để tạo một sản phẩm thực tế theo hướng dẫn.',
-    instruction: 'Làm theo từng bước, ghi lại kích thước và giải thích hình khối được sử dụng trong sản phẩm.',
+    label: 'THỰC HÀNH',
+    title: 'THỰC HÀNH',
+    prompt: 'Thực hành một sản phẩm theo hướng dẫn của bài học.',
+    instruction: 'Xem vật liệu và làm lần lượt các bước hướng dẫn.',
     stepKinds: [],
     progressDomain: 'practical',
   },
@@ -95,17 +94,15 @@ const PRACTICAL_LESSON_SECTIONS: readonly CubeLessonSection[] = [
   },
 ] as const
 
-/** The stable seven-part journey shared by every shape lesson. */
+/** Seven shared sections keep the same learning format across all shapes. */
 export const CUBE_LESSON_SECTIONS: readonly CubeLessonSection[] = [
   ...KNOWLEDGE_LESSON_SECTIONS,
   ...PRACTICAL_LESSON_SECTIONS,
 ] as const
 
-// Kept as a named export for existing imports; all lessons now use the same journey.
 export const RECTANGULAR_PRISM_LESSON_SECTIONS = CUBE_LESSON_SECTIONS
 
-export function getLessonSections(lessonKey: string): readonly CubeLessonSection[] {
-  void lessonKey
+export function getLessonSections(_lessonKey: string): readonly CubeLessonSection[] {
   return CUBE_LESSON_SECTIONS
 }
 
@@ -123,6 +120,8 @@ export function cubeSectionForStepId(
   sections: readonly CubeLessonSection[] = CUBE_LESSON_SECTIONS,
   requestedSectionId?: string | null,
 ): CubeLessonSection {
+  const direct = sections.find((section) => section.id === requestedSectionId)
+  if (direct) return direct
   const requestedId = canonicalLessonSectionId(requestedSectionId)
   const requested = sections.find((section) => section.id === requestedId)
   if (requested) return requested
@@ -134,9 +133,9 @@ export function cubeSectionForStepId(
 
 export function canonicalLessonSectionId(value?: string | null): CubeLessonSectionId | null {
   if (!value) return null
-  if (value === 'examples' || value === 'practice' || value === 'exercises') return 'examples-practice'
-  if (value === 'creative-build') return 'real-product'
-  if (value === 'workshop') return 'basic-build'
+  if (value === 'examples-practice') return 'examples'
+  if (value === 'exercises') return 'practice'
+  if (value === 'creative-build' || value === 'basic-build' || value === 'workshop') return 'real-product'
   if (value === 'student-showcase') return 'student-products'
   return (CUBE_LESSON_SECTION_IDS as readonly string[]).includes(value) ? value as CubeLessonSectionId : null
 }
@@ -152,7 +151,7 @@ export function isCubeSectionComplete(
 }
 
 export function isCubeSectionRepeatable(section: CubeLessonSection): boolean {
-  return canonicalLessonSectionId(section.id) === 'examples-practice'
+  return section.id === 'practice' || section.id === 'examples-practice'
 }
 
 export function canOpenCubeSection(

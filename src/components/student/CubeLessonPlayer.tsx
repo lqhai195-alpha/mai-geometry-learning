@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useReducer, useState } from 'react'
+import { useEffect, useMemo, useReducer, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { motion } from 'motion/react'
 import { Button, Dialog, DialogTrigger, Modal, ModalOverlay } from 'react-aria-components'
@@ -38,12 +38,14 @@ import type { LearningUser } from '@/components/geo-ai/auth/AuthRolePanel'
 import { useStaticNarration } from '@/components/student/audio/useStaticNarration'
 import { getCubeFormulaNarration } from '@/modules/learning/presentation/cubeFormulaNarration'
 import { LessonExploreOverview } from './LessonExploreOverview'
-import { LessonExamplesPracticeTabs } from './LessonExamplesPracticeTabs'
+import { LessonExamplesPracticeTabs, LessonPracticePanel } from './LessonExamplesPracticeTabs'
+import { LessonExampleReader } from './LessonExampleReader'
 import {
   isStaffLessonViewer,
   lessonViewerRoleLabel,
 } from '@/modules/learning/presentation/lessonViewerMode'
 import { PracticalProjectPanel } from './practical/PracticalProjectPanel'
+import { lessonBandLabel, lessonSectionInstruction, lessonSectionPrompt } from './lessonPresentation'
 
 const PREVIEW_MODE = process.env.NEXT_PUBLIC_APP_MODE === 'preview'
 
@@ -77,7 +79,10 @@ export function CubeLessonPlayer({
   const viewerRoleLabel = lessonViewerRoleLabel(user?.role)
   const learnerName = user?.role === 'student' ? user.name : null
   const lessonSections = getLessonSections(lesson.key)
-  const requestedSection = cubeSectionForStepId(requestedStepId, lessonSections, requestedSectionId)
+  const resolvedRequestedSectionId = requestedSectionId === 'examples-practice' || requestedSectionId === 'exercises'
+    ? requestedSectionId === 'exercises' || requestedTabId === 'practice' || requestedStepId?.endsWith(':practice') ? 'practice' : 'examples'
+    : requestedSectionId
+  const requestedSection = cubeSectionForStepId(requestedStepId, lessonSections, resolvedRequestedSectionId)
   const requestedExamplesPracticeTab: 'examples' | 'practice' = requestedTabId === 'practice'
     || requestedSectionId === 'practice'
     || requestedStepId?.endsWith(':practice')
@@ -100,7 +105,8 @@ export function CubeLessonPlayer({
   const [completedExampleIds, setCompletedExampleIds] = useState<string[]>([])
   const [formulaMode, setFormulaMode] = useState<'area' | 'volume'>('area')
   const [areaStage, setAreaStage] = useState<'closed' | 'net' | 'strip'>('closed')
-  const [experimentProgress, setExperimentProgress] = useState(0.15)
+  // Start with one complete a x a layer so the volume model reads as stacked unit cubes.
+  const [experimentProgress, setExperimentProgress] = useState(0.25)
   const [workshopFolded, setWorkshopFolded] = useState(false)
   const [workshopNetId, setWorkshopNetId] = useState<CubeNetId>('cross')
   const activeSection = lessonSections.find((section) => section.id === activeSectionId)
@@ -113,6 +119,7 @@ export function CubeLessonPlayer({
   const sectionIndex = lessonSections.findIndex((section) => section.id === activeSection.id)
   const sectionCount = lessonSections.length
   const practicalSection = activeSection.progressDomain === 'practical'
+  const practiceSection = activeSection.id === 'practice'
   const experimentFrame = useMemo(() => {
     if (!lesson.experiment) return null
     return [...lesson.experiment.frames].reverse().find((frame) => frame.time <= experimentProgress)
@@ -143,8 +150,8 @@ export function CubeLessonPlayer({
           currentStepId: progress.currentStepId,
           completedStepIds: progress.completedStepIds,
         })
-        const requestedSection = requestedSectionId || requestedStepId
-          ? cubeSectionForStepId(requestedStepId, lessonSections, requestedSectionId)
+        const requestedSection = resolvedRequestedSectionId || requestedStepId
+          ? cubeSectionForStepId(requestedStepId, lessonSections, resolvedRequestedSectionId)
           : null
         const canOpenRequested = requestedSection && canOpenCubeSection(
           requestedSection,
@@ -156,13 +163,13 @@ export function CubeLessonPlayer({
           ? requestedSection
           : cubeSectionForStepId(progress.currentStepId, lessonSections)
         setActiveSectionId(nextSection.id)
-        if ((requestedSectionId || requestedStepId) && nextSection.id !== requestedSection?.id) {
+        if ((resolvedRequestedSectionId || requestedStepId) && nextSection.id !== requestedSection?.id) {
           window.history.replaceState(null, '', sectionHref(lesson.key, nextSection, lesson, assignmentId))
         }
       })
       .catch(() => undefined)
     return () => { cancelled = true }
-  }, [staffPreview, assignmentId, lesson.key, lesson.steps, lessonSections, requestedSectionId, requestedStepId])
+  }, [staffPreview, assignmentId, lesson.key, lesson.steps, lessonSections, resolvedRequestedSectionId, requestedStepId])
 
   function goToSection(section: CubeLessonSection) {
     if (!canPreviewAllSections && !canOpenCubeSection(section, lesson.steps, state.completedStepIds, lessonSections)) return
@@ -197,6 +204,10 @@ export function CubeLessonPlayer({
   }
 
   async function completeSection(section: CubeLessonSection) {
+    if (section.id === 'practice') {
+      setPracticeOpen(true)
+      return
+    }
     if (section.id === 'examples-practice') {
       if (canPreviewAllSections) {
         setPracticeOpen(true)
@@ -222,6 +233,7 @@ export function CubeLessonPlayer({
       return
     }
     if (section.optional) return
+    if (section.id === 'examples' && !canPreviewAllSections && lesson.examples.some((example) => example.required && !completedExampleIds.includes(example.id))) return
     if (canPreviewAllSections) {
       const nextSection = lessonSections[sectionIndex + 1]
       if (nextSection) goToSection(nextSection)
@@ -254,7 +266,9 @@ export function CubeLessonPlayer({
         preview: PREVIEW_MODE,
         message: lessonSectionCompletionMessage(activeSection.label, learnerName),
       })
-      const nextSection = cubeSectionForStepId(currentStepId, lessonSections)
+      const nextSection = section.id === 'examples'
+        ? lessonSections[sectionIndex + 1]!
+        : cubeSectionForStepId(currentStepId, lessonSections)
       setActiveSectionId(nextSection.id)
       window.history.replaceState(null, '', sectionHref(lesson.key, nextSection, lesson, assignmentId))
     } catch (reason) {
@@ -266,7 +280,7 @@ export function CubeLessonPlayer({
   }
 
   async function completePracticeSection() {
-    const basicBuildSection = lessonSections.find((section) => section.id === 'basic-build')
+    const basicBuildSection = lessonSections.find((section) => section.id === 'real-product')
     const continueToPractical = () => {
       if (!basicBuildSection) return
       setActiveSectionId(basicBuildSection.id)
@@ -313,13 +327,7 @@ export function CubeLessonPlayer({
   if (practiceOpen) {
     return (
       <main id="main-content" className="student-practice-shell">
-        <div className="student-practice-topbar">
-          <div>
-            <span>Phần 4/{sectionCount} · Bài tập</span>
-            <h1>{lesson.shortTitle}</h1>
-          </div>
-          <button type="button" onClick={() => setPracticeOpen(false)}>Quay lại bài học</button>
-        </div>
+        <div className="student-practice-topbar"><div><h1>Chủ đề Luyện tập: {lesson.title}</h1><p>Em có 15 phút. Hết giờ, bài tự nộp và chấm điểm theo các câu đã trả lời.</p></div><button type="button" onClick={() => setPracticeOpen(false)}>Quay lại bài học</button></div>
         <PracticePanel
           shape="cube"
           onClose={() => setPracticeOpen(false)}
@@ -332,12 +340,15 @@ export function CubeLessonPlayer({
 
   const sectionComplete = isCubeSectionComplete(activeSection, lesson.steps, state.completedStepIds)
   const sectionRepeatable = isCubeSectionRepeatable(activeSection)
-  const examplesReady = canPreviewAllSections || sectionComplete || activeSection.id !== 'examples-practice' || lesson.examples.every((example) => (
+  const examplesReady = canPreviewAllSections || sectionComplete || !['examples', 'examples-practice'].includes(activeSection.id) || lesson.examples.every((example) => (
     !example.required || completedExampleIds.includes(example.id)
   ))
+  const hideSectionIntroCopy = activeSection.id === 'formula-discovery' || activeSection.id === 'formula-memory'
+  const compactExamplesIntro = activeSection.id === 'examples'
+  const hideRoutineFooterCopy = (hideSectionIntroCopy || compactExamplesIntro || activeSection.id === 'explore') && state.saveState !== 'saving' && state.saveState !== 'error'
 
   return (
-    <main id="main-content" className="student-lesson-shell">
+    <main id="main-content" className={`student-lesson-shell ${practicalSection ? 'is-practical-project' : ''} ${practiceSection ? 'is-practice-intro' : ''}`}>
       <header className="student-mobile-lesson-bar">
           <Link href="/dashboard" aria-label="Quay lại Hôm nay học gì">←</Link>
         <div>
@@ -366,7 +377,7 @@ export function CubeLessonPlayer({
                             onClick={() => { goToSection(section); close() }}
                           >
                             <span>{complete ? '✓' : String(index + 1).padStart(2, '0')}</span>
-                            <span><b>{section.label}</b><small>{section.optional ? 'Mở rộng tự chọn' : section.instruction}</small></span>
+                            <span><b>{section.label}</b><small>{section.optional ? 'Mở rộng tự chọn' : lessonSectionInstruction(lesson, section)}</small></span>
                             <i aria-hidden="true">→</i>
                           </button>
                         )
@@ -383,17 +394,17 @@ export function CubeLessonPlayer({
 
       <header className="student-lesson-heading">
         <div>
-          <Link href="/dashboard">Toán 7 / Hình khối trong thực tiễn</Link>
+          <Link href="/dashboard">{lessonBandLabel(lesson)} / Hình khối trong thực tiễn</Link>
           <h1>{lesson.shortTitle}</h1>
         </div>
-        <div className={`student-progress-summary ${staffPreview ? 'is-admin-preview' : ''}`} aria-label={staffPreview ? `${viewerRoleLabel} đang xem toàn bộ bài` : `Đã hoàn thành ${percent}% bài học lý thuyết`}>
+        <div className={`student-progress-summary ${staffPreview ? 'is-admin-preview' : ''}`} aria-label={staffPreview ? `${viewerRoleLabel} đang xem toàn bộ bài` : `Đã hoàn thành ${percent}% bài học`}>
           <span><i style={{ width: staffPreview ? '100%' : `${percent}%` }} /></span>
           <b>{staffPreview ? 'Toàn bài' : `${percent}%`}</b>
-          <small>{staffPreview ? `${viewerRoleLabel} được xem toàn bộ bài; tiến độ và kết quả không được lưu.` : state.saveMessage ?? 'Tiến độ lý thuyết được lưu sau mỗi phần'}</small>
+          <small>{staffPreview ? `${viewerRoleLabel} xem toàn bộ bài; không lưu tiến độ.` : state.saveMessage ?? 'Tiến độ được lưu sau mỗi phần'}</small>
         </div>
       </header>
 
-      <nav className="student-step-nav" aria-label={`${sectionCount} phần của bài học`}>
+      <nav className="student-step-nav" style={{ '--student-step-count': sectionCount } as CSSProperties} aria-label={`${sectionCount} phần của bài học`}>
         {lessonSections.map((section, index) => {
           const complete = isCubeSectionComplete(section, lesson.steps, state.completedStepIds)
           const active = section.id === activeSection.id
@@ -415,16 +426,16 @@ export function CubeLessonPlayer({
         })}
       </nav>
 
-      <div className="student-lesson-grid">
-        <section className="student-mobile-mission" aria-label="Nhiệm vụ của phần hiện tại">
+      <div className={`student-lesson-grid ${practicalSection ? 'is-practical-project' : ''} ${practiceSection ? 'is-practice-intro' : ''}`}>
+        <section className="student-mobile-mission">
           <div>
             <span>Phần {sectionIndex + 1}/{sectionCount} · {activeSection.label}</span>
-            <strong>{activeSection.instruction}</strong>
+            <strong>{activeSection.id === 'explore' ? `Quan sát, xoay và gọi tên các thành phần của ${lesson.title.toLowerCase()}.` : lessonSectionInstruction(lesson, activeSection)}</strong>
           </div>
           <a href="#student-task-sheet">Xem nhiệm vụ</a>
         </section>
 
-        {!practicalSection && <div className="student-lab-column">
+        {!practicalSection && !practiceSection && <div className="student-lab-column">
           <CubeGeometryLab
             lesson={lesson}
             sectionId={activeSection.id}
@@ -462,18 +473,18 @@ export function CubeLessonPlayer({
             </div>
           </div>
           <div className="student-task-scroll">
-            {activeSection.id !== 'explore' && <>
+            {!practicalSection && !practiceSection && activeSection.id !== 'explore' && <>
               <div className="student-task-number">
                 <span>Phần {String(sectionIndex + 1).padStart(2, '0')}</span>
                 <b>{activeSection.optional ? 'Mở rộng tự chọn' : activeSection.label}</b>
               </div>
-              <h2>{activeSection.title}</h2>
-              <p className="student-task-prompt">{activeSection.prompt}</p>
-              <p className="student-task-instruction">{activeSection.instruction}</p>
+              {!compactExamplesIntro && <h2>{activeSection.title}</h2>}
+              {!hideSectionIntroCopy && <p className="student-task-prompt">{lessonSectionPrompt(lesson, activeSection)}</p>}
+              {!hideSectionIntroCopy && !compactExamplesIntro && <p className="student-task-instruction">{lessonSectionInstruction(lesson, activeSection)}</p>}
             </>}
 
             {practicalSection
-              ? <PracticalProjectPanel lessonKey={lesson.key} sectionId={activeSection.id} assignmentId={assignmentId} viewerMode={staffPreview} />
+              ? <PracticalProjectPanel lessonKey={lesson.key} sectionId={activeSection.id} assignmentId={assignmentId} viewerMode={staffPreview} studentName={learnerName} />
               : <CubeSectionContent
               lesson={lesson}
               sectionId={activeSection.id}
@@ -492,6 +503,7 @@ export function CubeLessonPlayer({
               onOpenPractice={() => void completeSection(activeSection)}
               practiceReady={examplesReady}
               practicePending={state.saveState === 'saving'}
+              learnerName={learnerName}
               initialExamplesPracticeTab={requestedExamplesPracticeTab}
               onExamplesPracticeTabChange={changeExamplesPracticeTab}
               workshopFolded={workshopFolded}
@@ -501,9 +513,9 @@ export function CubeLessonPlayer({
             />}
           </div>
 
-          {!activeSection.optional && !practicalSection && activeSection.id !== 'examples-practice' && (
+          {!activeSection.optional && !practicalSection && activeSection.id !== 'examples-practice' && activeSection.id !== 'practice' && (
             <div className="student-task-footer">
-              <span aria-live="polite" className={`save-${state.saveState}`}>
+              {!hideRoutineFooterCopy && <span aria-live="polite" className={`save-${state.saveState}`}>
                 {staffPreview
                   ? `${viewerRoleLabel}: không lưu tiến độ`
                   : sectionComplete && sectionRepeatable
@@ -520,7 +532,7 @@ export function CubeLessonPlayer({
                               completedExamples: completedExampleIds.length,
                               totalExamples: lesson.examples.length,
                             })}
-              </span>
+              </span>}
               <button
                 type="button"
                 disabled={state.saveState === 'saving' || !examplesReady || (!staffPreview && sectionComplete && !sectionRepeatable)}
@@ -555,6 +567,7 @@ function CubeSectionContent({
   onOpenPractice,
   practiceReady,
   practicePending,
+  learnerName,
   initialExamplesPracticeTab,
   onExamplesPracticeTabChange,
   workshopFolded,
@@ -577,6 +590,7 @@ function CubeSectionContent({
   onOpenPractice: () => void
   practiceReady: boolean
   practicePending: boolean
+  learnerName: string | null
   initialExamplesPracticeTab: 'examples' | 'practice'
   onExamplesPracticeTabChange: (tab: 'examples' | 'practice') => void
   workshopFolded: boolean
@@ -600,8 +614,10 @@ function CubeSectionContent({
     )
   }
   if (sectionId === 'formula-memory') return <CubeFormulaMemory lesson={lesson} />
+  if (sectionId === 'examples') return <LessonExampleReader examples={lesson.examples} completedExampleIds={completedExampleIds} onCompleteExample={onCompleteExample} />
+  if (sectionId === 'practice') return <LessonPracticePanel onOpenPractice={onOpenPractice} practiceReady={practiceReady} practicePending={practicePending} learnerName={learnerName} />
   if (sectionId === 'examples-practice') {
-    return <CubeExamplesPracticeTabs examples={lesson.examples} completedExampleIds={completedExampleIds} onCompleteExample={onCompleteExample} onOpenPractice={onOpenPractice} practiceReady={practiceReady} practicePending={practicePending} initialTab={initialExamplesPracticeTab} onTabChange={onExamplesPracticeTabChange} />
+    return <CubeExamplesPracticeTabs examples={lesson.examples} completedExampleIds={completedExampleIds} onCompleteExample={onCompleteExample} onOpenPractice={onOpenPractice} practiceReady={practiceReady} practicePending={practicePending} learnerName={learnerName} initialTab={initialExamplesPracticeTab} onTabChange={onExamplesPracticeTabChange} />
   }
   if (sectionId === 'basic-build' || sectionId === 'workshop') {
     return (
@@ -621,14 +637,14 @@ function CubeSectionContent({
   )
 }
 
-function CubeExamplesPracticeTabs({ examples, completedExampleIds, onCompleteExample, onOpenPractice, practiceReady, practicePending, initialTab, onTabChange }: { examples: CoreLesson['examples']; completedExampleIds: string[]; onCompleteExample: (id: string) => void; onOpenPractice: () => void; practiceReady: boolean; practicePending: boolean; initialTab: 'examples' | 'practice'; onTabChange: (tab: 'examples' | 'practice') => void }) {
-  return <LessonExamplesPracticeTabs examplesPanel={<GuidedExampleReader examples={examples} completedExampleIds={completedExampleIds} onCompleteExample={onCompleteExample} />} onOpenPractice={onOpenPractice} practiceReady={practiceReady} practicePending={practicePending} initialTab={initialTab} onTabChange={onTabChange} />
+function CubeExamplesPracticeTabs({ examples, completedExampleIds, onCompleteExample, onOpenPractice, practiceReady, practicePending, learnerName, initialTab, onTabChange }: { examples: CoreLesson['examples']; completedExampleIds: string[]; onCompleteExample: (id: string) => void; onOpenPractice: () => void; practiceReady: boolean; practicePending: boolean; learnerName: string | null; initialTab: 'examples' | 'practice'; onTabChange: (tab: 'examples' | 'practice') => void }) {
+  return <LessonExamplesPracticeTabs examplesPanel={<LessonExampleReader examples={examples} completedExampleIds={completedExampleIds} onCompleteExample={onCompleteExample} />} onOpenPractice={onOpenPractice} practiceReady={practiceReady} practicePending={practicePending} learnerName={learnerName} initialTab={initialTab} onTabChange={onTabChange} />
 }
 
 function CubeExploreContent() {
   return (
     <LessonExploreOverview
-      heading="QUAN SÁT HÌNH VÀ KHÁM PHÁ CÁC YẾU TỐ CỦA HÌNH LẬP PHƯƠNG"
+      heading="Quan sát hình và khám phá các yếu tố của hình lập phương"
       definition="Hình lập phương là hình hộp chữ nhật có ba kích thước bằng nhau."
       interactionPrompt="Hãy kích vào các đỉnh, cạnh, đường chéo và mặt của hình lập phương. Em có thể xoay, phóng to, thu nhỏ mô hình để quan sát hình từ nhiều góc độ khác nhau."
       summarySlotId="student-geometry-summary-slot-cube"
@@ -707,7 +723,7 @@ function CubeFormulaDiscovery({
           <ol>
             <li><span>Bước 1.</span> Trải phẳng hình lập phương thành 6 mặt vuông: 4 mặt bên và 2 mặt đáy.</li>
             <li><span>Bước 2.</span> Tách hai mặt đáy, bốn mặt bên tạo thành dải hình chữ nhật dài 4a và rộng a.</li>
-            <li><b><span>Bước 3.</span> Diện tích dải đó là 4a × a, nên Sxq = 4a².</b></li>
+            <li><span>Bước 3.</span> Diện tích dải đó là 4a × a, nên Sxq = 4a².</li>
           </ol>
           <div className="cube-derived-formula">
             <span>4a × a</span><strong>Sxq = 4a²</strong>
@@ -795,98 +811,5 @@ function FormulaAudioButton({
       <span aria-hidden="true">{playbackState === 'playing' ? '◼' : '▶'}</span>
       {playbackState === 'loading' ? 'Đang mở...' : 'Nghe công thức'}
     </button>
-  )
-}
-
-function GuidedExampleReader({
-  examples,
-  completedExampleIds,
-  onCompleteExample,
-}: {
-  examples: CoreLesson['examples']
-  completedExampleIds: string[]
-  onCompleteExample: (exampleId: string) => void
-}) {
-  const [activeIndex, setActiveIndex] = useState(0)
-  const example = examples[activeIndex]
-  if (!example) return null
-  return (
-    <div className="student-guided-examples">
-      <div className="student-example-pagination" aria-label="Ba ví dụ của bài học">
-        {examples.map((item, index) => (
-          <button key={item.id} type="button" className={index === activeIndex ? 'is-active' : completedExampleIds.includes(item.id) ? 'is-complete' : ''} onClick={() => setActiveIndex(index)}>
-            {completedExampleIds.includes(item.id) ? '✓' : index + 1}
-          </button>
-        ))}
-      </div>
-      <GuidedExampleCard
-        key={example.id}
-        index={activeIndex + 1}
-        example={example}
-        complete={completedExampleIds.includes(example.id)}
-        onComplete={() => onCompleteExample(example.id)}
-        onNext={activeIndex < examples.length - 1 ? () => setActiveIndex((value) => value + 1) : undefined}
-      />
-    </div>
-  )
-}
-
-function GuidedExampleCard({
-  example,
-  index,
-  complete,
-  onComplete,
-  onNext,
-}: {
-  example: CoreLesson['examples'][number]
-  index: number
-  complete: boolean
-  onComplete: () => void
-  onNext?: () => void
-}) {
-  const [hintCount, setHintCount] = useState(0)
-  const [showSolution, setShowSolution] = useState(false)
-  const [formulaChosen, setFormulaChosen] = useState(false)
-  const hints = example.hints ?? []
-  const solutionSteps = example.solutionSteps ?? []
-
-  function revealSolution() {
-    setShowSolution(true)
-    onComplete()
-  }
-
-  return (
-    <section className={`student-example-card ${complete ? 'is-complete' : ''}`}>
-      <header><span>Ví dụ {String(index).padStart(2, '0')}</span><b>{complete ? 'Đã xem' : 'Cốt lõi'}</b></header>
-      <h3>{example.title}</h3>
-      <p>{example.learningGoal ?? example.description}</p>
-      <div className="student-example-question">
-        <small>Tình huống</small>
-        <p>{example.prompt}</p>
-        {example.question && <strong>{example.question}</strong>}
-      </div>
-      {example.visualAsset && <figure className="student-example-visual"><img src={example.visualAsset} alt={`Hình minh họa cho ${example.title}`} loading="lazy" /><figcaption>Hình minh họa theo đề bài</figcaption></figure>}
-      <div className="student-example-formula-choice">
-        <span>Bước 1 · Chọn công thức cần dùng</span>
-        <button type="button" aria-pressed={formulaChosen} onClick={() => setFormulaChosen(true)}>Em đã chọn công thức</button>
-      </div>
-      {formulaChosen && hintCount > 0 && (
-        <div className="student-example-hints" aria-live="polite">
-          {hints.slice(0, hintCount).map((hint, hintIndex) => <p key={hint}><span>Gợi ý {hintIndex + 1}</span>{hint}</p>)}
-        </div>
-      )}
-      {showSolution && (
-        <div className="student-example-solution">
-          <small>Lời giải từng bước</small>
-          <ol>{solutionSteps.map((item) => <li key={item}>{item}</li>)}</ol>
-          {example.takeaway && <p><b>Điều cần nhớ:</b> {example.takeaway}</p>}
-        </div>
-      )}
-      <footer>
-        {formulaChosen && !showSolution && hintCount < hints.length && <button type="button" onClick={() => setHintCount((value) => value + 1)}>Mở gợi ý{hintCount > 0 ? ' tiếp' : ''}</button>}
-        <button type="button" className="is-primary" disabled={!formulaChosen} onClick={revealSolution}>{showSolution ? 'Đã xem lời giải' : 'Xem lời giải từng bước'}</button>
-        {showSolution && onNext && <button type="button" onClick={onNext}>Sang ví dụ tiếp →</button>}
-      </footer>
-    </section>
   )
 }

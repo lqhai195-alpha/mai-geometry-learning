@@ -363,6 +363,7 @@ export const Scene3D = forwardRef<Scene3DHandle, Scene3DProps>(function Scene3D(
 }: Scene3DProps, ref: React.Ref<Scene3DHandle>) {
   const orbitRef = useRef<OrbitControlsRef>(null)
   const [canvasReady, setCanvasReady] = useState(false)
+  const isUnfolding = unfoldMode !== 'closed' || unfoldProgress > 0.001
 
   useEffect(() => {
     const container = document.getElementById(containerId)
@@ -449,6 +450,10 @@ export const Scene3D = forwardRef<Scene3DHandle, Scene3DProps>(function Scene3D(
           autoRotate={autoRotate && !is2D}
           autoRotateSpeed={2}
           enableRotate={!is2D}
+          // Keep the model above the viewer and avoid edge-on/underside views
+          // that make a solid shape hard to recognize.
+          minPolarAngle={isUnfolding ? 0 : Math.PI * 0.12}
+          maxPolarAngle={isUnfolding ? Math.PI : Math.PI * 0.43}
         />
 
         <UnfoldCamera model={model} progress={unfoldProgress} orbitRef={orbitRef} />
