@@ -106,9 +106,11 @@ async function main() {
   try {
     const now = Math.floor(Date.now() / 1000)
     const rows = ALL_CANONICAL_QUESTIONS.map(questionToSeedRow)
+    // Keep flagged AI rows archived so a later seed cannot republish them.
+    const seedRows = rows.map((row) => row.isAiGenerated ? { ...row, status: 'archived' as const } : row)
     const chunkSize = 25
-    for (let index = 0; index < rows.length; index += chunkSize) {
-      await db.insert(exerciseBank).values(rows.slice(index, index + chunkSize)).onConflictDoUpdate({
+    for (let index = 0; index < seedRows.length; index += chunkSize) {
+      await db.insert(exerciseBank).values(seedRows.slice(index, index + chunkSize)).onConflictDoUpdate({
         // canonicalKey is the catalog identity. Keeping the existing row ID when
         // upgrading the legacy bank preserves references from completed sessions.
         target: exerciseBank.canonicalKey,
@@ -119,7 +121,7 @@ async function main() {
           correctOptionId: sql`excluded.correct_option_id`, answerSpec: sql`excluded.answer_spec`, explanation: sql`excluded.explanation`,
           hint: sql`excluded.hint`, assetSpec: sql`excluded.asset_spec`,
           variantFamilyId: sql`excluded.variant_family_id`, sourceKind: sql`excluded.source_kind`, sourceFile: sql`excluded.source_file`,
-          sourcePage: sql`excluded.source_page`, sourceItemNo: sql`excluded.source_item_no`, status: 'published',
+          sourcePage: sql`excluded.source_page`, sourceItemNo: sql`excluded.source_item_no`, status: sql`excluded.status`,
           isAiGenerated: sql`excluded.is_ai_generated`, updatedAt: now,
         },
       })
@@ -136,7 +138,7 @@ async function main() {
       await db.update(exerciseBank).set({ status: 'archived', updatedAt: now })
         .where(inArray(exerciseBank.id, removedIds.slice(index, index + 100)))
     }
-    console.log(`Question bank published safely: ${rows.length} active questions; ${removedIds.length} removed rows archived.`)
+    console.log(`Question bank published safely: ${rows.filter((row) => row.isAiGenerated === 0).length} active questions; ${rows.filter((row) => row.isAiGenerated === 1).length} AI rows archived; ${removedIds.length} removed rows archived.`)
   } finally {
     client.close()
   }

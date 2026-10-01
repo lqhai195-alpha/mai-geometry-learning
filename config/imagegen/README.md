@@ -3,28 +3,28 @@
 `question-bank-prompts.jsonl` is the reproducible prompt manifest for the
 photorealistic objects derived from the teacher source material.
 
-The bundled Codex ImageGen CLI remains the only generator. On this machine,
-9Router maps `gpt-image-2` to the available image model and exposes the
-OpenAI-compatible Image API at `http://127.0.0.1:20128/v1`.
+The OpenAI-compatible Image API is exposed at
+`http://127.0.0.1:20128/v1`. On this machine the active 9Router model is
+`cx/gpt-5.5-image`; using the unqualified `gpt-image-2` name selects the
+unconfigured `openai` provider and returns a credentials error.
+
+The bundled ImageGen CLI validates model names before making the request, so
+use the API directly for this provider-qualified model:
 
 Generate review PNGs without modifying the public assets:
 
 ```bash
-OPENAI_BASE_URL=http://127.0.0.1:20128/v1 \
-OPENAI_API_KEY=9router-local \
-"$HOME/.codex/venvs/imagegen/bin/python" \
-"$HOME/.codex/skills/.system/imagegen/scripts/image_gen.py" generate-batch \
-  --input config/imagegen/question-bank-prompts.jsonl \
-  --out-dir output/imagegen/question-bank \
-  --model gpt-image-2 \
-  --quality high \
-  --output-format png \
-  --concurrency 3
+api_key=$(/usr/bin/jq -r '.OPENAI_API_KEY' /Users/haile/.codex/auth.json)
+curl -sS http://127.0.0.1:20128/v1/images/generations \
+  -H "Authorization: Bearer $api_key" \
+  -H 'Content-Type: application/json' \
+  --data '{"model":"cx/gpt-5.5-image","prompt":"...","size":"1024x1024","quality":"high","output_format":"png"}'
 ```
 
-Do not use ImageGen for dimension-sensitive diagrams, nets, mathematical
-labels, or measurement text. Those assets stay deterministic and should be
-redrawn as SVG when upgraded.
+Keep mathematical labels and measurement text deterministic. For the four
+reviewed question-bank figures, ImageGen produced the clean base drawing and
+`scripts/annotate-question-bank-imagegen.py` added the exact measurements and
+captions. Review the finished figure against the teacher PDF before publishing.
 
 ## Expanded 1,800-question bank
 
@@ -33,20 +33,11 @@ publish optimized WebP files:
 
 ```bash
 pnpm question-bank:imagegen-manifest
-
-OPENAI_BASE_URL=http://127.0.0.1:20128/v1 \
-OPENAI_API_KEY=9router-local \
-"$HOME/.codex/venvs/imagegen/bin/python" \
-"$HOME/.codex/skills/.system/imagegen/scripts/image_gen.py" generate-batch \
-  --input config/imagegen/question-bank-1800-prompts.jsonl \
-  --out-dir output/imagegen/question-bank-1800 \
-  --model gpt-image-2 \
-  --quality medium \
-  --output-format png \
-  --concurrency 3
-
 pnpm question-bank:publish-images
 ```
+
+Generate each manifest prompt through the same endpoint and model before
+running the publish command.
 
 ImageGen never renders mathematical labels. The application adds exact
 geometry, dimensions, highlights and comparison labels with deterministic SVG

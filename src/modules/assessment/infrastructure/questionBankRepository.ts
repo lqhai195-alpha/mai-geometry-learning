@@ -76,20 +76,20 @@ function shuffled<T>(values: readonly T[], random: () => number): T[] {
 function catalogQuestions(shapeKeys: string[]): CanonicalQuestion[] {
   return [...new Set(shapeKeys)].flatMap((shapeKey) => [
     ...(CANONICAL_QUESTION_BANKS[shapeKey as CoreLessonKey] ?? []),
-  ])
+  ]).filter((question) => !question.isAiGenerated)
 }
 
 async function publishedQuestions(shapeKeys: string[]): Promise<AssessmentQuestion[]> {
   const uniqueShapeKeys = [...new Set(shapeKeys)]
   if (uniqueShapeKeys.length === 0) return []
   if (!isDbConfigured()) return catalogQuestions(uniqueShapeKeys)
-  const rows = await db.select().from(exerciseBank).where(and(
-    inArray(exerciseBank.shapeKey, uniqueShapeKeys),
-    eq(exerciseBank.status, 'published'),
-  ))
-  // Keep the app usable during migrations and isolated tests; published DB rows
-  // remain the source of truth whenever they exist.
-  return rows.length > 0 ? rows.map(rowToQuestion) : catalogQuestions(uniqueShapeKeys)
+  const allRows = await db.select().from(exerciseBank).where(inArray(exerciseBank.shapeKey, uniqueShapeKeys))
+  if (allRows.length === 0) return catalogQuestions(uniqueShapeKeys)
+  // Once a shape has database-managed questions, publication state is
+  // authoritative: falling back to the catalog could reissue an archived row.
+  return allRows
+    .filter((row) => row.status === 'published' && row.isAiGenerated === 0)
+    .map(rowToQuestion)
 }
 
 function targetCounts(total: number, weights: Record<QuestionDifficulty, number>) {

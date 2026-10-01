@@ -36,7 +36,7 @@ export async function GET(request: Request) {
 
     // Fetch from exercise bank (system exercises)
     if (filter === 'all' || filter === 'bank') {
-      const bankConditions = [eq(exerciseBank.status, 'published')]
+      const bankConditions = [eq(exerciseBank.status, 'published'), eq(exerciseBank.isAiGenerated, 0)]
       if (shape !== 'all') bankConditions.push(eq(exerciseBank.shapeKey, shape))
       if (difficulty !== 'all') bankConditions.push(eq(exerciseBank.difficulty, difficulty))
       if (questionType !== 'all') bankConditions.push(eq(exerciseBank.questionType, questionType))

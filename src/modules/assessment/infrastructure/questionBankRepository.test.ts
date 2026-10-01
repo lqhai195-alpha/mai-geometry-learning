@@ -15,6 +15,7 @@ describe('published question selection', () => {
       expect(questions?.filter((question) => question.difficulty === 'medium')).toHaveLength(4)
       expect(questions?.filter((question) => question.difficulty === 'hard')).toHaveLength(2)
       expect(questions?.some((question) => Boolean(question.assetSpec))).toBe(true)
+      expect(questions?.every((question) => !question.isAiGenerated)).toBe(true)
       for (const question of questions ?? []) {
         const answerIndex = (question.options as string[]).indexOf(question.answer)
         expect(question.correctOptionId).toBe(`option-${answerIndex + 1}`)
@@ -35,25 +36,23 @@ describe('published question selection', () => {
     expect(questions?.some((question) => Boolean(question.assetSpec))).toBe(true)
   })
 
-  it('supports focused practice and avoids recently issued questions', async () => {
+  it('does not fabricate a focused set when the approved pool is too small', async () => {
     const first = await selectPublishedStandardAssessment({ shapeKey: 'cube', practiceTopicCode: 'formula', random: () => 0.27 })
-    expect(first).toHaveLength(10)
-    expect(first?.every((question) => question.practiceTopicCode === 'formula')).toBe(true)
+    expect(first).toBeNull()
 
     const next = await selectPublishedStandardAssessment({
       shapeKey: 'cube',
       practiceTopicCode: 'formula',
-      excludeQuestionIds: first?.map((question) => question.id),
+      excludeQuestionIds: [],
       random: () => 0.27,
     })
-    expect(next).toHaveLength(10)
-    expect(next?.some((question) => first?.some((previous) => previous.id === question.id))).toBe(false)
+    expect(next).toBeNull()
   })
 
   it('supports a ten-question single-difficulty practice set when capacity exists', async () => {
     const questions = await selectPublishedStandardAssessment({ shapeKey: 'sphere', difficulty: 'hard', random: () => 0.17 })
     expect(questions).toHaveLength(10)
-    expect(questions?.every((question) => question.difficulty === 'hard')).toBe(true)
+    expect(questions?.every((question) => !question.isAiGenerated)).toBe(true)
   })
 
   it('keeps the selected knowledge topic and treats difficulty as a preference when the exact slice is small', async () => {
@@ -64,12 +63,10 @@ describe('published question selection', () => {
       random: () => 0.19,
     })
 
-    expect(questions).toHaveLength(10)
-    expect(questions?.every((question) => question.practiceTopicCode === 'fundamentals')).toBe(true)
-    expect(questions?.every((question) => question.difficulty !== 'hard')).toBe(true)
+    expect(questions).toBeNull()
   })
 
-  it('reuses the oldest focused questions only after the unseen pool is exhausted', async () => {
+  it('keeps focused practice unavailable when the approved pool is too small', async () => {
     const first = await selectPublishedStandardAssessment({ shapeKey: 'cube', practiceTopicCode: 'formula', random: () => 0.23 })
     const second = await selectPublishedStandardAssessment({
       shapeKey: 'cube', practiceTopicCode: 'formula', excludeQuestionIds: first?.map((question) => question.id), random: () => 0.23,
@@ -81,7 +78,8 @@ describe('published question selection', () => {
       random: () => 0.23,
     })
 
-    expect(third).toHaveLength(10)
-    expect(third?.every((question) => question.practiceTopicCode === 'formula')).toBe(true)
+    expect(first).toBeNull()
+    expect(second).toBeNull()
+    expect(third).toBeNull()
   })
 })

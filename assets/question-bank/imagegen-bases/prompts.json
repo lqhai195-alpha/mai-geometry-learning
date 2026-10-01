@@ -1,0 +1,22 @@
+[
+  {
+    "baseFile": "tent-draft.png",
+    "model": "cx/gpt-5.5-image",
+    "prompt": "Use case: scientific-educational. Asset type: geometry question diagram. Draw a crisp, accurate A-frame tent represented as a right triangular prism on a pure white background. Show the near triangular end face and the far triangular end face, connected by three parallel longitudinal edges. The near triangle is isosceles with a visible vertical altitude from apex to midpoint of the base; show a tiny right-angle mark at its foot. Show hidden edges with dashed thin lines. Two sloping roof edges of each triangular end are equal. Clean navy technical linework with faint pale blue translucent faces. Leave clear margins for dimension labels added separately. Absolutely no text, digits, symbols, captions or watermark."
+  },
+  {
+    "baseFile": "bin-draft.png",
+    "model": "cx/gpt-5.5-image",
+    "prompt": "Use case: scientific-educational. Asset type: geometry question diagram. Clean classroom technical illustration on pure white: a simple gray cylindrical outdoor trash bin with one flat circular lid. Show both circular top rim and straight vertical body, front three-quarter view just enough to see a truly circular top as an ellipse. Thin navy outlines and restrained pale blue-gray fill, no decorative details. Leave empty white margin above the lid and at the right side for exact measurement labels that will be added separately. Absolutely no text, digits, symbols, logos, captions or watermark."
+  },
+  {
+    "baseFile": "globe-draft.png",
+    "model": "cx/gpt-5.5-image",
+    "prompt": "Use case: scientific-educational. Asset type: geometry question diagram. A clean precise wireframe globe on pure white background: spherical outline, vertical north-south rotation axis, a few thin curved meridian lines, two light latitude circles and one prominent red equatorial great circle going all the way around the middle of the sphere, with hidden rear half dashed. Mark the north pole with a small dot, but no letters. Restrained navy and red technical linework, no continents, no map texture. Leave generous blank space at upper right and lower right for labels added separately. Absolutely no text, digits, symbols, captions or watermark."
+  },
+  {
+    "baseFile": "spherical-end-tank-draft.png",
+    "model": "cx/gpt-5.5-image",
+    "prompt": "Clean scientific textbook diagram on pure white: horizontal cylindrical fuel tank capped by one hemisphere at each end. Show visible seams where the two hemispheres meet the cylinder, no lettering or dimensions, crisp navy outlines and subtle pale blue shading, exact symmetric geometry."
+  }
+]

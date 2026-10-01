@@ -36,6 +36,7 @@ export async function selectQuestionsForSession(input: {
         excludeQuestionIds: input.excludeQuestionIds,
       })
       if (published) return published
+      if (isDbConfigured()) return []
       const curated = selectCuratedLessonAssessment(input.shapeKey)
       if (curated) return curated
     }
