@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Script from 'next/script';
 import type { GeoGebraApi, GGBAppletParameters } from '@/types/ggb';
 import type { ObjectInfo } from '@/types/geogebra';
@@ -54,6 +54,7 @@ export function GeoGebraApplet({ onObjectClick, onReady, materialId, viewMode = 
   const injectedRef = useRef(false);
   const apiRef = useRef<GeoGebraApi | null>(null);
   const listenerRef = useRef<((name: string) => void) | null>(null);
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
   // Stable refs for latest callbacks — updated on every render without
   // triggering a re-inject of the expensive GeoGebra applet.
   const clickHandlerRef = useRef(onObjectClick);
@@ -62,8 +63,12 @@ export function GeoGebraApplet({ onObjectClick, onReady, materialId, viewMode = 
   readyRef.current = onReady;
 
   useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      setLoadState((current) => current === 'ready' ? current : 'error');
+    }, 15_000);
     void injectAsync();
     return () => {
+      window.clearTimeout(timeout);
       injectedRef.current = false;
       if (apiRef.current && listenerRef.current) {
         apiRef.current.unregisterClickListener(listenerRef.current);
@@ -128,6 +133,7 @@ export function GeoGebraApplet({ onObjectClick, onReady, materialId, viewMode = 
       // 3D: algebra is already hidden inside the modified ggbBase64 XML.
       ...perspectiveParams,
       appletOnLoad: (api: GeoGebraApi) => {
+        setLoadState('ready');
         apiRef.current = api;
         const listener = (name: string) => {
           clickHandlerRef.current(extractObject(api, name));
@@ -162,6 +168,7 @@ export function GeoGebraApplet({ onObjectClick, onReady, materialId, viewMode = 
         strategy="afterInteractive"
         crossOrigin="anonymous"
         onLoad={() => void injectAsync()}
+        onError={() => setLoadState('error')}
       />
       <div className="relative h-full w-full">
         {/*
@@ -177,6 +184,21 @@ export function GeoGebraApplet({ onObjectClick, onReady, materialId, viewMode = 
           className="ggb-host h-full w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-chalk)]"
           aria-label="Bảng vẽ GeoGebra tương tác — nhấn Tab để điều hướng, Enter để chọn đối tượng"
         />
+        {loadState === 'error' && (
+          <div className="absolute inset-0 flex items-center justify-center bg-white/90 p-6 text-center" role="alert">
+            <div className="max-w-sm space-y-3">
+              <p className="font-semibold text-[var(--color-ink)]">Chưa mở được bảng GeoGebra.</p>
+              <p className="text-sm text-[var(--color-ink)]/70">Em vẫn có thể quay lại bài học hoặc thử tải lại bảng vẽ.</p>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="rounded-lg bg-[var(--color-chalk)] px-4 py-2 text-sm font-semibold text-white"
+              >
+                Thử tải lại
+              </button>
+            </div>
+          </div>
+        )}
         {/* Zoom controls — bottom-right overlay */}
         <div className="absolute bottom-3 right-3 flex flex-col gap-1">
           <button
