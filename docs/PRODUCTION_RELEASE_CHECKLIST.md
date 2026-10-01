@@ -1,12 +1,14 @@
 # Checklist phát hành production
 
-Tài liệu này là cổng chặn phát hành. Không đánh dấu hoàn tất nếu chưa kiểm tra thực tế.
+Bản phát hành 01/10/2026 đã được chủ dự án duyệt nội dung hiện tại và đưa lên product.
+Chỉ đánh dấu hoàn tất những mục đã kiểm tra thực tế. Các mục còn trống là việc theo dõi
+cho đợt tiếp theo, gồm rà soát chi tiết nội dung cùng cô Mai.
 
 ## 1. Nội dung bài học
 
-- [ ] Giáo viên/chủ sở hữu duyệt từng bài: hình hộp chữ nhật, hình lập phương, lăng trụ tam giác, lăng trụ tứ giác, chóp tam giác, chóp tứ giác đều, hình trụ, hình nón và hình cầu.
-- [ ] Kiểm tra công thức, ký hiệu, ví dụ, đáp án, lời giải và giọng đọc Vbee.
-- [ ] Cập nhật từng trạng thái trong `docs/production-release-status.json` thành `approved` sau khi có xác nhận.
+- [x] Chủ dự án duyệt phát hành nội dung hiện tại của chín hình khối ngày 01/10/2026; cô Mai sẽ rà lại 169 câu hỏi ở đợt sau.
+- [x] Cập nhật `docs/production-release-status.json` theo xác nhận của chủ dự án cho bản phát hành này.
+- [ ] Cô Mai kiểm tra chi tiết công thức, ký hiệu, ví dụ, đáp án, lời giải và giọng đọc Vbee ở đợt nội dung tiếp theo.
 
 ## 2. Tài khoản và pháp lý
 
@@ -19,7 +21,8 @@ Tài liệu này là cổng chặn phát hành. Không đánh dấu hoàn tất 
 ## 3. Database production
 
 - [x] Tạo database Turso riêng cho production; không dùng database local hoặc preview.
-- [x] Chạy đủ 23 migration hiện tại trên database production, gồm migration `0019_practical_projects.sql` cho hai bước thực hành và `0021–0022` cho scope bài tập, invite và outbox.
+- [x] Chạy đủ 24 migration trên database production, gồm `0023_archive_ai_question_bank.sql` ngày 01/10/2026.
+- [x] Seed lại kho đề: 169 câu không do AI tạo ở trạng thái `published`, 1.631 câu AI ở trạng thái `archived`.
 - [x] Management V2: rehearsal additive migration trên database clone, restore đạt và verification V1-V7 đạt.
 - [x] Management V2: migration 0016 + backfill Turso production và verification V1-V7 đạt.
 - [x] Management V2: dual-write, so sánh legacy/V2 và bật V2_READ + V2_UI trên production.
@@ -31,7 +34,7 @@ Tài liệu này là cổng chặn phát hành. Không đánh dấu hoàn tất 
 ## 4. Kiểm thử phát hành
 
 - [x] `pnpm typecheck`
-- [x] `pnpm test` (352/352 bài kiểm tra)
+- [x] `pnpm test` (437/437 bài kiểm tra)
 - [x] Production/OpenNext build tự tách `.env.local`, loại biến runtime khỏi môi trường build và qua quét rò rỉ secret.
 - [x] `pnpm production:ready`
 - [x] `pnpm cf:build:production`
@@ -45,9 +48,11 @@ Tài liệu này là cổng chặn phát hành. Không đánh dấu hoàn tất 
 - [x] Cấu hình secret cho Worker production, gồm Turso, xác thực và R2 private; không ghi secret vào Git.
 - [x] `pnpm deploy:production` chỉ chạy sau khi cổng kiểm tra trả về `Production release gate: sẵn sàng.`
 - [x] Kiểm tra smoke test kỹ thuật trên Worker production: trang công khai, auth, Turso, redirect đổi mật khẩu và phân quyền đều hoạt động.
+- [x] Bản phát hành 01/10/2026: Worker version `0ca7728c-fd03-4fe5-913d-8b57e5ef1191`; trang chủ và `/api/auth/me` trả `200`, API học sinh chưa đăng nhập trả `401`, ảnh mới trả `200`.
 
 ## 6. Sau khi phát hành
 
 - [ ] Thiết lập lịch sao lưu/export phù hợp khi hệ thống bắt đầu có dữ liệu học sinh thật.
 - [x] Xuất snapshot production ngày 27/08/2026, khôi phục sang SQLite tạm, `PRAGMA integrity_check = ok`, đối chiếu schema và migration journal.
+- [x] Xuất snapshot trước migration `0023` ngày 01/10/2026 tại `.local-data/release-2026-10-01/`; bản sao có `integrity_check = ok`, 23 migration và 1.800 câu trước cập nhật.
 - [ ] Ghi rõ người phụ trách, tần suất sao lưu và quy trình khôi phục định kỳ khi có dữ liệu học sinh thật.

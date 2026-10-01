@@ -2,10 +2,10 @@
 
 ## Trạng thái trước khi cô Mai kiểm tra
 
-- Kho cục bộ sau khi seed: 169 câu không do AI tạo đang ở trạng thái `published`; 1.631 câu gắn cờ AI ở trạng thái `archived`.
+- Kho product sau migration và seed ngày 01/10/2026: 169 câu không do AI tạo ở trạng thái `published`; 1.631 câu gắn cờ AI ở trạng thái `archived`.
 - Chủ dự án đã duyệt đưa nội dung hiện tại lên product ngày 01/10/2026. Cô Mai sẽ kiểm tra và đề xuất cập nhật 169 câu ở đợt sau; không ghi nhận đây là kết quả duyệt sư phạm của cô Mai.
 - 34 câu có nguồn PDF ngoài phần ví dụ mở đầu đã được đối chiếu trong [báo cáo kiểm tra](QUESTION_BANK_PDF_AUDIT_2026-09-30.md). Các câu tự biên còn lại cần cô Mai duyệt riêng.
-- Số liệu trên product cần kiểm tra lại sau khi chạy migration `0023_archive_ai_question_bank` và seed cho môi trường đó.
+- Đã xác nhận 24 migration và các số liệu trên trực tiếp ở database production. Bản Worker `0ca7728c-fd03-4fe5-913d-8b57e5ef1191` đang phục vụ product.
 
 ## Tài liệu đối chiếu
 
