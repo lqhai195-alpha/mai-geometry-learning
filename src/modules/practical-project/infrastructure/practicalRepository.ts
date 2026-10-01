@@ -10,7 +10,7 @@ import {
   practicalSubmissions,
   studentProfiles,
 } from '@/db/schema'
-import type { LearningSession } from '@/lib/learningAuth'
+import type { LearningSession } from '@/modules/identity/domain/session'
 import { canManageStudent } from '@/modules/identity/domain/managementAuthorization'
 import { getPracticalActivitiesForLesson, getPracticalActivity, type PracticalActivity } from '../domain/activityRegistry'
 import {

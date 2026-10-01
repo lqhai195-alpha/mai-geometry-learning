@@ -154,8 +154,8 @@ export async function retryPendingPracticalDeletions(storage: MediaStorage) {
       await Promise.all(assets.map((asset) => storage.delete(asset.objectKey)))
       const first = assets[0]
       if (first) await markAttemptPruned({ submissionId: first.submissionId, attemptId, attemptNumber: first.attemptNumber })
-    } catch (error) {
-      console.error('[practical] pending media deletion still failed:', error)
+    } catch {
+      console.error('[practical] pending media deletion still failed')
     }
   }
 }
@@ -194,8 +194,8 @@ export async function finalizePracticalAttempt(input: { attemptId: string; stude
     try {
       await Promise.all(assets.map((asset) => input.storage.delete(asset.objectKey)))
       await markAttemptPruned({ submissionId: record.submission.id, attemptId, attemptNumber: attempt.attemptNumber })
-    } catch (error) {
-      console.error('[practical] media pruning will be retried:', error)
+    } catch {
+      console.error('[practical] media pruning will be retried')
     }
   }
   return { repeated: false, submissionId: record.submission.id }

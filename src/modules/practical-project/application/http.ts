@@ -20,6 +20,6 @@ export function practicalApiError(error: unknown) {
   if (error instanceof Error && error.message === 'PRACTICAL_ACTIVITY_NOT_FOUND') return NextResponse.json({ error: 'Không tìm thấy hoạt động thực hành.' }, { status: 404 })
   if (error instanceof Error && error.message === 'PRACTICAL_RETRY_MEDIA_MISMATCH') return NextResponse.json({ error: 'Lần tải trước đang dở. Hãy chọn lại đúng các tệp cũ để tiếp tục.' }, { status: 409 })
   if (error instanceof Error && error.message.includes('CONFIG')) return NextResponse.json({ error: 'Kho lưu trữ bài thực hành chưa sẵn sàng.' }, { status: 503 })
-  console.error('[practical] request failed:', error)
+  console.error('[practical] request failed')
   return NextResponse.json({ error: 'Chưa xử lý được bài thực hành. Hãy thử lại.' }, { status: 500 })
 }

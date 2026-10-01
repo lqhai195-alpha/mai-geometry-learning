@@ -17,7 +17,7 @@ export async function POST(_request: Request, context: { params: Promise<{ attem
     if (error instanceof Error && error.message === 'PRACTICAL_ATTEMPT_NOT_FOUND') return NextResponse.json({ error: 'Không tìm thấy lần nộp.' }, { status: 404 })
     if (error instanceof Error && error.message === 'PRACTICAL_UPLOAD_VERIFICATION_FAILED') return NextResponse.json({ error: 'Một tệp chưa tải lên hoàn chỉnh hoặc sai định dạng. Bài cũ vẫn được giữ nguyên.' }, { status: 422 })
     if (error instanceof Error && error.message === 'PRACTICAL_FINALIZE_CONFLICT') return NextResponse.json({ error: 'Lần nộp vừa được thay đổi ở nơi khác.' }, { status: 409 })
-    console.error('[practical] finalize failed:', error)
+    console.error('[practical] finalize failed')
     return NextResponse.json({ error: 'Chưa hoàn tất được lần nộp. Bài cũ vẫn được giữ nguyên.' }, { status: 500 })
   }
 }
