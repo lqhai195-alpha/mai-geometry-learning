@@ -16,6 +16,7 @@
     "cf:preview": "pnpm cf:build:preview && opennextjs-cloudflare preview --config wrangler.jsonc",
     "deploy:preview": "pnpm cf:build:preview && opennextjs-cloudflare deploy --config wrangler.jsonc",
     "deploy:production": "pnpm cf:build:production && opennextjs-cloudflare deploy --config wrangler.production.jsonc",
+    "deploy:pages": "wrangler pages deploy --cwd deploy/pages --project-name hinhhoc3d --branch main",
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

@@ -2,6 +2,8 @@
 
 Nền tảng học hình học tương tác 3D bằng tiếng Việt cho học sinh Khối 7–9. Dự án kết hợp bài học có cấu trúc, công cụ tạo hình, bài tập và các mô-đun hỗ trợ học tập có thể thay thế.
 
+Website production: <https://hinhhoc3d.pages.dev>. Cấu hình địa chỉ và cách triển khai: [Pages production](docs/PAGES_PRODUCTION.md).
+
 ## Trạng thái
 
 Đây là codebase độc lập để phát triển sản phẩm mới. Tài liệu audit/nghiên cứu nội bộ được lưu ngoài thư mục dự án và không tham gia build hoặc deploy.

@@ -1,5 +1,8 @@
 # Bàn giao hạ tầng production
 
+> Địa chỉ production từ 03/10/2026: <https://hinhhoc3d.pages.dev>. Link Workers
+> trong snapshot bên dưới đã tắt. Xem [cấu hình Pages hiện tại](PAGES_PRODUCTION.md).
+
 Cập nhật: 27/08/2026 (Asia/Ho_Chi_Minh)
 
 > Đây là snapshot bàn giao hạ tầng trước kiến trúc Management V2 ngày 16/08/2026. Không dùng số migration hoặc trạng thái quản trị trong tài liệu này để kết luận Management V2 đã triển khai. Nguồn chuẩn mới là MANAGEMENT_WORKSPACE_ARCHITECTURE.md, MANAGEMENT_DOMAIN_DATA_API_CONTRACT.md và MANAGEMENT_MIGRATION_ACCEPTANCE_PLAN.md.
