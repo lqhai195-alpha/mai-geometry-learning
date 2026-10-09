@@ -16,13 +16,13 @@ const steps = [
 ] satisfies LessonStep[]
 
 describe('lesson player state', () => {
-  it('hydrates a deep link as an ordered completed prefix', () => {
+  it('opens a deep link without marking earlier steps complete', () => {
     const state = createInitialLessonPlayerState(steps, 'cube:manipulate', true)
     expect(state.currentStepId).toBe('cube:manipulate')
-    expect(state.completedStepIds).toEqual(['cube:observe', 'cube:identify'])
+    expect(state.completedStepIds).toEqual([])
   })
 
-  it('does not trust a deep link unless the caller explicitly allows preview navigation', () => {
+  it('starts at the first step when deep-link navigation is disabled', () => {
     const state = createInitialLessonPlayerState(steps, 'cube:manipulate')
     expect(state.currentStepId).toBe('cube:observe')
     expect(state.completedStepIds).toEqual([])
@@ -54,9 +54,15 @@ describe('lesson player state', () => {
     })
   })
 
-  it('does not open a future locked step', () => {
-    expect(canOpenLessonStep({ steps, completedStepIds: [], stepId: 'cube:identify' })).toBe(false)
+  it('opens any known step without requiring earlier steps', () => {
+    expect(canOpenLessonStep({ steps, completedStepIds: [], stepId: 'cube:identify' })).toBe(true)
     expect(canOpenLessonStep({ steps, completedStepIds: ['cube:observe'], stepId: 'cube:identify' })).toBe(true)
+    expect(canOpenLessonStep({ steps, completedStepIds: [], stepId: 'cube:unknown' })).toBe(false)
+  })
+
+  it('records a later step alone and resumes at an unfinished step', () => {
+    const next = nextLessonProgress({ steps, completedStepIds: [], currentStepId: 'cube:manipulate' })
+    expect(next).toEqual({ currentStepId: 'cube:observe', completedStepIds: ['cube:manipulate'], complete: false })
   })
 
   it('keeps the prediction while saving progress', () => {

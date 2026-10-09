@@ -27,7 +27,7 @@ export function createInitialLessonPlayerState(
   const currentIndex = requestedIndex >= 0 ? requestedIndex : 0
   return {
     currentStepId: steps[currentIndex]?.id ?? '',
-    completedStepIds: steps.slice(0, currentIndex).map((step) => step.id),
+    completedStepIds: [],
     prediction: '',
     saveState: 'idle',
     saveMessage: null,
@@ -72,7 +72,7 @@ export function canOpenLessonStep(input: {
   stepId: string
 }): boolean {
   const stepIndex = input.steps.findIndex((step) => step.id === input.stepId)
-  return stepIndex >= 0 && stepIndex <= input.completedStepIds.length
+  return stepIndex >= 0
 }
 
 export function canCompleteLessonStep(input: {
@@ -103,27 +103,18 @@ export function nextLessonProgress(input: {
   currentStepId: string
 }): { currentStepId: string; completedStepIds: string[]; complete: boolean } | null {
   const currentIndex = input.steps.findIndex((step) => step.id === input.currentStepId)
-  if (currentIndex < 0 || currentIndex > input.completedStepIds.length) return null
-
-  if (currentIndex < input.completedStepIds.length) {
-    const frontierStep = input.steps[input.completedStepIds.length] ?? input.steps.at(-1)
-    if (!frontierStep) return null
-    return {
-      currentStepId: frontierStep.id,
-      completedStepIds: [...input.completedStepIds],
-      complete: input.completedStepIds.length === input.steps.length,
-    }
-  }
+  if (currentIndex < 0) return null
 
   const currentStep = input.steps[currentIndex]
   if (!currentStep) return null
 
-  const completedStepIds = [...input.completedStepIds, currentStep.id]
+  const completed = new Set([...input.completedStepIds, currentStep.id])
+  const completedStepIds = input.steps.map((step) => step.id).filter((id) => completed.has(id))
   const complete = completedStepIds.length === input.steps.length
+  const nextStep = input.steps.slice(currentIndex + 1).find((step) => !completed.has(step.id))
+    ?? input.steps.find((step) => !completed.has(step.id))
   return {
-    currentStepId: complete
-      ? input.steps.at(-1)?.id ?? currentStep.id
-      : input.steps[completedStepIds.length]?.id ?? currentStep.id,
+    currentStepId: nextStep?.id ?? currentStep.id,
     completedStepIds,
     complete,
   }

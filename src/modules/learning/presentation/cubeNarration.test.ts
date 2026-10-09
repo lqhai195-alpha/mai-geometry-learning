@@ -18,10 +18,10 @@ const cube = GeometryEngine.build({
 })
 
 describe('cube narration contract', () => {
-  it('covers all eight vertices, twelve edges and six faces', () => {
-    expect(CUBE_NARRATIONS).toHaveLength(26)
+  it('covers all eight vertices, twelve edges, four diagonals and six faces', () => {
+    expect(CUBE_NARRATIONS).toHaveLength(30)
     expect(CUBE_NARRATIONS.filter((entry) => entry.type === 'vertex')).toHaveLength(8)
-    expect(CUBE_NARRATIONS.filter((entry) => entry.type === 'edge')).toHaveLength(12)
+    expect(CUBE_NARRATIONS.filter((entry) => entry.type === 'edge')).toHaveLength(16)
     expect(CUBE_NARRATIONS.filter((entry) => entry.type === 'face')).toHaveLength(6)
     expect(missingCubeNarrations(cube)).toEqual([])
   })
@@ -32,10 +32,16 @@ describe('cube narration contract', () => {
     expect(getCubeNarration('A1', 'vertex')?.speechText).toContain('A phẩy')
   })
 
-  it('uses unique versioned static audio paths', () => {
+  it('uses unique static audio paths with clips for the four diagonals', () => {
     const paths = CUBE_NARRATIONS.map((entry) => entry.audioSrc)
     expect(new Set(paths).size).toBe(paths.length)
-    expect(paths.every((path) => path.startsWith(`/audio/cube/v${CUBE_NARRATION_REVISION}/`))).toBe(true)
+    expect(paths.every((audioPath) => audioPath.startsWith(`/audio/cube/v${CUBE_NARRATION_REVISION}/`) || audioPath.startsWith('/audio/cube/system-voice/'))).toBe(true)
+    expect(['AC1', 'BD1', 'CA1', 'DB1'].map((id) => getCubeNarration(id, 'edge')?.audioSrc)).toEqual([
+      '/audio/cube/system-voice/edge-ac1.mp3',
+      '/audio/cube/system-voice/edge-bd1.mp3',
+      '/audio/cube/system-voice/edge-ca1.mp3',
+      '/audio/cube/system-voice/edge-db1.mp3',
+    ])
     expect(paths.every((audioPath) => existsSync(path.join(process.cwd(), 'public', audioPath)))).toBe(true)
   })
 

@@ -24,7 +24,7 @@ export const QUADRILATERAL_PRISM_GUIDED_EXAMPLES: readonly GuidedExample[] = [
     description: 'Tính thể tích lăng trụ đứng tứ giác theo hình vẽ.',
     difficulty: 'intermediate',
     prompt: 'Tính thể tích của hình lăng trụ đứng tứ giác sau.',
-    params: { a: 4, c: 9, d: 6, h: 15.4 },
+    params: { a: 9, c: 4, d: 6, d1: 2.5, h: 15.4 },
     givenParams: ['a', 'c', 'd', 'h'],
     question: 'Tính thể tích của hình lăng trụ đứng tứ giác sau.',
     solutionSteps: [

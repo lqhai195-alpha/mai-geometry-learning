@@ -28,6 +28,7 @@ function narration(
   id: string,
   displayText: string,
   speechText: string,
+  audioSrc = lessonNarrationAudioSrc('rectangular_prism', type, id, RECTANGULAR_PRISM_NARRATION_REVISION),
 ): RectangularPrismNarrationEntry {
   return {
     id,
@@ -35,7 +36,7 @@ function narration(
     displayLabel: displayLabel(id),
     displayText,
     speechText,
-    audioSrc: lessonNarrationAudioSrc('rectangular_prism', type, id, RECTANGULAR_PRISM_NARRATION_REVISION),
+    audioSrc,
   }
 }
 
@@ -63,6 +64,13 @@ const entries: RectangularPrismNarrationEntry[] = [
     id,
     `Đây là cạnh bên ${displayLabel(id)}, biểu diễn chiều cao c của hình hộp chữ nhật.`,
     `Đây là cạnh bên ${speechLabel(id)}, biểu diễn chiều cao c của hình hộp chữ nhật.`,
+  )),
+  ...(['AC1', 'BD1', 'CA1', 'DB1'] as const).map((id) => narration(
+    'edge',
+    id,
+    `Đây là đường chéo ${displayLabel(id)}, nối hai đỉnh đối diện và đi qua bên trong hình hộp chữ nhật.`,
+    `Đây là đường chéo ${speechLabel(id)}, nối hai đỉnh đối diện và đi qua bên trong hình hộp chữ nhật.`,
+    `/audio/rectangular_prism/system-voice/edge-${id.toLowerCase()}.mp3`,
   )),
   narration('face', 'ABCD', 'Đây là mặt đáy ABCD, một hình chữ nhật có diện tích ab.', 'Đây là mặt đáy A B C D, một hình chữ nhật có diện tích a nhân b.'),
   narration('face', 'A1B1C1D1', 'Đây là mặt đáy A′B′C′D′, bằng và song song với mặt ABCD.', 'Đây là mặt đáy A phẩy B phẩy C phẩy D phẩy, bằng và song song với mặt A B C D.'),

@@ -401,6 +401,7 @@ export function CubeGeometryLab({
                 unfoldProgress={unfoldProgress}
                 showAxes={false}
                 showGrid={false}
+                allowFullOrbit
                 showLabels={view.showLabels && layers.labels && (layers.vertices || layers.heights)}
                 showDimensions={sectionId === 'formula-memory'}
                 showFaces={view.showFaces && layers.faces}
@@ -495,9 +496,9 @@ export function CubeGeometryLab({
         )}
       </div>
 
-      {sectionId === 'explore' && summaryTarget
+      {sectionId === 'explore' && (summaryTarget
         ? createPortal(geometrySummary, summaryTarget)
-        : geometrySummary}
+        : geometrySummary)}
     </section>
   )
 }

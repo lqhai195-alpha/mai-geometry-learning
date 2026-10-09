@@ -40,7 +40,7 @@ export function StudentHeader({
         <span className="student-preview-label">Chế độ công khai</span>
       ) : (
         <DialogTrigger>
-          <Button className="student-account-button student-account-trigger">
+          <Button id="student-account-trigger" className="student-account-button student-account-trigger">
             <span aria-hidden="true">{user?.name.trim().slice(0, 1).toUpperCase() || '?'}</span>
             <b>{user?.name || 'Đăng nhập'}</b>
           </Button>

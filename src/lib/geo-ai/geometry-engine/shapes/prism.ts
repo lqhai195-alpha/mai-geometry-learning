@@ -5,9 +5,11 @@ import { buildSpecialPoints } from '../compute/intersections'
 export function buildPrism(spec: GeometrySpec): GeometryModel {
   const a = spec.params.a ?? 1
   const h = spec.params.h ?? 1
-  // When `b` is supplied, the base is a right triangle (right angle at A) with
-  // legs AB = a and AC = b. Otherwise the base is equilateral with side a.
+  // With three sides, locate C by the cosine rule; two sides still mean a
+  // right triangle at A, and one side means an equilateral triangle.
   const b = spec.params.b
+  const c = spec.params.c
+  const hasThreeSides = typeof b === 'number' && b > 0 && typeof c === 'number' && c > 0
   const isRightTriangle = typeof b === 'number' && b > 0
 
   // Default labels: A B C A1 B1 C1
@@ -17,7 +19,10 @@ export function buildPrism(spec: GeometrySpec): GeometryModel {
   // Triangle base on XZ plane (Y=0)
   const posA  = vec3(0, 0, 0)
   const posB  = vec3(a, 0, 0)
-  const posC  = isRightTriangle
+  const projectedC = hasThreeSides ? (a * a + b * b - c * c) / (2 * a) : 0
+  const posC  = hasThreeSides
+    ? vec3(projectedC, 0, Math.sqrt(Math.max(0, b * b - projectedC * projectedC)))
+    : isRightTriangle
     ? vec3(0, 0, b)                          // right angle at A: AC ⟂ AB
     : vec3(a / 2, 0, (a * Math.sqrt(3)) / 2) // equilateral
 
@@ -34,15 +39,14 @@ export function buildPrism(spec: GeometrySpec): GeometryModel {
     [vC1]: { id: vC1, position: posC1, label: vC1 },
   }
 
-  // Base edge lengths: AB = a always; for a right triangle AC = b and BC is the
-  // hypotenuse (left unlabeled so students derive it via Pythagoras).
-  const lenBC = isRightTriangle ? Math.sqrt(a * a + b * b) : a
+  // Base edge lengths follow the coordinates used for each triangle type.
+  const lenBC = hasThreeSides ? c : isRightTriangle ? Math.sqrt(a * a + b * b) : a
   const lenAC = isRightTriangle ? b : a
 
   const edges: GeometryEdge[] = [
     // Bottom triangle
     { id: `${vA}${vB}`,   from: vA,  to: vB,  type: 'base',    length: a,     paramKey: 'a' },
-    { id: `${vB}${vC}`,   from: vB,  to: vC,  type: 'base',    length: lenBC },
+    { id: `${vB}${vC}`,   from: vB,  to: vC,  type: 'base',    length: lenBC, ...(hasThreeSides ? { paramKey: 'c' } : {}) },
     { id: `${vA}${vC}`,   from: vA,  to: vC,  type: 'base',    length: lenAC, ...(isRightTriangle ? { paramKey: 'b' } : {}) },
     // Top triangle
     { id: `${vA1}${vB1}`, from: vA1, to: vB1, type: 'base',    length: a },
@@ -71,8 +75,7 @@ export function buildPrism(spec: GeometrySpec): GeometryModel {
 
   const specialPoints = buildSpecialPoints(spec, vertices)
 
-  // Right triangle: base area = ½·a·b. Equilateral: (√3/4)a².
-  const baseArea = isRightTriangle ? (a * b) / 2 : (Math.sqrt(3) / 4) * a * a
+  const baseArea = baseTriArea
   const measurements = {
     volume: baseArea * h,
     baseArea,
@@ -86,8 +89,10 @@ export function buildPrism(spec: GeometrySpec): GeometryModel {
   const constructionSteps = [
     {
       index: 0,
-      description: `Dựng đáy ${isRightTriangle ? 'tam giác vuông' : 'tam giác đều'} ${vA}${vB}${vC}`,
-      narration: isRightTriangle
+      description: `Dựng đáy ${hasThreeSides ? 'tam giác' : isRightTriangle ? 'tam giác vuông' : 'tam giác đều'} ${vA}${vB}${vC}`,
+      narration: hasThreeSides
+        ? `Dựng tam giác ${vA}${vB}${vC} có ba cạnh lần lượt là a, b và c làm mặt đáy.`
+        : isRightTriangle
         ? `Dựng tam giác vuông ${vA}${vB}${vC}, vuông tại ${vA}, với ${vA}${vB} = a và ${vA}${vC} = b làm mặt đáy.`
         : `Dựng tam giác đều ${vA}${vB}${vC} cạnh a làm mặt đáy.`,
       highlightVertices: [vA, vB, vC],

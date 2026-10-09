@@ -1,7 +1,8 @@
-import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, inArray, isNull, ne, or } from 'drizzle-orm'
 import { db } from '@/db/client'
 import {
   learningUsers,
+  objectStorageDeletionOutbox,
   practicalActivityVersions,
   practicalComments,
   practicalModerationEvents,
@@ -12,6 +13,7 @@ import {
 } from '@/db/schema'
 import type { LearningSession } from '@/modules/identity/domain/session'
 import { canManageStudent } from '@/modules/identity/domain/managementAuthorization'
+import { studentCanAccessAssignment } from '@/modules/classroom/infrastructure/studentAssignmentAccess'
 import { getPracticalActivitiesForLesson, getPracticalActivity, type PracticalActivity } from '../domain/activityRegistry'
 import {
   normalizePracticalComment,
@@ -19,6 +21,7 @@ import {
   type PracticalAssetInput,
   type PracticalSubmissionStatus,
 } from '../domain/practicalProject'
+import { createObjectDeletionOutboxRows } from './objectDeletionOutbox'
 
 export function practicalContextKey(assignmentId?: string | null): string {
   return assignmentId ? `assignment:${assignmentId}` : 'self'
@@ -48,28 +51,64 @@ export async function ensurePracticalActivityVersion(activity: PracticalActivity
   }).onConflictDoNothing()
 }
 
-export async function getStudentPracticalLesson(input: { studentId: string; lessonKey: string; assignmentId?: string | null }) {
+export async function getStudentPracticalLesson(input: { actor: LearningSession; lessonKey: string; assignmentId?: string | null }) {
   const activities = getPracticalActivitiesForLesson(input.lessonKey)
   if (activities.length === 0) return []
   const versionIds = activities.map((activity) => activity.versionId)
   const contextKey = practicalContextKey(input.assignmentId)
-  const submissionRows = await db.select().from(practicalSubmissions).where(and(
-      eq(practicalSubmissions.studentId, input.studentId),
+  const submissionRows = input.actor.role === 'student' ? await db.select().from(practicalSubmissions).where(and(
+      eq(practicalSubmissions.studentId, input.actor.id),
       eq(practicalSubmissions.contextKey, contextKey),
       inArray(practicalSubmissions.activityVersionId, versionIds),
+      ne(practicalSubmissions.status, 'deleted'),
+    )) : []
+  const feedRows = await db.select({
+    submission: practicalSubmissions,
+    authorName: learningUsers.name,
+    currentTeacherId: studentProfiles.teacherId,
+  }).from(practicalSubmissions)
+    .innerJoin(learningUsers, eq(practicalSubmissions.studentId, learningUsers.id))
+    .innerJoin(studentProfiles, eq(practicalSubmissions.studentId, studentProfiles.userId))
+    .where(and(
+      eq(practicalSubmissions.contextKey, contextKey),
+      inArray(practicalSubmissions.activityVersionId, versionIds),
+      or(
+        inArray(practicalSubmissions.status, ['submitted', 'redo_requested']),
+        and(eq(practicalSubmissions.status, 'uploading'), gt(practicalSubmissions.latestAttemptNumber, 1)),
+      ),
     ))
-  const submissionByVersion = new Map(submissionRows.map((row) => [row.activityVersionId, row]))
   return activities.map((activity) => {
-    const submission = submissionByVersion.get(activity.versionId)
-    return {
-      ...activity,
-      submission: submission ? {
+    const submissions = submissionRows
+      .filter((row) => row.activityVersionId === activity.versionId)
+      .sort((left, right) => left.createdAt - right.createdAt)
+      .map((submission) => ({
         id: submission.id,
         status: submission.status,
         latestAttemptId: submission.latestAttemptId,
         latestAttemptNumber: submission.latestAttemptNumber,
+        createdAt: submission.createdAt,
         updatedAt: submission.updatedAt,
-      } : null,
+      }))
+    const submission = submissions.at(-1)
+    const feedPosts = feedRows
+      .filter(({ submission: row, currentTeacherId }) => row.activityVersionId === activity.versionId
+        && (input.actor.role !== 'teacher' || currentTeacherId === input.actor.id))
+      .sort((left, right) => left.submission.createdAt - right.submission.createdAt || left.submission.id.localeCompare(right.submission.id))
+      .map(({ submission: row, authorName }) => ({
+        id: row.id,
+        status: row.status as 'uploading' | 'submitted' | 'redo_requested',
+        latestAttemptId: row.latestAttemptId,
+        latestAttemptNumber: row.latestAttemptNumber,
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
+        authorId: row.studentId,
+        authorName,
+        canEdit: input.actor.role === 'student' && row.studentId === input.actor.id,
+      }))
+    return {
+      ...activity,
+      submission: submission ?? null,
+      submissions: feedPosts,
     }
   })
 }
@@ -89,6 +128,30 @@ export async function findPracticalSubmissionForStudent(input: {
     eq(practicalSubmissions.studentId, input.studentId),
     eq(practicalSubmissions.activityVersionId, input.activityVersionId),
     eq(practicalSubmissions.contextKey, practicalContextKey(input.assignmentId)),
+    ne(practicalSubmissions.status, 'deleted'),
+  )).orderBy(desc(practicalSubmissions.createdAt)).limit(1)
+  return submission ?? null
+}
+
+export async function findUploadingPracticalSubmissionForStudent(input: {
+  studentId: string
+  activityVersionId: string
+  assignmentId?: string | null
+}) {
+  const [submission] = await db.select().from(practicalSubmissions).where(and(
+    eq(practicalSubmissions.studentId, input.studentId),
+    eq(practicalSubmissions.activityVersionId, input.activityVersionId),
+    eq(practicalSubmissions.contextKey, practicalContextKey(input.assignmentId)),
+    eq(practicalSubmissions.status, 'uploading'),
+  )).orderBy(desc(practicalSubmissions.createdAt)).limit(1)
+  return submission ?? null
+}
+
+export async function findPracticalSubmissionByIdForStudent(submissionId: string, studentId: string) {
+  const [submission] = await db.select().from(practicalSubmissions).where(and(
+    eq(practicalSubmissions.id, submissionId),
+    eq(practicalSubmissions.studentId, studentId),
+    ne(practicalSubmissions.status, 'deleted'),
   )).limit(1)
   return submission ?? null
 }
@@ -127,6 +190,7 @@ export async function createPracticalAttemptRecords(input: {
   const submissionId = input.existingSubmissionId ?? crypto.randomUUID()
   const attemptId = crypto.randomUUID()
   let attemptNumber = 1
+  let submissionCreatedAt = now
   await db.transaction(async (tx) => {
     if (input.existingSubmissionId) {
       const [existing] = await tx.select({ latestAttemptNumber: practicalSubmissions.latestAttemptNumber })
@@ -149,6 +213,18 @@ export async function createPracticalAttemptRecords(input: {
       )).returning({ id: practicalSubmissions.id })
       if (updated.length !== 1) throw new Error('PRACTICAL_SUBMISSION_CHANGED')
     } else {
+      const [latestPost] = await tx.select({ createdAt: practicalSubmissions.createdAt })
+        .from(practicalSubmissions)
+        .where(and(
+          eq(practicalSubmissions.activityVersionId, input.activityVersionId),
+          eq(practicalSubmissions.contextKey, practicalContextKey(input.assignmentId)),
+          ne(practicalSubmissions.status, 'deleted'),
+        ))
+        .orderBy(desc(practicalSubmissions.createdAt))
+        .limit(1)
+      // Unix timestamps have one-second precision; keep a strict feed order
+      // when several students post during the same second.
+      submissionCreatedAt = Math.max(now, (latestPost?.createdAt ?? now - 1) + 1)
       await tx.insert(practicalSubmissions).values({
         id: submissionId,
         studentId: input.studentId,
@@ -162,7 +238,7 @@ export async function createPracticalAttemptRecords(input: {
         status: 'uploading',
         latestAttemptId: attemptId,
         latestAttemptNumber: attemptNumber,
-        createdAt: now,
+        createdAt: submissionCreatedAt,
         updatedAt: now,
       })
     }
@@ -252,6 +328,18 @@ export async function markAttemptPruning(attemptId: string) {
 export async function markAttemptPruned(input: { submissionId: string; attemptId: string; attemptNumber: number }) {
   const now = Math.floor(Date.now() / 1000)
   await db.transaction(async (tx) => {
+    const [latestVisibleAttempt] = await tx.select({ id: practicalSubmissionAttempts.id })
+      .from(practicalSubmissionAttempts)
+      .where(and(
+        eq(practicalSubmissionAttempts.submissionId, input.submissionId),
+        inArray(practicalSubmissionAttempts.status, ['submitted', 'redo_requested']),
+      ))
+      .orderBy(desc(practicalSubmissionAttempts.attemptNumber))
+      .limit(1)
+    if (latestVisibleAttempt && latestVisibleAttempt.id !== input.attemptId) {
+      await tx.update(practicalComments).set({ attemptId: latestVisibleAttempt.id })
+        .where(eq(practicalComments.attemptId, input.attemptId))
+    }
     await tx.update(practicalSubmissionAssets).set({ deletionStatus: 'deleted', deletedAt: now, updatedAt: now })
       .where(eq(practicalSubmissionAssets.attemptId, input.attemptId))
     await tx.update(practicalSubmissionAttempts).set({ status: 'pruned', prunedAt: now, studentNote: null, checklistSnapshot: '{}', updatedAt: now })
@@ -297,10 +385,18 @@ export async function getPracticalSubmissionAccess(submissionId: string, actor: 
     .innerJoin(learningUsers, eq(practicalSubmissions.studentId, learningUsers.id))
     .innerJoin(studentProfiles, eq(practicalSubmissions.studentId, studentProfiles.userId))
     .innerJoin(practicalActivityVersions, eq(practicalSubmissions.activityVersionId, practicalActivityVersions.id))
-    .where(eq(practicalSubmissions.id, submissionId)).limit(1)
+    .where(and(eq(practicalSubmissions.id, submissionId), ne(practicalSubmissions.status, 'deleted'))).limit(1)
   if (!row) return null
   const canAccess = actor.role === 'student'
-    ? row.submission.studentId === actor.id
+    ? (row.submission.studentId === actor.id
+      || (row.submission.status === 'submitted' || row.submission.status === 'redo_requested'
+        || row.submission.status === 'uploading' && row.submission.latestAttemptNumber > 1)
+        && row.activityKey === 'creative_build'
+        && (!row.submission.assignmentId || await studentCanAccessAssignment({
+          studentId: actor.id,
+          assignmentId: row.submission.assignmentId,
+          lessonKey: row.lessonKey,
+        })))
     : canManageStudent(actor, row.currentTeacherId)
   return canAccess ? row : null
 }
@@ -339,6 +435,53 @@ export async function addPracticalComment(input: { submissionId: string; attempt
   const id = crypto.randomUUID()
   await db.insert(practicalComments).values({ id, submissionId: input.submissionId, attemptId: input.attemptId, authorId: input.actorId, commentKind: 'feedback', body, createdAt: now })
   return { id, body, createdAt: now }
+}
+
+export async function updatePracticalPostNote(input: { submissionId: string; studentId: string; note: string | null }) {
+  const normalized = input.note?.trim() || null
+  const [attempt] = await db.select({ id: practicalSubmissionAttempts.id })
+    .from(practicalSubmissionAttempts)
+    .innerJoin(practicalSubmissions, eq(practicalSubmissionAttempts.submissionId, practicalSubmissions.id))
+    .where(and(
+      eq(practicalSubmissionAttempts.submissionId, input.submissionId),
+      eq(practicalSubmissions.studentId, input.studentId),
+      ne(practicalSubmissions.status, 'deleted'),
+      inArray(practicalSubmissionAttempts.status, ['submitted', 'redo_requested']),
+    ))
+    .orderBy(desc(practicalSubmissionAttempts.attemptNumber))
+    .limit(1)
+  if (!attempt) return null
+  const now = Math.floor(Date.now() / 1000)
+  await db.transaction(async (tx) => {
+    await tx.update(practicalSubmissionAttempts).set({ studentNote: normalized, updatedAt: now }).where(eq(practicalSubmissionAttempts.id, attempt.id))
+    await tx.update(practicalSubmissions).set({ updatedAt: now }).where(eq(practicalSubmissions.id, input.submissionId))
+  })
+  return { note: normalized, updatedAt: now }
+}
+
+export async function deletePracticalSubmissionRecord(submissionId: string, studentId: string) {
+  return db.transaction(async (tx) => {
+    const [submission] = await tx.select({ id: practicalSubmissions.id }).from(practicalSubmissions).where(and(
+      eq(practicalSubmissions.id, submissionId),
+      eq(practicalSubmissions.studentId, studentId),
+      ne(practicalSubmissions.status, 'deleted'),
+    )).limit(1)
+    if (!submission) return null
+    const assets = await tx.select({ objectKey: practicalSubmissionAssets.objectKey })
+      .from(practicalSubmissionAssets)
+      .innerJoin(practicalSubmissionAttempts, eq(practicalSubmissionAssets.attemptId, practicalSubmissionAttempts.id))
+      .where(eq(practicalSubmissionAttempts.submissionId, submissionId))
+    const objectKeys = assets.map((asset) => asset.objectKey)
+    if (objectKeys.length) {
+      await tx.insert(objectStorageDeletionOutbox).values(createObjectDeletionOutboxRows({
+        objectKeys,
+        reason: 'student_post_delete',
+        subjectId: submissionId,
+      })).onConflictDoNothing()
+    }
+    await tx.delete(practicalSubmissions).where(eq(practicalSubmissions.id, submissionId))
+    return objectKeys
+  })
 }
 
 export async function requestPracticalRedo(input: { submissionId: string; expectedAttemptId: string; actorId: string; reason: string }) {
@@ -396,8 +539,8 @@ export async function listManagedPracticalSubmissions(actor: LearningSession) {
     .innerJoin(studentProfiles, eq(practicalSubmissions.studentId, studentProfiles.userId))
     .innerJoin(practicalActivityVersions, eq(practicalSubmissions.activityVersionId, practicalActivityVersions.id))
     .leftJoin(practicalSubmissionAttempts, eq(practicalSubmissions.latestAttemptId, practicalSubmissionAttempts.id))
-    .where(where)
-    .orderBy(desc(practicalSubmissions.updatedAt))
+    .where(and(where, ne(practicalSubmissions.status, 'deleted')))
+    .orderBy(asc(practicalSubmissions.createdAt))
 }
 
 export async function markPracticalAttemptViewed(attemptId: string) {

@@ -12,6 +12,7 @@ import {
   practicalSubmissionAssets,
   practicalSubmissionAttempts,
   practicalSubmissions,
+  realWorldProblemSubmissions,
   studentLessonProgress,
   studentProfiles,
   studentSubmissions,
@@ -129,7 +130,13 @@ export async function DELETE(request: Request, context: Context) {
       .innerJoin(practicalSubmissionAttempts, eq(practicalSubmissionAssets.attemptId, practicalSubmissionAttempts.id))
       .innerJoin(practicalSubmissions, eq(practicalSubmissionAttempts.submissionId, practicalSubmissions.id))
       .where(eq(practicalSubmissions.studentId, studentId))
-    mediaObjectKeys = mediaAssets.map((asset) => asset.objectKey)
+    const realWorldFiles = await tx.select({ objectKey: realWorldProblemSubmissions.fileObjectKey })
+      .from(realWorldProblemSubmissions)
+      .where(eq(realWorldProblemSubmissions.studentId, studentId))
+    mediaObjectKeys = [
+      ...mediaAssets.map((asset) => asset.objectKey),
+      ...realWorldFiles.flatMap((file) => file.objectKey ? [file.objectKey] : []),
+    ]
     const outboxRows = createObjectDeletionOutboxRows({
       objectKeys: mediaObjectKeys,
       reason: 'student_account_purge',

@@ -49,7 +49,7 @@ export interface GeometrySpec {
          'parallel_lines' | 'perpendicular_lines' |
          'perpendicular_bisector' | 'angle_bisector' |
          'circle' | 'sector'
-  baseShape?: 'square' | 'rectangle' | 'triangle' | 'hexagon' | 'circle'
+  baseShape?: 'square' | 'rectangle' | 'triangle' | 'rhombus' | 'trapezoid' | 'hexagon' | 'circle'
   vertices: string[]
   apex?: string
   params: {

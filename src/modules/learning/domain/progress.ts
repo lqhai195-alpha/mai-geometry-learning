@@ -66,6 +66,10 @@ export function adaptLessonProgressRevision<T extends LessonProgressUpdate>(
   if (input.lessonRevision === lesson.revision) return { ...input }
   if (lesson.revision !== 4 || input.lessonRevision !== PREVIOUS_COMPATIBLE_LESSON_REVISION) return null
 
+  const stepIds = lesson.steps.map((step) => step.id)
+  if (input.completedStepIds.some((id, index) => id !== stepIds[index])) return null
+  const expectedCurrentStepId = stepIds[input.completedStepIds.length] ?? stepIds.at(-1)
+  if (input.currentStepId !== expectedCurrentStepId) return null
   const adapted = { ...input, lessonRevision: lesson.revision }
   return validateLessonProgress(lesson, adapted).ok ? adapted : null
 }
@@ -87,13 +91,10 @@ export function validateLessonProgress(
     return { ok: false, reason: 'unknown_step' }
   }
 
-  const expectedCompletedIds = stepIds.slice(0, input.completedStepIds.length)
-  const isOrderedPrefix = expectedCompletedIds.every((stepId, index) => input.completedStepIds[index] === stepId)
+  // Learners may open and finish sections in any order. Store completion in
+  // lesson order so progress remains deterministic across devices and revisions.
+  const orderedCompletedIds = stepIds.filter((stepId) => uniqueCompletedIds.has(stepId))
   const allCompleted = input.completedStepIds.length === stepIds.length
-  const expectedCurrentStepId = allCompleted ? stepIds.at(-1) : stepIds[input.completedStepIds.length]
-  if (!isOrderedPrefix || !expectedCurrentStepId || input.currentStepId !== expectedCurrentStepId) {
-    return { ok: false, reason: 'invalid_sequence' }
-  }
 
   return {
     ok: true,
@@ -102,7 +103,7 @@ export function validateLessonProgress(
       assignmentId: input.assignmentId ?? null,
       lessonRevision: lesson.revision,
       currentStepId: input.currentStepId,
-      completedStepIds: [...input.completedStepIds],
+      completedStepIds: orderedCompletedIds,
       status: allCompleted ? 'completed' : 'in_progress',
       percent: Math.round((input.completedStepIds.length / stepIds.length) * 100),
     },
@@ -114,9 +115,10 @@ export function canAdvanceLessonProgress(input: {
   nextCompletedStepIds: string[]
   lessonStepIds: string[]
 }): boolean {
-  const previousCount = input.previousCompletedStepIds.length
-  const nextCount = input.nextCompletedStepIds.length
-  if (nextCount < previousCount || nextCount > previousCount + 1) return false
-  return input.previousCompletedStepIds.every((stepId, index) => input.nextCompletedStepIds[index] === stepId)
-    && input.nextCompletedStepIds.every((stepId, index) => input.lessonStepIds[index] === stepId)
+  const previous = new Set(input.previousCompletedStepIds)
+  const next = new Set(input.nextCompletedStepIds)
+  if (next.size < previous.size || next.size > previous.size + 1) return false
+  return [...previous].every((id) => next.has(id))
+    && input.nextCompletedStepIds.every((id) => input.lessonStepIds.includes(id))
+    && input.lessonStepIds.filter((id) => next.has(id)).every((id, index) => input.nextCompletedStepIds[index] === id)
 }

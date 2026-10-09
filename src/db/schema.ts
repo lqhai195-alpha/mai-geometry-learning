@@ -349,7 +349,7 @@ export const practicalSubmissions = sqliteTable('practical_submissions', {
   createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
   updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
 }, (table) => [
-  uniqueIndex('practical_submissions_context_unique').on(table.studentId, table.activityVersionId, table.contextKey),
+  index('practical_submissions_feed_idx').on(table.studentId, table.activityVersionId, table.contextKey, table.createdAt),
   index('practical_submissions_management_idx').on(table.teacherIdAtSubmission, table.classroomIdAtSubmission, table.status, table.updatedAt),
 ])
 
@@ -585,6 +585,37 @@ export const teacherExercises = sqliteTable('teacher_exercises', {
   topic: text('topic').notNull(), // recognition|objects|formulas|self|custom
   createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
 })
+
+export const realWorldProblems = sqliteTable('real_world_problems', {
+  id: text('id').primaryKey(),
+  teacherId: text('teacher_id').notNull().references(() => learningUsers.id, { onDelete: 'cascade' }),
+  lessonKey: text('lesson_key').notNull(),
+  prompt: text('prompt').notNull(),
+  imageObjectKey: text('image_object_key').notNull(),
+  imageMimeType: text('image_mime_type').notNull(),
+  imageFileName: text('image_file_name').notNull(),
+  createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
+  updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
+}, (table) => [
+  uniqueIndex('real_world_problems_teacher_lesson_unique').on(table.teacherId, table.lessonKey),
+])
+
+export const realWorldProblemSubmissions = sqliteTable('real_world_problem_submissions', {
+  id: text('id').primaryKey(),
+  problemId: text('problem_id').notNull().references(() => realWorldProblems.id, { onDelete: 'cascade' }),
+  studentId: text('student_id').notNull().references(() => learningUsers.id, { onDelete: 'cascade' }),
+  assignmentId: text('assignment_id').references(() => assignments.id, { onDelete: 'set null' }),
+  answerText: text('answer_text'),
+  fileObjectKey: text('file_object_key'),
+  fileMimeType: text('file_mime_type'),
+  fileFileName: text('file_file_name'),
+  fileByteSize: integer('file_byte_size'),
+  submittedAt: integer('submitted_at').default(sql`(unixepoch())`).notNull(),
+  updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
+}, (table) => [
+  uniqueIndex('real_world_problem_submissions_student_problem_unique').on(table.studentId, table.problemId),
+  index('real_world_problem_submissions_problem_submitted_idx').on(table.problemId, table.submittedAt),
+])
 
 export const assessmentSessions = sqliteTable('assessment_sessions', {
   id: text('id').primaryKey(),

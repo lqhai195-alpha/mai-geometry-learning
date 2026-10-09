@@ -13,6 +13,7 @@ import {
   type ActivityState,
   type SubmissionDetail,
 } from './practicalApi'
+import { StudentProductFeed } from './StudentProductFeed'
 
 function activityKeyForSection(sectionId: CubeLessonSectionId) {
   return sectionId === 'real-product'
@@ -61,6 +62,7 @@ export function PracticalProjectPanel({
 }) {
   const [activities, setActivities] = useState<ActivityState[]>([])
   const [apiViewerMode, setApiViewerMode] = useState(false)
+  const [canComment, setCanComment] = useState(false)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null)
@@ -79,6 +81,7 @@ export function PracticalProjectPanel({
     try {
       const data = await loadPracticalActivities(lessonKey, assignmentId)
       setApiViewerMode(data.viewerMode)
+      setCanComment(data.canComment)
       setActivities(data.activities)
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : 'Chưa tải được hoạt động thực hành.')
@@ -102,9 +105,9 @@ export function PracticalProjectPanel({
   }, [activity?.versionId])
 
   useEffect(() => {
-    if (!activity?.submission || (sectionId !== 'student-products' && sectionId !== 'student-showcase')) return
+    if (!activity?.submission || activity.submission.status !== 'redo_requested' || (sectionId !== 'student-products' && sectionId !== 'student-showcase')) return
     void openSubmission()
-  }, [activity?.submission?.id, sectionId])
+  }, [activity?.submission?.id, activity?.submission?.status, sectionId])
 
   useEffect(() => {
     if (!zoomedDiagram) return
@@ -166,6 +169,7 @@ export function PracticalProjectPanel({
       await finalizePracticalAttempt(prepared.attemptId)
       setMessage('Đã nộp sản phẩm. Giáo viên có thể xem bài của em.')
       setFiles([])
+      setStudentNote('')
       await loadActivities()
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Chưa nộp được sản phẩm. Bài cũ vẫn được giữ nguyên.')
@@ -206,15 +210,15 @@ export function PracticalProjectPanel({
   const readOnlyViewer = viewerMode || apiViewerMode || !submissionWorkspace
   const isProductActivity = activity.kind === 'creative_build'
   const canSubmit = files.length > 0
-  const canUpload = submissionWorkspace && !readOnlyViewer && (!activity.submission || activity.submission.status === 'redo_requested')
-  const showSubmissionComposer = submissionWorkspace && isProductActivity && !activity.submission && (canUpload || readOnlyViewer)
+  const canUpload = submissionWorkspace && !readOnlyViewer
+  const showSubmissionComposer = submissionWorkspace && isProductActivity && !readOnlyViewer
   const latestRedoComment = detail?.comments.filter((item) => item.kind === 'redo_reason').at(-1)
   return (
     <div className={`practical-project ${submissionWorkspace ? 'is-student-products' : ''}`}>
       {submissionWorkspace ? <header className="student-products-header">
         <div>
-          <h3>{studentName ? `Bài nộp của ${studentName}` : 'Sản phẩm sáng tạo của em'}</h3>
-          <p>Gửi ảnh hoặc video thành phẩm để giáo viên xem, nhận xét và hướng dẫn em hoàn thiện.</p>
+          <h3>Bảng tin sản phẩm sáng tạo</h3>
+          <p>Sản phẩm của các bạn cùng học hình khối này. Xem ảnh, video và trao đổi với bạn bè, giáo viên trên từng bài đăng.</p>
         </div>
       </header> : <header className="practical-project-intro">
         <div>
@@ -255,20 +259,18 @@ export function PracticalProjectPanel({
         </article>}
       </div>}
 
-      {submissionWorkspace && isProductActivity && <section className="practical-submit-zone">
-        <header><div><span>Trạng thái bài nộp</span><h4>{activity.submission ? statusLabel(activity.submission.status) : 'Chưa nộp sản phẩm'}</h4></div>{activity.submission && <button type="button" className="is-secondary" onClick={() => detailOpen ? setDetailOpen(false) : void openSubmission()}>{detailOpen ? 'Ẩn bài đã nộp' : 'Xem bài đã nộp'}</button>}</header>
+      {submissionWorkspace && isProductActivity && <StudentProductFeed posts={activity.submissions ?? []} studentName={studentName} canComment={canComment} canPost={showSubmissionComposer} activityVersionId={activity.versionId} assignmentId={assignmentId} onChanged={() => void loadActivities()} composer={<section className="practical-submit-zone">
+        <header><span className="student-products-composer-avatar" aria-hidden="true">{(studentName || 'Em').trim().slice(0, 1).toUpperCase()}</span><div><h4>{activity.submission?.status === 'redo_requested' ? 'Nộp bài làm mới theo góp ý' : `${studentName?.trim() || 'Em'} ơi, chia sẻ sản phẩm của em nhé!`}</h4><p>Đăng ảnh hoặc video để cùng xem và trao đổi.</p></div></header>
         {activity.submission?.status === 'redo_requested' && <div className="practical-redo-note"><strong>Giáo viên yêu cầu em làm lại</strong><p>{latestRedoComment?.body ?? 'Mở bài đã nộp để đọc nhận xét chi tiết.'}</p></div>}
-        {activity.submission?.status === 'submitted' && <p className="practical-submitted-note">Bài đã được gửi. Em không cần nộp lại trừ khi giáo viên yêu cầu sửa.</p>}
-        {!readOnlyViewer && !activity.submission && <p className="student-products-next-step">Hoàn thành sản phẩm rồi chọn tệp để gửi cho giáo viên.</p>}
         {showSubmissionComposer && <>
-          <label className={`practical-file-picker ${readOnlyViewer ? 'is-disabled' : ''}`}><input type="file" accept="image/jpeg,image/png,image/webp,video/mp4" multiple disabled={busy || readOnlyViewer} onChange={(event) => void chooseFiles(event.target.files)} /><span><b>Chọn ảnh hoặc video</b><small>Tối đa 4 ảnh (5 MB/ảnh) và 1 video MP4 (60 giây, 50 MB)</small></span></label>
+          <label className="practical-student-note"><span>Giới thiệu sản phẩm <small>(không bắt buộc)</small></span><textarea value={studentNote} maxLength={1000} rows={2} disabled={busy} onChange={(event) => setStudentNote(event.target.value)} placeholder="Em đã làm sản phẩm này như thế nào?" /></label>
+          <div className="student-products-composer-footer"><label className="practical-file-picker"><input type="file" accept="image/jpeg,image/png,image/webp,video/mp4" multiple disabled={busy} onChange={(event) => { void chooseFiles(event.target.files); event.currentTarget.value = '' }} /><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none"><rect x="2.5" y="4" width="19" height="16" rx="2.5" stroke="currentColor" strokeWidth="2" /><circle cx="8" cy="9" r="1.5" fill="currentColor" /><path d="m4 17 5-5 3.5 3 2.5-2 5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg><b>Ảnh / video</b></label><button type="button" className="practical-submit-button" disabled={!canSubmit || busy} onClick={() => void submitProject()}>{busy ? 'Đang xử lý...' : activity.submission?.status === 'redo_requested' ? 'Nộp bài làm mới' : 'Đăng bài'}</button></div>
           {files.length > 0 && <div className="practical-file-list">{files.map((file) => <span key={`${file.name}-${file.size}`}>{file.type.startsWith('video/') ? 'Video' : 'Ảnh'} · {file.name}</span>)}</div>}
-          <label className="practical-student-note"><span>Em muốn giới thiệu gì về sản phẩm? <small>(không bắt buộc)</small></span><textarea value={studentNote} maxLength={1000} rows={3} disabled={readOnlyViewer} onChange={(event) => setStudentNote(event.target.value)} placeholder="Ví dụ: Em dùng hộp cũ và chọn kích thước 12 × 8 × 5 cm..." /></label>
-          <button type="button" className="practical-submit-button" disabled={!canSubmit || busy || readOnlyViewer} onClick={() => void submitProject()}>{busy ? 'Đang xử lý...' : activity.submission?.status === 'redo_requested' ? 'Nộp bài làm mới' : 'Nộp sản phẩm'}</button>
+          <p className="student-products-upload-limit">Tối đa 4 ảnh (5 MB/ảnh) và 1 video MP4 (60 giây, 50 MB)</p>
         </>}
         {readOnlyViewer && !activity.submission && <div className="student-products-feedback-preview"><strong>Phản hồi giáo viên</strong><p>Sau khi em nộp sản phẩm, nhận xét và yêu cầu làm lại sẽ xuất hiện tại khu vực này.</p></div>}
         {message && <p className="practical-message" aria-live="polite">{message}</p>}
-      </section>}
+      </section>} />}
 
       {submissionWorkspace && isProductActivity && detailOpen && <section className="practical-detail-drawer" aria-label="Bài thực hành đã nộp">
         <header><div><span>Phản hồi và lịch sử</span><h4>Bài nộp của em</h4></div><button type="button" onClick={() => setDetailOpen(false)} aria-label="Đóng">×</button></header>

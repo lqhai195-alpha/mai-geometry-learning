@@ -95,7 +95,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({
       error: validated.reason === 'revision_mismatch'
         ? 'Bài học đã có phiên bản mới. Hãy tải lại trước khi tiếp tục.'
-        : 'Thứ tự bước học không hợp lệ.',
+        : 'Tiến độ bài học không hợp lệ.',
       code: validated.reason.toUpperCase(),
     }, { status })
   }
@@ -122,7 +122,7 @@ export async function PATCH(request: Request) {
     lessonStepIds: lesson.steps.map((step) => step.id),
   })) {
     return NextResponse.json({
-      error: 'Chỉ có thể hoàn thành lần lượt từng bước và không thể lùi tiến độ đã lưu.',
+      error: 'Mỗi lần chỉ có thể ghi nhận thêm một bước và không thể xóa tiến độ đã lưu.',
       code: 'INVALID_PROGRESS_TRANSITION',
     }, { status: 409 })
   }

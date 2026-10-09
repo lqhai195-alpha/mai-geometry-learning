@@ -2,11 +2,12 @@ import type { PracticalActivity } from '@/modules/practical-project/domain/activ
 
 export type ActivityState = PracticalActivity & {
   submission: null | { id: string; status: 'uploading' | 'submitted' | 'redo_requested'; latestAttemptId: string | null; latestAttemptNumber: number }
+  submissions: Array<{ id: string; status: 'uploading' | 'submitted' | 'redo_requested'; latestAttemptId: string | null; latestAttemptNumber: number; createdAt: number; updatedAt: number; authorId: string; authorName: string; canEdit: boolean }>
 }
 
 export type SubmissionDetail = {
   submission: { id: string; status: string; latestAttemptId: string | null; latestAttemptNumber: number }
-  attempts: Array<{ id: string; attemptNumber: number; submittedAt: number | null; status: string; studentNote: string | null }>
+  attempts: Array<{ id: string; attemptNumber: number; submittedAt: number | null; updatedAt?: number; status: string; studentNote: string | null }>
   assets: Array<{ id: string; attemptId: string; kind: 'image' | 'video'; fileName: string; url: string }>
   comments: Array<{ id: string; attemptId: string; authorName: string; authorRole: string; kind: string; body: string; createdAt: number }>
 }
@@ -26,11 +27,11 @@ export async function loadPracticalActivities(
   lessonKey: string,
   assignmentId?: string | null,
   fetcher: PracticalFetcher = fetch,
-): Promise<{ viewerMode: boolean; activities: ActivityState[] }> {
+): Promise<{ viewerMode: boolean; canComment: boolean; activities: ActivityState[] }> {
   const query = assignmentId ? `?assignmentId=${encodeURIComponent(assignmentId)}` : ''
   const response = await fetcher(`/api/practical/lessons/${lessonKey}${query}`, { cache: 'no-store' })
   const data = await responseData(response, 'Chưa tải được hoạt động thực hành.')
-  return { viewerMode: Boolean(data.viewerMode), activities: Array.isArray(data.activities) ? data.activities as ActivityState[] : [] }
+  return { viewerMode: Boolean(data.viewerMode), canComment: Boolean(data.canComment), activities: Array.isArray(data.activities) ? data.activities as ActivityState[] : [] }
 }
 
 export async function preparePracticalSubmission(
@@ -75,4 +76,18 @@ export async function addPracticalComment(
     body: JSON.stringify({ attemptId, body }),
   })
   await responseData(response, 'Chưa gửi được nhận xét.')
+}
+
+export async function editPracticalPost(submissionId: string, note: string | null, fetcher: PracticalFetcher = fetch): Promise<void> {
+  const response = await fetcher(`/api/practical/submissions/${submissionId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ note }),
+  })
+  await responseData(response, 'Chưa sửa được bài đăng.')
+}
+
+export async function deletePracticalPost(submissionId: string, fetcher: PracticalFetcher = fetch): Promise<void> {
+  const response = await fetcher(`/api/practical/submissions/${submissionId}`, { method: 'DELETE' })
+  await responseData(response, 'Chưa xoá được bài đăng.')
 }

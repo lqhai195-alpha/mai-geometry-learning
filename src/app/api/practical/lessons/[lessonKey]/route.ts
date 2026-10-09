@@ -18,27 +18,20 @@ export async function GET(request: Request, context: { params: Promise<{ lessonK
   if (isPublicPreview()) {
     return NextResponse.json({
       viewerMode: true,
-      activities: activities.map((activity) => ({ ...activity, submission: null })),
+      canComment: false,
+      activities: activities.map((activity) => ({ ...activity, submission: null, submissions: [] })),
     })
   }
 
   const auth = await requireLearningRole()
   if (!auth.ok) return NextResponse.json({ error: 'Bạn cần đăng nhập để mở phần thực hành.' }, { status: 401 })
-  if (auth.session.role !== 'student') {
-    return NextResponse.json({
-      viewerMode: true,
-      activities: activities.map((activity) => ({
-        ...activity,
-        submission: null,
-      })),
-    })
-  }
   if (!isDbConfigured()) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
-  if (assignmentId && !await studentCanAccessAssignment({ studentId: auth.session.id, assignmentId, lessonKey })) {
+  if (auth.session.role === 'student' && assignmentId && !await studentCanAccessAssignment({ studentId: auth.session.id, assignmentId, lessonKey })) {
     return NextResponse.json({ error: 'Bài giao không thuộc tài khoản học sinh này.' }, { status: 403 })
   }
   return NextResponse.json({
-    viewerMode: false,
-    activities: await getStudentPracticalLesson({ studentId: auth.session.id, lessonKey, assignmentId }),
+    viewerMode: auth.session.role !== 'student',
+    canComment: true,
+    activities: await getStudentPracticalLesson({ actor: auth.session, lessonKey, assignmentId }),
   })
 }

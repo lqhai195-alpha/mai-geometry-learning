@@ -25,6 +25,7 @@ interface GeometryMeshProps {
   waterLevel?: number   // 0-1 experiment fill level
   showLabels?: boolean
   showDimensions?: boolean
+  dimensionValues?: boolean
   showFaces?: boolean
   hiddenEdges?: boolean
   is2D?: boolean
@@ -53,6 +54,65 @@ function easeInOutCubic(value: number): number {
   return value < 0.5
     ? 4 * value * value * value
     : 1 - Math.pow(-2 * value + 2, 3) / 2
+}
+
+function DimensionGuide({
+  from,
+  to,
+  offset,
+  label,
+}: {
+  from: THREE.Vector3
+  to: THREE.Vector3
+  offset: THREE.Vector3
+  label: string
+}) {
+  const start = from.clone().add(offset)
+  const end = to.clone().add(offset)
+  const direction = end.clone().sub(start)
+  const length = direction.length()
+  if (length < 0.001) return null
+  direction.normalize()
+  const arrowLength = Math.min(length * 0.12, Math.max(0.14, length * 0.06))
+  const arrowRadius = arrowLength * 0.34
+  const up = new THREE.Vector3(0, 1, 0)
+  const midpoint = start.clone().add(end).multiplyScalar(0.5)
+  const startQuaternion = new THREE.Quaternion().setFromUnitVectors(up, direction.clone().negate())
+  const endQuaternion = new THREE.Quaternion().setFromUnitVectors(up, direction)
+
+  return (
+    <group renderOrder={8}>
+      <Line points={[start, end]} color="#1299d4" lineWidth={1.8} depthTest={false} />
+      <mesh position={start.clone().addScaledVector(direction, arrowLength * 0.45)} quaternion={startQuaternion} renderOrder={9}>
+        <coneGeometry args={[arrowRadius, arrowLength, 10]} />
+        <meshBasicMaterial color="#1299d4" depthTest={false} />
+      </mesh>
+      <mesh position={end.clone().addScaledVector(direction, -arrowLength * 0.45)} quaternion={endQuaternion} renderOrder={9}>
+        <coneGeometry args={[arrowRadius, arrowLength, 10]} />
+        <meshBasicMaterial color="#1299d4" depthTest={false} />
+      </mesh>
+      <Html position={midpoint} center zIndexRange={[910, 100]}>
+        <span className="geometry-dimension-label">{label}</span>
+      </Html>
+    </group>
+  )
+}
+
+function dimensionOffsetForEdge(
+  from: THREE.Vector3,
+  to: THREE.Vector3,
+  center: THREE.Vector3,
+  distance: number,
+): THREE.Vector3 {
+  const direction = to.clone().sub(from).normalize()
+  const radial = from.clone().add(to).multiplyScalar(0.5).sub(center)
+  const perpendicular = radial.sub(direction.multiplyScalar(radial.dot(direction)))
+  if (perpendicular.lengthSq() < 0.0001) {
+    const fallback = direction.clone().cross(new THREE.Vector3(0, 1, 0))
+    if (fallback.lengthSq() < 0.0001) fallback.copy(direction).cross(new THREE.Vector3(1, 0, 0))
+    return fallback.normalize().multiplyScalar(distance)
+  }
+  return perpendicular.normalize().multiplyScalar(distance)
 }
 
 type CuboidFaceRole = 'front' | 'right' | 'back' | 'left' | 'top' | 'bottom'
@@ -1319,6 +1379,7 @@ export function GeometryMesh({
   waterLevel = 0,
   showLabels = true,
   showDimensions = true,
+  dimensionValues = false,
   showFaces = true,
   hiddenEdges = false,
   is2D = false,
@@ -1431,6 +1492,15 @@ export function GeometryMesh({
     }
     return result
   }, [vertices, faces, computedPositions, unfoldProgress])
+
+  const dimensionFrame = useMemo(() => {
+    const points = Object.values(flatVertexPositions)
+    if (points.length === 0) return { center: new THREE.Vector3(), offset: 0.16 }
+    const box = new THREE.Box3().setFromPoints(points)
+    const center = box.getCenter(new THREE.Vector3())
+    const size = box.getSize(new THREE.Vector3())
+    return { center, offset: Math.max(size.x, size.y, size.z, 1) * 0.14 }
+  }, [flatVertexPositions])
 
   const unfoldedVertexItems = useMemo(() => {
     if (!isUnfolding || !showLabels) return []
@@ -1579,6 +1649,9 @@ export function GeometryMesh({
             && (givenParams === undefined || givenParams.includes(edge.paramKey))
             && effectiveParams[edge.paramKey] !== undefined
           const mid = showDim ? new THREE.Vector3().addVectors(fromPos, toPos).multiplyScalar(0.5) : null
+          const dimensionLabel = dimensionValues && edge.paramKey && effectiveParams[edge.paramKey] !== undefined
+            ? `${effectiveParams[edge.paramKey]} ${unit}`
+            : edge.paramKey
           return (
             <group key={edge.id}>
               <Line
@@ -1586,7 +1659,14 @@ export function GeometryMesh({
                 color={accentColor ?? '#22d3ee'}
                 lineWidth={edgeWidth}
               />
-              {showDim && mid && (
+              {showDim && mid && dimensionValues ? (
+                <DimensionGuide
+                  from={fromPos}
+                  to={toPos}
+                  offset={dimensionOffsetForEdge(fromPos, toPos, dimensionFrame.center, dimensionFrame.offset)}
+                  label={dimensionLabel ?? ''}
+                />
+              ) : showDim && mid && (
                 <Html zIndexRange={[10, 0]} position={[mid.x, mid.y + 0.3, mid.z]} center>
                   <span style={{
                     color: '#fbbf24',
@@ -1601,7 +1681,7 @@ export function GeometryMesh({
                     whiteSpace: 'nowrap',
                     textShadow: '0 1px 3px #000',
                   }}>
-                    {edge.paramKey}
+                    {dimensionLabel}
                   </span>
                 </Html>
               )}
@@ -1726,13 +1806,18 @@ export function GeometryMesh({
           const isEdgeStepHighlight = stepHighlight?.edges.includes(edge.id) ?? false
           const fromPos = toV3(fromV.position)
           const toPos = toV3(toV.position)
+          const firstDimensionEdge = !dimensionValues || edges.find((item) => item.paramKey === edge.paramKey)?.id === edge.id
           const showDimension = showDimensions && edge.paramKey
-            && !(spec.shape === 'sphere' && !is2D)
+            && (spec.shape !== 'sphere' || is2D || dimensionValues)
+            && firstDimensionEdge
             && (givenParams === undefined || givenParams.includes(edge.paramKey))
             && effectiveParams[edge.paramKey] !== undefined
           const dimensionLabel = (spec.shape === 'cylinder' || spec.shape === 'cone' || spec.shape === 'sphere') && edge.paramKey === 'r'
             ? 'R'
             : edge.paramKey
+          const displayDimensionLabel = dimensionValues && edge.paramKey && effectiveParams[edge.paramKey] !== undefined
+            ? `${dimensionLabel} = ${effectiveParams[edge.paramKey]} ${unit}`
+            : dimensionLabel
           const midPos = new THREE.Vector3().addVectors(fromPos, toPos).multiplyScalar(0.5)
           const dimensionOffsetY = spec.shape === 'sphere' ? 0.34 : 0.1
           const isRadius = edge.type === 'radius'
@@ -1778,7 +1863,14 @@ export function GeometryMesh({
                   depthTest={!is2D}
                 />
               )}
-              {showDimension && !(isRadius && is2D) && (
+              {showDimension && !(isRadius && is2D) && dimensionValues ? (
+                <DimensionGuide
+                  from={fromPos}
+                  to={toPos}
+                  offset={dimensionOffsetForEdge(fromPos, toPos, dimensionFrame.center, dimensionFrame.offset)}
+                  label={displayDimensionLabel ?? ''}
+                />
+              ) : showDimension && !(isRadius && is2D) && (
                 <Html zIndexRange={[10, 0]} position={[midPos.x, midPos.y + dimensionOffsetY, midPos.z]} center>
                   <span style={{
                     color: '#fbbf24',
@@ -1793,7 +1885,7 @@ export function GeometryMesh({
                     whiteSpace: 'nowrap',
                     textShadow: '0 1px 3px #000',
                   }}>
-                    {dimensionLabel}
+                    {displayDimensionLabel}
                   </span>
                 </Html>
               )}
@@ -2015,6 +2107,9 @@ export function GeometryMesh({
         const midPos = showDimension
           ? new THREE.Vector3().addVectors(fromPos, toPos).multiplyScalar(0.5)
           : null
+        const dimensionLabel = dimensionValues && edge.paramKey && effectiveParams[edge.paramKey] !== undefined
+          ? `${effectiveParams[edge.paramKey]} ${unit}`
+          : edge.paramKey
         const dimensionOverlapsSpecialPoint = specialPoints.some((point) => point.onEdge === edge.id)
         return (
           <group
@@ -2073,7 +2168,14 @@ export function GeometryMesh({
                 lineWidth={isSelected ? edgeWidth * 3.2 : isHovered ? edgeWidth * 2.15 : isEdgeStepHighlight ? edgeWidth * 2 : edgeWidth}
               />
             )}
-            {showDimension && midPos && (
+            {showDimension && midPos && dimensionValues ? (
+              <DimensionGuide
+                from={fromPos}
+                to={toPos}
+                offset={dimensionOffsetForEdge(fromPos, toPos, dimensionFrame.center, dimensionFrame.offset)}
+                label={dimensionLabel ?? ''}
+              />
+            ) : showDimension && midPos && (
               <Html
                 zIndexRange={[10, 0]}
                 position={[midPos.x, midPos.y + (dimensionOverlapsSpecialPoint ? -0.2 : 0.2), midPos.z]}
@@ -2092,7 +2194,7 @@ export function GeometryMesh({
                   whiteSpace: 'nowrap',
                   textShadow: '0 1px 3px #000',
                 }}>
-                    {edge.paramKey}
+                    {dimensionLabel}
                 </span>
               </Html>
             )}

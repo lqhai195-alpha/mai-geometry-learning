@@ -11,7 +11,13 @@ import type {
 import { buildSpecialPoints } from '../compute/intersections'
 import { edgeLength, vec3 } from '../types'
 
-export function quadrilateralPrismBasePoints(params: GeometrySpec['params']): Vector3D[] {
+export function quadrilateralPrismBasePoints(params: GeometrySpec['params'], baseShape?: GeometrySpec['baseShape']): Vector3D[] {
+  if (baseShape === 'rhombus') {
+    const side = Math.max(params.a ?? 3, 0.1)
+    const shift = side * 0.5
+    const depth = side * Math.sqrt(3) / 2
+    return [vec3(0, 0, 0), vec3(side, 0, 0), vec3(side + shift, 0, depth), vec3(shift, 0, depth)]
+  }
   const bottomBase = Math.max(params.a ?? 4, 0.1)
   const topBase = Math.min(Math.max(params.c ?? bottomBase * 0.62, 0.1), bottomBase * 0.95)
   const baseAltitude = Math.max(params.d ?? params.b ?? bottomBase * 0.7, 0.1)
@@ -47,7 +53,7 @@ export function buildQuadrilateralPrism(spec: GeometrySpec): GeometryModel {
   ]
   const bottomIds = [vA, vB, vC, vD]
   const topIds = [vA1, vB1, vC1, vD1]
-  const basePoints = quadrilateralPrismBasePoints(spec.params)
+  const basePoints = quadrilateralPrismBasePoints(spec.params, spec.baseShape)
   const topPoints = basePoints.map((point) => vec3(point.x, h, point.z))
   const vertices: Record<string, GeometryVertex> = {}
   bottomIds.forEach((id, index) => { vertices[id] = { id, position: basePoints[index]!, label: id } })
@@ -77,7 +83,21 @@ export function buildQuadrilateralPrism(spec: GeometrySpec): GeometryModel {
     length: h,
     ...(index === 0 ? { paramKey: 'h' } : {}),
   }))
-  const edges = [...baseEdges, ...topEdges, ...lateralEdges]
+  const altitudeEdges: GeometryEdge[] = []
+  if (spec.baseShape === 'trapezoid') {
+    const foot = 'H'
+    const footPosition = vec3(basePoints[3]!.x, 0, basePoints[0]!.z)
+    vertices[foot] = { id: foot, position: footPosition, label: '' }
+    altitudeEdges.push({
+      id: `${vD}${foot}`,
+      from: vD,
+      to: foot,
+      type: 'special',
+      length: edgeLength(basePoints[3]!, footPosition),
+      paramKey: 'd',
+    })
+  }
+  const edges = [...baseEdges, ...topEdges, ...lateralEdges, ...altitudeEdges]
   const baseArea = polygonAreaXZ(basePoints)
   const perimeter = polygonPerimeter(basePoints)
   const lateralFaceIds = bottomIds.map((id, index) => `${id}${bottomIds[(index + 1) % 4]}${topIds[(index + 1) % 4]}${topIds[index]}`)

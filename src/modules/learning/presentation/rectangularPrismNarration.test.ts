@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { GeometryEngine } from '@/lib/geo-ai/geometry-engine'
 import { getRectangularPrismNarration, missingRectangularPrismNarrations } from './rectangularPrismNarration'
@@ -18,6 +20,14 @@ describe('rectangular prism narration', () => {
     expect(getRectangularPrismNarration('A1', 'vertex')?.speechText).toContain('A phẩy')
     expect(getRectangularPrismNarration('A1', 'vertex')?.speechText).toContain('hình hộp chữ nhật')
     expect(getRectangularPrismNarration('A1', 'vertex')?.speechText).not.toContain('hình lập phương')
+  })
+
+  it('has playable clips for all four space diagonals', () => {
+    for (const id of ['AC1', 'BD1', 'CA1', 'DB1']) {
+      const audioSrc = getRectangularPrismNarration(id, 'edge')?.audioSrc
+      expect(audioSrc).toBe(`/audio/rectangular_prism/system-voice/edge-${id.toLowerCase()}.mp3`)
+      expect(existsSync(path.join(process.cwd(), 'public', audioSrc!))).toBe(true)
+    }
   })
 
   it('keeps formula narration explicit about the c dimension', () => {

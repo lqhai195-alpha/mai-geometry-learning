@@ -14,8 +14,8 @@ import {
 describe('cube lesson journey', () => {
   const lesson = legacyCurriculumAdapter.getCoreLesson('cube')!
 
-  it('presents seven sections while retaining the eight stable progress steps', () => {
-    expect(CUBE_LESSON_SECTIONS).toHaveLength(7)
+  it('presents eight sections while retaining the eight stable progress steps', () => {
+    expect(CUBE_LESSON_SECTIONS).toHaveLength(8)
     expect(lesson.steps).toHaveLength(8)
     expect(cubeSectionStepIds(CUBE_LESSON_SECTIONS[0]!, lesson.steps)).toEqual([
       'cube:observe',
@@ -29,19 +29,20 @@ describe('cube lesson journey', () => {
     expect(CUBE_LESSON_SECTIONS.map((section) => section.label)).toEqual([
       'KHÁM PHÁ CÁC YẾU TỐ CƠ BẢN',
       'HÌNH THÀNH CÔNG THỨC',
-      'GHI NHỚ CÔNG THỨC',
+      'GHI NHỚ KIẾN THỨC',
       'VÍ DỤ MINH HỌA',
       'LUYỆN TẬP',
       'THỰC HÀNH',
       'SẢN PHẨM SÁNG TẠO CỦA HỌC SINH',
+      'GIẢI QUYẾT VẤN ĐỀ THỰC TIỄN',
     ])
   })
 
-  it('unlocks knowledge sections in order and keeps practical sections outside progress', () => {
+  it('opens every section independently and keeps practical sections outside progress', () => {
     const explore = CUBE_LESSON_SECTIONS[0]!
     const discovery = CUBE_LESSON_SECTIONS[1]!
     const practical = CUBE_LESSON_SECTIONS.at(-1)!
-    expect(canOpenCubeSection(discovery, lesson.steps, [])).toBe(false)
+    expect(canOpenCubeSection(discovery, lesson.steps, [])).toBe(true)
     expect(canOpenCubeSection(discovery, lesson.steps, cubeSectionStepIds(explore, lesson.steps))).toBe(true)
     expect(practical.progressDomain).toBe('practical')
     expect(isCubeSectionComplete(practical, lesson.steps, lesson.steps.map((step) => step.id))).toBe(false)
@@ -66,6 +67,7 @@ describe('cube lesson journey', () => {
       'practice',
       'real-product',
       'student-products',
+      'real-world-problem',
     ])
     expect(rectangularPrismSections.slice(5).every((section) => section.progressDomain === 'practical')).toBe(true)
     expect(cubeSectionForStepId('rectangular_prism:examples', rectangularPrismSections).id).toBe('examples')
@@ -74,9 +76,9 @@ describe('cube lesson journey', () => {
     expect(isCubeSectionRepeatable(rectangularPrismSections[3]!)).toBe(false)
     expect(isCubeSectionRepeatable(rectangularPrismSections[4]!)).toBe(true)
     const beforeExamples = rectangularPrismLesson.steps.filter((step) => !['examples', 'practice'].includes(step.kind)).map((step) => step.id)
-    expect(canOpenCubeSection(rectangularPrismSections[4]!, rectangularPrismLesson.steps, beforeExamples, rectangularPrismSections)).toBe(false)
+    expect(canOpenCubeSection(rectangularPrismSections[4]!, rectangularPrismLesson.steps, beforeExamples, rectangularPrismSections)).toBe(true)
     expect(canOpenCubeSection(rectangularPrismSections[4]!, rectangularPrismLesson.steps, [...beforeExamples, 'rectangular_prism:examples'], rectangularPrismSections)).toBe(true)
-    expect(getLessonSections('cylinder')).toHaveLength(7)
+    expect(getLessonSections('cylinder')).toHaveLength(8)
     expect(getLessonSections('cube').slice(5).every((section) => section.progressDomain === 'practical')).toBe(true)
   })
 
@@ -87,6 +89,7 @@ describe('cube lesson journey', () => {
     expect(canonicalLessonSectionId('workshop')).toBe('real-product')
     expect(canonicalLessonSectionId('creative-build')).toBe('real-product')
     expect(canonicalLessonSectionId('student-showcase')).toBe('student-products')
+    expect(canonicalLessonSectionId('real-world-problem')).toBe('real-world-problem')
     expect(CUBE_LESSON_SECTIONS.some((section) => ['examples-practice', 'exercises', 'workshop', 'creative-build', 'student-showcase'].includes(section.id))).toBe(false)
   })
 

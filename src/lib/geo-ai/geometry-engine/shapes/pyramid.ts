@@ -44,7 +44,7 @@ export function buildPyramid(spec: GeometrySpec): GeometryModel {
     { id: `${vS}${vD}`, from: vS, to: vD, type: 'lateral', length: edgeLength(posS, posD) },
     // Height segment (apex → base centre), drawn dashed; carries the `h` label
     { id: `${vS}${vO}`, from: vS, to: vO, type: 'radius', length: h, paramKey: 'h' },
-    { id: `${vS}${vH}`, from: vS, to: vH, type: 'special', length: Math.sqrt(h * h + half * half) },
+    { id: `${vS}${vH}`, from: vS, to: vH, type: 'special', length: Math.sqrt(h * h + half * half), paramKey: 'd' },
   ]
 
   const baseArea = a * a

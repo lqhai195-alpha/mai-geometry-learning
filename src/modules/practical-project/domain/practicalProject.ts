@@ -7,7 +7,7 @@ export const MAX_PRACTICAL_VIDEO_BYTES = 50 * 1024 * 1024
 export const MAX_PRACTICAL_VIDEO_SECONDS = 60
 export const RETAINED_PRACTICAL_ATTEMPTS = 2
 
-export type PracticalSubmissionStatus = 'uploading' | 'submitted' | 'redo_requested'
+export type PracticalSubmissionStatus = 'uploading' | 'submitted' | 'redo_requested' | 'deleted'
 export type PracticalAttemptStatus = PracticalSubmissionStatus | 'pruning' | 'pruned'
 export type PracticalAssetKind = 'image' | 'video'
 

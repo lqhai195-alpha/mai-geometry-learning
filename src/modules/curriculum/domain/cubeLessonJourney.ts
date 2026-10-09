@@ -8,6 +8,7 @@ export const CUBE_LESSON_SECTION_IDS = [
   'practice',
   'real-product',
   'student-products',
+  'real-world-problem',
 ] as const
 
 /** Old section ids remain accepted so existing bookmarks continue to resolve. */
@@ -49,8 +50,8 @@ const KNOWLEDGE_LESSON_SECTIONS: readonly CubeLessonSection[] = [
   },
   {
     id: 'formula-memory',
-    label: 'GHI NHỚ CÔNG THỨC',
-    title: 'GHI NHỚ CÔNG THỨC',
+    label: 'GHI NHỚ KIẾN THỨC',
+    title: 'GHI NHỚ KIẾN THỨC',
     prompt: 'Chốt lại công thức và ý nghĩa của từng đại lượng.',
     instruction: 'Đọc lại công thức diện tích xung quanh và thể tích; phần mở rộng như diện tích toàn phần chỉ hiển thị khi cần.',
     stepKinds: ['explain'],
@@ -92,9 +93,18 @@ const PRACTICAL_LESSON_SECTIONS: readonly CubeLessonSection[] = [
     stepKinds: [],
     progressDomain: 'practical',
   },
+  {
+    id: 'real-world-problem',
+    label: 'GIẢI QUYẾT VẤN ĐỀ THỰC TIỄN',
+    title: 'GIẢI QUYẾT VẤN ĐỀ THỰC TIỄN',
+    prompt: 'Đọc đề bài giáo viên cung cấp và trình bày cách giải của em.',
+    instruction: 'Em có thể gõ lời giải bằng chữ và ký hiệu toán học hoặc gửi tệp bài làm.',
+    stepKinds: [],
+    progressDomain: 'practical',
+  },
 ] as const
 
-/** Seven shared sections keep the same learning format across all shapes. */
+/** Shared sections keep the same learning format across all shapes. */
 export const CUBE_LESSON_SECTIONS: readonly CubeLessonSection[] = [
   ...KNOWLEDGE_LESSON_SECTIONS,
   ...PRACTICAL_LESSON_SECTIONS,
@@ -156,16 +166,9 @@ export function isCubeSectionRepeatable(section: CubeLessonSection): boolean {
 
 export function canOpenCubeSection(
   section: CubeLessonSection,
-  steps: LessonStep[],
-  completedStepIds: string[],
+  _steps: LessonStep[],
+  _completedStepIds: string[],
   sections: readonly CubeLessonSection[] = CUBE_LESSON_SECTIONS,
 ): boolean {
-  const index = sections.findIndex((item) => item.id === section.id)
-  const firstIncomplete = sections.findIndex((item) => (
-    item.progressDomain !== 'practical'
-    && !item.optional
-    && !isCubeSectionComplete(item, steps, completedStepIds)
-  ))
-  const frontier = firstIncomplete < 0 ? sections.length - 1 : firstIncomplete
-  return index <= frontier
+  return sections.some((item) => item.id === section.id)
 }

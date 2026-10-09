@@ -8,12 +8,19 @@ export function LessonExampleReader({
   examples,
   completedExampleIds,
   onCompleteExample,
+  activeExampleIndex,
+  onActiveExampleIndexChange,
+  hideImage = false,
 }: {
   examples: GuidedExample[]
   completedExampleIds: string[]
   onCompleteExample: (id: string) => void
+  activeExampleIndex?: number
+  onActiveExampleIndexChange?: (index: number) => void
+  hideImage?: boolean
 }) {
-  const [activeIndex, setActiveIndex] = useState(0)
+  const [localActiveIndex, setLocalActiveIndex] = useState(0)
+  const activeIndex = activeExampleIndex ?? localActiveIndex
   const [showSolution, setShowSolution] = useState(false)
   const [zoomedImage, setZoomedImage] = useState<{ src: string; alt: string } | null>(null)
   const imageTriggerRef = useRef<HTMLButtonElement>(null)
@@ -43,6 +50,12 @@ export function LessonExampleReader({
   if (!example) return null
   const imageSrc = example.visualAsset
   const imageAlt = `Hình minh họa cho ${example.title}`
+  const changeExample = (index: number) => {
+    setLocalActiveIndex(index)
+    onActiveExampleIndexChange?.(index)
+    setShowSolution(false)
+    setZoomedImage(null)
+  }
 
   return (
     <div className="student-guided-examples">
@@ -54,7 +67,7 @@ export function LessonExampleReader({
             className={index === activeIndex ? 'is-active' : completedExampleIds.includes(item.id) ? 'is-complete' : ''}
             aria-label={`Mở ví dụ ${index + 1}: ${item.title}`}
             aria-current={index === activeIndex ? 'true' : undefined}
-            onClick={() => { setActiveIndex(index); setShowSolution(false); setZoomedImage(null) }}
+            onClick={() => changeExample(index)}
           >
             {completedExampleIds.includes(item.id) ? '✓' : index + 1}
           </button>
@@ -63,7 +76,7 @@ export function LessonExampleReader({
       <section className="student-example-card">
         <header><span>Ví dụ {String(activeIndex + 1).padStart(2, '0')}</span></header>
         <div className="student-example-question is-plain"><p>{example.prompt}</p>{example.question && !example.prompt.includes(example.question) && <strong>{example.question}</strong>}</div>
-        {imageSrc && <figure className="student-example-visual is-unframed">
+        {imageSrc && !hideImage && <figure className="student-example-visual is-unframed">
           <button
             ref={imageTriggerRef}
             type="button"
@@ -94,7 +107,7 @@ export function LessonExampleReader({
           >
             {showSolution ? 'Thu gọn đáp án' : 'Xem lời giải'}
           </button>
-          {showSolution && activeIndex < examples.length - 1 && <button type="button" onClick={() => { setActiveIndex((index) => index + 1); setShowSolution(false) }}>Sang ví dụ tiếp →</button>}
+          {showSolution && activeIndex < examples.length - 1 && <button type="button" onClick={() => changeExample(activeIndex + 1)}>Sang ví dụ tiếp →</button>}
         </footer>
       </section>
       {zoomedImage && createPortal(

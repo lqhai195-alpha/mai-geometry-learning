@@ -22,6 +22,7 @@ describe('nine-shape go-live readiness', () => {
       'practice',
       'real-product',
       'student-products',
+      'real-world-problem',
     ])
 
     expect(lesson?.recognition.length).toBeGreaterThanOrEqual(3)

@@ -12,6 +12,7 @@ export type StoredMediaMetadata = {
 }
 
 export interface MediaStorage {
+  put(objectKey: string, body: Uint8Array, mimeType: string): Promise<void>
   createUploadIntent(input: {
     objectKey: string
     mimeType: string

@@ -42,7 +42,7 @@ export function buildTriangularPyramid(spec: GeometrySpec): GeometryModel {
     { id: `${vS}${vB}`, from: vS, to: vB, type: 'lateral', length: edgeLength(posS, posB) },
     { id: `${vS}${vC}`, from: vS, to: vC, type: 'lateral', length: edgeLength(posS, posC) },
     { id: `${vS}${vO}`, from: vS, to: vO, type: 'radius', length: h, paramKey: 'h' },
-    { id: `${vS}${vH}`, from: vS, to: vH, type: 'special', length: slantHeight },
+    { id: `${vS}${vH}`, from: vS, to: vH, type: 'special', length: slantHeight, paramKey: 'd' },
   ]
 
   const baseArea = triangleArea(posA, posB, posC)

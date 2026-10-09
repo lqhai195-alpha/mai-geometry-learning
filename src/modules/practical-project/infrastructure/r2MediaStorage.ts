@@ -11,6 +11,7 @@ type R2ObjectLike = {
 export type R2BucketLike = {
   head(key: string): Promise<R2ObjectLike | null>
   get(key: string, options?: { range?: { offset: number; length: number } }): Promise<R2ObjectLike | null>
+  put(key: string, body: Uint8Array, options: { httpMetadata: { contentType: string } }): Promise<unknown>
   delete(key: string): Promise<void>
 }
 
@@ -35,6 +36,10 @@ export class R2MediaStorage implements MediaStorage {
       service: 's3',
       region: 'auto',
     })
+  }
+
+  async put(objectKey: string, body: Uint8Array, mimeType: string): Promise<void> {
+    await this.config.bucket.put(objectKey, body, { httpMetadata: { contentType: mimeType } })
   }
 
   async createUploadIntent(input: { objectKey: string; mimeType: string; byteSize: number; expiresInSeconds?: number }): Promise<MediaUploadIntent> {

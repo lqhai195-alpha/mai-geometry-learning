@@ -7,8 +7,8 @@ export const TRIANGULAR_PRISM_GUIDED_EXAMPLES: readonly GuidedExample[] = [
     description: 'Tính diện tích bìa dùng làm giá đỡ dạng lăng trụ đứng tam giác.',
     difficulty: 'intermediate',
     prompt: 'Một quyển lịch để bàn (H.10.25) gồm các tờ lịch được đặt trên một giá đỡ bằng bìa có dạng hình lăng trụ đứng tam giác. Tính diện tích bìa dùng để làm giá đỡ của quyển lịch.',
-    params: { perimeter: 47, h: 25 },
-    givenParams: ['Cđáy', 'h'],
+    params: { a: 7, b: 20, c: 20, h: 25, perimeter: 47 },
+    givenParams: ['a', 'b', 'c', 'h'],
     learningGoal: 'Vận dụng công thức diện tích xung quanh của lăng trụ đứng tam giác.',
     question: 'Tính diện tích bìa dùng để làm giá đỡ của quyển lịch.',
     solutionSteps: [
@@ -25,8 +25,8 @@ export const TRIANGULAR_PRISM_GUIDED_EXAMPLES: readonly GuidedExample[] = [
     description: 'Tính thể tích khối gỗ dạng lăng trụ đứng tam giác.',
     difficulty: 'intermediate',
     prompt: 'Ông Khôi làm một khối gỗ hình lăng trụ đứng tam giác, kích thước như Hình 10.38, để chèn bánh xe. Tính thể tích của khối gỗ.',
-    params: { baseArea: 0.5 * 60 * 90, h: 70 },
-    givenParams: ['Sđáy', 'h'],
+    params: { a: 60, b: 90, baseArea: 0.5 * 60 * 90, h: 70 },
+    givenParams: ['a', 'b', 'h'],
     learningGoal: 'Vận dụng công thức thể tích bằng diện tích đáy nhân chiều cao lăng trụ.',
     question: 'Tính thể tích của khối gỗ.',
     solutionSteps: [

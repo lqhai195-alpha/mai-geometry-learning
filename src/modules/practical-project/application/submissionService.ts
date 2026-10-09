@@ -12,8 +12,10 @@ import type { MediaStorage } from '../infrastructure/mediaStorage'
 import { drainObjectStorageDeletionOutbox } from '../infrastructure/objectDeletionOutbox'
 import {
   createPracticalAttemptRecords,
+  deletePracticalSubmissionRecord,
   ensurePracticalActivityVersion,
-  findPracticalSubmissionForStudent,
+  findPracticalSubmissionByIdForStudent,
+  findUploadingPracticalSubmissionForStudent,
   findPendingPracticalDeletions,
   findRetainedAttempts,
   getAttemptForFinalize,
@@ -35,13 +37,17 @@ export async function createPracticalAttempt(input: {
   studentNote?: string | null
   assets: PracticalAssetInput[]
   storage: MediaStorage
+  existingSubmissionId?: string | null
+  allowPostEdit?: boolean
 }) {
   const activity = getPracticalActivity(input.activityVersionId)
   if (!activity) throw new Error('PRACTICAL_ACTIVITY_NOT_FOUND')
   assertPracticalActivitySubmittable(activity.kind)
   validatePracticalAssets(input.assets)
   await ensurePracticalActivityVersion(activity)
-  const existing = await findPracticalSubmissionForStudent(input)
+  const existing = input.existingSubmissionId
+    ? await findPracticalSubmissionByIdForStudent(input.existingSubmissionId, input.studentId)
+    : await findUploadingPracticalSubmissionForStudent(input)
   if (existing?.status === 'uploading') {
     const retry = await getUploadingPracticalAttemptForRetry(existing.id, input.studentId)
     const matches = retry
@@ -69,7 +75,9 @@ export async function createPracticalAttempt(input: {
       reused: true,
     }
   }
-  assertCanCreatePracticalAttempt((existing?.status as 'uploading' | 'submitted' | 'redo_requested' | undefined) ?? null)
+  if (!input.allowPostEdit || !existing || existing.status !== 'submitted') {
+    assertCanCreatePracticalAttempt((existing?.status as 'uploading' | 'submitted' | 'redo_requested' | undefined) ?? null)
+  }
   const attribution = await resolveAssessmentAttribution({ studentId: input.studentId, assignmentId: input.assignmentId })
   const preparedAssets = input.assets.map((asset) => {
     const id = crypto.randomUUID()
@@ -98,6 +106,19 @@ export async function createPracticalAttempt(input: {
     }
   }))
   return { ...records, uploadIntents, reused: false }
+}
+
+export async function deletePracticalSubmission(input: {
+  submissionId: string
+  studentId: string
+  storage: MediaStorage
+}) {
+  const objectKeys = await deletePracticalSubmissionRecord(input.submissionId, input.studentId)
+  if (!objectKeys) throw new Error('PRACTICAL_SUBMISSION_NOT_FOUND')
+  if (objectKeys.length) {
+    await drainObjectStorageDeletionOutbox({ storage: input.storage, objectKeys })
+  }
+  return { deleted: true }
 }
 
 function matchesMagicBytes(mimeType: string, bytes: Uint8Array): boolean {

@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server'
+import { z } from 'zod'
 import { requireLearningRole } from '@/lib/learningAuth'
+import { deletePracticalSubmission } from '@/modules/practical-project/application/submissionService'
 import { getPracticalMediaStorage } from '@/modules/practical-project/infrastructure/mediaStorageFactory'
-import { getPracticalSubmissionAccess, getPracticalSubmissionDetail, markPracticalAttemptViewed } from '@/modules/practical-project/infrastructure/practicalRepository'
+import { getPracticalSubmissionAccess, getPracticalSubmissionDetail, markPracticalAttemptViewed, updatePracticalPostNote } from '@/modules/practical-project/infrastructure/practicalRepository'
 
 export const runtime = 'nodejs'
+
+const editSchema = z.object({ note: z.string().trim().max(1000).nullable() })
 
 export async function GET(_request: Request, context: { params: Promise<{ submissionId: string }> }) {
   const auth = await requireLearningRole()
@@ -35,4 +39,34 @@ export async function GET(_request: Request, context: { params: Promise<{ submis
     assets,
     comments: detail.comments,
   })
+}
+
+export async function PATCH(request: Request, context: { params: Promise<{ submissionId: string }> }) {
+  const auth = await requireLearningRole('student')
+  if (!auth.ok) return NextResponse.json({ error: 'Chỉ học sinh mới sửa được bài đăng của mình.' }, { status: auth.status })
+  const { submissionId } = await context.params
+  const parsed = editSchema.safeParse(await request.json().catch(() => null))
+  if (!parsed.success) return NextResponse.json({ error: 'Nội dung bài đăng chưa hợp lệ.' }, { status: 400 })
+  const result = await updatePracticalPostNote({ submissionId, studentId: auth.session.id, note: parsed.data.note })
+  if (!result) return NextResponse.json({ error: 'Không tìm thấy bài đăng.' }, { status: 404 })
+  return NextResponse.json({ ok: true, ...result })
+}
+
+export async function DELETE(_request: Request, context: { params: Promise<{ submissionId: string }> }) {
+  const auth = await requireLearningRole('student')
+  if (!auth.ok) return NextResponse.json({ error: 'Chỉ học sinh mới xoá được bài đăng của mình.' }, { status: auth.status })
+  const { submissionId } = await context.params
+  try {
+    return NextResponse.json(await deletePracticalSubmission({
+      submissionId,
+      studentId: auth.session.id,
+      storage: getPracticalMediaStorage(),
+    }))
+  } catch (error) {
+    if (error instanceof Error && error.message === 'PRACTICAL_SUBMISSION_NOT_FOUND') {
+      return NextResponse.json({ error: 'Không tìm thấy bài đăng.' }, { status: 404 })
+    }
+    console.error('[practical] delete post failed')
+    return NextResponse.json({ error: 'Chưa xoá được bài đăng. Bài đăng vẫn được giữ nguyên.' }, { status: 500 })
+  }
 }

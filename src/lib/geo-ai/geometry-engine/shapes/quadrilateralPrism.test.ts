@@ -41,4 +41,22 @@ describe('quadrilateral prism geometry', () => {
     expect(model.measurements.surfaceArea).toBeCloseTo(2 * baseArea + perimeter * params.h, 8)
     expect(baseArea).not.toBe(params.a * params.b)
   })
+
+  it('marks the trapezoid altitude separately from its sides', () => {
+    const model = GeometryEngine.build({
+      shape: 'quadrilateral_prism',
+      baseShape: 'trapezoid',
+      vertices: [],
+      params: { a: 9, c: 4, d: 6, h: 15.4 },
+      conditions: [],
+    })
+    const altitude = model.edges.find((edge) => edge.paramKey === 'd')!
+    const start = model.vertices[altitude.from]!.position
+    const end = model.vertices[altitude.to]!.position
+
+    expect(altitude.length).toBe(6)
+    expect(start.x).toBe(end.x)
+    expect(start.y).toBe(end.y)
+    expect(model.measurements.baseArea).toBe(39)
+  })
 })

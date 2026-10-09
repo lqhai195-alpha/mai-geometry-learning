@@ -20,6 +20,7 @@ function narration(
   displayLabel: string,
   displayText: string,
   speechText: string,
+  audioSrc = lessonNarrationAudioSrc('cube', type, id, CUBE_NARRATION_REVISION),
 ): CubeNarrationEntry {
   return {
     id,
@@ -27,7 +28,7 @@ function narration(
     displayLabel,
     displayText,
     speechText,
-    audioSrc: lessonNarrationAudioSrc('cube', type, id, CUBE_NARRATION_REVISION),
+    audioSrc,
   }
 }
 
@@ -93,6 +94,17 @@ export const CUBE_NARRATIONS: readonly CubeNarrationEntry[] = [
   narration('edge', 'DD1', 'DD′',
     'Đây là cạnh DD′, nối đỉnh D với đỉnh D′. Đây là một trong bốn cạnh nối hai mặt đối diện ABCD và A′B′C′D′.',
     'Đây là cạnh D D phẩy, nối đỉnh D với đỉnh D phẩy. Đây là một trong bốn cạnh nối hai mặt đối diện A B C D và A phẩy B phẩy C phẩy D phẩy.'),
+
+  ...(['AC1', 'BD1', 'CA1', 'DB1'] as const).map((id) => {
+    const label = displayCubeLabel(id)
+    const speechLabel = (id.match(/[ABCD]1?/g) ?? [id])
+      .map((part) => part.endsWith('1') ? `${part[0]} phẩy` : part)
+      .join(' ')
+    return narration('edge', id, label,
+      `Đây là đường chéo ${label}, nối hai đỉnh đối diện và đi qua bên trong hình lập phương.`,
+      `Đây là đường chéo ${speechLabel}, nối hai đỉnh đối diện và đi qua bên trong hình lập phương.`,
+      `/audio/cube/system-voice/edge-${id.toLowerCase()}.mp3`)
+  }),
 
   narration('face', 'ABCD', 'ABCD',
     'Đây là mặt ABCD. Mặt này là hình vuông và đối diện với mặt A′B′C′D′.',

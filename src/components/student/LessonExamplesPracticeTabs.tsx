@@ -120,7 +120,7 @@ export function LessonPracticePanel({
   return (
     <section className="student-practice-tab-panel" aria-labelledby={headingId}>
       <header className="student-practice-intro">
-        <h2 id={headingId}>3 bước giúp <span>{learnerName?.trim() || 'em'}</span> cải thiện kiến thức</h2>
+        <h2 id={headingId}>3 bước giúp <span>{learnerName?.trim() || 'em'}</span> nắm vững kiến thức</h2>
       </header>
       <ol className="student-practice-steps">
         <li><span aria-hidden="true">01</span><p>Trả lời 10 câu trắc nghiệm trong vòng 15 phút</p></li>

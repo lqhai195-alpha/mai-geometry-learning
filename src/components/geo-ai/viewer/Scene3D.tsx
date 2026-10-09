@@ -32,8 +32,10 @@ interface Scene3DProps {
   showAxes?: boolean
   showAxisTicks?: boolean
   showGrid?: boolean
+  allowFullOrbit?: boolean
   showLabels?: boolean
   showDimensions?: boolean
+  dimensionValues?: boolean
   showFaces?: boolean
   hiddenEdges?: boolean
   measurementMode?: 'none' | 'distance' | 'angle'
@@ -54,6 +56,7 @@ interface Scene3DProps {
   showcaseItems?: ShowcaseItem[]
   onShowcaseClick?: (shapeKey: string) => void
   embedded?: boolean
+  examplePresentation?: boolean
   background?: string
   accentColor?: string
   onCreated?: () => void
@@ -65,15 +68,20 @@ const CONTAINER_ID = 'scene3d-container'
 // Extract the imperative handle type from OrbitControls' forwarded ref
 type OrbitControlsRef = NonNullable<React.ComponentRef<typeof OrbitControls>>
 
-// Frame the whole model: fit its bounding sphere in a 50° fov with 1.8× padding,
-// preserving the current orbit direction. Shared by the imperative handle and AutoFit.
-function fitCameraToModel(controls: OrbitControlsRef, model: GeometryModel) {
-  // Exclude helper vertices (e.g. radius anchor R) — they offset the bounding box
-  // center, causing the camera to target a point displaced from the shape's axis.
-  // Circular extent is already handled by circleRadius below.
+// Frame the whole model while preserving the current orbit direction.
+function fitCameraToModel(controls: OrbitControlsRef, model: GeometryModel, compact = false) {
+  // Use vertices referenced by faces for the target box. Curved models keep
+  // educational anchors (O, A, B, R) outside their faces; apex-only labels
+  // must not make a cone target its tip instead of the whole solid.
   const allVerts = Object.values(model.vertices)
-  const labeledVertices = allVerts.filter(v => v.label)
-  const vertices = labeledVertices.length > 0 ? labeledVertices : allVerts
+  const faceVertexIds = new Set(model.faces.flatMap((face) => face.vertices))
+  const faceVertices = allVerts.filter((vertex) => faceVertexIds.has(vertex.id))
+  const labeledVertices = allVerts.filter((vertex) => vertex.label)
+  const vertices = faceVertices.length > 0
+    ? faceVertices
+    : labeledVertices.length > 0
+      ? labeledVertices
+      : allVerts
   if (!vertices.length) return
 
   const box = new THREE.Box3()
@@ -83,6 +91,10 @@ function fitCameraToModel(controls: OrbitControlsRef, model: GeometryModel) {
 
   const center = new THREE.Vector3()
   box.getCenter(center)
+  if (model.spec.shape === 'sphere') center.set(0, 0, 0)
+  if (model.spec.shape === 'cone' || model.spec.shape === 'cylinder') {
+    center.set(0, (model.spec.params.h ?? 1) / 2, 0)
+  }
   const size = new THREE.Vector3()
   box.getSize(size)
   const flatExtent = Math.max(size.x, size.z)
@@ -107,14 +119,16 @@ function fitCameraToModel(controls: OrbitControlsRef, model: GeometryModel) {
   // semi-transparent — extra padding keeps the camera well outside so you don't
   // end up looking "into" the ball.
   const pad = model.spec.shape === 'sphere'
-    ? 3.4
+    ? compact ? 1.8 : 3.4
     : model.spec.shape === 'triangular_pyramid'
-      ? 1.9
-      : 2.4
+      ? compact ? 1.65 : 1.9
+      : compact ? 1.8 : 2.4
 
   if (camera instanceof THREE.PerspectiveCamera) {
-    const fov = camera.fov * (Math.PI / 180)
-    const distance = (maxDim / 2) / Math.tan(fov / 2) * pad
+    const verticalFov = camera.fov * (Math.PI / 180)
+    const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * camera.aspect)
+    const limitingFov = Math.min(verticalFov, horizontalFov)
+    const distance = (maxDim / 2) / Math.tan(limitingFov / 2) * pad
     camera.position.copy(center).addScaledVector(dir, distance)
   } else if (camera instanceof THREE.OrthographicCamera) {
     // Cylinder/cone: straight-on view (no X offset) so silhouette lines sit exactly
@@ -150,7 +164,7 @@ function CameraInit() {
   return null
 }
 
-function applyDefaultView(ctrl: OrbitControlsRef, model: GeometryModel) {
+function applyDefaultView(ctrl: OrbitControlsRef, model: GeometryModel, compact = false) {
   const cam = ctrl.object
   if (cam instanceof THREE.PerspectiveCamera && cam.fov !== 22) {
     cam.fov = 22
@@ -161,26 +175,39 @@ function applyDefaultView(ctrl: OrbitControlsRef, model: GeometryModel) {
   // and move the camera away from [5,4,7] before fitCameraToModel reads direction.
   ctrl.target.set(0, 0, 0)
   cam.position.set(5, 4, 7)
-  fitCameraToModel(ctrl, model)
+  fitCameraToModel(ctrl, model, compact)
 }
 
 function AutoFit({
   model,
   orbitRef,
+  compact = false,
 }: {
   model: GeometryModel | null
   orbitRef: React.RefObject<OrbitControlsRef | null>
+  compact?: boolean
 }) {
-  const pending = useRef<GeometryModel | null>(null)
+  const { width, height } = useThree((state) => state.size)
+  const pending = useRef<{ model: GeometryModel; resetView: boolean } | null>(null)
+  const lastModel = useRef<GeometryModel | null>(null)
+  const lastSize = useRef({ width: 0, height: 0 })
   const frameCount = useRef(0)
 
   useLayoutEffect(() => {
-    pending.current = model ?? null
+    const modelChanged = lastModel.current !== model
+    const sizeChanged = lastSize.current.width !== width || lastSize.current.height !== height
+    if (model && (modelChanged || sizeChanged)) {
+      pending.current = { model, resetView: modelChanged }
+    } else if (!model) {
+      pending.current = null
+    }
+    lastModel.current = model
+    lastSize.current = { width, height }
     frameCount.current = 0
-  }, [model])
+  }, [model, width, height])
 
-  // Priority 1 = runs AFTER OrbitControls (priority 0), so our correction always
-  // wins over accumulated damping/autoRotate delta OrbitControls applied this frame.
+  // OrbitControls updates at priority -1. Keep this callback at priority 0 so
+  // Fiber still renders the scene after the camera is fitted.
   // Run for 5 consecutive frames: OrbitControls damping (factor=0.05) can leave
   // residual sphericalDelta from prior camera state (e.g. showcase at [0,30,90]).
   // Each frame we re-apply the fit, overriding any drift. After 5 frames the
@@ -190,13 +217,14 @@ function AutoFit({
     if (!pending.current) return
     const ctrl = orbitRef.current
     if (!ctrl) return
-    applyDefaultView(ctrl, pending.current)
+    if (pending.current.resetView) applyDefaultView(ctrl, pending.current.model, compact)
+    else fitCameraToModel(ctrl, pending.current.model, compact)
     frameCount.current++
     if (frameCount.current >= 5) {
       pending.current = null
       frameCount.current = 0
     }
-  }, 1)
+  }, 0)
 
   return null
 }
@@ -314,7 +342,7 @@ function UnfoldCamera({
     ctrl.target.copy(center)
     ctrl.update()
     lastApplied.current = progress
-  }, 1)
+  }, 0)
 
   return null
 }
@@ -334,8 +362,10 @@ export const Scene3D = forwardRef<Scene3DHandle, Scene3DProps>(function Scene3D(
   showAxes = true,
   showAxisTicks = false,
   showGrid = true,
+  allowFullOrbit = false,
   showLabels,
   showDimensions = true,
+  dimensionValues = false,
   showFaces,
   hiddenEdges,
   measurementMode,
@@ -356,6 +386,7 @@ export const Scene3D = forwardRef<Scene3DHandle, Scene3DProps>(function Scene3D(
   showcaseItems,
   onShowcaseClick,
   embedded = false,
+  examplePresentation = false,
   background = '#f8fafc',
   accentColor,
   onCreated,
@@ -378,20 +409,20 @@ export const Scene3D = forwardRef<Scene3DHandle, Scene3DProps>(function Scene3D(
   }, [canvasReady, containerId, onError])
 
   const handleResetCamera = useCallback(() => {
-    if (orbitRef.current && model) fitCameraToModel(orbitRef.current, model)
-  }, [model])
+    if (orbitRef.current && model) fitCameraToModel(orbitRef.current, model, examplePresentation)
+  }, [examplePresentation, model])
 
   useImperativeHandle(ref, () => ({
     resetCamera: () => {
-      if (orbitRef.current && model) fitCameraToModel(orbitRef.current, model)
+      if (orbitRef.current && model) fitCameraToModel(orbitRef.current, model, examplePresentation)
     },
     fitToModel: (m: GeometryModel) => {
-      if (orbitRef.current) fitCameraToModel(orbitRef.current, m)
+      if (orbitRef.current) fitCameraToModel(orbitRef.current, m, examplePresentation)
     },
     resetToDefaultView: (m: GeometryModel) => {
-      if (orbitRef.current) applyDefaultView(orbitRef.current, m)
+      if (orbitRef.current) applyDefaultView(orbitRef.current, m, examplePresentation)
     },
-  }), [model])
+  }), [examplePresentation, model])
 
   // Axis length = furthest shape extent + 25% headroom, min 3, so the axes
   // always reach BEYOND the geometry (arrows/labels never buried inside it).
@@ -414,6 +445,7 @@ export const Scene3D = forwardRef<Scene3DHandle, Scene3DProps>(function Scene3D(
     <div id={containerId} className="relative w-full h-full">
       <Canvas
         style={{ background, display: 'block', width: '100%', height: '100%' }}
+        camera={examplePresentation && !is2D ? { fov: 22, near: 0.1, far: 1000, position: [5, 4, 7] } : undefined}
         gl={{ localClippingEnabled: true }}
         onCreated={() => {
           setCanvasReady(true)
@@ -422,7 +454,7 @@ export const Scene3D = forwardRef<Scene3DHandle, Scene3DProps>(function Scene3D(
       >
         {is2D ? (
           <OrthographicCamera makeDefault position={(model?.spec?.shape === 'cylinder' || model?.spec?.shape === 'cone' || model?.spec?.shape === 'sphere') ? [0, 5, 10] : [-4, 5, 10]} near={0.1} far={1000} zoom={80} />
-        ) : (
+        ) : !examplePresentation && (
           <PerspectiveCamera makeDefault fov={22} near={0.1} far={1000} />
         )}
         {!is2D && <CameraInit />}
@@ -450,15 +482,15 @@ export const Scene3D = forwardRef<Scene3DHandle, Scene3DProps>(function Scene3D(
           autoRotate={autoRotate && !is2D}
           autoRotateSpeed={2}
           enableRotate={!is2D}
-          // Keep the model above the viewer and avoid edge-on/underside views
-          // that make a solid shape hard to recognize.
-          minPolarAngle={isUnfolding ? 0 : Math.PI * 0.12}
-          maxPolarAngle={isUnfolding ? Math.PI : Math.PI * 0.43}
+          enablePan={!examplePresentation}
+          // Leave a small margin at the poles so a full orbit stays controllable.
+          minPolarAngle={isUnfolding ? 0 : Math.PI * (allowFullOrbit ? 0.02 : 0.12)}
+          maxPolarAngle={isUnfolding ? Math.PI : Math.PI * (allowFullOrbit ? 0.98 : 0.43)}
         />
 
         <UnfoldCamera model={model} progress={unfoldProgress} orbitRef={orbitRef} />
 
-        {autoFit && <AutoFit model={model} orbitRef={orbitRef} />}
+        {autoFit && <AutoFit model={model} orbitRef={orbitRef} compact={examplePresentation} />}
 
         <AxisSystem
           visible={showAxes && !!model && !is2D}
@@ -468,12 +500,12 @@ export const Scene3D = forwardRef<Scene3DHandle, Scene3DProps>(function Scene3D(
           unit={unit}
         />
 
-        <GizmoHelper alignment="bottom-right" margin={[70, 70]}>
+        {!examplePresentation && <GizmoHelper alignment="bottom-right" margin={[70, 70]}>
           <GizmoViewport
             axisColors={['#ef4444', '#22c55e', '#3b82f6']}
             labelColor="white"
           />
-        </GizmoHelper>
+        </GizmoHelper>}
 
         {!model && showcaseItems && showcaseItems.length > 0 && (
           <>
@@ -497,6 +529,7 @@ export const Scene3D = forwardRef<Scene3DHandle, Scene3DProps>(function Scene3D(
             waterLevel={waterLevel}
             showLabels={showLabels ?? true}
             showDimensions={showDimensions}
+            dimensionValues={dimensionValues}
             showFaces={showFaces ?? true}
             hiddenEdges={hiddenEdges ?? false}
             is2D={is2D}

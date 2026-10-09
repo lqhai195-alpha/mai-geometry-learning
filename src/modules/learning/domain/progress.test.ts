@@ -11,7 +11,7 @@ import {
 const lesson = legacyCurriculumAdapter.getCoreLesson('cube')!
 
 describe('lesson progress contract', () => {
-  it('accepts only an ordered prefix and resumes at the first incomplete step', () => {
+  it('accepts completed steps in lesson order and preserves the current step', () => {
     const completedStepIds = lesson.steps.slice(0, 2).map((step) => step.id)
     const result = validateLessonProgress(lesson, {
       lessonKey: lesson.key,
@@ -31,7 +31,7 @@ describe('lesson progress contract', () => {
     })
   })
 
-  it('rejects unknown, duplicated or skipped lesson steps', () => {
+  it('rejects unknown or duplicated steps and normalizes out-of-order completion', () => {
     const base = {
       lessonKey: lesson.key,
       lessonRevision: lesson.revision,
@@ -52,7 +52,18 @@ describe('lesson progress contract', () => {
       ...base,
       currentStepId: lesson.steps[1]!.id,
       completedStepIds: [lesson.steps[1]!.id],
-    })).toEqual({ ok: false, reason: 'invalid_sequence' })
+    }).ok).toBe(true)
+    expect(validateLessonProgress(lesson, {
+      ...base,
+      currentStepId: lesson.steps[1]!.id,
+      completedStepIds: [lesson.steps[2]!.id, lesson.steps[0]!.id],
+    })).toEqual({
+      ok: true,
+      value: expect.objectContaining({
+        completedStepIds: [lesson.steps[0]!.id, lesson.steps[2]!.id],
+        percent: Math.round((2 / lesson.steps.length) * 100),
+      }),
+    })
   })
 
   it('marks a lesson complete only when every contracted step is complete', () => {
@@ -103,12 +114,13 @@ describe('lesson progress contract', () => {
     })).toBe(`/learn/cube?step=cube%3Aidentify&assignment=${assignmentId}`)
   })
 
-  it('does not allow a client to jump forward or erase saved completion', () => {
+  it('allows one new step anywhere without erasing saved completion', () => {
     const lessonStepIds = lesson.steps.map((step) => step.id)
     const first = lessonStepIds.slice(0, 1)
 
     expect(canAdvanceLessonProgress({ previousCompletedStepIds: first, nextCompletedStepIds: [], lessonStepIds })).toBe(false)
     expect(canAdvanceLessonProgress({ previousCompletedStepIds: first, nextCompletedStepIds: lessonStepIds.slice(0, 3), lessonStepIds })).toBe(false)
     expect(canAdvanceLessonProgress({ previousCompletedStepIds: first, nextCompletedStepIds: lessonStepIds.slice(0, 2), lessonStepIds })).toBe(true)
+    expect(canAdvanceLessonProgress({ previousCompletedStepIds: first, nextCompletedStepIds: [lessonStepIds[0]!, lessonStepIds[4]!], lessonStepIds })).toBe(true)
   })
 })

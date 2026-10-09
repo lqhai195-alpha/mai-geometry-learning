@@ -3,7 +3,7 @@ import { db, type GeoAIDb } from '@/db/client'
 import { objectStorageDeletionOutbox } from '@/db/schema'
 import type { MediaStorage } from './mediaStorage'
 
-export type ObjectDeletionReason = 'student_account_purge' | 'practical_attempt_prune'
+export type ObjectDeletionReason = 'student_account_purge' | 'practical_attempt_prune' | 'student_post_delete'
 
 export function createObjectDeletionOutboxRows(input: {
   objectKeys: string[]

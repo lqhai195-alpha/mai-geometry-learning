@@ -50,6 +50,10 @@ export function readLocalMediaObject(payload: TokenPayload): LocalObject | null 
 }
 
 export class LocalMediaStorage implements MediaStorage {
+  async put(objectKey: string, body: Uint8Array, mimeType: string): Promise<void> {
+    objects.set(objectKey, { body, contentType: mimeType, createdAt: Math.floor(Date.now() / 1000) })
+  }
+
   async createUploadIntent(input: { objectKey: string; mimeType: string; byteSize: number; expiresInSeconds?: number }): Promise<MediaUploadIntent> {
     const expiresAt = Math.floor(Date.now() / 1000) + (input.expiresInSeconds ?? 10 * 60)
     const token = createToken({ action: 'put', key: input.objectKey, mimeType: input.mimeType, byteSize: input.byteSize, exp: expiresAt })
