@@ -25,6 +25,10 @@ function AccountIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" /><path d="M4.5 20c.8-3.8 3.3-5.7 7.5-5.7s6.7 1.9 7.5 5.7" /></svg>
 }
 
+function ManagementIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9h8M8 13h5M8 17h3" /></svg>
+}
+
 export function MobileAppChrome({
   user,
   onUserChange,
@@ -54,20 +58,23 @@ export function MobileAppChrome({
       <header className="student-mobile-appbar">
         <Link href="/dashboard" className="student-mobile-brand" aria-label="Hình khối trong thực tiễn">
           <GeometryBrandMark className="student-brand-mark" />
-          <span><b>HÌNH KHỐI TRONG THỰC TIỄN</b><small>{pageLabel}</small></span>
+          <span><b>Hình khối 3D</b><small>{pageLabel}</small></span>
         </Link>
         {PREVIEW_MODE ? <span className="student-mobile-preview">Công khai</span> : <span className="student-mobile-avatar" aria-hidden="true">{user?.name.trim().slice(0, 1).toUpperCase() || '?'}</span>}
       </header>
 
       <nav className="student-mobile-bottom-nav" aria-label="Điều hướng ứng dụng">
         <Link href="/dashboard" className={isHome ? 'is-active' : ''} aria-current={isHome ? 'page' : undefined}>
-          <TodayIcon /><span>Hôm nay học gì</span>
+          <TodayIcon /><span>Học</span>
         </Link>
         {user?.role === 'student' && <Link href="/exams" className={isExams ? 'is-active' : ''} aria-current={isExams ? 'page' : undefined}>
-          <ExamIcon /><span>Hôm nay kiểm tra gì</span>
+          <ExamIcon /><span>Kiểm tra</span>
         </Link>}
         {user?.role === 'student' && <Link href="/practice" className={isPractice ? 'is-active' : ''} aria-current={isPractice ? 'page' : undefined}>
-          <PracticeIcon /><span>Hôm nay luyện tập gì</span>
+          <PracticeIcon /><span>Tự luyện</span>
+        </Link>}
+        {(user?.role === 'teacher' || user?.role === 'admin') && <Link href="/management" aria-label="Mở không gian quản lý">
+          <ManagementIcon /><span>Quản lý</span>
         </Link>}
         <DialogTrigger>
           <Button className="student-mobile-account-tab"><AccountIcon /><span>Tài khoản</span></Button>

@@ -5,6 +5,7 @@ import type { LearningUser } from '@/components/geo-ai/auth/AuthRolePanel'
 import { ColorThemeProvider } from '@/components/theme/ColorThemeProvider'
 import { COLOR_THEME_COOKIE, parseColorTheme } from '@/modules/theme/colorTheme'
 import type { ManagementSection } from './types'
+import { ManagementMobileMenu } from './ManagementMobileMenu'
 
 type NavItem = {
   id: ManagementSection
@@ -28,7 +29,6 @@ function PracticeIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><pa
 function QuestionBankIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm3 0v13a3 3 0 0 0 3 3M9 8h6M9 12h6" /></svg> }
 function SettingsIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.4 1A8 8 0 0 0 14.8 6L14.5 3h-5L9.2 6a8 8 0 0 0-1.7 1.1l-2.4-1-2 3.4L5.1 11a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.4-1A8 8 0 0 0 9.2 18l.3 3h5l.3-3a8 8 0 0 0 1.7-1.1l2.4 1 2-3.4-2-1.5c.1-.3.1-.7.1-1Z" /></svg> }
 function ArrowIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg> }
-function MenuIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" /></svg> }
 
 const NAV_GROUPS: NavGroup[] = [
   {
@@ -77,6 +77,11 @@ export async function ManagementShell({
     items: group.items.filter((item) => !item.adminOnly || user.role === 'admin'),
   })).filter((group) => group.items.length > 0)
   const roleLabel = user.role === 'admin' ? 'Quản trị viên' : 'Giáo viên'
+  const primarySections: ManagementSection[] = user.role === 'admin'
+    ? ['overview', 'teachers', 'classrooms', 'students']
+    : ['overview', 'classrooms', 'students', 'exams']
+  const primaryItems = visibleGroups.flatMap((group) => group.items).filter((item) => primarySections.includes(item.id))
+  const activeItem = visibleGroups.flatMap((group) => group.items).find((item) => item.id === activeSection)
 
   return (
     <ColorThemeProvider initialTheme={initialTheme}>
@@ -112,10 +117,8 @@ export async function ManagementShell({
         </aside>
         <div className="management-stage">
           <header className="management-mobile-header">
-            <Link href="/dashboard"><span aria-hidden="true"><i /><i /><i /></span><b>HÌNH KHỐI TRONG THỰC TIỄN</b></Link>
-            <details className="management-mobile-menu">
-              <summary aria-label="Mở menu quản lý"><MenuIcon /><span>Menu</span></summary>
-              <div className="management-mobile-drawer">
+            <Link href="/dashboard" aria-label="Về không gian học"><span aria-hidden="true"><i /><i /><i /></span><b><small>{roleLabel}</small>{activeItem?.label ?? 'Quản lý'}</b></Link>
+            <ManagementMobileMenu>
                 <header><div><strong>Không gian quản lý</strong><small>{roleLabel} · {user.name}</small></div></header>
                 <nav aria-label="Điều hướng quản lý trên thiết bị nhỏ">
                   {visibleGroups.map((group) => (
@@ -130,10 +133,16 @@ export async function ManagementShell({
                   ))}
                 </nav>
                 <Link className="management-mobile-return" href="/dashboard">Trở lại không gian học <ArrowIcon /></Link>
-              </div>
-            </details>
+            </ManagementMobileMenu>
           </header>
           <div className="management-content">{children}</div>
+          <nav className="management-mobile-bottom-nav" aria-label="Truy cập nhanh quản lý">
+            {primaryItems.map((item) => (
+              <Link key={item.id} href={`/management?section=${item.id}`} className={activeSection === item.id ? 'is-active' : ''} aria-current={activeSection === item.id ? 'page' : undefined}>
+                {item.icon}<span>{item.label}</span>
+              </Link>
+            ))}
+          </nav>
         </div>
       </div>
     </ColorThemeProvider>

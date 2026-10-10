@@ -6,6 +6,7 @@ import '@fontsource/be-vietnam-pro/700.css';
 import '@fontsource/be-vietnam-pro/800.css';
 import './globals.css';
 import 'katex/dist/katex.min.css';
+import './mobile-app.css';
 
 export const metadata: Metadata = {
   title: 'Hình khối trong thực tiễn',

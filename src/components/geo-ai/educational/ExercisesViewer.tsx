@@ -94,6 +94,7 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
   const [typeFilter, setTypeFilter] = useState('all')
   const [practiceTopicFilter, setPracticeTopicFilter] = useState('all')
   const [visualTypeFilter, setVisualTypeFilter] = useState('all')
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false)
   const [page, setPage] = useState(1)
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
@@ -127,6 +128,7 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
 
   const filteredData = useMemo<ExercisesData | null>(() => data, [data])
   const totalPages = Math.max(1, Math.ceil((data?.pagination?.total ?? 0) / (data?.pagination?.pageSize ?? 60)))
+  const activeAdvancedFilters = [practiceTopicFilter, difficultyFilter, typeFilter, visualTypeFilter].filter((value) => value !== 'all').length
   function changeFilter(action: () => void) { setPage(1); setLoading(true); action() }
 
   async function deleteExercise(exercise: Exercise) {
@@ -197,10 +199,16 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
       <section className="exercise-library-refine" aria-label="Bộ lọc chi tiết">
         <label><span>Tìm câu hỏi</span><input value={search} onChange={(event) => changeFilter(() => setSearch(event.target.value))} placeholder="Nhập nội dung, kỹ năng..." /></label>
         <label><span>Hình khối</span><select value={shapeFilter} onChange={(event) => changeFilter(() => setShapeFilter(event.target.value))}><option value="all">Tất cả hình khối</option>{Object.entries(SHAPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-        <label><span>Nhóm kiến thức</span><select value={practiceTopicFilter} onChange={(event) => changeFilter(() => setPracticeTopicFilter(event.target.value))}><option value="all">Tất cả nhóm</option>{Object.entries(PRACTICE_TOPIC_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-        <label><span>Mức độ</span><select value={difficultyFilter} onChange={(event) => changeFilter(() => setDifficultyFilter(event.target.value))}><option value="all">Tất cả mức độ</option><option value="easy">Dễ</option><option value="medium">Trung bình</option><option value="hard">Khó</option></select></label>
-        <label><span>Dạng câu</span><select value={typeFilter} onChange={(event) => changeFilter(() => setTypeFilter(event.target.value))}><option value="all">Tất cả dạng câu</option><option value="choice">Chọn đáp án</option><option value="choice_blank">Ô trống A/B/C/D</option></select></label>
-        <label><span>Minh họa</span><select value={visualTypeFilter} onChange={(event) => changeFilter(() => setVisualTypeFilter(event.target.value))}><option value="all">Tất cả kiểu</option>{Object.entries(VISUAL_TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <button type="button" className="exercise-library-advanced-trigger" aria-expanded={showAdvancedFilters} aria-controls="exercise-library-advanced" onClick={() => setShowAdvancedFilters((open) => !open)}>
+          Bộ lọc nâng cao{activeAdvancedFilters > 0 ? ` (${activeAdvancedFilters})` : ''}
+          <span aria-hidden="true">{showAdvancedFilters ? '−' : '+'}</span>
+        </button>
+        <div id="exercise-library-advanced" className={`exercise-library-advanced${showAdvancedFilters ? ' is-open' : ''}`}>
+          <label><span>Nhóm kiến thức</span><select value={practiceTopicFilter} onChange={(event) => changeFilter(() => setPracticeTopicFilter(event.target.value))}><option value="all">Tất cả nhóm</option>{Object.entries(PRACTICE_TOPIC_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <label><span>Mức độ</span><select value={difficultyFilter} onChange={(event) => changeFilter(() => setDifficultyFilter(event.target.value))}><option value="all">Tất cả mức độ</option><option value="easy">Dễ</option><option value="medium">Trung bình</option><option value="hard">Khó</option></select></label>
+          <label><span>Dạng câu</span><select value={typeFilter} onChange={(event) => changeFilter(() => setTypeFilter(event.target.value))}><option value="all">Tất cả dạng câu</option><option value="choice">Chọn đáp án</option><option value="choice_blank">Ô trống A/B/C/D</option></select></label>
+          <label><span>Minh họa</span><select value={visualTypeFilter} onChange={(event) => changeFilter(() => setVisualTypeFilter(event.target.value))}><option value="all">Tất cả kiểu</option>{Object.entries(VISUAL_TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        </div>
       </section>
 
       <div className="exercise-library-content">
