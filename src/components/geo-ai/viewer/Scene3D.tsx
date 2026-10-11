@@ -125,10 +125,15 @@ function fitCameraToModel(controls: OrbitControlsRef, model: GeometryModel, comp
       : compact ? 1.8 : 2.4
 
   if (camera instanceof THREE.PerspectiveCamera) {
+    // Portrait lesson canvases have less horizontal room; reduce excess padding
+    // while preserving the fitted model and its orbit controls.
+    const portraitPad = !compact && camera.aspect < 0.75 && model.spec.shape !== 'sphere'
+      ? Math.max(1.5, pad * 0.65)
+      : pad
     const verticalFov = camera.fov * (Math.PI / 180)
     const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * camera.aspect)
     const limitingFov = Math.min(verticalFov, horizontalFov)
-    const distance = (maxDim / 2) / Math.tan(limitingFov / 2) * pad
+    const distance = (maxDim / 2) / Math.tan(limitingFov / 2) * portraitPad
     camera.position.copy(center).addScaledVector(dir, distance)
   } else if (camera instanceof THREE.OrthographicCamera) {
     // Cylinder/cone: straight-on view (no X offset) so silhouette lines sit exactly

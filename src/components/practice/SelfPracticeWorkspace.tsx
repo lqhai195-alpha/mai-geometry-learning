@@ -73,7 +73,6 @@ export function SelfPracticeWorkspace({
 
   const lessonsByKey = useMemo(() => new Map(catalog?.lessons.map((lesson) => [lesson.key, lesson]) ?? []), [catalog])
   const visibleLessons = catalog?.lessons.filter((lesson) => lesson.band === activeBand) ?? []
-  const learnerName = session?.user?.name.trim().split(/\s+/).at(-1) ?? 'em'
 
   async function startLesson(lessonKey: CoreLessonKey) {
     const desiredUnitKey = `self_practice:${lessonKey}:${practiceTopic === 'all' ? 'all' : practiceTopic}:${practiceDifficulty === 'balanced' ? 'balanced' : practiceDifficulty}`
@@ -123,8 +122,8 @@ export function SelfPracticeWorkspace({
       <section className="self-practice-hero">
         <div>
           <span>Tự luyện theo nhịp của em</span>
-          <h1>{learnerName} muốn ôn phần nào hôm nay?</h1>
-          <p>Mỗi lượt gồm 10 câu đã được biên soạn theo từng hình. Không giới hạn thời gian và bài đang làm luôn được lưu lại.</p>
+          <h1>Em muốn ôn hình nào hôm nay?</h1>
+          <p>Mỗi lượt 10 câu, không giới hạn thời gian. Bài đang làm được tự động lưu.</p>
         </div>
         <div className="self-practice-hero-orbit" aria-hidden="true"><i /><i /><i /><span>10</span></div>
       </section>

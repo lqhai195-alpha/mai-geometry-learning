@@ -77,7 +77,7 @@ function StudentDataTable({ students, showRank = false, actions }: {
   return <div className="management-student-data-table">
     <header><span>Họ tên</span><span>Tên đăng nhập</span><span>Lớp</span><span>Luyện tập trung bình</span><span>Kết quả kiểm tra</span><span>Thao tác</span></header>
     {students.map((student, index) => <article key={student.id}>
-      <div data-label="Họ tên">{showRank && <b className="management-student-rank">#{index + 1}</b>}<span><strong>{student.name}</strong><small>{student.status === 'archived' ? 'Đã lưu trữ' : student.mustChangePassword ? 'Cần đổi mật khẩu' : 'Đang hoạt động'}</small></span></div>
+      <div data-label="Họ tên">{showRank && <b className="management-student-rank">#{index + 1}</b>}<span><strong>{student.name}</strong><small>{student.status === 'archived' ? 'Đã lưu trữ' : student.mustChangePassword ? 'Cần đổi mật khẩu' : 'Đang hoạt động'}<span className="management-student-username"> · @{student.username}</span></small></span></div>
       <div data-label="Tên đăng nhập"><strong>@{student.username}</strong></div>
       <div data-label="Lớp"><strong>{student.classroom?.name ?? 'Chưa xếp lớp'}</strong><small>{student.classroom ? `Khối ${student.classroom.gradeLevel ?? '—'} · ${student.classroom.academicYearLabel ?? 'Năm học hiện tại'}` : 'Cần phân lớp'}{student.teacherName ? ` · ${student.teacherName}` : ''}</small></div>
       <div data-label="Luyện tập trung bình"><strong className="is-score">{formatManagementScore(student.averageScore10)}</strong><small>{student.completedQuizCount} nội dung có kết quả</small></div>
@@ -114,6 +114,7 @@ export function StudentManagementWorkspace({
 }) {
   const [view, setView] = useState<'all' | 'classroom' | 'practical'>('all')
   const [query, setQuery] = useState('')
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [accountStatus, setAccountStatus] = useState<'active' | 'archived' | 'all'>('active')
   const [selectedTeacherId, setSelectedTeacherId] = useState('all')
   const [resultLevel, setResultLevel] = useState<'all' | 'none' | 'support' | 'steady' | 'strong'>('all')
@@ -218,13 +219,16 @@ export function StudentManagementWorkspace({
       <button type="button" role="tab" aria-selected={view === 'practical'} className={view === 'practical' ? 'is-active' : ''} onClick={() => { setView('practical'); setQuery('') }}>Sản phẩm thực hành</button>
     </nav>
 
-    {view !== 'practical' && <div className={`management-student-toolbar ${view === 'classroom' || role === 'admin' ? 'is-filtered' : ''}`}>
+    {view !== 'practical' && <div className={`management-student-toolbar ${view === 'classroom' || role === 'admin' ? 'is-filtered' : ''}`} data-filters-open={filtersOpen}>
       <label className="management-student-search"><span>Tìm học sinh</span><div><SearchIcon /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tên hoặc tên đăng nhập" /></div></label>
-      <label><span>Trạng thái</span><select value={accountStatus} onChange={(event) => setAccountStatus(event.target.value as typeof accountStatus)}><option value="active">Đang hoạt động</option><option value="all">Tất cả</option><option value="archived">Đã lưu trữ</option></select></label>
-      {role === 'admin' && <label><span>Giáo viên phụ trách</span><select value={selectedTeacherId} onChange={(event) => setSelectedTeacherId(event.target.value)}><option value="all">Tất cả giáo viên</option>{teacherOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>}
-      <label><span>Mức kết quả</span><select value={resultLevel} onChange={(event) => setResultLevel(event.target.value as typeof resultLevel)}><option value="all">Tất cả kết quả</option><option value="none">Chưa có điểm</option><option value="support">Cần hỗ trợ · dưới 5</option><option value="steady">Đang tiến bộ · 5 đến dưới 8</option><option value="strong">Nắm chắc · từ 8</option></select></label>
-      {view === 'classroom' && <label><span>Lớp</span><select value={selectedClassroomId} onChange={(event) => setSelectedClassroomId(event.target.value)}><option value="all">Tất cả lớp</option>{classroomOptions.map((classroom) => <option key={classroom.id} value={classroom.id}>{classroom.name}</option>)}{hasUnassignedStudents && <option value="unassigned">Chưa xếp lớp</option>}</select></label>}
-      {view === 'classroom' && <label><span>Sắp xếp trong lớp</span><select value={sort} onChange={(event) => setSort(event.target.value as StudentSort)}><option value="practice">Theo điểm luyện tập</option><option value="name">Theo họ tên</option></select></label>}
+      <button className="management-student-filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="management-student-filters" onClick={() => setFiltersOpen((open) => !open)}>Bộ lọc{[accountStatus !== 'active', selectedTeacherId !== 'all', resultLevel !== 'all', selectedClassroomId !== 'all'].filter(Boolean).length > 0 && <span aria-label="Đang áp dụng bộ lọc">{[accountStatus !== 'active', selectedTeacherId !== 'all', resultLevel !== 'all', selectedClassroomId !== 'all'].filter(Boolean).length}</span>}</button>
+      <div id="management-student-filters" className="management-student-filter-fields">
+        <label><span>Trạng thái</span><select value={accountStatus} onChange={(event) => setAccountStatus(event.target.value as typeof accountStatus)}><option value="active">Đang hoạt động</option><option value="all">Tất cả</option><option value="archived">Đã lưu trữ</option></select></label>
+        {role === 'admin' && <label><span>Giáo viên phụ trách</span><select value={selectedTeacherId} onChange={(event) => setSelectedTeacherId(event.target.value)}><option value="all">Tất cả giáo viên</option>{teacherOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>}
+        <label><span>Mức kết quả</span><select value={resultLevel} onChange={(event) => setResultLevel(event.target.value as typeof resultLevel)}><option value="all">Tất cả kết quả</option><option value="none">Chưa có điểm</option><option value="support">Cần hỗ trợ · dưới 5</option><option value="steady">Đang tiến bộ · 5 đến dưới 8</option><option value="strong">Nắm chắc · từ 8</option></select></label>
+        {view === 'classroom' && <label><span>Lớp</span><select value={selectedClassroomId} onChange={(event) => setSelectedClassroomId(event.target.value)}><option value="all">Tất cả lớp</option>{classroomOptions.map((classroom) => <option key={classroom.id} value={classroom.id}>{classroom.name}</option>)}{hasUnassignedStudents && <option value="unassigned">Chưa xếp lớp</option>}</select></label>}
+        {view === 'classroom' && <label><span>Sắp xếp trong lớp</span><select value={sort} onChange={(event) => setSort(event.target.value as StudentSort)}><option value="practice">Theo điểm luyện tập</option><option value="name">Theo họ tên</option></select></label>}
+      </div>
       <p>{view === 'classroom' ? classroomStudents.length : filteredStudents.length} học sinh phù hợp</p>
     </div>}
 
