@@ -590,6 +590,8 @@ export const realWorldProblems = sqliteTable('real_world_problems', {
   id: text('id').primaryKey(),
   teacherId: text('teacher_id').notNull().references(() => learningUsers.id, { onDelete: 'cascade' }),
   lessonKey: text('lesson_key').notNull(),
+  templateKey: text('template_key'),
+  sortOrder: integer('sort_order').notNull().default(100),
   prompt: text('prompt').notNull(),
   imageObjectKey: text('image_object_key').notNull(),
   imageMimeType: text('image_mime_type').notNull(),
@@ -597,7 +599,8 @@ export const realWorldProblems = sqliteTable('real_world_problems', {
   createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
   updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
 }, (table) => [
-  uniqueIndex('real_world_problems_teacher_lesson_unique').on(table.teacherId, table.lessonKey),
+  uniqueIndex('real_world_problems_teacher_lesson_template_unique').on(table.teacherId, table.lessonKey, table.templateKey),
+  index('real_world_problems_teacher_lesson_order_idx').on(table.teacherId, table.lessonKey, table.sortOrder),
 ])
 
 export const realWorldProblemSubmissions = sqliteTable('real_world_problem_submissions', {
@@ -610,11 +613,23 @@ export const realWorldProblemSubmissions = sqliteTable('real_world_problem_submi
   fileMimeType: text('file_mime_type'),
   fileFileName: text('file_file_name'),
   fileByteSize: integer('file_byte_size'),
+  createdAtMs: integer('created_at_ms').notNull().default(0),
   submittedAt: integer('submitted_at').default(sql`(unixepoch())`).notNull(),
   updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
 }, (table) => [
-  uniqueIndex('real_world_problem_submissions_student_problem_unique').on(table.studentId, table.problemId),
+  index('real_world_problem_submissions_student_problem_idx').on(table.studentId, table.problemId),
   index('real_world_problem_submissions_problem_submitted_idx').on(table.problemId, table.submittedAt),
+  index('real_world_problem_submissions_problem_created_idx').on(table.problemId, table.createdAtMs),
+])
+
+export const realWorldProblemComments = sqliteTable('real_world_problem_comments', {
+  id: text('id').primaryKey(),
+  submissionId: text('submission_id').notNull().references(() => realWorldProblemSubmissions.id, { onDelete: 'cascade' }),
+  authorId: text('author_id').notNull().references(() => learningUsers.id, { onDelete: 'restrict' }),
+  body: text('body').notNull(),
+  createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
+}, (table) => [
+  index('real_world_problem_comments_submission_created_idx').on(table.submissionId, table.createdAt),
 ])
 
 export const assessmentSessions = sqliteTable('assessment_sessions', {

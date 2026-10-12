@@ -35,12 +35,12 @@ describe('cube narration contract', () => {
   it('uses unique static audio paths with clips for the four diagonals', () => {
     const paths = CUBE_NARRATIONS.map((entry) => entry.audioSrc)
     expect(new Set(paths).size).toBe(paths.length)
-    expect(paths.every((audioPath) => audioPath.startsWith(`/audio/cube/v${CUBE_NARRATION_REVISION}/`) || audioPath.startsWith('/audio/cube/system-voice/'))).toBe(true)
+    expect(paths.every((audioPath) => audioPath.startsWith(`/audio/cube/v${CUBE_NARRATION_REVISION}/`))).toBe(true)
     expect(['AC1', 'BD1', 'CA1', 'DB1'].map((id) => getCubeNarration(id, 'edge')?.audioSrc)).toEqual([
-      '/audio/cube/system-voice/edge-ac1.mp3',
-      '/audio/cube/system-voice/edge-bd1.mp3',
-      '/audio/cube/system-voice/edge-ca1.mp3',
-      '/audio/cube/system-voice/edge-db1.mp3',
+      '/audio/cube/v2/edge-ac1.mp3',
+      '/audio/cube/v2/edge-bd1.mp3',
+      '/audio/cube/v2/edge-ca1.mp3',
+      '/audio/cube/v2/edge-db1.mp3',
     ])
     expect(paths.every((audioPath) => existsSync(path.join(process.cwd(), 'public', audioPath)))).toBe(true)
   })

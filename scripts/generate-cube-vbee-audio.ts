@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import {
   CUBE_NARRATIONS,
@@ -139,8 +139,9 @@ const projectRoot = process.cwd()
 const outputDirectory = path.join(projectRoot, 'public', 'audio', 'cube', `v${OUTPUT_REVISION}`)
 const sampleDirectory = path.join(outputDirectory, 'samples')
 const generateAll = process.argv.includes('--all')
+const generateDiagonals = process.argv.includes('--diagonals')
 
-if (generateAll) {
+if (generateAll || generateDiagonals) {
   const requestedVoice = option('voice') ?? process.env.VBEE_VOICE_CODE?.trim()
   if (requestedVoice && requestedVoice !== VBEE_AUDIO_CONFIG.voiceCode) {
     throw new Error(`Project audio is locked to ${VBEE_AUDIO_CONFIG.voiceCode}; refusing voice ${requestedVoice}.`)
@@ -156,8 +157,19 @@ if (generateAll) {
   }
 
   await mkdir(outputDirectory, { recursive: true })
-  for (const entry of CUBE_NARRATIONS) {
+  const entries = generateDiagonals && !generateAll
+    ? CUBE_NARRATIONS.filter((entry) => ['AC1', 'BD1', 'CA1', 'DB1'].includes(entry.id))
+    : CUBE_NARRATIONS
+  for (const entry of entries) {
     const fileName = makeFileName(entry)
+    if (generateDiagonals && !generateAll && !process.argv.includes('--overwrite')) {
+      try {
+        if ((await stat(path.join(outputDirectory, fileName))).size >= 256) {
+          console.log(`Kept ${fileName}`)
+          continue
+        }
+      } catch { /* Generate a missing clip. */ }
+    }
     const audio = await synthesize(credentials, {
       entry,
       fileName,
@@ -168,6 +180,7 @@ if (generateAll) {
     console.log(`Generated ${fileName}`)
   }
 
+  const clipCount = (await readdir(outputDirectory)).filter((fileName) => fileName.endsWith('.mp3')).length
   await writeFile(manifestPath, `${JSON.stringify({
     provider: 'Vbee',
     revision: OUTPUT_REVISION,
@@ -175,10 +188,10 @@ if (generateAll) {
     speed,
     bitrate: VBEE_AUDIO_CONFIG.bitrate,
     outputFormat: VBEE_AUDIO_CONFIG.outputFormat,
-    clipCount: CUBE_NARRATIONS.length,
+    clipCount,
     generatedAt: new Date().toISOString(),
   }, null, 2)}\n`)
-  console.log(`Generated ${CUBE_NARRATIONS.length} Vbee clips in ${outputDirectory}`)
+  console.log(`Verified ${clipCount} Vbee clips in ${outputDirectory}`)
 } else {
   if (!SAMPLE_TARGET) throw new Error('The approved cube sample narration is missing.')
 

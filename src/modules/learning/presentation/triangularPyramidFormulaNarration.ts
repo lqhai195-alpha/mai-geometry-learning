@@ -1,11 +1,11 @@
 import { lessonFormulaAudioSrc } from '@/modules/learning/audio/vbeeAudioConfig'
 
-export const TRIANGULAR_PYRAMID_FORMULA_NARRATION_REVISION = 2
+export const TRIANGULAR_PYRAMID_FORMULA_NARRATION_REVISION = 3
 export type TriangularPyramidFormulaNarrationId = 'lateral-area' | 'volume'
 
 const speech: Record<TriangularPyramidFormulaNarrationId, string> = {
-  'lateral-area': 'Diện tích xung quanh của hình chóp tam giác đều bằng nửa chu vi đáy nhân trung đoạn. Công thức là S xung quanh bằng p nhân d. Trong đó p là nửa chu vi đáy, d là trung đoạn.',
-  volume: 'Thể tích của hình chóp tam giác đều bằng một phần ba diện tích đáy nhân chiều cao. Công thức là V bằng một phần ba S đáy nhân h. Trong đó h là đường cao S O.',
+  'lateral-area': 'Diện tích xung quanh của hình chóp tam giác đều bằng nửa chu vi đáy nhân với trung đoạn. Công thức là S xung quanh bằng p nhân d; với p là nửa chu vi tam giác đáy và d là độ dài trung đoạn.',
+  volume: 'Thể tích của hình chóp tam giác đều bằng một phần ba diện tích đáy nhân với chiều cao. Công thức là V bằng một phần ba nhân S đáy nhân h; với S đáy là diện tích tam giác đáy và h là chiều cao hình chóp.',
 }
 
 export const TRIANGULAR_PYRAMID_FORMULA_NARRATIONS = (Object.entries(speech) as Array<[TriangularPyramidFormulaNarrationId, string]>).map(([id, speechText]) => ({

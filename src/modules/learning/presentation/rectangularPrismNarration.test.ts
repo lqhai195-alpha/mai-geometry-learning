@@ -25,13 +25,13 @@ describe('rectangular prism narration', () => {
   it('has playable clips for all four space diagonals', () => {
     for (const id of ['AC1', 'BD1', 'CA1', 'DB1']) {
       const audioSrc = getRectangularPrismNarration(id, 'edge')?.audioSrc
-      expect(audioSrc).toBe(`/audio/rectangular_prism/system-voice/edge-${id.toLowerCase()}.mp3`)
+      expect(audioSrc).toBe(`/audio/rectangular_prism/v2/edge-${id.toLowerCase()}.mp3`)
       expect(existsSync(path.join(process.cwd(), 'public', audioSrc!))).toBe(true)
     }
   })
 
   it('keeps formula narration explicit about the c dimension', () => {
     expect(getRectangularPrismFormulaNarration('lateral-area').speechText).toContain('nhân với c')
-    expect(getRectangularPrismFormulaNarration('volume').speechText).toContain('nhân với c')
+    expect(getRectangularPrismFormulaNarration('volume').speechText).toContain('nhân c')
   })
 })

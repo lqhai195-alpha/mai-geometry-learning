@@ -23,6 +23,6 @@ describe('quadrilateral prism presentation registry', () => {
     expect(getLessonGeometryNarration('quadrilateral_prism', 'ABCD', 'face')?.audioSrc)
       .toBe('/audio/quadrilateral_prism/v2/face-abcd.mp3')
     expect(getLessonFormulaNarration('quadrilateral_prism', 'total-area')?.audioSrc)
-      .toBe('/audio/quadrilateral_prism/v2/formulas/total-area.mp3')
+      .toBe('/audio/quadrilateral_prism/v3/formulas/total-area.mp3')
   })
 })

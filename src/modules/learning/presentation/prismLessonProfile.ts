@@ -33,7 +33,7 @@ const profiles: Record<PrismLessonKey, PrismLessonProfile> = {
       { label: 'Hai mặt đáy', text: 'ABCD và A′B′C′D′ song song, bằng nhau, có diện tích ab.' },
       { label: 'Bốn mặt bên', text: 'Có kích thước a × c hoặc b × c.' },
     ],
-    areaSteps: ['Trải sáu mặt gồm hai mặt đáy và bốn mặt bên.', 'Bốn mặt bên ghép thành một hình chữ nhật có chiều dài 2(a+b) và chiều rộng c.', 'Vì vậy Sxq = 2(a+b)c.'],
+    areaSteps: ['Trải sáu mặt của hình hộp chữ nhật, gồm hai mặt đáy và bốn mặt bên.', 'Khi tách hai mặt đáy, bốn mặt bên ghép thành một hình chữ nhật có chiều dài 2(a+b) và chiều rộng c.', 'Diện tích xung quanh bằng diện tích của hình chữ nhật đó.'],
     areaReasoning: '2(a+b) × c',
     areaFormula: 'Sxq = 2(a+b)c',
     volumeDescription: 'Người ta xếp các hộp đồ chơi dạng hình hộp chữ nhật nhỏ, có cạnh 1 dm vào một chiếc hộp carton có dạng hình hộp chữ nhật. Ta thấy có 4 lớp hình lập phương, mỗi lớp có 2 × 5 hình lập phương. Mỗi hình lập phương nhỏ cạnh 1 dm có thể tích là 1 dm³ (đề-xi-mét khối), nên thể tích hình hộp chữ nhật là 2 × 5 × 4 = 40 dm³.',
@@ -42,7 +42,7 @@ const profiles: Record<PrismLessonKey, PrismLessonProfile> = {
     memoryNotes: ['Chú ý: a là chiều dài, b là chiều rộng, c là chiều cao.', 'Khi tính thể tích, diện tích của một hình, các kích thước của nó phải cùng đơn vị độ dài'],
     workshopText: 'Dùng thước và bìa để dựng một chiếc hộp có ba kích thước khác nhau. Đo lại chiều dài, chiều rộng, chiều cao rồi tính thể tích của hộp.',
     supportsAreaUnfolding: true,
-    areaStageLabels: ['1. Hình hộp 3D', '2. Trải 6 mặt', '3. Tách 2 đáy'],
+    areaStageLabels: ['Bước 1: Hình hộp 3D', 'Bước 2: Trải sáu mặt', 'Bước 3: Tách hai đáy'],
   },
   triangular_prism: {
     key: 'triangular_prism',

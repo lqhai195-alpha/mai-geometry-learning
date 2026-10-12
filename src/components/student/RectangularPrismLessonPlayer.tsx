@@ -473,7 +473,7 @@ function PolyhedronSectionContent({ lesson, sectionId, formulaMode, onFormulaMod
           >Thể tích</button>
         </div>
         {formulaMode === 'area' ? (
-          <div id={`${formulaTabPrefix}-area-panel`} className="cube-area-lab" role="tabpanel" aria-labelledby={`${formulaTabPrefix}-area-tab`} tabIndex={0}>
+          <div id={`${formulaTabPrefix}-area-panel`} className={`cube-area-lab${lesson.key === 'rectangular_prism' ? ' rectangular-prism-area-lab' : ''}`} role="tabpanel" aria-labelledby={`${formulaTabPrefix}-area-tab`} tabIndex={0}>
             <p className="cube-formula-intro">Hãy kích chuột lần lượt vào các bước dưới đây để tìm ra công thức tính diện tích xung quanh của {lesson.title.toLowerCase()}.</p>
             {profile.supportsAreaUnfolding && (
               <div className="cube-stage-buttons">
@@ -482,8 +482,15 @@ function PolyhedronSectionContent({ lesson, sectionId, formulaMode, onFormulaMod
                 ))}
               </div>
             )}
-            <ol>{profile.areaSteps.map((step, index) => <li key={step}><span>Bước {index + 1}.</span> {step}</li>)}</ol>
-            {lesson.key === 'rectangular_prism' && <div className="cube-formula-listen-row"><FormulaListenButton narration={narration} lessonKey={lesson.key} formulaId="lateral-area" /></div>}
+            {lesson.key === 'rectangular_prism' ? (
+              <div className="rectangular-prism-area-explanation">
+                <p>{profile.areaSteps.join(' ')}</p>
+                <div className="rectangular-prism-area-conclusion">
+                  <strong>{profile.areaFormula}</strong>
+                  <FormulaListenButton narration={narration} lessonKey={lesson.key} formulaId="lateral-area" />
+                </div>
+              </div>
+            ) : <ol>{profile.areaSteps.map((step, index) => <li key={step}><span>Bước {index + 1}.</span> {step}</li>)}</ol>}
             {lesson.key !== 'rectangular_prism' && <div className="cube-derived-formula">
               <span>{profile.areaReasoning}</span>
               <strong>{profile.areaFormula}</strong>

@@ -1,11 +1,11 @@
 import { lessonFormulaAudioSrc } from '@/modules/learning/audio/vbeeAudioConfig'
 
-export const SPHERE_FORMULA_NARRATION_REVISION = 2
+export const SPHERE_FORMULA_NARRATION_REVISION = 3
 export type SphereFormulaNarrationId = 'surface-area' | 'volume'
 
 const speech: Record<SphereFormulaNarrationId, string> = {
-  'surface-area': 'Diện tích mặt cầu bằng bốn pi nhân bán kính R bình phương. Công thức là S bằng bốn pi R bình phương.',
-  volume: 'Thể tích hình cầu bằng bốn phần ba pi nhân bán kính R lập phương. Công thức là V bằng bốn phần ba pi R lập phương.',
+  'surface-area': 'Diện tích mặt cầu bằng bốn lần pi nhân với bình phương bán kính. Công thức là S bằng bốn nhân pi nhân R bình phương; với R là bán kính mặt cầu.',
+  volume: 'Thể tích hình cầu bằng bốn phần ba nhân pi nhân với lập phương bán kính. Công thức là V bằng bốn phần ba nhân pi nhân R lập phương; với R là bán kính hình cầu.',
 }
 
 export const SPHERE_FORMULA_NARRATIONS = (Object.entries(speech) as Array<[SphereFormulaNarrationId, string]>).map(([id, speechText]) => ({

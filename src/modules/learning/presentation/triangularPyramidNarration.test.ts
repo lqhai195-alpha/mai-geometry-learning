@@ -19,6 +19,6 @@ describe('triangular pyramid presentation registries', () => {
     expect(isPolyhedronLessonKey('triangular_pyramid')).toBe(true)
     expect(getPolyhedronLessonProfile('triangular_pyramid')?.volumeVisualization).toBe('one-third-comparison')
     expect(getLessonFormulaNarration('triangular_pyramid', 'volume')?.audioSrc)
-      .toBe('/audio/triangular_pyramid/v2/formulas/volume.mp3')
+      .toBe('/audio/triangular_pyramid/v3/formulas/volume.mp3')
   })
 })

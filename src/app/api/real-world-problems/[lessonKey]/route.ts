@@ -1,12 +1,11 @@
 import { NextResponse } from 'next/server'
-import { and, eq } from 'drizzle-orm'
+import { and, asc, eq, inArray, max } from 'drizzle-orm'
 import { isPublicPreview } from '@/core/config/appMode'
 import { db, isDbConfigured } from '@/db/client'
-import { realWorldProblems, realWorldProblemSubmissions } from '@/db/schema'
+import { learningUsers, realWorldProblemComments, realWorldProblems, realWorldProblemSubmissions } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { isCoreLessonKey } from '@/modules/curriculum/domain/lesson'
-import { resolveAssessmentAttribution } from '@/modules/assessment/infrastructure/assessmentAttribution'
-import { studentCanAccessAssignment } from '@/modules/classroom/infrastructure/studentAssignmentAccess'
+import { listTeacherProblems, studentProblemTeacher } from '@/modules/real-world-problem/infrastructure/problemAccess'
 import { getPracticalMediaStorage } from '@/modules/practical-project/infrastructure/mediaStorageFactory'
 import { drainObjectStorageDeletionOutbox } from '@/modules/practical-project/infrastructure/objectDeletionOutbox'
 
@@ -14,6 +13,10 @@ export const runtime = 'nodejs'
 
 type RouteContext = { params: Promise<{ lessonKey: string }> }
 type Problem = typeof realWorldProblems.$inferSelect
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const ANSWER_TYPES = [...IMAGE_TYPES, 'video/mp4', 'application/pdf']
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024
+const MAX_OTHER_BYTES = 10 * 1024 * 1024
 
 function error(message: string, status: number) {
   return NextResponse.json({ error: message }, { status })
@@ -27,86 +30,146 @@ function validFileName(value: string): string {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9._-]/g, '-').slice(-80) || 'bai-lam'
 }
 
+function validAnswerMetadata(mimeType: string, byteSize: number): boolean {
+  return ANSWER_TYPES.includes(mimeType) && Number.isInteger(byteSize) && byteSize > 0 && byteSize <= (mimeType === 'video/mp4' ? MAX_VIDEO_BYTES : MAX_OTHER_BYTES)
+}
+
+function validSignature(bytes: Uint8Array, mimeType: string): boolean {
+  const ascii = (start: number, end: number) => String.fromCharCode(...bytes.slice(start, end))
+  return mimeType === 'image/jpeg' ? bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+    : mimeType === 'image/png' ? ascii(1, 4) === 'PNG'
+      : mimeType === 'image/webp' ? ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP'
+        : mimeType === 'video/mp4' ? ascii(4, 8) === 'ftyp'
+          : ascii(0, 5) === '%PDF-'
+}
+
 async function checkedFile(file: File, kind: 'question' | 'answer') {
-  const allowed = kind === 'question'
-    ? ['image/jpeg', 'image/png', 'image/webp']
-    : ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
-  const limit = kind === 'question' ? 5 * 1024 * 1024 : 10 * 1024 * 1024
-  if (!allowed.includes(file.type) || file.size > limit) {
-    throw new Error(kind === 'question' ? 'Hình đề bài phải là JPG, PNG hoặc WebP, tối đa 5 MB.' : 'Tệp bài làm phải là ảnh hoặc PDF, tối đa 10 MB.')
+  if (kind === 'question' ? !IMAGE_TYPES.includes(file.type) || file.size > 5 * 1024 * 1024
+    : !validAnswerMetadata(file.type, file.size)) {
+    throw new Error(kind === 'question' ? 'Hình đề bài phải là JPG, PNG hoặc WebP, tối đa 5 MB.' : 'Bài làm nhận ảnh/PDF tối đa 10 MB hoặc video MP4 tối đa 50 MB.')
   }
   const bytes = new Uint8Array(await file.arrayBuffer())
-  const ascii = (start: number, end: number) => String.fromCharCode(...bytes.slice(start, end))
-  const valid = file.type === 'image/jpeg' ? bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
-    : file.type === 'image/png' ? ascii(1, 4) === 'PNG'
-      : file.type === 'image/webp' ? ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP'
-        : ascii(0, 5) === '%PDF-'
-  if (!valid) throw new Error('Nội dung tệp không khớp định dạng đã chọn.')
+  if (!validSignature(bytes, file.type)) throw new Error('Nội dung tệp không khớp định dạng đã chọn.')
   return bytes
 }
 
-async function findTeacherProblem(teacherId: string, lessonKey: string): Promise<Problem | null> {
-  const [problem] = await db.select().from(realWorldProblems).where(and(
-    eq(realWorldProblems.teacherId, teacherId),
-    eq(realWorldProblems.lessonKey, lessonKey),
-  )).limit(1)
-  return problem ?? null
-}
-
-async function findStudentProblem(studentId: string, lessonKey: string, assignmentId: string | null) {
-  if (assignmentId && !await studentCanAccessAssignment({ studentId, assignmentId, lessonKey })) return { forbidden: true as const, problem: null }
-  const attribution = await resolveAssessmentAttribution({ studentId, assignmentId })
-  return { forbidden: false as const, problem: attribution.teacherId ? await findTeacherProblem(attribution.teacherId, lessonKey) : null }
+async function imageUrl(problem: Problem, storage: ReturnType<typeof getPracticalMediaStorage>) {
+  return problem.imageObjectKey.startsWith('public:')
+    ? problem.imageObjectKey.slice('public:'.length)
+    : (await storage.createReadUrl(problem.imageObjectKey)).url
 }
 
 export async function GET(request: Request, context: RouteContext) {
   const { lessonKey } = await context.params
   if (!isCoreLessonKey(lessonKey)) return error('Không tìm thấy hình khối.', 404)
-  if (isPublicPreview()) return NextResponse.json({ problem: null, submission: null, canEditProblem: false, problemLocked: false, canSubmit: false })
+  if (isPublicPreview()) return NextResponse.json({ problems: [], problem: null, submission: null, submissions: [], responses: [], canEditProblem: false, problemLocked: false, canSubmit: false })
   const auth = await requireLearningRole()
   if (!auth.ok) return error('Bạn cần đăng nhập để xem đề bài.', auth.status)
   if (!isDbConfigured()) return error('Database chưa cấu hình.', 503)
   const assignmentId = new URL(request.url).searchParams.get('assignmentId') || null
   try {
-    let problem: Problem | null = null
+    let teacherId: string | null = null
     if (auth.session.role === 'student') {
-      const found = await findStudentProblem(auth.session.id, lessonKey, assignmentId)
+      const found = await studentProblemTeacher(auth.session.id, lessonKey, assignmentId)
       if (found.forbidden) return error('Bài giao không thuộc tài khoản học sinh này.', 403)
-      problem = found.problem
+      teacherId = found.teacherId
     } else if (auth.session.role === 'teacher') {
-      problem = await findTeacherProblem(auth.session.id, lessonKey)
+      teacherId = auth.session.id
     }
+    const problems = teacherId ? await listTeacherProblems(teacherId, lessonKey) : []
+    const requestedId = new URL(request.url).searchParams.get('problemId')
+    const problem = problems.find((item) => item.id === requestedId) ?? problems[0] ?? null
     const storage = getPracticalMediaStorage()
-    const [submission] = auth.session.role === 'student' && problem
-      ? await db.select().from(realWorldProblemSubmissions).where(and(
-          eq(realWorldProblemSubmissions.problemId, problem.id),
-          eq(realWorldProblemSubmissions.studentId, auth.session.id),
-        )).limit(1)
-      : []
     const [submittedWork] = auth.session.role === 'teacher' && problem
       ? await db.select({ id: realWorldProblemSubmissions.id }).from(realWorldProblemSubmissions)
           .where(eq(realWorldProblemSubmissions.problemId, problem.id)).limit(1)
       : []
+    const responses = problem ? await db.select({
+      id: realWorldProblemSubmissions.id,
+      studentId: realWorldProblemSubmissions.studentId,
+      studentName: learningUsers.name,
+      answerText: realWorldProblemSubmissions.answerText,
+      fileObjectKey: realWorldProblemSubmissions.fileObjectKey,
+      fileMimeType: realWorldProblemSubmissions.fileMimeType,
+      fileFileName: realWorldProblemSubmissions.fileFileName,
+      submittedAt: realWorldProblemSubmissions.submittedAt,
+      updatedAt: realWorldProblemSubmissions.updatedAt,
+    }).from(realWorldProblemSubmissions)
+      .innerJoin(learningUsers, eq(realWorldProblemSubmissions.studentId, learningUsers.id))
+      .where(eq(realWorldProblemSubmissions.problemId, problem.id))
+      .orderBy(asc(realWorldProblemSubmissions.createdAtMs), asc(realWorldProblemSubmissions.id)) : []
+    const comments = responses.length ? await db.select({
+      id: realWorldProblemComments.id,
+      submissionId: realWorldProblemComments.submissionId,
+      authorId: realWorldProblemComments.authorId,
+      authorName: learningUsers.name,
+      authorRole: learningUsers.role,
+      body: realWorldProblemComments.body,
+      createdAt: realWorldProblemComments.createdAt,
+    }).from(realWorldProblemComments)
+      .innerJoin(learningUsers, eq(realWorldProblemComments.authorId, learningUsers.id))
+      .where(inArray(realWorldProblemComments.submissionId, responses.map((item) => item.id)))
+      .orderBy(asc(realWorldProblemComments.createdAt), asc(realWorldProblemComments.id)) : []
+    const responseCards = await Promise.all(responses.map(async (item) => ({
+      id: item.id, studentId: item.studentId, studentName: item.studentName,
+      answerText: item.answerText ?? '', fileName: item.fileFileName,
+      fileMimeType: item.fileMimeType,
+      fileUrl: item.fileObjectKey ? (await storage.createReadUrl(item.fileObjectKey, 60 * 60)).url : null,
+      submittedAt: item.submittedAt, updatedAt: item.updatedAt,
+      comments: comments.filter((comment) => comment.submissionId === item.id),
+    })))
+    const ownSubmissions = auth.session.role === 'student' ? responseCards.filter((item) => item.studentId === auth.session.id) : []
     return NextResponse.json({
+      problems: await Promise.all(problems.map(async (item) => ({
+        id: item.id, prompt: item.prompt, imageUrl: await imageUrl(item, storage),
+        imageFileName: item.imageFileName, updatedAt: item.updatedAt,
+      }))),
       problem: problem ? {
         id: problem.id,
         prompt: problem.prompt,
-        imageUrl: (await storage.createReadUrl(problem.imageObjectKey)).url,
+        imageUrl: await imageUrl(problem, storage),
         imageFileName: problem.imageFileName,
         updatedAt: problem.updatedAt,
       } : null,
-      submission: submission ? {
-        answerText: submission.answerText ?? '',
-        fileName: submission.fileFileName,
-        fileUrl: submission.fileObjectKey ? (await storage.createReadUrl(submission.fileObjectKey)).url : null,
-        submittedAt: submission.submittedAt,
-      } : null,
+      submission: ownSubmissions.at(-1) ?? null,
+      submissions: ownSubmissions,
+      responses: responseCards,
       canEditProblem: auth.session.role === 'teacher',
       problemLocked: Boolean(submittedWork),
       canSubmit: auth.session.role === 'student',
+      viewerId: auth.session.id,
     })
   } catch {
     return error('Chưa tải được đề bài. Hãy thử lại.', 503)
+  }
+}
+
+export async function POST(request: Request, context: RouteContext) {
+  const { lessonKey } = await context.params
+  if (!isCoreLessonKey(lessonKey)) return error('Không tìm thấy hình khối.', 404)
+  if (isPublicPreview()) return error('Bản xem trước không lưu bài.', 403)
+  const auth = await requireLearningRole('student')
+  if (!auth.ok) return error('Chỉ học sinh mới nộp bài.', auth.status)
+  if (!isDbConfigured()) return error('Database chưa cấu hình.', 503)
+  const payload = await request.json().catch(() => null)
+  const problemId = typeof payload?.problemId === 'string' ? payload.problemId : ''
+  const assignmentId = typeof payload?.assignmentId === 'string' ? payload.assignmentId : null
+  const mimeType = typeof payload?.mimeType === 'string' ? payload.mimeType : ''
+  const byteSize = Number(payload?.byteSize)
+  const fileName = typeof payload?.fileName === 'string' ? payload.fileName : ''
+  if (!problemId || !fileName || fileName.length > 255 || !validAnswerMetadata(mimeType, byteSize)) {
+    return error('Bài làm nhận ảnh/PDF tối đa 10 MB hoặc video MP4 tối đa 50 MB.', 400)
+  }
+  const access = await studentProblemTeacher(auth.session.id, lessonKey, assignmentId)
+  if (access.forbidden) return error('Bài giao không thuộc tài khoản học sinh này.', 403)
+  const problems = access.teacherId ? await listTeacherProblems(access.teacherId, lessonKey) : []
+  if (!problems.some((item) => item.id === problemId)) return error('Không tìm thấy đề bài.', 404)
+  try {
+    const objectKey = `real-world/${auth.session.id}/${lessonKey}/answer/${crypto.randomUUID()}-${validFileName(fileName)}`
+    const uploadIntent = await getPracticalMediaStorage().createUploadIntent({ objectKey, mimeType, byteSize })
+    return NextResponse.json({ objectKey, uploadIntent })
+  } catch {
+    return error('Chưa chuẩn bị được tệp tải lên. Em hãy thử lại.', 503)
   }
 }
 
@@ -126,7 +189,13 @@ export async function PUT(request: Request, context: RouteContext) {
     const prompt = String(form.get('prompt') ?? '').trim()
     const image = uploadedFile(form.get('questionImage'))
     if (prompt.length < 10 || prompt.length > 4000) return error('Đề bài cần từ 10 đến 4.000 ký tự.', 400)
-    const existing = await findTeacherProblem(auth.session.id, lessonKey)
+    const problems = await listTeacherProblems(auth.session.id, lessonKey)
+    const requestedId = String(form.get('problemId') ?? '')
+    const create = form.get('action') === 'create'
+    const existing = create ? null : requestedId
+      ? problems.find((item) => item.id === requestedId) ?? null
+      : problems[0] ?? null
+    if (requestedId && !existing && !create) return error('Không tìm thấy đề bài.', 404)
     if (!image && !existing) return error('Hãy thêm một hình cho đề bài.', 400)
     if (existing) {
       const [submittedWork] = await db.select({ id: realWorldProblemSubmissions.id }).from(realWorldProblemSubmissions)
@@ -134,6 +203,7 @@ export async function PUT(request: Request, context: RouteContext) {
       if (submittedWork) return error('Đề đã có bài nộp. Hãy giữ nguyên đề để bài làm của học sinh không bị lệch.', 409)
     }
     let newKey: string | null = null
+    const savedProblemId = existing?.id ?? crypto.randomUUID()
     try {
       if (image) {
         const bytes = await checkedFile(image, 'question')
@@ -150,15 +220,16 @@ export async function PUT(request: Request, context: RouteContext) {
         }).where(eq(realWorldProblems.id, existing.id))
       } else {
         await db.insert(realWorldProblems).values({
-          id: crypto.randomUUID(), teacherId: auth.session.id, lessonKey, prompt,
+          id: savedProblemId, teacherId: auth.session.id, lessonKey, prompt,
           imageObjectKey: newKey!, imageMimeType: image!.type, imageFileName: image!.name,
+          sortOrder: Math.max(0, ...problems.map((item) => item.sortOrder)) + 1,
           createdAt: now, updatedAt: now,
         })
       }
-      if (newKey && existing?.imageObjectKey) {
+      if (newKey && existing?.imageObjectKey && !existing.imageObjectKey.startsWith('public:')) {
         await drainObjectStorageDeletionOutbox({ storage, objectKeys: [existing.imageObjectKey] }).catch(() => undefined)
       }
-      return NextResponse.json({ saved: true })
+      return NextResponse.json({ saved: true, problemId: savedProblemId })
     } catch (reason) {
       if (newKey) await storage.delete(newKey).catch(() => undefined)
       return error(reason instanceof Error ? reason.message : 'Chưa lưu được đề bài.', 400)
@@ -167,37 +238,64 @@ export async function PUT(request: Request, context: RouteContext) {
 
   if (auth.session.role !== 'student') return error('Tài khoản này không thể nộp bài.', 403)
   const assignmentId = String(form.get('assignmentId') ?? '') || null
-  const found = await findStudentProblem(auth.session.id, lessonKey, assignmentId)
+  const found = await studentProblemTeacher(auth.session.id, lessonKey, assignmentId)
   if (found.forbidden) return error('Bài giao không thuộc tài khoản học sinh này.', 403)
-  const problem = found.problem
+  const problems = found.teacherId ? await listTeacherProblems(found.teacherId, lessonKey) : []
+  const requestedId = String(form.get('problemId') ?? '')
+  const problem = requestedId ? problems.find((item) => item.id === requestedId) : problems[0]
   if (!problem) return error('Giáo viên chưa cung cấp đề bài.', 404)
-  const [existing] = await db.select().from(realWorldProblemSubmissions).where(and(
+  const submissionId = String(form.get('submissionId') ?? '')
+  const [existing] = submissionId ? await db.select().from(realWorldProblemSubmissions).where(and(
+    eq(realWorldProblemSubmissions.id, submissionId),
     eq(realWorldProblemSubmissions.problemId, problem.id),
     eq(realWorldProblemSubmissions.studentId, auth.session.id),
-  )).limit(1)
+  )).limit(1) : []
+  if (submissionId && !existing) return error('Không tìm thấy bài làm của em.', 404)
   const answerText = String(form.get('answerText') ?? '').trim()
   const file = uploadedFile(form.get('answerFile'))
+  const uploadedObjectKey = String(form.get('uploadedObjectKey') ?? '')
+  const uploadedMimeType = String(form.get('uploadedMimeType') ?? '')
+  const uploadedFileName = String(form.get('uploadedFileName') ?? '')
+  const uploadedByteSize = Number(form.get('uploadedByteSize'))
   const removeFile = form.get('removeFile') === 'true'
   if (answerText.length > 12000) return error('Bài trả lời tối đa 12.000 ký tự.', 400)
-  if (!answerText && !file && (removeFile || !existing?.fileObjectKey)) return error('Hãy nhập câu trả lời hoặc chọn tệp bài làm.', 400)
+  if (file && uploadedObjectKey) return error('Chỉ chọn một tệp bài làm.', 400)
+  if (!answerText && !file && !uploadedObjectKey && (removeFile || !existing?.fileObjectKey)) return error('Hãy nhập câu trả lời hoặc chọn tệp bài làm.', 400)
   let newKey: string | null = null
   try {
     if (file) {
       const bytes = await checkedFile(file, 'answer')
       newKey = `real-world/${auth.session.id}/${lessonKey}/answer/${crypto.randomUUID()}-${validFileName(file.name)}`
       await storage.put(newKey, bytes, file.type)
+    } else if (uploadedObjectKey) {
+      const prefix = `real-world/${auth.session.id}/${lessonKey}/answer/`
+      if (!uploadedObjectKey.startsWith(prefix) || uploadedFileName.length === 0 || uploadedFileName.length > 255 || !validAnswerMetadata(uploadedMimeType, uploadedByteSize)) {
+        return error('Tệp bài làm chưa hợp lệ.', 400)
+      }
+      const metadata = await storage.head(uploadedObjectKey)
+      const signature = await storage.getRange(uploadedObjectKey, 0, 12)
+      if (!metadata || metadata.byteSize !== uploadedByteSize || metadata.contentType !== uploadedMimeType || !signature || !validSignature(signature, uploadedMimeType)) {
+        return error('Tệp tải lên chưa hoàn tất hoặc không đúng định dạng.', 400)
+      }
+      const [used] = await db.select({ id: realWorldProblemSubmissions.id }).from(realWorldProblemSubmissions)
+        .where(eq(realWorldProblemSubmissions.fileObjectKey, uploadedObjectKey)).limit(1)
+      if (used && used.id !== existing?.id) return error('Tệp này đã thuộc một bài làm khác.', 409)
+      newKey = uploadedObjectKey
     }
     const fileObjectKey = newKey ?? (removeFile ? null : existing?.fileObjectKey ?? null)
-    const fileMimeType = file?.type ?? (removeFile ? null : existing?.fileMimeType ?? null)
-    const fileFileName = file?.name ?? (removeFile ? null : existing?.fileFileName ?? null)
-    const fileByteSize = file?.size ?? (removeFile ? null : existing?.fileByteSize ?? null)
+    const fileMimeType = file?.type ?? (newKey ? uploadedMimeType : removeFile ? null : existing?.fileMimeType ?? null)
+    const fileFileName = file?.name ?? (newKey ? uploadedFileName : removeFile ? null : existing?.fileFileName ?? null)
+    const fileByteSize = file?.size ?? (newKey ? uploadedByteSize : removeFile ? null : existing?.fileByteSize ?? null)
     if (existing) {
-      await db.update(realWorldProblemSubmissions).set({ answerText, fileObjectKey, fileMimeType, fileFileName, fileByteSize, submittedAt: now, updatedAt: now })
+      await db.update(realWorldProblemSubmissions).set({ answerText, fileObjectKey, fileMimeType, fileFileName, fileByteSize, updatedAt: now })
         .where(eq(realWorldProblemSubmissions.id, existing.id))
     } else {
+      const [latest] = await db.select({ createdAtMs: max(realWorldProblemSubmissions.createdAtMs) })
+        .from(realWorldProblemSubmissions).where(eq(realWorldProblemSubmissions.problemId, problem.id))
       await db.insert(realWorldProblemSubmissions).values({
         id: crypto.randomUUID(), problemId: problem.id, studentId: auth.session.id, assignmentId,
-        answerText, fileObjectKey, fileMimeType, fileFileName, fileByteSize, submittedAt: now, updatedAt: now,
+        answerText, fileObjectKey, fileMimeType, fileFileName, fileByteSize,
+        createdAtMs: Math.max(Date.now(), (latest?.createdAtMs ?? 0) + 1), submittedAt: now, updatedAt: now,
       })
     }
     if ((newKey || removeFile) && existing?.fileObjectKey) {
@@ -208,4 +306,45 @@ export async function PUT(request: Request, context: RouteContext) {
     if (newKey) await storage.delete(newKey).catch(() => undefined)
     return error(reason instanceof Error ? reason.message : 'Chưa nộp được bài.', 400)
   }
+}
+
+export async function DELETE(request: Request, context: RouteContext) {
+  const { lessonKey } = await context.params
+  if (!isCoreLessonKey(lessonKey)) return error('Không tìm thấy hình khối.', 404)
+  if (isPublicPreview()) return error('Bản xem trước không xoá bài.', 403)
+  const auth = await requireLearningRole('student')
+  if (!auth.ok) return error('Chỉ học sinh mới xoá bài của mình.', auth.status)
+  if (!isDbConfigured()) return error('Database chưa cấu hình.', 503)
+  const payload = await request.json().catch(() => null)
+  const submissionId = typeof payload?.submissionId === 'string' ? payload.submissionId : ''
+  const uploadedObjectKey = typeof payload?.uploadedObjectKey === 'string' ? payload.uploadedObjectKey : ''
+  const assignmentId = typeof payload?.assignmentId === 'string' ? payload.assignmentId : null
+  if (!submissionId && uploadedObjectKey) {
+    if (!uploadedObjectKey.startsWith(`real-world/${auth.session.id}/${lessonKey}/answer/`)) return error('Không tìm thấy tệp của em.', 404)
+    const [used] = await db.select({ id: realWorldProblemSubmissions.id }).from(realWorldProblemSubmissions)
+      .where(eq(realWorldProblemSubmissions.fileObjectKey, uploadedObjectKey)).limit(1)
+    if (used) return error('Tệp đã thuộc một bài làm.', 409)
+    await getPracticalMediaStorage().delete(uploadedObjectKey).catch(() => undefined)
+    return NextResponse.json({ deleted: true })
+  }
+  if (!submissionId) return error('Chưa chọn bài làm cần xoá.', 400)
+  const access = await studentProblemTeacher(auth.session.id, lessonKey, assignmentId)
+  if (access.forbidden) return error('Bài giao không thuộc tài khoản học sinh này.', 403)
+  const [target] = await db.select({
+    id: realWorldProblemSubmissions.id,
+    fileObjectKey: realWorldProblemSubmissions.fileObjectKey,
+  }).from(realWorldProblemSubmissions)
+    .innerJoin(realWorldProblems, eq(realWorldProblemSubmissions.problemId, realWorldProblems.id))
+    .where(and(
+      eq(realWorldProblemSubmissions.id, submissionId),
+      eq(realWorldProblemSubmissions.studentId, auth.session.id),
+      eq(realWorldProblems.lessonKey, lessonKey),
+      eq(realWorldProblems.teacherId, access.teacherId ?? ''),
+    )).limit(1)
+  if (!target) return error('Không tìm thấy bài làm của em.', 404)
+  await db.delete(realWorldProblemSubmissions).where(eq(realWorldProblemSubmissions.id, target.id))
+  if (target.fileObjectKey) {
+    await drainObjectStorageDeletionOutbox({ storage: getPracticalMediaStorage(), objectKeys: [target.fileObjectKey] }).catch(() => undefined)
+  }
+  return NextResponse.json({ deleted: true })
 }

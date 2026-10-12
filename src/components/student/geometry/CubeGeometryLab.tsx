@@ -132,7 +132,6 @@ export function CubeGeometryLab({
   const sceneRef = useRef<Scene3DHandle>(null)
   const adapter = useMemo(() => createGeometryViewerAdapter(lesson.geometry), [lesson.geometry])
   const [selection, setSelection] = useState<GeometrySelection | null>(null)
-  const [is2D, setIs2D] = useState(false)
   const [unfoldMode, setUnfoldMode] = useState<UnfoldMode>('closed')
   const [unfoldProgress, setUnfoldProgress] = useState(0)
   const [webglState, setWebglState] = useState<'loading' | 'ready' | 'error'>('loading')
@@ -174,21 +173,17 @@ export function CubeGeometryLab({
 
   useEffect(() => {
     if (sectionId === 'formula-discovery' && formulaMode === 'area') {
-      setIs2D(false)
       setUnfoldMode(areaStage === 'closed' ? 'closed' : areaStage === 'net' ? 'full' : 'strip')
       return
     }
     if (sectionId === 'formula-discovery' && formulaMode === 'volume') {
-      setIs2D(false)
       setUnfoldMode('closed')
       return
     }
     if (sectionId === 'basic-build' || sectionId === 'workshop') {
-      setIs2D(false)
       setUnfoldMode(workshopFolded ? 'closed' : 'full')
       return
     }
-    setIs2D(false)
     setUnfoldMode('closed')
   }, [areaStage, formulaMode, sectionId, workshopFolded])
 
@@ -265,7 +260,6 @@ export function CubeGeometryLab({
   const reset = useCallback(() => {
     narration.stop()
     adapter.reset()
-    setIs2D(false)
     setUnfoldMode('closed')
     setRotationPaused(false)
     setHoveredObjectId(null)
@@ -373,9 +367,7 @@ export function CubeGeometryLab({
       <div className={`student-viewer-stage ${layerPanelOpen ? 'is-layer-open' : ''}`}>
         <div className="student-viewer-caption">
           <span>mô hình tương tác</span>
-          <b>{is2D
-            ? 'Hình chiếu 2D'
-            : unfoldMode === 'full' && (isCuboid || isCurvedUnfoldable)
+          <b>{unfoldMode === 'full' && (isCuboid || isCurvedUnfoldable)
               ? 'Hình khai triển'
               : unfoldMode === 'strip'
                 ? isCylinder ? 'Hình chữ nhật triển khai' : isCone ? 'Hình quạt triển khai' : 'Dải bốn mặt bên'
@@ -419,8 +411,6 @@ export function CubeGeometryLab({
                 }}
                 autoRotate={view.autoRotate && !reducedMotion && !rotationPaused}
                 autoFit
-                is2D={is2D}
-                onToggle2D={() => setIs2D((value) => !value)}
                 volumeUnitCubeProgress={view.volumeUnitCubeProgress}
                 formulaFaceLabels={sectionId === 'formula-discovery' && formulaMode === 'area' ? 'lateral' : null}
                 showCubeDiagonals={view.showCubeDiagonals && layers.diagonals}
@@ -453,7 +443,6 @@ export function CubeGeometryLab({
             aria-pressed={narration.enabled}
             onClick={() => narration.toggle(selectedNarration?.audioSrc)}
           >Âm thanh: {narration.enabled ? 'Bật' : 'Tắt'}</button>
-          <button type="button" aria-pressed={!is2D && unfoldMode === 'closed'} onClick={() => { setIs2D(false); setUnfoldMode('closed') }}>3D</button>
           {view.autoRotate && !reducedMotion && (
             <button
               type="button"
@@ -473,14 +462,14 @@ export function CubeGeometryLab({
         {layerPanelOpen && (
           <div id="student-layer-panel" className="student-layer-panel" role="group" aria-label="Bật tắt thành phần hình học">
             <header><span>Tập trung quan sát</span><button type="button" onClick={() => setLayerPanelOpen(false)} aria-label="Đóng bộ lọc hiển thị">×</button></header>
-            <div className="student-layer-modes" role="group" aria-label="Chế độ xem mô hình">
-              <span>Chế độ xem</span>
-              <div>
-                <button type="button" aria-pressed={!is2D && unfoldMode === 'closed'} onClick={() => { setIs2D(false); setUnfoldMode('closed') }}>3D</button>
-                <button type="button" aria-pressed={is2D} onClick={() => { setIs2D(true); setUnfoldMode('closed') }}>2D</button>
-                {(isCuboid || isCurvedUnfoldable) && <button type="button" aria-pressed={unfoldMode === 'full'} onClick={() => { setIs2D(false); setUnfoldMode((value) => value === 'full' ? 'closed' : 'full') }}>Trải hình</button>}
+            {(isCuboid || isCurvedUnfoldable) && (
+              <div className="student-layer-modes" role="group" aria-label="Khai triển mô hình">
+                <span>Khai triển</span>
+                <div>
+                  <button type="button" aria-pressed={unfoldMode === 'full'} onClick={() => setUnfoldMode((value) => value === 'full' ? 'closed' : 'full')}>Trải hình</button>
+                </div>
               </div>
-            </div>
+            )}
             <div>
               {layerOptions.map(([key, label]) => (
                 <button

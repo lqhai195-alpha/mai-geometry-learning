@@ -102,8 +102,7 @@ export const CUBE_NARRATIONS: readonly CubeNarrationEntry[] = [
       .join(' ')
     return narration('edge', id, label,
       `Đây là đường chéo ${label}, nối hai đỉnh đối diện và đi qua bên trong hình lập phương.`,
-      `Đây là đường chéo ${speechLabel}, nối hai đỉnh đối diện và đi qua bên trong hình lập phương.`,
-      `/audio/cube/system-voice/edge-${id.toLowerCase()}.mp3`)
+      `Đây là đường chéo ${speechLabel}, nối hai đỉnh đối diện và đi qua bên trong hình lập phương.`)
   }),
 
   narration('face', 'ABCD', 'ABCD',

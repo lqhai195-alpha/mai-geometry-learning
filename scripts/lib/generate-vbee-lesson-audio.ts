@@ -60,7 +60,8 @@ export async function generateVbeeLessonAudio(input: {
   assertLockedConfig()
   const credentials = await resolveCredentials()
   const root = path.join(process.cwd(), 'public', 'audio', input.lessonKey, `v${input.narrationRevision}`)
-  const formulaRoot = path.join(root, 'formulas')
+  const formulaRoot = path.join(process.cwd(), 'public', 'audio', input.lessonKey, `v${input.formulaRevision}`, 'formulas')
+  const formulasOnly = process.argv.includes('--formulas-only')
   await mkdir(formulaRoot, { recursive: true })
 
   async function synthesizeOnce(text: string): Promise<Uint8Array> {
@@ -115,7 +116,7 @@ export async function generateVbeeLessonAudio(input: {
     console.log(`Generated ${label}`)
   }
 
-  for (const entry of input.narrations) {
+  for (const entry of formulasOnly ? [] : input.narrations) {
     const output = path.join(root, `${entry.type}-${entry.id.toLowerCase()}.mp3`)
     await generateClip(output, entry.speechText, path.basename(output))
   }
@@ -134,11 +135,11 @@ export async function generateVbeeLessonAudio(input: {
     clipCount: input.narrations.length,
     generatedAt: new Date().toISOString(),
   }
-  await writeFile(path.join(root, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
+  if (!formulasOnly) await writeFile(path.join(root, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
   await writeFile(path.join(formulaRoot, 'manifest.json'), `${JSON.stringify({
     ...manifest,
     revision: input.formulaRevision,
     clipCount: input.formulas.length,
   }, null, 2)}\n`)
-  console.log(`Generated ${input.narrations.length + input.formulas.length} ${input.lessonKey} Vbee clips.`)
+  console.log(`Processed ${input.formulas.length + (formulasOnly ? 0 : input.narrations.length)} ${input.lessonKey} Vbee clips.`)
 }

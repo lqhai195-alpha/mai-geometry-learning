@@ -25,7 +25,8 @@ if (!Number.isFinite(requestedSpeed) || requestedSpeed !== VBEE_AUDIO_CONFIG.spe
 }
 const speed = VBEE_AUDIO_CONFIG.speed
 const root = path.join(process.cwd(), 'public', 'audio', 'triangular_prism', `v${VBEE_AUDIO_CONFIG.revision}`)
-const formulaRoot = path.join(root, 'formulas')
+const formulaRoot = path.join(process.cwd(), 'public', 'audio', 'triangular_prism', `v${TRIANGULAR_PRISM_FORMULA_NARRATION_REVISION}`, 'formulas')
+const formulasOnly = process.argv.includes('--formulas-only')
 await mkdir(formulaRoot, { recursive: true })
 
 async function synthesizeOnce(text: string): Promise<Uint8Array> {
@@ -72,7 +73,7 @@ const entries = [
   ...(['AB', 'BC', 'AC', 'A1B1', 'B1C1', 'A1C1', 'AA1', 'BB1', 'CC1'] as const).map((id) => getTriangularPrismNarration(id, 'edge')!),
   ...(['ABC', 'A1B1C1', 'ABB1A1', 'BCC1B1', 'ACC1A1'] as const).map((id) => getTriangularPrismNarration(id, 'face')!),
 ]
-for (const entry of entries) {
+for (const entry of formulasOnly ? [] : entries) {
   const output = path.join(root, `${entry.type}-${entry.id.toLowerCase()}.mp3`)
   await generateClip(output, entry.speechText, path.basename(output))
 }
@@ -81,6 +82,6 @@ for (const entry of TRIANGULAR_PRISM_FORMULA_NARRATIONS) {
   await generateClip(output, entry.speechText, `formula ${entry.id}`)
 }
 const manifest = { provider: VBEE_AUDIO_CONFIG.provider, revision: VBEE_AUDIO_CONFIG.revision, voiceCode: VBEE_AUDIO_CONFIG.voiceCode, speed, bitrate: VBEE_AUDIO_CONFIG.bitrate, outputFormat: VBEE_AUDIO_CONFIG.outputFormat, clipCount: entries.length, generatedAt: new Date().toISOString() }
-await writeFile(path.join(root, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
+if (!formulasOnly) await writeFile(path.join(root, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
 await writeFile(path.join(formulaRoot, 'manifest.json'), `${JSON.stringify({ ...manifest, revision: TRIANGULAR_PRISM_FORMULA_NARRATION_REVISION, clipCount: TRIANGULAR_PRISM_FORMULA_NARRATIONS.length }, null, 2)}\n`)
 console.log(`Generated ${entries.length + TRIANGULAR_PRISM_FORMULA_NARRATIONS.length} triangular prism Vbee clips.`)

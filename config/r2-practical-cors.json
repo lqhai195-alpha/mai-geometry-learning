@@ -3,11 +3,12 @@
     {
       "allowed": {
         "origins": [
-          "https://mai-geometry-learning.hinhhoc3d-dn.workers.dev",
-          "https://mai-geometry-learning-preview.hinhhoc3d-dn.workers.dev",
+          "https://hinhhoc3d.pages.dev",
           "http://localhost:3000",
+          "http://localhost:3012",
           "http://localhost:3100",
-          "http://localhost:3200"
+          "http://localhost:3200",
+          "http://127.0.0.1:3012"
         ],
         "methods": ["GET", "PUT", "HEAD"],
         "headers": ["Content-Type"]

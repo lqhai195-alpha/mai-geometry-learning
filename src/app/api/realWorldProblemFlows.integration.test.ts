@@ -91,21 +91,52 @@ describe('real-world problem step', () => {
     const answer = new FormData()
     answer.set('answerText', 'S = 6 × 4² = 96 cm²')
     expect((await route.PUT(new Request(url, { method: 'PUT', body: answer }), context)).status).toBe(200)
-    expect((await (await route.GET(new Request(url), context)).json()).submission.answerText).toBe('S = 6 × 4² = 96 cm²')
+    const firstAnswer = await (await route.GET(new Request(url), context)).json()
+    expect(firstAnswer.submission.answerText).toBe('S = 6 × 4² = 96 cm²')
 
     const fileAnswer = new FormData()
     fileAnswer.set('answerText', '')
     fileAnswer.set('answerFile', new Blob([new TextEncoder().encode('%PDF-1.4\n')], { type: 'application/pdf' }), 'bai-lam.pdf')
     expect((await route.PUT(new Request(url, { method: 'PUT', body: fileAnswer }), context)).status).toBe(200)
     const submitted = await (await route.GET(new Request(url), context)).json()
+    expect(submitted.submissions).toHaveLength(2)
+    expect(submitted.submissions[0].answerText).toContain('96 cm²')
     expect(submitted.submission.fileName).toBe('bai-lam.pdf')
     expect(submitted.submission.fileUrl).toContain('/api/practical/uploads/local')
     const replacement = new FormData()
+    replacement.set('submissionId', submitted.submission.id)
     replacement.set('answerFile', new Blob([new TextEncoder().encode('%PDF-1.4\nnew')], { type: 'application/pdf' }), 'bai-lam-moi.pdf')
     expect((await route.PUT(new Request(url, { method: 'PUT', body: replacement }), context)).status).toBe(200)
     const [cleanedFile] = await database.select().from(schema.objectStorageDeletionOutbox)
       .where(eq(schema.objectStorageDeletionOutbox.reason, 'real_world_answer_file_replaced')).limit(1)
     expect(cleanedFile?.status).toBe('completed')
+
+    const video = new Uint8Array([0, 0, 0, 16, 102, 116, 121, 112, 105, 115, 111, 109, 0, 0, 0, 0])
+    const prepared = await route.POST(new Request(url, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ problemId: visible.problem.id, fileName: 'loi-giai.mp4', mimeType: 'video/mp4', byteSize: video.length }),
+    }), context)
+    expect(prepared.status).toBe(200)
+    const upload = await prepared.json()
+    const { parseLocalMediaToken, putLocalMediaObject } = await import('@/modules/practical-project/infrastructure/localMediaStorage')
+    const token = new URL(upload.uploadIntent.url, 'http://localhost').searchParams.get('token')
+    const payload = parseLocalMediaToken(token!)
+    expect(payload).not.toBeNull()
+    putLocalMediaObject(payload!, video, 'video/mp4')
+    const videoAnswer = new FormData()
+    videoAnswer.set('problemId', visible.problem.id)
+    videoAnswer.set('uploadedObjectKey', upload.objectKey)
+    videoAnswer.set('uploadedMimeType', 'video/mp4')
+    videoAnswer.set('uploadedFileName', 'loi-giai.mp4')
+    videoAnswer.set('uploadedByteSize', String(video.length))
+    expect((await route.PUT(new Request(url, { method: 'PUT', body: videoAnswer }), context)).status).toBe(200)
+    const withVideo = await (await route.GET(new Request(url), context)).json()
+    expect(withVideo.submissions).toHaveLength(3)
+    expect(withVideo.responses[2].fileMimeType).toBe('video/mp4')
+    expect((await route.DELETE(new Request(url, {
+      method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ uploadedObjectKey: upload.objectKey }),
+    }), context)).status).toBe(409)
 
     signIn(teacherId, 'teacher.realworld', 'teacher')
     expect((await (await route.GET(new Request(url), context)).json()).problemLocked).toBe(true)
@@ -113,7 +144,100 @@ describe('real-world problem step', () => {
     changedQuestion.set('prompt', 'Một câu hỏi khác sau khi học sinh đã nộp bài.')
     expect((await route.PUT(new Request(url, { method: 'PUT', body: changedQuestion }), context)).status).toBe(409)
 
+    signIn(studentId, 'student.realworld', 'student')
+    const videoId = withVideo.responses[2].id
+    expect((await route.DELETE(new Request(url, {
+      method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ submissionId: videoId }),
+    }), context)).status).toBe(200)
+    expect((await (await route.GET(new Request(url), context)).json()).responses).toHaveLength(2)
+    const [deletedVideo] = await database.select().from(schema.objectStorageDeletionOutbox)
+      .where(eq(schema.objectStorageDeletionOutbox.reason, 'real_world_answer_file_deleted')).limit(1)
+    expect(deletedVideo?.status).toBe('completed')
+
     signIn(otherStudentId, 'other.student.realworld', 'student')
     expect((await (await route.GET(new Request(url), context)).json()).problem).toBeNull()
+  })
+
+  it('keeps rectangular-prism answers and comments under their own problem tab', async () => {
+    const { createSessionToken } = await import('@/lib/learningAuth')
+    const route = await import('@/app/api/real-world-problems/[lessonKey]/route')
+    const commentsRoute = await import('@/app/api/real-world-problems/[lessonKey]/comments/route')
+    const context = { params: Promise.resolve({ lessonKey: 'rectangular_prism' }) }
+    const url = 'http://localhost/api/real-world-problems/rectangular_prism'
+    const signIn = (id: string, username: string, role: 'student' | 'teacher') => {
+      state.sessionCookie = createSessionToken({ id, name: username, username, role, teacherTitle: role === 'teacher' ? 'co' : null, passwordVersion: 1, mustChangePassword: false })
+    }
+
+    signIn(teacherId, 'teacher.realworld', 'teacher')
+    const teacherView = await (await route.GET(new Request(url), context)).json()
+    expect(teacherView.problems).toHaveLength(2)
+    expect(teacherView.problems[0].prompt).toContain('40 cm')
+    expect(teacherView.problems[0].imageUrl).toBe('/real-world/rectangular-prism/gift-box-open.webp')
+    expect(teacherView.problems[1].prompt).toContain('180.000 đồng/m²')
+    const [gift, aquarium] = teacherView.problems
+    const extraQuestion = new FormData()
+    extraQuestion.set('action', 'create')
+    extraQuestion.set('prompt', 'Một hộp đựng sách có kích thước 30 cm, 20 cm, 10 cm. Tính thể tích.')
+    extraQuestion.set('questionImage', new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0])], { type: 'image/png' }), 'book-box.png')
+    expect((await route.PUT(new Request(url, { method: 'PUT', body: extraQuestion }), context)).status).toBe(200)
+    const expanded = await (await route.GET(new Request(url), context)).json()
+    expect(expanded.problems).toHaveLength(3)
+    expect(expanded.problems[2].prompt).toContain('hộp đựng sách')
+
+    signIn(studentId, 'student.realworld', 'student')
+    const giftAnswer = new FormData()
+    giftAnswer.set('problemId', gift.id)
+    giftAnswer.set('answerText', 'Cần 4.345 cm² giấy gói quà.')
+    expect((await route.PUT(new Request(url, { method: 'PUT', body: giftAnswer }), context)).status).toBe(200)
+    const aquariumAnswer = new FormData()
+    aquariumAnswer.set('problemId', aquarium.id)
+    aquariumAnswer.set('answerText', 'Tiền kính là 273.600 đồng.')
+    expect((await route.PUT(new Request(url, { method: 'PUT', body: aquariumAnswer }), context)).status).toBe(200)
+    const giftView = await (await route.GET(new Request(`${url}?problemId=${gift.id}`), context)).json()
+    const aquariumView = await (await route.GET(new Request(`${url}?problemId=${aquarium.id}`), context)).json()
+    expect(giftView.submission.answerText).toContain('4.345')
+    expect(aquariumView.submission.answerText).toContain('273.600')
+    expect(giftView.responses).toHaveLength(1)
+    expect(aquariumView.responses).toHaveLength(1)
+    expect(giftView.responses[0].id).not.toBe(aquariumView.responses[0].id)
+
+    const commentUrl = `${url}/comments`
+    const body = JSON.stringify({ submissionId: giftView.responses[0].id, body: 'Em đã kiểm tra lại phép tính.' })
+    expect((await commentsRoute.POST(new Request(commentUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }), context)).status).toBe(201)
+    signIn(teacherId, 'teacher.realworld', 'teacher')
+    const teacherComment = JSON.stringify({ submissionId: giftView.responses[0].id, body: 'Em trình bày thêm bước cộng 10% nhé.' })
+    expect((await commentsRoute.POST(new Request(commentUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: teacherComment }), context)).status).toBe(201)
+    const commentedGift = await (await route.GET(new Request(`${url}?problemId=${gift.id}`), context)).json()
+    const untouchedAquarium = await (await route.GET(new Request(`${url}?problemId=${aquarium.id}`), context)).json()
+    expect(commentedGift.responses[0].comments).toHaveLength(2)
+    expect(untouchedAquarium.responses[0].comments).toHaveLength(0)
+
+    signIn(studentId, 'student.realworld', 'student')
+    const secondGiftAnswer = new FormData()
+    secondGiftAnswer.set('problemId', gift.id)
+    secondGiftAnswer.set('answerText', 'Em kiểm tra lại và có thêm một cách giải khác.')
+    expect((await route.PUT(new Request(url, { method: 'PUT', body: secondGiftAnswer }), context)).status).toBe(200)
+    const multipleGift = await (await route.GET(new Request(`${url}?problemId=${gift.id}`), context)).json()
+    expect(multipleGift.responses).toHaveLength(2)
+    expect(multipleGift.responses[0].comments).toHaveLength(2)
+
+    signIn(teacherId, 'teacher.realworld', 'teacher')
+    const deleteBody = JSON.stringify({ submissionId: giftView.responses[0].id })
+    expect((await route.DELETE(new Request(url, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: deleteBody }), context)).status).toBe(403)
+
+    signIn(otherStudentId, 'other.student.realworld', 'student')
+    expect((await (await route.GET(new Request(`${url}?problemId=${gift.id}`), context)).json()).responses).toHaveLength(0)
+    expect((await commentsRoute.POST(new Request(commentUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }), context)).status).toBe(404)
+    expect((await route.DELETE(new Request(url, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: deleteBody }), context)).status).toBe(404)
+
+    signIn(studentId, 'student.realworld', 'student')
+    expect((await route.DELETE(new Request(url, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: deleteBody }), context)).status).toBe(200)
+    const afterDeletion = await (await route.GET(new Request(`${url}?problemId=${gift.id}`), context)).json()
+    expect(afterDeletion.responses).toHaveLength(1)
+    expect(afterDeletion.responses[0].answerText).toContain('cách giải khác')
+    const removedComments = await database.select().from(schema.realWorldProblemComments)
+      .where(eq(schema.realWorldProblemComments.submissionId, giftView.responses[0].id))
+    expect(removedComments).toHaveLength(0)
   })
 })

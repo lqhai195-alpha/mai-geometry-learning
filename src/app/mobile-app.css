@@ -258,10 +258,9 @@
   .student-product-feed-comment-action { min-height: 2.75rem; }
   .real-world-workspace { width: 100%; }
   .real-world-block { padding: 1rem; box-shadow: 0 .4rem 1.4rem rgb(var(--theme-accent-strong-rgb) / .05); }
-  .real-world-intro { font-size: .86rem; }
   .real-world-answer-guidance,
-  .real-world-question p { font-size: .84rem; }
-  .real-world-answer textarea,
+  .real-world-question p { font-size: .9rem; }
+  .real-world-answer-form textarea,
   .real-world-teacher-form textarea { font-size: max(16px, .9rem); }
   .real-world-math-toolbar button { min-width: 2.5rem; min-height: 2.5rem; }
   .real-world-primary,

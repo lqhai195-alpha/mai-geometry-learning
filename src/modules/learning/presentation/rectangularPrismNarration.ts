@@ -70,7 +70,6 @@ const entries: RectangularPrismNarrationEntry[] = [
     id,
     `Đây là đường chéo ${displayLabel(id)}, nối hai đỉnh đối diện và đi qua bên trong hình hộp chữ nhật.`,
     `Đây là đường chéo ${speechLabel(id)}, nối hai đỉnh đối diện và đi qua bên trong hình hộp chữ nhật.`,
-    `/audio/rectangular_prism/system-voice/edge-${id.toLowerCase()}.mp3`,
   )),
   narration('face', 'ABCD', 'Đây là mặt đáy ABCD, một hình chữ nhật có diện tích ab.', 'Đây là mặt đáy A B C D, một hình chữ nhật có diện tích a nhân b.'),
   narration('face', 'A1B1C1D1', 'Đây là mặt đáy A′B′C′D′, bằng và song song với mặt ABCD.', 'Đây là mặt đáy A phẩy B phẩy C phẩy D phẩy, bằng và song song với mặt A B C D.'),

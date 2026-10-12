@@ -34,7 +34,8 @@ if (!credentials.appId || !credentials.accessToken) {
 }
 
 const root = path.join(process.cwd(), 'public', 'audio', 'rectangular_prism', `v${VBEE_AUDIO_CONFIG.revision}`)
-const formulaRoot = path.join(root, 'formulas')
+const formulaRoot = path.join(process.cwd(), 'public', 'audio', 'rectangular_prism', `v${RECTANGULAR_PRISM_FORMULA_NARRATION_REVISION}`, 'formulas')
+const formulasOnly = process.argv.includes('--formulas-only')
 await mkdir(formulaRoot, { recursive: true })
 
 async function synthesizeOnce(text: string): Promise<Uint8Array> {
@@ -97,10 +98,11 @@ async function generateClip(output: string, speechText: string, label: string) {
 const entries = [
   ...(['A', 'B', 'C', 'D', 'A1', 'B1', 'C1', 'D1'] as const).map((id) => getRectangularPrismNarration(id, 'vertex')!),
   ...(['AB', 'BC', 'CD', 'DA', 'A1B1', 'B1C1', 'C1D1', 'D1A1', 'AA1', 'BB1', 'CC1', 'DD1'] as const).map((id) => getRectangularPrismNarration(id, 'edge')!),
+  ...(['AC1', 'BD1', 'CA1', 'DB1'] as const).map((id) => getRectangularPrismNarration(id, 'edge')!),
   ...(['ABCD', 'A1B1C1D1', 'ABB1A1', 'BCC1B1', 'CDD1C1', 'DAA1D1'] as const).map((id) => getRectangularPrismNarration(id, 'face')!),
 ]
 
-for (const entry of entries) {
+for (const entry of formulasOnly ? [] : entries) {
   const output = path.join(root, `${entry.type}-${entry.id.toLowerCase()}.mp3`)
   await generateClip(output, entry.speechText, path.basename(output))
 }
@@ -119,7 +121,7 @@ const manifest = {
   clipCount: entries.length,
   generatedAt: new Date().toISOString(),
 }
-await writeFile(path.join(root, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
+if (!formulasOnly) await writeFile(path.join(root, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
 await writeFile(path.join(formulaRoot, 'manifest.json'), `${JSON.stringify({
   ...manifest,
   revision: RECTANGULAR_PRISM_FORMULA_NARRATION_REVISION,

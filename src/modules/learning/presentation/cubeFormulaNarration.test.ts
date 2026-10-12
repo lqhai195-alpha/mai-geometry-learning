@@ -5,7 +5,7 @@ describe('cube formula narration', () => {
   it('provides one static Vbee clip for every cube formula', () => {
     expect(CUBE_FORMULA_NARRATIONS).toHaveLength(4)
     for (const entry of CUBE_FORMULA_NARRATIONS) {
-      expect(entry.audioSrc).toMatch(/^\/audio\/cube\/v2\/formulas\/[a-z-]+\.mp3$/)
+      expect(entry.audioSrc).toMatch(/^\/audio\/cube\/v3\/formulas\/[a-z-]+\.mp3$/)
       expect(entry.speechText.length).toBeGreaterThan(40)
     }
   })

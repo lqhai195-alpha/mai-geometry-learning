@@ -10,7 +10,7 @@ export const VBEE_AUDIO_CONFIG = {
 
 export type VbeeNarrationTarget = 'vertex' | 'edge' | 'face'
 
-export function lessonAudioRoot(lessonKey: string, revision = VBEE_AUDIO_CONFIG.revision): string {
+export function lessonAudioRoot(lessonKey: string, revision: number = VBEE_AUDIO_CONFIG.revision): string {
   return `/audio/${lessonKey}/v${revision}`
 }
 
@@ -26,7 +26,7 @@ export function lessonNarrationAudioSrc(
 export function lessonFormulaAudioSrc(
   lessonKey: string,
   formulaId: string,
-  revision = VBEE_AUDIO_CONFIG.revision,
+  revision: number = VBEE_AUDIO_CONFIG.revision,
 ): string {
   return `${lessonAudioRoot(lessonKey, revision)}/formulas/${formulaId}.mp3`
 }
