@@ -315,7 +315,7 @@ export function CubeGeometryLab({
   const geometrySummary = (
     <aside className="student-geometry-summary">
       <div aria-live="polite" aria-atomic="true">
-        <span>Đang chọn</span>
+        <span>Đang chọn:</span>
         <strong>{selectedLabel}</strong>
         <p className="student-geometry-narration">
           {selectedNarration?.displayText ?? selectedFallbackText ?? 'Chạm vào mô hình hoặc dùng danh sách dưới đây để đọc giải thích.'}
@@ -363,7 +363,7 @@ export function CubeGeometryLab({
   )
 
   return (
-    <section className="student-geometry-lab" aria-label={`Phòng thí nghiệm ${lesson.title.toLowerCase()}`}>
+    <section className={`student-geometry-lab ${sectionId === 'formula-memory' ? 'is-memory' : ''}`} aria-label={`Phòng thí nghiệm ${lesson.title.toLowerCase()}`}>
       <div className={`student-viewer-stage ${layerPanelOpen ? 'is-layer-open' : ''}`}>
         <div className="student-viewer-caption">
           <span>mô hình tương tác</span>
@@ -488,6 +488,7 @@ export function CubeGeometryLab({
       {sectionId === 'explore' && (summaryTarget
         ? createPortal(geometrySummary, summaryTarget)
         : geometrySummary)}
+      {sectionId === 'formula-memory' && geometrySummary}
     </section>
   )
 }

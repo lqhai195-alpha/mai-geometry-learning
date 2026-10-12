@@ -1672,6 +1672,16 @@ body:has(.geo-workbench) .site-footer { display: none; }
 
 .student-geometry-summary { display:grid; min-width:0; grid-template-columns:minmax(9.5rem,.3fr) minmax(0,1fr); gap:1rem; border-top:1px solid var(--student-line); padding:1rem 0 0; }.student-geometry-summary > div:first-child { border-left:3px solid var(--student-cobalt); padding-left:.8rem; }.student-geometry-summary span { color:var(--student-cobalt); font-size:.62rem; font-weight:800; text-transform:uppercase; }.student-geometry-summary strong { display:block; margin-top:.25rem; font-size:.86rem; }.student-geometry-summary p { margin:.35rem 0 0; color:var(--student-muted); font-size:.68rem; line-height:1.55; }
 .student-geometry-summary .student-geometry-narration { min-height:2.7em; color:var(--student-ink); font-size:.72rem; }.student-audio-status { display:block; margin-top:.35rem; color:var(--student-cobalt); font-size:.64rem; line-height:1.4; }
+.student-geometry-lab.is-memory { align-content:start; }
+.student-geometry-lab.is-memory > .student-geometry-summary { grid-template-columns:1fr; gap:.8rem; padding:.8rem .65rem 1rem; }
+:is(.student-geometry-lab.is-memory, .lesson-explore-summary-slot) .student-geometry-summary > div:first-child { display:grid; grid-template-columns:max-content minmax(0,1fr); align-items:baseline; column-gap:.65rem; row-gap:.2rem; padding-left:.7rem; }
+:is(.student-geometry-lab.is-memory, .lesson-explore-summary-slot) .student-geometry-summary > div:first-child > :is(span,strong) { margin:0; color:var(--student-ink); font-size:.94rem; font-weight:800; letter-spacing:normal; line-height:1.35; text-transform:none; }
+:is(.student-geometry-lab.is-memory, .lesson-explore-summary-slot) .student-geometry-summary .student-geometry-narration { grid-column:1/-1; min-height:0; margin:0; font-size:.76rem; line-height:1.45; }
+:is(.student-geometry-lab.is-memory, .lesson-explore-summary-slot) .student-geometry-summary .student-audio-status { grid-column:1/-1; }
+:is(.student-geometry-lab.is-memory, .lesson-explore-summary-slot) .student-geometry-groups { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem 1rem; }
+:is(.student-geometry-lab.is-memory, .lesson-explore-summary-slot) .student-geometry-groups h3 { margin-bottom:.3rem; font-size:.76rem; }
+:is(.student-geometry-lab.is-memory, .lesson-explore-summary-slot) .student-geometry-groups section > div { gap:.25rem; }
+:is(.student-geometry-lab.is-memory, .lesson-explore-summary-slot) .student-geometry-groups button { min-height:2.4rem; padding:.3rem .45rem; font-size:.76rem; }
 .student-geometry-groups { display:grid; min-width:0; grid-template-columns:minmax(0,.68fr) minmax(0,1.18fr) minmax(0,1.3fr); gap:.8rem; }.student-geometry-groups section { min-width:0; }.student-geometry-groups h3 { display:flex; justify-content:flex-start; align-items:baseline; gap:.24rem; margin:0 0 .45rem; color:var(--student-muted); font-size:.68rem; }.student-geometry-groups h3 span { color:inherit; }.student-geometry-groups section > div { display:flex; min-width:0; flex-wrap:wrap; gap:.3rem; overflow:visible; }.student-geometry-groups button { min-width:2.2rem; min-height:2.2rem; border:1px solid var(--student-line); border-radius:.35rem; background:rgba(255,255,255,.72); padding:.4rem .55rem; color:var(--student-ink); font-size:.64rem; font-weight:700; line-height:1.15; white-space:nowrap; cursor:pointer; transition:border-color 160ms ease,background 160ms ease,color 160ms ease,transform 160ms ease,box-shadow 160ms ease; }.student-geometry-groups button[aria-pressed='true'] { border-color:#ff5a36; background:#fff0eb; color:#a82c12; box-shadow:0 0 0 2px rgba(255,90,54,.12),0 8px 20px rgba(255,90,54,.14); }
 .cube-height-label { display:inline-flex; align-items:center; white-space:nowrap; border-radius:.35rem; background:rgba(7,74,57,.88); padding:.2rem .42rem; color:#d9fff4; font-size:.6rem; font-weight:800; pointer-events:none; }
 .geometry-net-label { display:inline-flex; align-items:center; white-space:nowrap; border:1px solid rgb(var(--theme-accent-rgb) / .22); border-radius:.35rem; background:rgb(var(--theme-surface-rgb) / .9); padding:.2rem .42rem; color:var(--student-cobalt-strong); font-size:.62rem; font-weight:900; line-height:1; box-shadow:0 8px 20px rgb(var(--theme-accent-strong-rgb) / .12); pointer-events:none; }
@@ -2435,12 +2445,22 @@ body:has(.geo-workbench) .site-footer { display: none; }
   .student-viewer-stage.is-layer-open { isolation: isolate; height: 100%; min-height: 0; }
   .student-viewer-stage.is-layer-open .student-viewer-canvas { bottom: 0; }
   .student-geometry-summary { display: none; }
+  .student-lab-column:has(.student-geometry-lab.is-memory) { overflow-y:auto; overscroll-behavior:contain; }
+  .student-geometry-lab.is-memory { display:flex; height:auto; min-height:100%; flex-direction:column; gap:0; padding-bottom:60dvh; }
+  .student-geometry-lab.is-memory .student-viewer-stage,
+  .student-geometry-lab.is-memory .student-viewer-stage.is-layer-open { height:min(54dvh,30rem); min-height:22rem; flex:none; }
+  .student-geometry-lab.is-memory > .student-geometry-summary { display:grid; grid-template-columns:1fr; margin:0 .75rem; background:var(--theme-surface); padding:.8rem .6rem 1rem; }
+  .student-geometry-lab.is-memory .student-geometry-groups { grid-template-columns:1fr; gap:.9rem; }
+  .student-geometry-lab.is-memory .student-geometry-groups section { grid-template-columns:1fr; gap:.3rem; }
+  .student-geometry-lab.is-memory .student-geometry-groups button { min-height:2.75rem; font-size:.8rem; }
   .student-viewer-caption { top: .65rem; left: .65rem; max-width: calc(100% - 1.3rem); }
   .student-viewer-actions { right:.65rem; bottom:.75rem; left:.65rem; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.35rem; padding-bottom:.15rem; }
   .student-viewer-actions button { min-width:0; min-height:2.75rem; padding:.38rem .28rem; font-size:.68rem; line-height:1.2; }
   .student-layer-panel { right: .65rem; bottom: 4.15rem; left: .65rem; width: auto; }
   .student-lesson-grid:has(.student-task-sheet[data-snap='peek']) .student-viewer-actions { bottom:9.35rem; }
   .student-lesson-grid:has(.student-task-sheet[data-snap='peek']) .student-layer-panel { bottom:12.75rem; }
+  .student-lesson-grid:has(.student-task-sheet[data-snap='peek']) .student-geometry-lab.is-memory .student-viewer-actions { bottom:.75rem; }
+  .student-lesson-grid:has(.student-task-sheet[data-snap='peek']) .student-geometry-lab.is-memory .student-layer-panel { bottom:4.15rem; }
   .student-lesson-grid:has(.student-task-sheet:not([data-snap='peek'])) .student-viewer-actions,
   .student-lesson-grid:has(.student-task-sheet:not([data-snap='peek'])) .student-layer-panel { visibility:hidden; opacity:0; pointer-events:none; }
 
@@ -2596,13 +2616,19 @@ body:has(.geo-workbench) .site-footer { display: none; }
 .student-task-instruction { font-size: var(--task-copy-size); line-height: 1.58; }
 
 .lesson-explore-overview { display: grid; gap: 1.15rem; }
+.student-lesson-grid.is-explore .student-task-sheet { padding:1.25rem 1.5rem; }
+.student-lesson-grid.is-explore .student-task-footer { padding-top:.75rem; }
+.student-lesson-grid.is-explore .lesson-explore-overview { gap:.8rem; }
+.student-lesson-grid.is-explore .lesson-explore-insight { padding:.55rem 0; }
+.student-lesson-grid.is-explore .lesson-explore-summary-slot > .student-geometry-summary { gap:.6rem; padding:.4rem 0 .75rem; }
+.lesson-explore-summary-slot .student-geometry-summary > div:first-child { border-left:3px solid var(--student-cobalt); background:var(--student-cobalt-soft); padding:.3rem .7rem .45rem; }
 .lesson-explore-summary-slot { min-width: 0; }
 .lesson-explore-summary-slot > .student-geometry-summary {
   grid-template-columns: 1fr;
-  gap: .9rem;
+  gap: .8rem;
   border-block: 1px solid var(--student-line);
   border-top: 0;
-  padding: .95rem 0;
+  padding: .8rem .65rem 1rem;
 }
 .lesson-explore-heading {
   margin: 0;
@@ -2616,21 +2642,19 @@ body:has(.geo-workbench) .site-footer { display: none; }
 .student-task-sheet .lesson-explore-heading {
   font-size: clamp(1.12rem, 1.9vw, 1.65rem);
 }
-.lesson-explore-summary-slot .student-geometry-groups {
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: .65rem;
+@media (min-width: 901px) {
+  .student-lesson-grid.is-explore .lesson-explore-heading { margin-top:.75rem; padding-bottom:0; }
 }
-.lesson-explore-summary-slot .student-geometry-groups h3 { font-size: var(--text-label); }
-.lesson-explore-summary-slot .student-geometry-groups button {
-  min-width: 2rem;
-  min-height: 2.75rem;
-  padding: .34rem .42rem;
-  font-size: var(--text-label);
+@media (max-width: 768px) {
+  .student-lesson-grid.is-explore .student-task-sheet { padding:0 1rem calc(.85rem + env(safe-area-inset-bottom)); }
+  .student-lesson-grid.is-explore .student-task-footer { padding:1rem 1rem calc(.85rem + env(safe-area-inset-bottom)); }
+  .lesson-explore-summary-slot > .student-geometry-summary { display:grid; }
+  .lesson-explore-summary-slot .student-geometry-summary .student-geometry-groups { grid-template-columns:1fr; }
+  .lesson-explore-summary-slot .student-geometry-groups section { display:block; }
+  .lesson-explore-summary-slot .student-geometry-summary .student-geometry-groups button { min-height:2.75rem; font-size:.8rem; }
 }
 .lesson-explore-insight {
-  border-left: 5px solid var(--student-cobalt);
-  background: linear-gradient(110deg, var(--student-cobalt-soft), rgba(255, 255, 255, .58));
-  padding: 1rem 1.05rem;
+  padding: .55rem 0;
 }
 .lesson-explore-relations > header > span {
   color: var(--student-cobalt);
@@ -2640,7 +2664,7 @@ body:has(.geo-workbench) .site-footer { display: none; }
   text-transform: uppercase;
 }
 .lesson-explore-insight p {
-  margin: .36rem 0 0;
+  margin: 0;
   color: var(--student-ink);
   font-size: var(--task-emphasis-size);
   font-weight: 650;
