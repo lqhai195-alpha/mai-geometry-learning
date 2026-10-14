@@ -1,4 +1,4 @@
-export const PRACTICAL_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
+export const PRACTICAL_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/bmp'] as const
 export const PRACTICAL_VIDEO_MIME_TYPES = ['video/mp4'] as const
 export const MAX_PRACTICAL_IMAGES = 4
 export const MAX_PRACTICAL_VIDEOS = 1

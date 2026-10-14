@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { deletePracticalSubmission } from '@/modules/practical-project/application/submissionService'
+import { withCommentMediaUrls } from '@/modules/practical-project/application/commentMedia'
 import { getPracticalMediaStorage } from '@/modules/practical-project/infrastructure/mediaStorageFactory'
 import { getPracticalSubmissionAccess, getPracticalSubmissionDetail, markPracticalAttemptViewed, updatePracticalPostNote } from '@/modules/practical-project/infrastructure/practicalRepository'
 
@@ -27,7 +28,7 @@ export async function GET(_request: Request, context: { params: Promise<{ submis
     fileName: asset.originalFileName,
     mimeType: asset.mimeType,
     byteSize: asset.byteSize,
-    ...(await storage.createReadUrl(asset.objectKey)),
+    ...(await storage.createReadUrl(asset.objectKey, 60 * 60)),
   })))
   return NextResponse.json({
     submission: access.submission,
@@ -37,7 +38,7 @@ export async function GET(_request: Request, context: { params: Promise<{ submis
     activityKey: access.activityKey,
     attempts: detail.attempts,
     assets,
-    comments: detail.comments,
+    comments: await withCommentMediaUrls(detail.comments, storage),
   })
 }
 

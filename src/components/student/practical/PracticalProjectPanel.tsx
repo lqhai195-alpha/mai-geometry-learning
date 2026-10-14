@@ -215,12 +215,7 @@ export function PracticalProjectPanel({
   const latestRedoComment = detail?.comments.filter((item) => item.kind === 'redo_reason').at(-1)
   return (
     <div className={`practical-project ${submissionWorkspace ? 'is-student-products' : ''}`}>
-      {submissionWorkspace ? <header className="student-products-header">
-        <div>
-          <h3>Bảng tin sản phẩm sáng tạo</h3>
-          <p>Sản phẩm của các bạn cùng học hình khối này. Xem ảnh, video và trao đổi với bạn bè, giáo viên trên từng bài đăng.</p>
-        </div>
-      </header> : <header className="practical-project-intro">
+      {!submissionWorkspace && <header className="practical-project-intro">
         <div>
           {activity.eyebrow && <span>{activity.eyebrow}</span>}
           <h3>{activity.title}</h3>
@@ -263,8 +258,8 @@ export function PracticalProjectPanel({
         <header><span className="student-products-composer-avatar" aria-hidden="true">{(studentName || 'Em').trim().slice(0, 1).toUpperCase()}</span><div><h4>{activity.submission?.status === 'redo_requested' ? 'Nộp bài làm mới theo góp ý' : `${studentName?.trim() || 'Em'} ơi, chia sẻ sản phẩm của em nhé!`}</h4><p>Đăng ảnh hoặc video để cùng xem và trao đổi.</p></div></header>
         {activity.submission?.status === 'redo_requested' && <div className="practical-redo-note"><strong>Giáo viên yêu cầu em làm lại</strong><p>{latestRedoComment?.body ?? 'Mở bài đã nộp để đọc nhận xét chi tiết.'}</p></div>}
         {showSubmissionComposer && <>
-          <label className="practical-student-note"><span>Giới thiệu sản phẩm <small>(không bắt buộc)</small></span><textarea value={studentNote} maxLength={1000} rows={2} disabled={busy} onChange={(event) => setStudentNote(event.target.value)} placeholder="Em đã làm sản phẩm này như thế nào?" /></label>
-          <div className="student-products-composer-footer"><label className="practical-file-picker"><input type="file" accept="image/jpeg,image/png,image/webp,video/mp4" multiple disabled={busy} onChange={(event) => { void chooseFiles(event.target.files); event.currentTarget.value = '' }} /><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none"><rect x="2.5" y="4" width="19" height="16" rx="2.5" stroke="currentColor" strokeWidth="2" /><circle cx="8" cy="9" r="1.5" fill="currentColor" /><path d="m4 17 5-5 3.5 3 2.5-2 5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg><b>Ảnh / video</b></label><button type="button" className="practical-submit-button" disabled={!canSubmit || busy} onClick={() => void submitProject()}>{busy ? 'Đang xử lý...' : activity.submission?.status === 'redo_requested' ? 'Nộp bài làm mới' : 'Đăng bài'}</button></div>
+          <label className="practical-student-note"><textarea aria-label="Giới thiệu sản phẩm" value={studentNote} maxLength={1000} rows={2} disabled={busy} onChange={(event) => setStudentNote(event.target.value)} placeholder="Em đã làm sản phẩm này như thế nào?" /></label>
+          <div className="student-products-composer-footer"><label className="practical-file-picker"><input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp,video/mp4" multiple disabled={busy} onChange={(event) => { void chooseFiles(event.target.files); event.currentTarget.value = '' }} /><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none"><rect x="2.5" y="4" width="19" height="16" rx="2.5" stroke="currentColor" strokeWidth="2" /><circle cx="8" cy="9" r="1.5" fill="currentColor" /><path d="m4 17 5-5 3.5 3 2.5-2 5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg><b>Ảnh / video</b></label><button type="button" className="practical-submit-button" disabled={!canSubmit || busy} onClick={() => void submitProject()}>{busy ? 'Đang xử lý...' : activity.submission?.status === 'redo_requested' ? 'Nộp bài làm mới' : 'Đăng bài'}</button></div>
           {files.length > 0 && <div className="practical-file-list">{files.map((file) => <span key={`${file.name}-${file.size}`}>{file.type.startsWith('video/') ? 'Video' : 'Ảnh'} · {file.name}</span>)}</div>}
           <p className="student-products-upload-limit">Tối đa 4 ảnh (5 MB/ảnh) và 1 video MP4 (60 giây, 50 MB)</p>
         </>}

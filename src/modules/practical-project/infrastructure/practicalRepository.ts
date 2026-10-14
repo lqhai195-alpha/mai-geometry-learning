@@ -420,6 +420,10 @@ export async function getPracticalSubmissionDetail(submissionId: string) {
       authorRole: learningUsers.role,
       kind: practicalComments.commentKind,
       body: practicalComments.body,
+      mediaObjectKey: practicalComments.mediaObjectKey,
+      mediaKind: practicalComments.mediaKind,
+      mediaMimeType: practicalComments.mediaMimeType,
+      mediaFileName: practicalComments.mediaFileName,
       createdAt: practicalComments.createdAt,
     }).from(practicalComments)
       .innerJoin(learningUsers, eq(practicalComments.authorId, learningUsers.id))
@@ -429,11 +433,13 @@ export async function getPracticalSubmissionDetail(submissionId: string) {
   return { attempts, assets, comments }
 }
 
-export async function addPracticalComment(input: { submissionId: string; attemptId: string; actorId: string; body: string }) {
-  const body = normalizePracticalComment(input.body)
+export async function addPracticalComment(input: { submissionId: string; attemptId: string; actorId: string; body: string; media?: { objectKey: string; kind: 'image' | 'video'; mimeType: string; fileName: string } }) {
+  const body = input.body.trim().replace(/\s+/g, ' ')
+  if (body) normalizePracticalComment(body)
+  else if (!input.media) normalizePracticalComment(body)
   const now = Math.floor(Date.now() / 1000)
   const id = crypto.randomUUID()
-  await db.insert(practicalComments).values({ id, submissionId: input.submissionId, attemptId: input.attemptId, authorId: input.actorId, commentKind: 'feedback', body, createdAt: now })
+  await db.insert(practicalComments).values({ id, submissionId: input.submissionId, attemptId: input.attemptId, authorId: input.actorId, commentKind: 'feedback', body, mediaObjectKey: input.media?.objectKey ?? null, mediaKind: input.media?.kind ?? null, mediaMimeType: input.media?.mimeType ?? null, mediaFileName: input.media?.fileName ?? null, createdAt: now })
   return { id, body, createdAt: now }
 }
 
@@ -472,6 +478,9 @@ export async function deletePracticalSubmissionRecord(submissionId: string, stud
       .innerJoin(practicalSubmissionAttempts, eq(practicalSubmissionAssets.attemptId, practicalSubmissionAttempts.id))
       .where(eq(practicalSubmissionAttempts.submissionId, submissionId))
     const objectKeys = assets.map((asset) => asset.objectKey)
+    const commentMedia = await tx.select({ objectKey: practicalComments.mediaObjectKey })
+      .from(practicalComments).where(eq(practicalComments.submissionId, submissionId))
+    objectKeys.push(...commentMedia.flatMap((item) => item.objectKey ? [item.objectKey] : []))
     if (objectKeys.length) {
       await tx.insert(objectStorageDeletionOutbox).values(createObjectDeletionOutboxRows({
         objectKeys,

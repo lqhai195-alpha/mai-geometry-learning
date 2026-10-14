@@ -5,11 +5,13 @@ export type ActivityState = PracticalActivity & {
   submissions: Array<{ id: string; status: 'uploading' | 'submitted' | 'redo_requested'; latestAttemptId: string | null; latestAttemptNumber: number; createdAt: number; updatedAt: number; authorId: string; authorName: string; canEdit: boolean }>
 }
 
+export type CommentMedia = { kind: 'image' | 'video'; mimeType: string; fileName: string; url: string; expiresAt: number }
+
 export type SubmissionDetail = {
   submission: { id: string; status: string; latestAttemptId: string | null; latestAttemptNumber: number }
   attempts: Array<{ id: string; attemptNumber: number; submittedAt: number | null; updatedAt?: number; status: string; studentNote: string | null }>
-  assets: Array<{ id: string; attemptId: string; kind: 'image' | 'video'; fileName: string; url: string }>
-  comments: Array<{ id: string; attemptId: string; authorName: string; authorRole: string; kind: string; body: string; createdAt: number }>
+  assets: Array<{ id: string; attemptId: string; kind: 'image' | 'video'; fileName: string; url: string; expiresAt: number }>
+  comments: Array<{ id: string; attemptId: string; authorName: string; authorRole: string; kind: string; body: string; createdAt: number; media: CommentMedia | null }>
 }
 
 export type UploadIntent = { url: string; method: string; headers: Record<string, string> }
@@ -69,11 +71,16 @@ export async function addPracticalComment(
   attemptId: string,
   body: string,
   fetcher: PracticalFetcher = fetch,
+  media?: File | null,
 ): Promise<void> {
+  const form = media ? new FormData() : null
+  form?.set('attemptId', attemptId)
+  form?.set('body', body)
+  if (media) form?.set('media', media)
   const response = await fetcher(`/api/practical/submissions/${submissionId}/comments`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ attemptId, body }),
+    headers: form ? undefined : { 'Content-Type': 'application/json' },
+    body: form ?? JSON.stringify({ attemptId, body }),
   })
   await responseData(response, 'Chưa gửi được nhận xét.')
 }

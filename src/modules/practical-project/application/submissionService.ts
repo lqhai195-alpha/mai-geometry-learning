@@ -121,10 +121,13 @@ export async function deletePracticalSubmission(input: {
   return { deleted: true }
 }
 
-function matchesMagicBytes(mimeType: string, bytes: Uint8Array): boolean {
+export function matchesMagicBytes(mimeType: string, bytes: Uint8Array): boolean {
   if (mimeType === 'image/jpeg') return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
   if (mimeType === 'image/png') return bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47
   if (mimeType === 'image/webp') return String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' && String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP'
+  if (mimeType === 'image/gif') return ['GIF87a', 'GIF89a'].includes(String.fromCharCode(...bytes.slice(0, 6)))
+  if (mimeType === 'image/avif') return String.fromCharCode(...bytes.slice(4, 8)) === 'ftyp' && ['avif', 'avis'].includes(String.fromCharCode(...bytes.slice(8, 12)))
+  if (mimeType === 'image/bmp') return String.fromCharCode(...bytes.slice(0, 2)) === 'BM'
   if (mimeType === 'video/mp4') return String.fromCharCode(...bytes.slice(4, 8)) === 'ftyp'
   return false
 }

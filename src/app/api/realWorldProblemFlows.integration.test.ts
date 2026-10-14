@@ -28,11 +28,13 @@ const otherTeacherId = crypto.randomUUID()
 const studentId = crypto.randomUUID()
 const otherStudentId = crypto.randomUUID()
 const originalSecret = process.env.AUTH_SECRET
+const originalMediaDirectory = process.env.LOCAL_MEDIA_DIR
 
 describe('real-world problem step', () => {
   beforeAll(async () => {
     process.env.AUTH_SECRET = 'real-world-problem-test-secret-with-at-least-32-characters'
     directory = await mkdtemp(join(tmpdir(), 'mai-real-world-problem-'))
+    process.env.LOCAL_MEDIA_DIR = join(directory, 'media')
     client = createClient({ url: `file:${join(directory, 'flows.db')}` })
     database = drizzle(client, { schema })
     await migrate(database, { migrationsFolder: './drizzle' })
@@ -58,6 +60,8 @@ describe('real-world problem step', () => {
     await rm(directory, { recursive: true, force: true })
     if (originalSecret === undefined) delete process.env.AUTH_SECRET
     else process.env.AUTH_SECRET = originalSecret
+    if (originalMediaDirectory === undefined) delete process.env.LOCAL_MEDIA_DIR
+    else process.env.LOCAL_MEDIA_DIR = originalMediaDirectory
   })
 
   it('lets the assigned teacher publish an image problem and the student submit text or a file', async () => {
@@ -122,7 +126,7 @@ describe('real-world problem step', () => {
     const token = new URL(upload.uploadIntent.url, 'http://localhost').searchParams.get('token')
     const payload = parseLocalMediaToken(token!)
     expect(payload).not.toBeNull()
-    putLocalMediaObject(payload!, video, 'video/mp4')
+    await putLocalMediaObject(payload!, video, 'video/mp4')
     const videoAnswer = new FormData()
     videoAnswer.set('problemId', visible.problem.id)
     videoAnswer.set('uploadedObjectKey', upload.objectKey)
@@ -154,6 +158,19 @@ describe('real-world problem step', () => {
     const [deletedVideo] = await database.select().from(schema.objectStorageDeletionOutbox)
       .where(eq(schema.objectStorageDeletionOutbox.reason, 'real_world_answer_file_deleted')).limit(1)
     expect(deletedVideo?.status).toBe('completed')
+
+    const gif = new Uint8Array([71, 73, 70, 56, 57, 97, 1, 0, 1, 0])
+    const gifAnswer = new FormData()
+    gifAnswer.set('problemId', visible.problem.id)
+    gifAnswer.set('answerFile', new Blob([gif], { type: 'image/gif' }), 'loi-giai.gif')
+    expect((await route.PUT(new Request(url, { method: 'PUT', body: gifAnswer }), context)).status).toBe(200)
+    const withGif = await (await route.GET(new Request(url), context)).json()
+    const gifCard = withGif.responses.find((item: { fileMimeType: string | null }) => item.fileMimeType === 'image/gif')
+    expect(gifCard.fileUrl).toContain('/api/practical/uploads/local')
+    const mediaRoute = await import('@/app/api/practical/uploads/local/route')
+    const servedGif = await mediaRoute.GET(new Request(new URL(gifCard.fileUrl, 'http://localhost')))
+    expect(servedGif.headers.get('content-type')).toBe('image/gif')
+    expect(new Uint8Array(await servedGif.arrayBuffer())).toEqual(gif)
 
     signIn(otherStudentId, 'other.student.realworld', 'student')
     expect((await (await route.GET(new Request(url), context)).json()).problem).toBeNull()

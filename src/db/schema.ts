@@ -435,6 +435,10 @@ export const practicalComments = sqliteTable('practical_comments', {
     .references(() => learningUsers.id, { onDelete: 'restrict' }),
   commentKind: text('comment_kind').notNull().default('feedback'),
   body: text('body').notNull(),
+  mediaObjectKey: text('media_object_key'),
+  mediaKind: text('media_kind'),
+  mediaMimeType: text('media_mime_type'),
+  mediaFileName: text('media_file_name'),
   createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
 }, (table) => [
   index('practical_comments_submission_created_idx').on(table.submissionId, table.createdAt),

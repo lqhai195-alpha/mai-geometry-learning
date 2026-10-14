@@ -255,7 +255,7 @@
   .practical-project.is-student-products { gap: .9rem; padding: .8rem; }
   .practical-project.is-student-products .practical-submit-zone { padding: .85rem; }
   .student-product-feed-comment-composer button,
-  .student-product-feed-comment-action { min-height: 2.75rem; }
+  .student-product-comment-picker { min-height: 2.75rem; }
   .real-world-workspace { width: 100%; }
   .real-world-block { padding: 1rem; box-shadow: 0 .4rem 1.4rem rgb(var(--theme-accent-strong-rgb) / .05); }
   .real-world-answer-guidance,
@@ -533,9 +533,11 @@
   .practice-question-card label { min-height: 52px; font-size: 17px; }
   .practice-mobile-actionbar button { min-height: 48px; font-size: 15px; }
   .student-product-feed-post { box-shadow: none; }
-  .student-product-feed-comment-list .student-product-feed-comment p,
+  .student-product-feed-comment-list .student-product-feed-comment-bubble,
   .student-product-feed-comment-list .student-product-feed-comment b,
   .student-product-feed-comment-composer textarea { font-size: 15px; }
-  .student-product-feed-comment-action,
+  .student-product-comment-picker,
   .student-product-feed-comment-composer button { min-height: 44px; font-size: 14px; }
+  .student-product-feed-comment-composer { grid-template-columns:2rem minmax(0,1fr) 44px auto; }
+  .student-product-comment-picker { width:44px; height:44px; }
 }

@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, or } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { consumeRateLimit } from '@/core/security/rateLimit'
@@ -9,6 +9,7 @@ import {
   classroomStudents,
   learningUsers,
   objectStorageDeletionOutbox,
+  practicalComments,
   practicalSubmissionAssets,
   practicalSubmissionAttempts,
   practicalSubmissions,
@@ -130,11 +131,16 @@ export async function DELETE(request: Request, context: Context) {
       .innerJoin(practicalSubmissionAttempts, eq(practicalSubmissionAssets.attemptId, practicalSubmissionAttempts.id))
       .innerJoin(practicalSubmissions, eq(practicalSubmissionAttempts.submissionId, practicalSubmissions.id))
       .where(eq(practicalSubmissions.studentId, studentId))
+    const commentMedia = await tx.select({ objectKey: practicalComments.mediaObjectKey })
+      .from(practicalComments)
+      .innerJoin(practicalSubmissions, eq(practicalComments.submissionId, practicalSubmissions.id))
+      .where(or(eq(practicalComments.authorId, studentId), eq(practicalSubmissions.studentId, studentId)))
     const realWorldFiles = await tx.select({ objectKey: realWorldProblemSubmissions.fileObjectKey })
       .from(realWorldProblemSubmissions)
       .where(eq(realWorldProblemSubmissions.studentId, studentId))
     mediaObjectKeys = [
       ...mediaAssets.map((asset) => asset.objectKey),
+      ...commentMedia.flatMap((file) => file.objectKey ? [file.objectKey] : []),
       ...realWorldFiles.flatMap((file) => file.objectKey ? [file.objectKey] : []),
     ]
     const outboxRows = createObjectDeletionOutboxRows({
@@ -157,6 +163,7 @@ export async function DELETE(request: Request, context: Context) {
     await tx.delete(assessmentSessions).where(eq(assessmentSessions.studentId, studentId))
     await tx.delete(studentLessonProgress).where(eq(studentLessonProgress.studentId, studentId))
     await tx.delete(classroomStudents).where(eq(classroomStudents.studentId, studentId))
+    await tx.delete(practicalComments).where(eq(practicalComments.authorId, studentId))
     await tx.delete(studentProfiles).where(eq(studentProfiles.userId, studentId))
     await tx.delete(learningUsers).where(eq(learningUsers.id, studentId))
   })

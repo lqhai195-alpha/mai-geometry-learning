@@ -13,7 +13,7 @@ export const runtime = 'nodejs'
 
 type RouteContext = { params: Promise<{ lessonKey: string }> }
 type Problem = typeof realWorldProblems.$inferSelect
-const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/bmp']
 const ANSWER_TYPES = [...IMAGE_TYPES, 'video/mp4', 'application/pdf']
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024
 const MAX_OTHER_BYTES = 10 * 1024 * 1024
@@ -39,6 +39,9 @@ function validSignature(bytes: Uint8Array, mimeType: string): boolean {
   return mimeType === 'image/jpeg' ? bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
     : mimeType === 'image/png' ? ascii(1, 4) === 'PNG'
       : mimeType === 'image/webp' ? ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP'
+        : mimeType === 'image/gif' ? ascii(0, 6) === 'GIF87a' || ascii(0, 6) === 'GIF89a'
+          : mimeType === 'image/avif' ? ascii(4, 8) === 'ftyp' && ['avif', 'avis'].includes(ascii(8, 12))
+            : mimeType === 'image/bmp' ? ascii(0, 2) === 'BM'
         : mimeType === 'video/mp4' ? ascii(4, 8) === 'ftyp'
           : ascii(0, 5) === '%PDF-'
 }
@@ -46,7 +49,7 @@ function validSignature(bytes: Uint8Array, mimeType: string): boolean {
 async function checkedFile(file: File, kind: 'question' | 'answer') {
   if (kind === 'question' ? !IMAGE_TYPES.includes(file.type) || file.size > 5 * 1024 * 1024
     : !validAnswerMetadata(file.type, file.size)) {
-    throw new Error(kind === 'question' ? 'Hình đề bài phải là JPG, PNG hoặc WebP, tối đa 5 MB.' : 'Bài làm nhận ảnh/PDF tối đa 10 MB hoặc video MP4 tối đa 50 MB.')
+    throw new Error(kind === 'question' ? 'Hình đề bài phải là JPG, PNG, WebP, GIF, AVIF hoặc BMP, tối đa 5 MB.' : 'Ảnh JPG, PNG, WebP, GIF, AVIF, BMP hoặc PDF tối đa 10 MB; video MP4 tối đa 50 MB.')
   }
   const bytes = new Uint8Array(await file.arrayBuffer())
   if (!validSignature(bytes, file.type)) throw new Error('Nội dung tệp không khớp định dạng đã chọn.')
@@ -158,7 +161,7 @@ export async function POST(request: Request, context: RouteContext) {
   const byteSize = Number(payload?.byteSize)
   const fileName = typeof payload?.fileName === 'string' ? payload.fileName : ''
   if (!problemId || !fileName || fileName.length > 255 || !validAnswerMetadata(mimeType, byteSize)) {
-    return error('Bài làm nhận ảnh/PDF tối đa 10 MB hoặc video MP4 tối đa 50 MB.', 400)
+    return error('Ảnh JPG, PNG, WebP, GIF, AVIF, BMP hoặc PDF tối đa 10 MB; video MP4 tối đa 50 MB.', 400)
   }
   const access = await studentProblemTeacher(auth.session.id, lessonKey, assignmentId)
   if (access.forbidden) return error('Bài giao không thuộc tài khoản học sinh này.', 403)

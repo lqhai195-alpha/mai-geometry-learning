@@ -29,7 +29,7 @@ const MATH_SYMBOLS = [
   { label: '( )', insert: '()' }, { label: 'a/b', insert: 'a/b' },
   { label: 'cm²', insert: 'cm²' }, { label: 'cm³', insert: 'cm³' },
 ] as const
-const ANSWER_FILE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'application/pdf']
+const ANSWER_FILE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/bmp', 'video/mp4', 'application/pdf']
 const QUESTION_FILE_TYPES = ANSWER_FILE_TYPES.filter((type) => type.startsWith('image/'))
 const MAX_ANSWER_FILE_BYTES = 10 * 1024 * 1024
 const MAX_VIDEO_FILE_BYTES = 50 * 1024 * 1024
@@ -37,6 +37,14 @@ const MAX_QUESTION_FILE_BYTES = 5 * 1024 * 1024
 
 function formatMoment(timestamp: number): string {
   return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(timestamp * 1000))
+}
+
+function ResponseImage({ url, name, onZoom }: { url: string; name: string; onZoom: () => void }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) return <p className="real-world-response-image-error" role="status">Tệp ảnh này không còn trên máy chủ. Học sinh có thể chọn Chỉnh sửa để tải lại ảnh.</p>
+  return <button type="button" className="real-world-response-image" aria-label={'Xem lớn ' + name} onClick={onZoom}>
+    <img src={url} alt={name} loading="lazy" onError={() => setFailed(true)} />
+  </button>
 }
 
 export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
@@ -64,8 +72,7 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
   const [mediaScale, setMediaScale] = useState(1)
   const answerDrafts = useRef<Record<string, string>>({})
   const answerRef = useRef<HTMLTextAreaElement>(null)
-  const answerButtonRef = useRef<HTMLButtonElement>(null)
-  const answerModalRef = useRef<HTMLElement>(null)
+  const answerFileRef = useRef<HTMLInputElement>(null)
   const endpoint = `/api/real-world-problems/${encodeURIComponent(lessonKey)}`
 
   async function load(signal?: AbortSignal, problemId = selectedProblemId) {
@@ -82,7 +89,9 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
     setPrompt(next.problem?.prompt ?? '')
     setAnswer(next.problem ? answerDrafts.current[next.problem.id] ?? '' : '')
     setAnswerFile(null)
+    if (answerFileRef.current) answerFileRef.current.value = ''
     setEditingSubmissionId(null)
+    setAnswerOpen(false)
     setQuestionImage(null)
     setRemoveFile(false)
   }
@@ -94,6 +103,7 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
     setNotice(null)
     setData(null)
     setAnswer('')
+    setAnswerOpen(false)
     setSelectedProblemId(null)
     setCreatingProblem(false)
     answerDrafts.current = {}
@@ -107,18 +117,6 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
   }, [lessonKey, assignmentId])
 
   useEffect(() => {
-    if (!answerOpen) return
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    const frame = requestAnimationFrame(() => answerRef.current?.focus())
-    return () => {
-      cancelAnimationFrame(frame)
-      document.body.style.overflow = previousOverflow
-      answerButtonRef.current?.focus()
-    }
-  }, [answerOpen])
-
-  useEffect(() => {
     if (!zoomedMedia) return
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -130,7 +128,7 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
     }
   }, [zoomedMedia])
 
-  async function save(form: FormData, successMessage: string, closeAnswer = false) {
+  async function save(form: FormData, successMessage: string) {
     setBusy(true)
     setError(null)
     setNotice(null)
@@ -157,7 +155,6 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
       if (form.has('answerText') && !editingSubmissionId && selectedProblemId) delete answerDrafts.current[selectedProblemId]
       await load(undefined, body.problemId ?? selectedProblemId)
       setNotice(successMessage)
-      if (closeAnswer) setAnswerOpen(false)
     } catch (reason) {
       if (stagedObjectKey) {
         void fetch(endpoint, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uploadedObjectKey: stagedObjectKey }) }).catch(() => undefined)
@@ -256,11 +253,11 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
     <label htmlFor="real-world-prompt">Nội dung câu hỏi</label>
     <textarea id="real-world-prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} rows={5} maxLength={4000} disabled={busy || (!creatingProblem && data?.problemLocked)} placeholder="Nhập bài toán thực tiễn cho hình khối này..." />
     {!creatingProblem && data?.problem?.imageUrl && <img className="real-world-question-image" src={data.problem.imageUrl} alt={'Hình đề bài: ' + data.problem.imageFileName} />}
-    <label className="real-world-file-picker">Chọn hình minh họa <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || (!creatingProblem && data?.problemLocked)} onChange={(event) => {
+    <label className="real-world-file-picker">Chọn hình minh họa <input type="file" accept="image/*" disabled={busy || (!creatingProblem && data?.problemLocked)} onChange={(event) => {
       const file = event.target.files?.[0] ?? null
       if (file && (!QUESTION_FILE_TYPES.includes(file.type) || file.size > MAX_QUESTION_FILE_BYTES)) {
         setQuestionImage(null)
-        setError('Hình đề bài phải là JPG, PNG hoặc WebP, tối đa 5 MB.')
+        setError('Hình đề bài phải là JPG, PNG, WebP, GIF, AVIF hoặc BMP, tối đa 5 MB.')
         event.target.value = ''
         return
       }
@@ -268,14 +265,14 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
       setQuestionImage(file)
     }} /></label>
     {questionImage && <small>Hình mới: {questionImage.name}</small>}
-    <p className="real-world-file-note">JPG, PNG hoặc WebP · tối đa 5 MB. Đề và hình sẽ hiển thị cho học sinh của cô trong bài học này.</p>
+    <p className="real-world-file-note">JPG, PNG, WebP, GIF, AVIF hoặc BMP · tối đa 5 MB. Đề và hình sẽ hiển thị cho học sinh của cô trong bài học này.</p>
     {!creatingProblem && data?.problemLocked && <p className="real-world-file-note">Đề đã có bài nộp nên được giữ nguyên để bài làm của học sinh luôn khớp với câu hỏi.</p>}
     <button className="real-world-primary" type="submit" disabled={busy || (!creatingProblem && data?.problemLocked) || prompt.trim().length < 10 || (!questionImage && (creatingProblem || !data?.problem))}>{busy ? 'Đang lưu...' : creatingProblem || !data?.problem ? 'Đăng đề bài' : 'Cập nhật đề bài'}</button>
   </form> : null
 
   return <div className="real-world-workspace">
     {loading && <p className="real-world-status" role="status">Đang tải đề bài...</p>}
-    {error && !answerOpen && <p className="real-world-error" role="alert">{error}</p>}
+    {error && <p className="real-world-error" role="alert">{error}</p>}
     {notice && <p className="real-world-success" role="status">{notice}</p>}
     <div className="real-world-layout">
       <section className="real-world-block real-world-problem-block" aria-label="Các đề bài">
@@ -299,10 +296,55 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
               <p>{data.problem.prompt}</p>
               <img src={data.problem.imageUrl} alt={'Hình minh họa đề bài: ' + data.problem.imageFileName} />
             </div>
-            <div className="real-world-question-actions">
-              {viewerRole === 'student' && <button ref={answerButtonRef} type="button" className="real-world-primary" onClick={() => { setError(null); setEditingSubmissionId(null); setAnswer(answerDrafts.current[data.problem!.id] ?? ''); setAnswerFile(null); setRemoveFile(false); setAnswerOpen(true) }}>Trả lời</button>}
-              {data.submissions.length > 0 && <span>Em đã nộp {data.submissions.length} bài cho đề này.</span>}
-            </div>
+            {viewerRole === 'student' && <section className="real-world-answer-section" aria-labelledby="real-world-answer-title">
+              {!answerOpen ? <button id="real-world-answer-title" type="button" className="real-world-primary" aria-expanded="false" aria-controls="real-world-answer-form" disabled={!canAnswer} onClick={() => { setError(null); setAnswerOpen(true); requestAnimationFrame(() => answerRef.current?.focus()) }}>Trả lời</button> : <>
+              <div className="real-world-answer-heading"><h3 id="real-world-answer-title">{editingSubmissionId ? 'Chỉnh sửa bài làm' : 'Trả lời'}</h3><button type="button" className="real-world-answer-collapse" disabled={busy} onClick={() => { setAnswerOpen(false); setEditingSubmissionId(null); setAnswer(answerDrafts.current[data.problem!.id] ?? ''); setAnswerFile(null); setRemoveFile(false) }}>Thu gọn</button></div>
+              <form id="real-world-answer-form" className="real-world-answer-form" onSubmit={(event) => {
+                event.preventDefault()
+                if (!canAnswer) return
+                const form = new FormData()
+                form.set('answerText', answer)
+                form.set('problemId', data.problem!.id)
+                if (editingSubmissionId) form.set('submissionId', editingSubmissionId)
+                if (assignmentId) form.set('assignmentId', assignmentId)
+                if (removeFile) form.set('removeFile', 'true')
+                void save(form, editingSubmissionId ? 'Đã cập nhật bài làm.' : 'Đã nộp bài làm mới.')
+              }}>
+                <div className="real-world-math-toolbar" role="toolbar" aria-label="Ký hiệu toán học cấp 1 và cấp 2">
+                  <div>{MATH_SYMBOLS.map((symbol) => <button key={symbol.label} type="button" title={'Chèn ' + symbol.label} aria-label={'Chèn ' + symbol.label} disabled={!canAnswer || busy} onClick={() => insertSymbol(symbol.insert)}>{symbol.label}</button>)}</div>
+                </div>
+                <textarea ref={answerRef} id="real-world-answer" aria-label="Bài làm của em" value={answer} onChange={(event) => { setAnswer(event.target.value); if (data.problem && !editingSubmissionId) answerDrafts.current[data.problem.id] = event.target.value }} rows={9} maxLength={12000} disabled={!canAnswer || busy} placeholder="Viết cách giải, phép tính và kết luận của em tại đây..." />
+                <div className="real-world-answer-actions">
+                  <label className={'real-world-file-picker' + (canAnswer && !busy ? '' : ' is-disabled')}>Chèn ảnh, video hoặc PDF<input ref={answerFileRef} type="file" accept="image/*,video/mp4,application/pdf" disabled={!canAnswer || busy} onChange={(event) => {
+                    const file = event.target.files?.[0] ?? null
+                    if (file && (!ANSWER_FILE_TYPES.includes(file.type) || file.size > (file.type === 'video/mp4' ? MAX_VIDEO_FILE_BYTES : MAX_ANSWER_FILE_BYTES))) {
+                      setAnswerFile(null)
+                      setError('Ảnh JPG, PNG, WebP, GIF, AVIF, BMP hoặc PDF tối đa 10 MB; video MP4 tối đa 50 MB.')
+                      event.target.value = ''
+                      return
+                    }
+                    setError(null)
+                    setAnswerFile(file)
+                    if (file) setRemoveFile(false)
+                  }} /></label>
+                  {answerFile && <span>{answerFile.name}</span>}
+                  {!answerFile && existingFile && <span>Tệp hiện tại: <a href={editingSubmission?.fileUrl ?? '#'} target="_blank" rel="noreferrer">{existingFile}</a> <button type="button" disabled={busy} onClick={() => setRemoveFile(true)}>Bỏ tệp</button></span>}
+                  {removeFile && <button type="button" disabled={busy} onClick={() => setRemoveFile(false)}>Giữ tệp đã nộp</button>}
+                </div>
+                <p className="real-world-file-note">Ảnh JPG, PNG, WebP, GIF, AVIF, BMP hoặc PDF tối đa 10 MB; video MP4 tối đa 50 MB.</p>
+                <div className="real-world-submit-row">
+                  {editingSubmission && <small>Đã nộp lúc {formatMoment(editingSubmission.submittedAt)}</small>}
+                  <div>{editingSubmissionId && <button type="button" className="real-world-answer-cancel" disabled={busy} onClick={() => {
+                    setEditingSubmissionId(null)
+                    setAnswer(answerDrafts.current[data.problem!.id] ?? '')
+                    setAnswerFile(null)
+                    if (answerFileRef.current) answerFileRef.current.value = ''
+                    setRemoveFile(false)
+                    setError(null)
+                  }}>Hủy sửa</button>}<button className="real-world-primary" type="submit" disabled={!canAnswer || busy || (!answer.trim() && !answerFile && (!existingFile || removeFile))}>{busy ? 'Đang nộp...' : editingSubmissionId ? 'Lưu thay đổi' : 'Nộp bài'}</button></div>
+                </div>
+              </form></>}
+            </section>}
             {isTeacher && <details className="real-world-editor-details">
               <summary>Chỉnh sửa đề này</summary>
               {teacherForm}
@@ -314,7 +356,7 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
 
       <aside className="real-world-block real-world-discussion" aria-label="Trao đổi về bài làm">
         <header className="real-world-discussion-header">
-          <div><h3>{viewerRole === 'teacher' ? 'Trao đổi bài làm' : 'Trao đổi với giáo viên'}</h3><p>Bình luận theo từng bài làm của đề đang chọn.</p></div>
+          <div><h3>{viewerRole === 'teacher' ? 'Trao đổi bài làm' : 'Trao đổi với giáo viên'}</h3></div>
           <span>{data?.responses.length ?? 0} bài làm</span>
         </header>
         {data?.problem && !creatingProblem ? data.responses.length ? <div className="real-world-responses">
@@ -325,15 +367,17 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
               {response.studentId === data.viewerId && <details className="real-world-response-menu"><summary aria-label="Tuỳ chọn bài làm">···</summary><div><button type="button" disabled={busy} onClick={(event) => {
                 event.currentTarget.closest('details')?.removeAttribute('open')
                 setEditingSubmissionId(response.id)
+                setAnswerOpen(true)
                 setAnswer(response.answerText)
                 setAnswerFile(null)
+                if (answerFileRef.current) answerFileRef.current.value = ''
                 setRemoveFile(false)
                 setError(null)
-                setAnswerOpen(true)
+                requestAnimationFrame(() => answerRef.current?.focus())
               }}>Chỉnh sửa</button><button type="button" className="is-danger" disabled={busy} onClick={() => void deleteAnswer(response.id)}>Xoá bài làm</button></div></details>}
             </header>
             {response.answerText && <p className="real-world-response-text">{response.answerText}</p>}
-            {response.fileUrl && response.fileMimeType?.startsWith('image/') && <button type="button" className="real-world-response-image" aria-label={'Xem lớn hình bài làm của ' + response.studentName} onClick={() => { setZoomedMedia({ url: response.fileUrl!, name: response.fileName ?? 'Hình bài làm', kind: 'image' }); setMediaScale(1) }}><img src={response.fileUrl} alt={response.fileName ?? 'Hình bài làm'} loading="lazy" /></button>}
+            {response.fileUrl && response.fileMimeType?.startsWith('image/') && <ResponseImage key={response.fileUrl} url={response.fileUrl} name={response.fileName ?? 'Hình bài làm'} onZoom={() => { setZoomedMedia({ url: response.fileUrl!, name: response.fileName ?? 'Hình bài làm', kind: 'image' }); setMediaScale(1) }} />}
             {response.fileUrl && response.fileMimeType === 'video/mp4' && <div className="real-world-response-video"><video src={response.fileUrl} controls playsInline preload="metadata" aria-label={response.fileName ?? 'Video bài làm'} /><button type="button" onClick={(event) => { const video = event.currentTarget.previousElementSibling; if (video instanceof HTMLVideoElement) video.pause(); setZoomedMedia({ url: response.fileUrl!, name: response.fileName ?? 'Video bài làm', kind: 'video' }) }}>Xem video lớn</button></div>}
             {response.fileUrl && response.fileMimeType === 'application/pdf' && <a className="real-world-response-file" href={response.fileUrl} target="_blank" rel="noreferrer">Mở bài làm PDF: {response.fileName}</a>}
             {response.fileUrl && !response.fileMimeType && <a className="real-world-response-file" href={response.fileUrl} target="_blank" rel="noreferrer">Mở tệp bài làm: {response.fileName}</a>}
@@ -350,65 +394,6 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
       </aside>
     </div>
 
-    {answerOpen && createPortal(<div className="real-world-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setAnswerOpen(false) }}>
-      <section ref={answerModalRef} className="real-world-answer-modal" role="dialog" aria-modal="true" aria-labelledby="real-world-answer-title" onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          event.stopPropagation()
-          if (!busy) setAnswerOpen(false)
-        }
-        if (event.key !== 'Tab') return
-        const focusable = Array.from(answerModalRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), a[href]') ?? []).filter((element) => element.getClientRects().length > 0)
-        const first = focusable[0]
-        const last = focusable[focusable.length - 1]
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
-      }}>
-        <header className="real-world-modal-header">
-          <div><span>Bài làm của em</span><h2 id="real-world-answer-title">{editingSubmissionId ? 'Chỉnh sửa' : 'Trả lời'} {data?.problems.findIndex((item) => item.id === data.problem?.id) !== -1 ? 'Đề ' + ((data?.problems.findIndex((item) => item.id === data.problem?.id) ?? 0) + 1) : ''}</h2></div>
-          <button type="button" aria-label="Đóng ô trả lời" disabled={busy} onClick={() => setAnswerOpen(false)}>×</button>
-        </header>
-        <p className="real-world-answer-guidance">{editingSubmissionId ? 'Em có thể sửa lời giải hoặc thay ảnh, video, PDF của bài này.' : 'Em có thể gõ lời giải hoặc gửi ảnh, video, PDF. Mỗi lần trả lời mới sẽ thành một bài làm riêng.'}</p>
-        {error && <p className="real-world-error" role="alert">{error}</p>}
-        <form className="real-world-answer-form" onSubmit={(event) => {
-          event.preventDefault()
-          if (!canAnswer) return
-          const form = new FormData()
-          form.set('answerText', answer)
-          if (data?.problem) form.set('problemId', data.problem.id)
-          if (editingSubmissionId) form.set('submissionId', editingSubmissionId)
-          if (assignmentId) form.set('assignmentId', assignmentId)
-          if (removeFile) form.set('removeFile', 'true')
-          void save(form, editingSubmissionId ? 'Đã cập nhật bài làm.' : 'Đã nộp bài làm mới.', true)
-        }}>
-          <div className="real-world-math-toolbar" role="toolbar" aria-label="Ký hiệu toán học cấp 1 và cấp 2">
-            <div>{MATH_SYMBOLS.map((symbol) => <button key={symbol.label} type="button" title={'Chèn ' + symbol.label} aria-label={'Chèn ' + symbol.label} disabled={!canAnswer || busy} onClick={() => insertSymbol(symbol.insert)}>{symbol.label}</button>)}</div>
-          </div>
-          <textarea ref={answerRef} id="real-world-answer" aria-label="Bài làm của em" value={answer} onChange={(event) => { setAnswer(event.target.value); if (data?.problem && !editingSubmissionId) answerDrafts.current[data.problem.id] = event.target.value }} rows={9} maxLength={12000} disabled={!canAnswer || busy} placeholder="Viết cách giải, phép tính và kết luận của em tại đây..." />
-          <div className="real-world-answer-actions">
-            <label className={'real-world-file-picker' + (canAnswer && !busy ? '' : ' is-disabled')}>Chèn ảnh, video hoặc PDF<input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,application/pdf" disabled={!canAnswer || busy} onChange={(event) => {
-              const file = event.target.files?.[0] ?? null
-              if (file && (!ANSWER_FILE_TYPES.includes(file.type) || file.size > (file.type === 'video/mp4' ? MAX_VIDEO_FILE_BYTES : MAX_ANSWER_FILE_BYTES))) {
-                setAnswerFile(null)
-                setError('Bài làm nhận ảnh/PDF tối đa 10 MB hoặc video MP4 tối đa 50 MB.')
-                event.target.value = ''
-                return
-              }
-              setError(null)
-              setAnswerFile(file)
-              if (file) setRemoveFile(false)
-            }} /></label>
-            {answerFile && <span>{answerFile.name}</span>}
-            {!answerFile && existingFile && <span>Tệp hiện tại: <a href={editingSubmission?.fileUrl ?? '#'} target="_blank" rel="noreferrer">{existingFile}</a> <button type="button" disabled={busy} onClick={() => setRemoveFile(true)}>Bỏ tệp</button></span>}
-            {removeFile && <button type="button" disabled={busy} onClick={() => setRemoveFile(false)}>Giữ tệp đã nộp</button>}
-          </div>
-          <p className="real-world-file-note">Ảnh/PDF tối đa 10 MB; video MP4 tối đa 50 MB.</p>
-          <div className="real-world-submit-row">
-            {editingSubmission && <small>Đã nộp lúc {formatMoment(editingSubmission.submittedAt)}</small>}
-            <div><button type="button" className="real-world-modal-cancel" disabled={busy} onClick={() => setAnswerOpen(false)}>Hủy</button><button className="real-world-primary" type="submit" disabled={!canAnswer || busy || (!answer.trim() && !answerFile && (!existingFile || removeFile))}>{busy ? 'Đang nộp...' : editingSubmissionId ? 'Lưu thay đổi' : 'Nộp bài'}</button></div>
-          </div>
-        </form>
-      </section>
-    </div>, document.body)}
     {zoomedMedia && createPortal(<div className="real-world-media-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setZoomedMedia(null) }}>
       <section className="real-world-media-dialog" role="dialog" aria-modal="true" aria-label={'Xem lớn ' + zoomedMedia.name}>
         <header><strong>{zoomedMedia.name}</strong><div>{zoomedMedia.kind === 'image' && <><button type="button" aria-label="Thu nhỏ hình" disabled={mediaScale <= .5} onClick={() => setMediaScale((scale) => Math.max(.5, scale - .25))}>−</button><span>{Math.round(mediaScale * 100)}%</span><button type="button" aria-label="Phóng to hình" disabled={mediaScale >= 3} onClick={() => setMediaScale((scale) => Math.min(3, scale + .25))}>+</button></>}<button type="button" aria-label="Đóng hình phóng to" onClick={() => setZoomedMedia(null)}>×</button></div></header>

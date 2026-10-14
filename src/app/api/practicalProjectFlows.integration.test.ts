@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createClient, type Client } from '@libsql/client'
@@ -35,6 +35,7 @@ const ids = {
   otherStudent: crypto.randomUUID(),
 }
 const originalAuthSecret = process.env.AUTH_SECRET
+const originalMediaDirectory = process.env.LOCAL_MEDIA_DIR
 
 function request(url: string, body?: unknown, method = 'POST') {
   return new Request(url, {
@@ -48,6 +49,7 @@ describe('practical project submission flows', () => {
   beforeAll(async () => {
     process.env.AUTH_SECRET = 'practical-project-test-secret-with-at-least-32-characters'
     testDirectory = await mkdtemp(join(tmpdir(), 'mai-practical-project-'))
+    process.env.LOCAL_MEDIA_DIR = join(testDirectory, 'media')
     client = createClient({ url: `file:${join(testDirectory, 'flows.db')}` })
     database = drizzle(client, { schema })
     await migrate(database, { migrationsFolder: './drizzle' })
@@ -77,6 +79,8 @@ describe('practical project submission flows', () => {
     await rm(testDirectory, { recursive: true, force: true }).catch(() => undefined)
     if (originalAuthSecret === undefined) delete process.env.AUTH_SECRET
     else process.env.AUTH_SECRET = originalAuthSecret
+    if (originalMediaDirectory === undefined) delete process.env.LOCAL_MEDIA_DIR
+    else process.env.LOCAL_MEDIA_DIR = originalMediaDirectory
   })
 
   it('protects private media, supports redo, stale-action conflicts, and failed-upload retention', async () => {
@@ -127,6 +131,12 @@ describe('practical project submission flows', () => {
     }
 
     const first = await uploadAndFinalize('initial')
+    const firstDetail = await detailRoute.GET(request(`http://test/api/practical/submissions/${first.submissionId}`, undefined, 'GET'), { params: Promise.resolve({ submissionId: first.submissionId }) })
+    const firstData = await firstDetail.json() as { assets: Array<{ url: string; expiresAt: number }> }
+    expect(firstData.assets[0]?.expiresAt).toBeGreaterThan(Math.floor(Date.now() / 1000) + 50 * 60)
+    const inlineImage = await uploadRoute.GET(new Request(new URL(firstData.assets[0]!.url, 'http://test')))
+    expect(inlineImage.headers.get('content-type')).toBe('image/jpeg')
+    expect(new Uint8Array(await inlineImage.arrayBuffer())).toEqual(fileBytes)
 
     const secondPost = await uploadAndFinalize('initial')
     expect(secondPost.submissionId).not.toBe(first.submissionId)
@@ -147,6 +157,36 @@ describe('practical project submission flows', () => {
 
     const commentResponse = await commentRoute.POST(request(`http://test/api/practical/submissions/${first.submissionId}/comments`, { attemptId: first.attemptId, body: 'Em đã đo lại đủ ba kích thước.' }), { params: Promise.resolve({ submissionId: first.submissionId }) })
     expect(commentResponse.status).toBe(201)
+    const imageComment = new FormData()
+    imageComment.set('attemptId', first.attemptId)
+    imageComment.set('body', '')
+    imageComment.set('media', new Blob([fileBytes], { type: 'image/jpeg' }), 'comment.jpg')
+    const imageCommentResponse = await commentRoute.POST(new Request(`http://test/api/practical/submissions/${first.submissionId}/comments`, { method: 'POST', body: imageComment }), { params: Promise.resolve({ submissionId: first.submissionId }) })
+    expect(imageCommentResponse.status).toBe(201)
+    const commentDetailResponse = await detailRoute.GET(request(`http://test/api/practical/submissions/${first.submissionId}`, undefined, 'GET'), { params: Promise.resolve({ submissionId: first.submissionId }) })
+    const commentDetail = await commentDetailResponse.json() as { comments: Array<{ media: { kind: string; url: string } | null }> }
+    const attachedImage = commentDetail.comments.find((item) => item.media?.kind === 'image')?.media
+    expect(attachedImage).toBeDefined()
+    const viewedCommentImage = await uploadRoute.GET(new Request(new URL(attachedImage!.url, 'http://test')))
+    expect(new Uint8Array(await viewedCommentImage.arrayBuffer())).toEqual(fileBytes)
+    const commentVideoBytes = new Uint8Array(await readFile(join(process.cwd(), 'src/modules/practical-project/fixtures/one-second.mp4')))
+    const videoComment = new FormData()
+    videoComment.set('attemptId', first.attemptId)
+    videoComment.set('body', 'Video sản phẩm')
+    videoComment.set('media', new Blob([commentVideoBytes], { type: 'video/mp4' }), 'comment.mp4')
+    expect((await commentRoute.POST(new Request(`http://test/api/practical/submissions/${first.submissionId}/comments`, { method: 'POST', body: videoComment }), { params: Promise.resolve({ submissionId: first.submissionId }) })).status).toBe(201)
+    const videoCommentDetail = await detailRoute.GET(request(`http://test/api/practical/submissions/${first.submissionId}`, undefined, 'GET'), { params: Promise.resolve({ submissionId: first.submissionId }) })
+    const videoComments = (await videoCommentDetail.json() as { comments: Array<{ media: { kind: string; url: string } | null }> }).comments
+    const attachedVideo = videoComments.find((item) => item.media?.kind === 'video')?.media
+    expect(attachedVideo).toBeDefined()
+    const viewedCommentVideo = await uploadRoute.GET(new Request(new URL(attachedVideo!.url, 'http://test'), { headers: { Range: 'bytes=0-31' } }))
+    expect(viewedCommentVideo.status).toBe(206)
+    expect(new Uint8Array(await viewedCommentVideo.arrayBuffer())).toEqual(commentVideoBytes.slice(0, 32))
+    const invalidComment = new FormData()
+    invalidComment.set('attemptId', first.attemptId)
+    invalidComment.set('body', '')
+    invalidComment.set('media', new Blob([new Uint8Array([1, 2, 3])], { type: 'image/jpeg' }), 'fake.jpg')
+    expect((await commentRoute.POST(new Request(`http://test/api/practical/submissions/${first.submissionId}/comments`, { method: 'POST', body: invalidComment }), { params: Promise.resolve({ submissionId: first.submissionId }) })).status).toBe(400)
     expect((await database.select({ status: schema.practicalSubmissions.status }).from(schema.practicalSubmissions).where(eq(schema.practicalSubmissions.id, first.submissionId)))[0]?.status).toBe('submitted')
 
     state.sessionCookie = session(ids.otherStudent, 'Học sinh Bình', 'student.binh.practical', 'student')
@@ -223,12 +263,58 @@ describe('practical project submission flows', () => {
     expect((await uploadRoute.PUT(new Request(secondMediaEditUploadUrl, { method: 'PUT', headers: secondMediaEdit.uploadIntents[0]!.headers, body: fileBytes }))).status).toBe(204)
     expect((await finalizeRoute.POST(request(`http://test/api/practical/submission-attempts/${secondMediaEdit.attemptId}/finalize`), { params: Promise.resolve({ attemptId: secondMediaEdit.attemptId }) })).status).toBe(200)
     const finalEditedDetail = await detailRoute.GET(request(`http://test/api/practical/submissions/${secondPost.submissionId}`, undefined, 'GET'), { params: Promise.resolve({ submissionId: secondPost.submissionId }) })
-    const finalEditedData = await finalEditedDetail.json() as { comments: Array<{ body: string }> }
+    const finalEditedData = await finalEditedDetail.json() as { attempts: Array<{ id: string }>; comments: Array<{ body: string }> }
     expect(finalEditedData.comments.some((comment) => comment.body === 'Em thích ý tưởng này.')).toBe(true)
+    const deleteCommentMedia = new FormData()
+    deleteCommentMedia.set('attemptId', finalEditedData.attempts[0]!.id)
+    deleteCommentMedia.set('body', '')
+    deleteCommentMedia.set('media', new Blob([fileBytes], { type: 'image/jpeg' }), 'before-delete.jpg')
+    expect((await commentRoute.POST(new Request(`http://test/api/practical/submissions/${secondPost.submissionId}/comments`, { method: 'POST', body: deleteCommentMedia }), { params: Promise.resolve({ submissionId: secondPost.submissionId }) })).status).toBe(201)
     const deleteResponse = await detailRoute.DELETE(request(`http://test/api/practical/submissions/${secondPost.submissionId}`, undefined, 'DELETE'), { params: Promise.resolve({ submissionId: secondPost.submissionId }) })
     expect(deleteResponse.status).toBe(200)
+    const deletedCommentMedia = await database.select().from(schema.objectStorageDeletionOutbox)
+      .where(eq(schema.objectStorageDeletionOutbox.reason, 'student_post_delete'))
+    expect(deletedCommentMedia.some((item) => item.objectKey.startsWith(`practical/comments/${secondPost.submissionId}/`) && item.status === 'completed')).toBe(true)
     const remainingStudentLesson = await practicalLessonRoute.GET(new Request('http://test/api/practical/lessons/cube'), { params: Promise.resolve({ lessonKey: 'cube' }) })
     const remainingLessonData = await remainingStudentLesson.json() as { activities: Array<{ activityKey: string; submissions: Array<{ id: string }> }> }
     expect(remainingLessonData.activities.find((activity) => activity.activityKey === 'creative_build')?.submissions.map((post) => post.id)).toEqual([first.submissionId, otherStudentPost.submissionId])
+
+    state.sessionCookie = otherStudentSession
+    const videoBytes = new Uint8Array(await readFile(join(process.cwd(), 'src/modules/practical-project/fixtures/one-second.mp4')))
+    const videoPost = await submissionRoute.POST(request('http://test/api/practical/submissions', {
+      ...payload,
+      assets: [{ name: 'demo.mp4', mimeType: 'video/mp4', byteSize: videoBytes.length, durationSeconds: 1 }],
+    }))
+    expect(videoPost.status).toBe(201)
+    const preparedVideo = await videoPost.json() as { submissionId: string; attemptId: string; uploadIntents: Array<{ url: string; headers: Record<string, string> }> }
+    expect((await uploadRoute.PUT(new Request(new URL(preparedVideo.uploadIntents[0]!.url, 'http://test'), {
+      method: 'PUT', headers: preparedVideo.uploadIntents[0]!.headers, body: videoBytes,
+    }))).status).toBe(204)
+    expect((await finalizeRoute.POST(request(`http://test/api/practical/submission-attempts/${preparedVideo.attemptId}/finalize`), { params: Promise.resolve({ attemptId: preparedVideo.attemptId }) })).status).toBe(200)
+    const videoDetail = await detailRoute.GET(request(`http://test/api/practical/submissions/${preparedVideo.submissionId}`, undefined, 'GET'), { params: Promise.resolve({ submissionId: preparedVideo.submissionId }) })
+    const videoData = await videoDetail.json() as { assets: Array<{ kind: string; url: string }> }
+    expect(videoData.assets[0]?.kind).toBe('video')
+    const videoRange = await uploadRoute.GET(new Request(new URL(videoData.assets[0]!.url, 'http://test'), { headers: { Range: 'bytes=0-31' } }))
+    expect(videoRange.status).toBe(206)
+    expect(videoRange.headers.get('content-type')).toBe('video/mp4')
+    expect(new Uint8Array(await videoRange.arrayBuffer())).toEqual(videoBytes.slice(0, 32))
+
+    const gifBytes = new Uint8Array(Buffer.from('R0lGODlhAQABAAD/ACwAAAAAAQABAAACAUwAOw==', 'base64'))
+    const gifPost = await submissionRoute.POST(request('http://test/api/practical/submissions', {
+      ...payload,
+      assets: [{ name: 'demo.gif', mimeType: 'image/gif', byteSize: gifBytes.length, durationSeconds: null }],
+    }))
+    expect(gifPost.status).toBe(201)
+    const preparedGif = await gifPost.json() as { submissionId: string; attemptId: string; uploadIntents: Array<{ url: string; headers: Record<string, string> }> }
+    expect((await uploadRoute.PUT(new Request(new URL(preparedGif.uploadIntents[0]!.url, 'http://test'), {
+      method: 'PUT', headers: preparedGif.uploadIntents[0]!.headers, body: gifBytes,
+    }))).status).toBe(204)
+    expect((await finalizeRoute.POST(request(`http://test/api/practical/submission-attempts/${preparedGif.attemptId}/finalize`), { params: Promise.resolve({ attemptId: preparedGif.attemptId }) })).status).toBe(200)
+    const gifDetail = await detailRoute.GET(request(`http://test/api/practical/submissions/${preparedGif.submissionId}`, undefined, 'GET'), { params: Promise.resolve({ submissionId: preparedGif.submissionId }) })
+    const gifData = await gifDetail.json() as { assets: Array<{ kind: string; url: string }> }
+    expect(gifData.assets[0]?.kind).toBe('image')
+    const inlineGif = await uploadRoute.GET(new Request(new URL(gifData.assets[0]!.url, 'http://test')))
+    expect(inlineGif.headers.get('content-type')).toBe('image/gif')
+    expect(new Uint8Array(await inlineGif.arrayBuffer())).toEqual(gifBytes)
   })
 })
