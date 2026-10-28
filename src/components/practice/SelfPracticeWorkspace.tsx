@@ -5,7 +5,7 @@ import { LessonShapeGlyph } from '@/components/dashboard/LessonShapeGlyph'
 import { PracticePanel } from '@/components/geo-ai/educational/PracticePanel'
 import { useStudentSession } from '@/components/student/StudentChrome'
 import type { CoreLessonKey, LessonBand } from '@/modules/curriculum/domain/lesson'
-import type { PracticeTopicCode, QuestionDifficulty } from '@/modules/assessment/domain/question'
+import type { PracticeTopicCode, QuestionDifficulty, TeacherQuestionCategory, TeacherQuestionLevel } from '@/modules/assessment/domain/question'
 import { abandonPracticeSession, loadPracticeCatalog, type PracticeCatalog } from './practiceApi'
 
 function formatDate(timestamp: number) {
@@ -32,15 +32,27 @@ const PRACTICE_TOPICS: Array<{ value: PracticeTopicCode | 'all'; label: string; 
 const PRACTICE_DIFFICULTIES: Array<{ value: QuestionDifficulty | 'balanced'; label: string }> = [
   { value: 'balanced', label: 'Cân bằng' }, { value: 'easy', label: 'Dễ' }, { value: 'medium', label: 'Trung bình' }, { value: 'hard', label: 'Khó' },
 ]
+const TEACHER_LEVELS: Array<{ value: TeacherQuestionLevel | 'all'; label: string }> = [
+  { value: 'all', label: 'Mọi loại' }, { value: 'nhận biết', label: 'Nhận biết' },
+  { value: 'thông hiểu', label: 'Thông hiểu' }, { value: 'vận dụng', label: 'Vận dụng' },
+]
+const TEACHER_CATEGORIES: Array<{ value: TeacherQuestionCategory | 'all'; label: string }> = [
+  { value: 'all', label: 'Mọi dạng' }, { value: 'elements', label: 'Yếu tố cơ bản' },
+  { value: 'surface_area', label: 'Diện tích' }, { value: 'volume', label: 'Thể tích' },
+]
 
 export function SelfPracticeWorkspace({
   selectedLesson,
   selectedTopic,
   selectedDifficulty,
+  selectedLevel,
+  selectedCategory,
 }: {
   selectedLesson: CoreLessonKey | null
   selectedTopic: PracticeTopicCode | null
   selectedDifficulty: QuestionDifficulty | null
+  selectedLevel: TeacherQuestionLevel | null
+  selectedCategory: TeacherQuestionCategory | null
 }) {
   const session = useStudentSession()
   const [catalog, setCatalog] = useState<PracticeCatalog | null>(null)
@@ -51,6 +63,29 @@ export function SelfPracticeWorkspace({
   const [busy, setBusy] = useState(false)
   const [practiceTopic, setPracticeTopic] = useState<PracticeTopicCode | 'all'>(selectedTopic ?? 'all')
   const [practiceDifficulty, setPracticeDifficulty] = useState<QuestionDifficulty | 'balanced'>(selectedDifficulty ?? 'balanced')
+  const [teacherLevel, setTeacherLevel] = useState<TeacherQuestionLevel | 'all'>(selectedLevel ?? 'all')
+  const [teacherCategory, setTeacherCategory] = useState<TeacherQuestionCategory | 'all'>(selectedCategory ?? 'all')
+
+  function practiceUrl(lessonKey: CoreLessonKey) {
+    const params = new URLSearchParams({ lesson: lessonKey })
+    if (practiceTopic !== 'all') params.set('topic', practiceTopic)
+    if (practiceDifficulty !== 'balanced') params.set('difficulty', practiceDifficulty)
+    if (teacherLevel !== 'all') params.set('level', teacherLevel)
+    if (teacherCategory !== 'all') params.set('category', teacherCategory)
+    return `/practice?${params.toString()}`
+  }
+
+  function resumeUrl(active: NonNullable<PracticeCatalog['activeSession']>) {
+    const [, shapeKey, topic, difficulty, level, category] = active.assessmentUnitKey?.split(':') ?? []
+    const params = new URLSearchParams({ lesson: active.shapeKey })
+    if (shapeKey === active.shapeKey) {
+      if (topic && topic !== 'all') params.set('topic', topic)
+      if (difficulty && difficulty !== 'balanced') params.set('difficulty', difficulty)
+      if (level && level !== 'all') params.set('level', level)
+      if (category && category !== 'all') params.set('category', category)
+    }
+    return `/practice?${params.toString()}`
+  }
 
   async function loadCatalog() {
     setLoading(true)
@@ -75,15 +110,14 @@ export function SelfPracticeWorkspace({
   const visibleLessons = catalog?.lessons.filter((lesson) => lesson.band === activeBand) ?? []
 
   async function startLesson(lessonKey: CoreLessonKey) {
-    const desiredUnitKey = `self_practice:${lessonKey}:${practiceTopic === 'all' ? 'all' : practiceTopic}:${practiceDifficulty === 'balanced' ? 'balanced' : practiceDifficulty}`
+    const baseUnitKey = `self_practice:${lessonKey}:${practiceTopic === 'all' ? 'all' : practiceTopic}:${practiceDifficulty === 'balanced' ? 'balanced' : practiceDifficulty}`
+    const desiredUnitKey = teacherLevel !== 'all' || teacherCategory !== 'all'
+      ? `${baseUnitKey}:${teacherLevel}:${teacherCategory}` : baseUnitKey
     if (catalog?.activeSession && catalog.activeSession.assessmentUnitKey !== desiredUnitKey) {
       setPendingLesson(lessonKey)
       return
     }
-    const params = new URLSearchParams({ lesson: lessonKey })
-    if (practiceTopic !== 'all') params.set('topic', practiceTopic)
-    if (practiceDifficulty !== 'balanced') params.set('difficulty', practiceDifficulty)
-    window.location.assign(`/practice?${params.toString()}`)
+    window.location.assign(practiceUrl(lessonKey))
   }
 
   async function replaceActiveSession() {
@@ -92,10 +126,7 @@ export function SelfPracticeWorkspace({
     setError(null)
     try {
       await abandonPracticeSession(catalog.activeSession.id)
-      const params = new URLSearchParams({ lesson: pendingLesson })
-      if (practiceTopic !== 'all') params.set('topic', practiceTopic)
-      if (practiceDifficulty !== 'balanced') params.set('difficulty', practiceDifficulty)
-      window.location.assign(`/practice?${params.toString()}`)
+      window.location.assign(practiceUrl(pendingLesson))
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Chưa thể tạo lượt mới.')
       setPendingLesson(null)
@@ -111,6 +142,8 @@ export function SelfPracticeWorkspace({
           source="self_practice"
           practiceTopicCode={selectedTopic ?? undefined}
           practiceDifficulty={selectedDifficulty ?? undefined}
+          teacherLevel={selectedLevel ?? undefined}
+          teacherCategory={selectedCategory ?? undefined}
           onClose={() => window.location.assign('/practice')}
         />
       </main>
@@ -123,7 +156,7 @@ export function SelfPracticeWorkspace({
         <div>
           <span>Tự luyện theo nhịp của em</span>
           <h1>Em muốn ôn hình nào hôm nay?</h1>
-          <p>Mỗi lượt 10 câu, không giới hạn thời gian. Bài đang làm được tự động lưu.</p>
+          <p>Mỗi lượt tối đa 10 câu đã duyệt, không giới hạn thời gian. Bài đang làm được tự động lưu.</p>
         </div>
         <div className="self-practice-hero-orbit" aria-hidden="true"><i /><i /><i /><span>10</span></div>
       </section>
@@ -134,8 +167,8 @@ export function SelfPracticeWorkspace({
       {!loading && catalog && <>
         {catalog.activeSession && <section className="self-practice-resume">
           <div className="self-practice-resume-glyph"><LessonShapeGlyph lessonKey={catalog.activeSession.shapeKey} /></div>
-          <div><span>Lượt đang làm</span><h2>{lessonsByKey.get(catalog.activeSession.shapeKey)?.title ?? catalog.activeSession.shapeKey}</h2><p>Đã trả lời {catalog.activeSession.answeredCount}/10 câu · lưu lúc {formatDate(catalog.activeSession.updatedAt)}</p></div>
-          <button type="button" onClick={() => void startLesson(catalog.activeSession!.shapeKey)}>Tiếp tục <span aria-hidden="true">→</span></button>
+          <div><span>Lượt đang làm</span><h2>{lessonsByKey.get(catalog.activeSession.shapeKey)?.title ?? catalog.activeSession.shapeKey}</h2><p>Đã trả lời {catalog.activeSession.answeredCount}/{catalog.activeSession.questionCount} câu · lưu lúc {formatDate(catalog.activeSession.updatedAt)}</p></div>
+          <button type="button" onClick={() => window.location.assign(resumeUrl(catalog.activeSession!))}>Tiếp tục <span aria-hidden="true">→</span></button>
         </section>}
 
         <section className="self-practice-focus" aria-labelledby="practice-focus-title">
@@ -146,7 +179,14 @@ export function SelfPracticeWorkspace({
           <div className="self-practice-focus-level" role="group" aria-label="Chọn mức độ">
             <span>Mức ưu tiên</span>{PRACTICE_DIFFICULTIES.map((difficulty) => <button key={difficulty.value} type="button" className={practiceDifficulty === difficulty.value ? 'is-active' : ''} aria-pressed={practiceDifficulty === difficulty.value} onClick={() => setPracticeDifficulty(difficulty.value)}>{difficulty.label}</button>)}
           </div>
-          {practiceTopic !== 'all' && practiceDifficulty !== 'balanced' && <p className="self-practice-focus-note">Nếu nhóm kiến thức chưa đủ 10 câu ở mức này, đề sẽ bổ sung mức gần nhất nhưng vẫn giữ đúng nhóm em chọn.</p>}
+          <div className="self-practice-focus-level" role="group" aria-label="Chọn loại câu hỏi">
+            <span>Loại câu</span>{TEACHER_LEVELS.map((level) => <button key={level.value} type="button" className={teacherLevel === level.value ? 'is-active' : ''} aria-pressed={teacherLevel === level.value} onClick={() => setTeacherLevel(level.value)}>{level.label}</button>)}
+          </div>
+          <div className="self-practice-focus-level" role="group" aria-label="Chọn dạng câu hỏi">
+            <span>Dạng câu</span>{TEACHER_CATEGORIES.map((category) => <button key={category.value} type="button" className={teacherCategory === category.value ? 'is-active' : ''} aria-pressed={teacherCategory === category.value} onClick={() => setTeacherCategory(category.value)}>{category.label}</button>)}
+          </div>
+          {(teacherLevel !== 'all' || teacherCategory !== 'all') && <p className="self-practice-focus-note">Bộ lọc loại/dạng hiện áp dụng cho câu Word đã duyệt; các nhóm khác sẽ mở dần khi có thêm câu.</p>}
+          {practiceTopic !== 'all' && <p className="self-practice-focus-note">Nếu nhóm này có dưới 10 câu đã duyệt, em sẽ luyện tất cả câu đang có theo thứ tự được trộn. Mức độ là ưu tiên; khi cần, đề bổ sung mức gần nhất trong cùng nhóm.</p>}
         </section>
 
         <section className="self-practice-catalog" aria-labelledby="practice-catalog-title">
@@ -161,14 +201,14 @@ export function SelfPracticeWorkspace({
               <div className="self-practice-lesson-glyph"><LessonShapeGlyph lessonKey={lesson.key} /></div>
               <div className="self-practice-lesson-copy"><span>Khối {gradeFromBand(lesson.band)}</span><h3>{lesson.title}</h3><p>{lesson.description}</p></div>
               <div className="self-practice-lesson-result"><strong>{lesson.practice.latestScore === null ? '—' : `${lesson.practice.latestScore}/${lesson.practice.latestTotal}`}</strong><small>{lesson.practice.attemptCount > 0 ? `${lesson.practice.attemptCount} lượt · cao nhất ${lesson.practice.bestScore10}/10` : 'Chưa tự luyện'}</small></div>
-              <button type="button" onClick={() => void startLesson(lesson.key)}>{catalog.activeSession?.shapeKey === lesson.key ? 'Tiếp tục' : 'Bắt đầu 10 câu'} <span aria-hidden="true">→</span></button>
+              <button type="button" onClick={() => void startLesson(lesson.key)}>{catalog.activeSession?.shapeKey === lesson.key ? 'Tiếp tục' : 'Bắt đầu luyện'} <span aria-hidden="true">→</span></button>
             </article>)}
           </div>
         </section>
 
         <section className="self-practice-history">
           <header><div><span>Gần đây</span><h2>Lịch sử tự luyện</h2></div><p>Mọi lượt được giữ trong hồ sơ học tập của em.</p></header>
-          {catalog.recentAttempts.length > 0 ? <ol>{catalog.recentAttempts.map((attempt, index) => <li key={attempt.id}><span>{String(index + 1).padStart(2, '0')}</span><div><strong>{lessonsByKey.get(attempt.shapeKey)?.title ?? attempt.shapeKey}</strong><small>{formatDate(attempt.createdAt)}</small></div><b>{attempt.score}/{attempt.total}</b></li>)}</ol> : <div className="self-practice-empty"><strong>Chưa có lượt tự luyện nào</strong><p>Chọn một chủ đề phía trên để bắt đầu bộ 10 câu đầu tiên.</p></div>}
+          {catalog.recentAttempts.length > 0 ? <ol>{catalog.recentAttempts.map((attempt, index) => <li key={attempt.id}><span>{String(index + 1).padStart(2, '0')}</span><div><strong>{lessonsByKey.get(attempt.shapeKey)?.title ?? attempt.shapeKey}</strong><small>{formatDate(attempt.createdAt)}</small></div><b>{attempt.score}/{attempt.total}</b></li>)}</ol> : <div className="self-practice-empty"><strong>Chưa có lượt tự luyện nào</strong><p>Chọn một chủ đề phía trên để bắt đầu luyện.</p></div>}
         </section>
       </>}
 

@@ -42,6 +42,7 @@ describe('assessment session snapshot', () => {
   it('creates stable reporting identities for each assessment context', () => {
     expect(assessmentUnitKey({ source: 'self_practice', shapeKey: 'cube' })).toBe('self_practice:cube:all:balanced')
     expect(assessmentUnitKey({ source: 'self_practice', shapeKey: 'cube', practiceTopicCode: 'formula', difficulty: 'medium' })).toBe('self_practice:cube:formula:medium')
+    expect(assessmentUnitKey({ source: 'self_practice', shapeKey: 'cube', teacherLevel: 'nhận biết', teacherCategory: 'elements' })).toBe('self_practice:cube:all:balanced:nhận biết:elements')
     expect(assessmentUnitKey({ source: 'classroom_exam', shapeKey: 'cube', classroomExamId: 'exam-1' })).toBe('classroom_exam:exam-1')
     expect(assessmentUnitKey({ source: 'lesson_practice', shapeKey: 'cube', assignmentId: 'assignment-1' })).toBe('assignment:assignment-1')
     expect(assessmentUnitKey({ source: 'teacher_exercise', shapeKey: 'cube', exerciseId: 'exercise-1' })).toBe('teacher_exercise:exercise-1')
@@ -60,5 +61,7 @@ describe('assessment session snapshot', () => {
       source: 'lesson_practice',
       exerciseId: '6be34aa5-07a7-4ea6-aa1e-f82fb3021633',
     }).success).toBe(false)
+    expect(assessmentSessionStartSchema.safeParse({ ...base, source: 'lesson_practice', teacherCategory: 'volume' }).success).toBe(false)
+    expect(assessmentSessionStartSchema.safeParse({ ...base, source: 'self_practice', teacherCategory: 'volume' }).success).toBe(true)
   })
 })

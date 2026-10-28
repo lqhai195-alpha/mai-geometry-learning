@@ -43,6 +43,7 @@
     "db:migrate": "tsx --env-file=.env.local scripts/migrate.ts",
     "db:seed": "tsx --env-file=.env.local scripts/seed-shapes.ts",
     "db:seed-question-bank": "tsx --env-file=.env.local scripts/seed-question-bank.ts",
+    "db:seed-approved-teacher-docx": "tsx --env-file=.env.local scripts/seed-approved-teacher-docx.ts",
     "question-bank:imagegen-manifest": "tsx scripts/write-question-bank-imagegen-manifest.ts",
     "question-bank:publish-images": "tsx scripts/publish-question-bank-images.ts",
     "db:seed-showcase": "tsx --env-file=.env.local scripts/seed-showcase-params.ts",

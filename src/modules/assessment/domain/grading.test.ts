@@ -3,6 +3,17 @@ import { gradeAssessment } from './grading'
 import { matchingAnswerFromPairs } from '@/lib/geo-ai/practice/matching'
 
 describe('gradeAssessment', () => {
+  it('reports the teacher source category for an incorrect reviewed question', () => {
+    const result = gradeAssessment([{
+      id: 'teacher-1', type: 'choice', topic: 'formulas', prompt: 'Diện tích?',
+      options: ['16 m²', '25 m²'], answer: '16 m²', sourceKind: 'teacher_docx',
+      practiceTopicCode: 'direct_calculation', answerSpec: { teacherCategory: 'surface_area', teacherLevel: 'thông hiểu' },
+    }], { 'teacher-1': '25 m²' })
+    expect(result.weakTeacherCategories).toEqual(['surface_area'])
+    expect(result.weakTeacherLevels).toEqual(['thông hiểu'])
+    expect(result.weakPracticeTopics).toEqual(['direct_calculation'])
+  })
+
   it('computes the score and weak topics on the server model', () => {
     const pairs = [{ left: 'V', right: 'Thể tích' }]
     const result = gradeAssessment([

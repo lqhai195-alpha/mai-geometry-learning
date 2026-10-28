@@ -14,6 +14,8 @@ export type GradedTopic = z.infer<typeof gradedTopicSchema>
 export type ExerciseSource = z.infer<typeof exerciseSourceSchema>
 export type QuestionType = 'choice' | 'choice_blank' | 'blank' | 'matching'
 export type QuestionDifficulty = 'easy' | 'medium' | 'hard'
+export type TeacherQuestionLevel = 'nhận biết' | 'thông hiểu' | 'vận dụng'
+export type TeacherQuestionCategory = 'elements' | 'surface_area' | 'volume'
 export type AssessmentSkill = 'recognition' | 'structure' | 'formula' | 'calculation' | 'application' | 'reasoning'
 export type PracticeTopicCode =
   | 'fundamentals'
@@ -81,6 +83,8 @@ export interface AssessmentResult {
   total: number
   weakTopics: GradedTopic[]
   weakPracticeTopics: PracticeTopicCode[]
+  weakTeacherCategories: Array<'elements' | 'surface_area' | 'volume'>
+  weakTeacherLevels: Array<'nhận biết' | 'thông hiểu' | 'vận dụng'>
   feedback: Array<{
     questionId: string
     correct: boolean

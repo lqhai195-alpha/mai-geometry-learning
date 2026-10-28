@@ -3,12 +3,16 @@ import { db, isDbConfigured } from '@/db/client'
 import { exerciseBank, teacherExercises } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { and, asc, eq, sql } from 'drizzle-orm'
+import teacherDocxBank from '../../../../../data/teacher-docx-bank-2026-10-28.json'
+import { TEACHER_DOCX_APPROVED_QUESTIONS } from '@/modules/assessment/domain/teacherDocxApprovedBank'
+
+const manualReviewNotes: Record<string, string> = {
+  'teacher-20261028-cube-002': 'Đáp án C có EG là đường chéo của mặt trên, không phải đường chéo khối; không có phương án nào liệt kê đủ bốn đường chéo khối.',
+}
 
 export const runtime = 'nodejs'
 
 export async function GET(request: Request) {
-  if (!isDbConfigured()) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
-  
   const auth = await requireLearningRole()
   if (!auth.ok) return NextResponse.json({ error: 'Chỉ Teacher/Admin mới xem được kho bài tập.' }, { status: auth.status })
   
@@ -27,6 +31,50 @@ export async function GET(request: Request) {
   const practiceTopic = searchParams.get('practiceTopic') ?? 'all'
   const visualType = searchParams.get('visualType') ?? 'all'
   const query = (searchParams.get('q') ?? '').trim().toLocaleLowerCase('vi').slice(0, 120)
+  if (filter === 'docx') {
+    const approved = new Map(TEACHER_DOCX_APPROVED_QUESTIONS.map((question) => [question.id, question]))
+    const level = searchParams.get('sourceLevel') ?? 'all'
+    const category = searchParams.get('sourceCategory') ?? 'all'
+    const matches = teacherDocxBank.questions.filter((question) => (
+      (shape === 'all' || question.shapeKey === shape)
+      && (level === 'all' || question.level === level)
+      && (category === 'all' || question.categoryCode === category)
+      && (!query || `${question.prompt} ${question.classificationLine} ${question.sourceFile}`.toLocaleLowerCase('vi').includes(query))
+    ))
+    const teacherDocx = matches.slice((page - 1) * pageSize, page * pageSize).map((question) => {
+      const published = approved.get(question.id)
+      return {
+        id: question.id,
+        shapeKey: question.shapeKey,
+        topic: question.categoryCode === 'elements' ? 'recognition' : 'custom',
+        source: 'teacher_docx',
+        sourceFile: question.sourceFile,
+        sourceItemNo: question.sourceItemNo,
+        sourceLevel: question.level,
+        sourceCategory: question.categoryCode,
+        classificationLine: question.classificationLine,
+        reviewIssues: question.reviewIssues,
+        manualReviewNote: manualReviewNotes[question.id] ?? null,
+        sourceMediaCount: question.sourceMedia.length,
+        sourceMedia: question.sourceMedia.map((media, index) => ({
+          mimeType: media.mimeType,
+          url: ['image/png', 'image/jpeg'].includes(media.mimeType)
+            ? `/api/exercises/docx-media/${encodeURIComponent(question.id)}/${index}`
+            : null,
+        })),
+        questionType: 'choice',
+        prompt: question.prompt,
+        options: published?.options ?? ['A', 'B', 'C', 'D'].map((letter) => question.options[letter as keyof typeof question.options] || `[${letter}: cần đối chiếu file Word]`),
+        answer: published?.answer ?? (question.answerLetter ? `${question.answerLetter}. ${question.options[question.answerLetter as keyof typeof question.options] || 'Cần đối chiếu file Word'}` : 'Cần đối chiếu file Word'),
+        explanation: published?.explanation ?? question.explanationRaw,
+        assetSpec: published?.assetSpec ?? null,
+        visualType: published?.visualType ?? (question.sourceMedia.length ? 'photo' : 'text'),
+        status: published ? 'published' : 'needs_review',
+      }
+    })
+    return NextResponse.json({ exerciseBank: [], teacherExercises: [], teacherDocx, pagination: { page, pageSize, total: matches.length } })
+  }
+  if (!isDbConfigured()) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
 
   try {
     const results: any = {
@@ -89,6 +137,8 @@ export async function GET(request: Request) {
         assetSpec,
         practiceTopicCode: answerSpec?.practiceTopicCode ?? null,
         cognitiveLevel: answerSpec?.cognitiveLevel ?? null,
+        sourceLevel: answerSpec?.teacherLevel ?? null,
+        sourceCategory: answerSpec?.teacherCategory ?? null,
         visualType: assetSpec?.visualType ?? (assetSpec ? 'photo' : 'text'),
       }
       })

@@ -1,7 +1,7 @@
 import { isDbConfigured } from '@/db/client'
 import { getShapeRecord } from '@/lib/geo-ai/data/serverShapes'
 import { buildLessonAssessment } from '../domain/lessonQuestions'
-import type { AssessmentQuestion, ExerciseSource, GradedTopic, PracticeTopicCode, QuestionDifficulty } from '../domain/question'
+import type { AssessmentQuestion, ExerciseSource, GradedTopic, PracticeTopicCode, QuestionDifficulty, TeacherQuestionCategory, TeacherQuestionLevel } from '../domain/question'
 import { selectCuratedLessonAssessment } from '../domain/lessonAssessmentRegistry'
 import { selectPublishedRemediation, selectPublishedStandardAssessment } from './questionBankRepository'
 import { getStudentTeacherExerciseAccess } from './teacherExerciseAccess'
@@ -23,6 +23,8 @@ export async function selectQuestionsForSession(input: {
   remediationTopic?: GradedTopic
   excludeQuestionIds?: string[]
   practiceTopicCode?: PracticeTopicCode
+  teacherLevel?: TeacherQuestionLevel
+  teacherCategory?: TeacherQuestionCategory
   difficulty?: QuestionDifficulty
   studentId?: string
   exerciseId?: string
@@ -32,8 +34,11 @@ export async function selectQuestionsForSession(input: {
       const published = await selectPublishedStandardAssessment({
         shapeKey: input.shapeKey,
         practiceTopicCode: input.practiceTopicCode,
+        teacherLevel: input.teacherLevel,
+        teacherCategory: input.teacherCategory,
         difficulty: input.difficulty,
         excludeQuestionIds: input.excludeQuestionIds,
+        allowPartial: input.source === 'self_practice',
       })
       if (published) return published
       if (isDbConfigured()) return []

@@ -6,7 +6,8 @@ import {
   CANONICAL_QUESTION_BANKS,
   type CanonicalQuestion,
 } from '../domain/canonicalQuestionBank'
-import type { AssessmentQuestion, GradedTopic, PracticeTopicCode, QuestionDifficulty, QuestionVisualType } from '../domain/question'
+import { TEACHER_DOCX_APPROVED_QUESTIONS } from '../domain/teacherDocxApprovedBank'
+import type { AssessmentQuestion, GradedTopic, PracticeTopicCode, QuestionDifficulty, QuestionVisualType, TeacherQuestionCategory, TeacherQuestionLevel } from '../domain/question'
 import type { CoreLessonKey } from '@/modules/curriculum/domain/lesson'
 
 const DIFFICULTIES: QuestionDifficulty[] = ['easy', 'medium', 'hard']
@@ -76,6 +77,7 @@ function shuffled<T>(values: readonly T[], random: () => number): T[] {
 function catalogQuestions(shapeKeys: string[]): CanonicalQuestion[] {
   return [...new Set(shapeKeys)].flatMap((shapeKey) => [
     ...(CANONICAL_QUESTION_BANKS[shapeKey as CoreLessonKey] ?? []),
+    ...TEACHER_DOCX_APPROVED_QUESTIONS.filter((question) => question.shapeKey === shapeKey),
   ]).filter((question) => !question.isAiGenerated)
 }
 
@@ -113,6 +115,7 @@ function selectByTargets(input: {
   random: () => number
   requireVisual?: boolean
   excludeQuestionIds?: string[]
+  allowPartial?: boolean
 }) {
   const selected: AssessmentQuestion[] = []
   const selectedIds = new Set<string>()
@@ -168,7 +171,15 @@ function selectByTargets(input: {
     )
   }
   if (selected.length < input.count) take(input.questions, input.count - selected.length, true)
-  if (selected.length !== input.count) return null
+  if (input.allowPartial && selected.length < input.count) {
+    // A small focused pool should expose every approved question, even when
+    // several belong to the same variant family.
+    for (const question of shuffled(input.questions, input.random)) {
+      if (selected.length >= input.count) break
+      if (!selectedIds.has(question.id)) add(question)
+    }
+  }
+  if (selected.length === 0 || (!input.allowPartial && selected.length !== input.count)) return null
   return shuffled(selected, input.random).map((question) => {
     if (!Array.isArray(question.options) || !question.options.every((item) => typeof item === 'string')) return question
     const originalOptions = question.options as string[]
@@ -205,15 +216,20 @@ export async function selectPublishedStandardAssessment(input: {
   shapeKey: string
   topic?: GradedTopic
   practiceTopicCode?: PracticeTopicCode
+  teacherLevel?: TeacherQuestionLevel
+  teacherCategory?: TeacherQuestionCategory
   difficulty?: QuestionDifficulty
   excludeQuestionIds?: string[]
   random?: () => number
+  allowPartial?: boolean
 }) {
   const random = input.random ?? Math.random
   const questions = (await publishedQuestions([input.shapeKey]))
     .filter((question) => (
       (!input.topic || question.topic === input.topic)
       && (!input.practiceTopicCode || question.practiceTopicCode === input.practiceTopicCode)
+      && (!input.teacherLevel || question.answerSpec?.teacherLevel === input.teacherLevel)
+      && (!input.teacherCategory || question.answerSpec?.teacherCategory === input.teacherCategory)
     ))
   const targets: Record<QuestionDifficulty, number> = { easy: 4, medium: 4, hard: 2 }
   if (input.difficulty) {
@@ -242,6 +258,7 @@ export async function selectPublishedStandardAssessment(input: {
     random,
     requireVisual: true,
     excludeQuestionIds: input.excludeQuestionIds,
+    allowPartial: input.allowPartial,
   })
 }
 

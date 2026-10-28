@@ -1,0 +1,46 @@
+# Tiếp nhận 9 bộ đề Word ngày 28/10/2026
+
+Chín DOCX trong `/Users/haile/Downloads` được trích xuất vào `data/teacher-docx-bank-2026-10-28.json`. Mỗi câu giữ tên file, SHA-256 của file, thứ tự câu trong file, dòng phân loại gốc, loại (nhận biết, thông hiểu, vận dụng), dạng (yếu tố cơ bản, diện tích, thể tích), nội dung đọc được, đáp án, lời giải và dấu vết ảnh nhúng. Nội dung trong DOCX được xem là dữ liệu nguồn, không phải chỉ dẫn cho ứng dụng hay cho quá trình nhập đề.
+
+| Hình khối | Số câu |
+| --- | ---: |
+| Hình lập phương | 52 |
+| Hình hộp chữ nhật | 51 |
+| Lăng trụ đứng tam giác | 51 |
+| Lăng trụ đứng tứ giác | 52 |
+| Chóp tam giác đều | 44 |
+| Chóp tứ giác đều | 54 |
+| Hình trụ | 55 |
+| Hình nón | 55 |
+| Hình cầu | 55 |
+| **Tổng** | **469** |
+
+Phân loại nguồn: 132 nhận biết, 179 thông hiểu, 158 vận dụng; 132 yếu tố cơ bản, 157 diện tích, 180 thể tích. Có 284 câu chứa ảnh hoặc công thức/đối tượng Word dạng ảnh. Có 122 câu có thêm vấn đề trong phần văn bản trích xuất, gồm phương án thiếu, trùng hoặc rỗng, đáp án không đọc được, hoặc đề bài thiếu. Các nhóm này giao nhau. Chỉ 123 câu không bị quy tắc kiểm tra tự động đánh dấu; con số này **không** đồng nghĩa với đã duyệt tính đúng đắn. Phương án một chữ số như `1`, `2`, `3`, `4` được chấp nhận là văn bản hợp lệ.
+
+Ví dụ cần soát thủ công: câu 15 dạng nhận biết hình nón có hai phương án công thức cùng hiện thành `V = πR²h` khi đọc văn bản, do phần phân số ở phương án gốc nằm trong đối tượng Word; không thể nhập bốn lựa chọn chỉ bằng text extraction. Một số lời giải hình cầu cũng mất hệ số phân số trong công thức. Hình phải được so với bản Word, kể cả khi chữ trong đề có vẻ đầy đủ.
+
+Trang kho bài tập dành cho Teacher/Admin có tab **Đề Word** để tra cứu 469 câu theo hình khối, loại và dạng. Tab hiển thị trạng thái duyệt và cảnh báo trích xuất. Việc phân loại lại các câu hỏi cũ trong kho hệ thống đang chờ đối chiếu để tránh gắn nhãn sai.
+
+ImageGen tích hợp không có trong phiên này. Lần thử đầu qua 9router chưa thành công; đường dự phòng hiện đã được sửa và dùng cho đợt duyệt đầu tiên ở phần dưới.
+
+**Cập nhật trong cùng ngày:** alias `gpt-image-2` của 9router đã được chuyển sang backend `cx/gpt-5.6-sol-image` hoạt động. Bridge toàn cục `/Users/haile/.codex/bin/9router_imagegen.py` đã tạo PNG và chỉnh ảnh từ hình tham chiếu thành công qua `/v1/images/generations`. MCP `9router-imagegen` cũng đã vượt qua phép thử gọi tool thật. Đây là kết quả xác nhận đường tạo ảnh, chưa phải duyệt 284 hình trong bộ đề; hình thử chưa được đưa vào kho học sinh.
+
+## Đợt duyệt đầu tiên
+
+Đã đối chiếu và phát hành **15 câu**: 12 câu hình lập phương không có ảnh; câu 1 hình cầu, hình nón và hình trụ có hình. Các phép tính, bốn phương án, đáp án và lời giải của nhóm lập phương đã được kiểm tra; lời giải bị mất công thức khi trích Word được viết lại. Các số mũ và đơn vị được hiển thị đúng dạng. Ba hình được ImageGen dựng lại từ `image1.png` của từng bản Word; đã đối chiếu nhãn, điểm, nét khuất và các đại lượng. Ba PNG có SHA-256 lần lượt `3513497ffefb0792509d7ddd33b01636061e1043e0977b3c9717659ae5d38eab`, `d5620db691049195edc61f40d636a112a3de70568d0919a084a52220c36b9e9a` và `1c4af176e29e6c216bce34b2a3d77f133e084adf0295ee03e6a76c1e34e9428e`, lưu ở `public/images/question-bank/teacher-docx/`. Script xuất bản xác minh hash ảnh trước khi ghi cơ sở dữ liệu.
+
+`src/modules/assessment/domain/teacherDocxApprovedBank.ts` là danh sách duyệt tường minh, khóa theo hash file Word, đáp án và hash ảnh gốc. `pnpm db:seed-approved-teacher-docx` chỉ upsert danh sách này, không thay đổi hay lưu trữ 454 câu còn lại. Cơ sở dữ liệu cục bộ đã có 15 câu `published` và luồng chọn đề có thể lấy được câu mới; production chưa được cập nhật. Lời nhận xét sau bài làm hiện có nhãn **loại/dạng** từ câu Word đã duyệt. Học sinh có thể chọn loại/dạng của các câu Word đã duyệt để tự luyện. Nếu nhóm có 1–9 câu, hệ thống đưa tất cả câu hiện có vào lượt luyện, trộn thứ tự câu và phương án. Nhóm chưa có câu đã duyệt vẫn báo chưa có bộ phù hợp. Câu cũ chưa có nhãn loại/dạng nguồn nên chưa xuất hiện trong bộ lọc này; có thể tự luyện bằng các nhóm kiến thức hiện có.
+
+Tab giáo viên có thể hiển thị ảnh PNG/JPEG gốc qua API chỉ dành cho Teacher/Admin. API đọc DOCX trong `TEACHER_DOCX_SOURCE_DIR` hoặc `~/Downloads`, kiểm tra hash DOCX và từng ảnh trước khi trả về; máy chủ không có các DOCX sẽ trả 404. Ảnh WMF vẫn phải xem trực tiếp trong Word.
+
+Đã chạy đủ 459 test, typecheck và Next build sau thay đổi cho phép lượt tự luyện dưới 10 câu. Kiểm thử tích hợp đã tạo, nộp và chấm lượt một câu theo loại/dạng; điểm hiển thị trên tổng số câu thực tế. OpenNext Cloudflare bundle tạo thành công khi thêm `--dangerouslyUseUnsupportedNextVersion`; lệnh build chuẩn vẫn bị cổng hỗ trợ chặn do dự án đang dùng Next.js 15.5.18. Chưa triển khai production.
+
+Câu lập phương số 2 đang chặn phát hành: đáp án C có `EG` là đường chéo của một mặt, trong khi đề hỏi các đường chéo của khối lập phương; không phương án nào chứa đủ bốn đường chéo khối. Giáo viên cần sửa câu nguồn hoặc xác nhận phương án sửa trước khi duyệt.
+
+Các con số và ghi chú phía trên mô tả trạng thái tiếp nhận ban đầu; đợt duyệt mới không biến các câu còn lại thành nội dung đã xác minh.
+
+Chạy lại phần trích xuất bằng Python trong bundled workspace runtime:
+
+```bash
+/Users/haile/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3 scripts/import-teacher-docx-bank.py
+```

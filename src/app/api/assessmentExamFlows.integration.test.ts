@@ -171,4 +171,32 @@ describe('self-practice and classroom exam flows', () => {
     expect(result.status).toBe(200)
     await expect(result.json()).resolves.toMatchObject({ detailLevel: 'full_review', questions: expect.arrayContaining([expect.objectContaining({ id: expect.any(String) })]), feedback: expect.any(Array) })
   })
+
+  it('starts and grades a one-question self-practice set by source type and form', async () => {
+    const sessionsRoute = await import('@/app/api/student/assessment-sessions/route')
+    const abandonRoute = await import('@/app/api/student/assessment-sessions/[sessionId]/abandon/route')
+    const practiceRoute = await import('@/app/api/student/practice/route')
+    const submissionsRoute = await import('@/app/api/student/submissions/route')
+    const [active] = await database.select({ id: schema.assessmentSessions.id }).from(schema.assessmentSessions)
+      .where(eq(schema.assessmentSessions.source, 'self_practice'))
+    expect(active).toBeDefined()
+    expect((await abandonRoute.POST(jsonRequest('http://test/abandon'), { params: Promise.resolve({ sessionId: active!.id }) })).status).toBe(200)
+
+    const response = await sessionsRoute.POST(jsonRequest('http://test/api/student/assessment-sessions', {
+      shapeKey: 'sphere', source: 'self_practice', blueprint: 'self-practice-standard-10-v1',
+      teacherLevel: 'nhận biết', teacherCategory: 'elements',
+    }))
+    expect(response.status).toBe(201)
+    const payload = await response.json() as { session: { id: string; questions: Array<{ id: string; options: string[] }> } }
+    expect(payload.session.questions.map((question) => question.id)).toEqual(['teacher-20261028-sphere-001'])
+    const catalog = await practiceRoute.GET()
+    expect((await catalog.json() as { activeSession: { questionCount: number } }).activeSession.questionCount).toBe(1)
+
+    const question = payload.session.questions[0]!
+    const submitted = await submissionsRoute.POST(jsonRequest('http://test/api/student/submissions', {
+      sessionId: payload.session.id, answers: { [question.id]: 'Tâm hình cầu' }, selfAssessment: null,
+    }))
+    expect(submitted.status).toBe(200)
+    await expect(submitted.json()).resolves.toMatchObject({ result: { total: 1, score: 1 } })
+  })
 })

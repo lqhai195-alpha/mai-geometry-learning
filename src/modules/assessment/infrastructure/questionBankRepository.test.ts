@@ -4,8 +4,19 @@ import {
   selectPublishedClassroomAssessment,
   selectPublishedStandardAssessment,
 } from './questionBankRepository'
+import { TEACHER_DOCX_APPROVED_QUESTIONS } from '../domain/teacherDocxApprovedBank'
 
 describe('published question selection', () => {
+  it('keeps reviewed teacher DOCX questions available with exact source taxonomy', async () => {
+    const questions = TEACHER_DOCX_APPROVED_QUESTIONS
+    expect(questions).toHaveLength(15)
+    expect(questions.map((question) => question.id)).toContain('teacher-20261028-cube-001')
+    expect(questions.map((question) => question.id)).toContain('teacher-20261028-sphere-001')
+    expect(questions.map((question) => question.id)).toContain('teacher-20261028-cone-001')
+    expect(questions.map((question) => question.id)).toContain('teacher-20261028-cylinder-001')
+    expect(questions.every((question) => question.status === 'published')).toBe(true)
+    expect(questions.every((question) => ['elements', 'surface_area', 'volume'].includes(String(question.answerSpec?.teacherCategory)))).toBe(true)
+  })
   it('keeps the 4/4/2 lesson blueprint and includes a visual question', async () => {
     for (const shapeKey of CORE_LESSON_KEYS) {
       const questions = await selectPublishedStandardAssessment({ shapeKey, random: () => 0.42 })
@@ -36,17 +47,12 @@ describe('published question selection', () => {
     expect(questions?.some((question) => Boolean(question.assetSpec))).toBe(true)
   })
 
-  it('does not fabricate a focused set when the approved pool is too small', async () => {
-    const first = await selectPublishedStandardAssessment({ shapeKey: 'cube', practiceTopicCode: 'formula', random: () => 0.27 })
-    expect(first).toBeNull()
-
-    const next = await selectPublishedStandardAssessment({
-      shapeKey: 'cube',
-      practiceTopicCode: 'formula',
-      excludeQuestionIds: [],
-      random: () => 0.27,
-    })
-    expect(next).toBeNull()
+  it('returns every approved question in a small focused self-practice pool', async () => {
+    const first = await selectPublishedStandardAssessment({ shapeKey: 'cube', practiceTopicCode: 'formula', allowPartial: true, random: () => 0.27 })
+    const next = await selectPublishedStandardAssessment({ shapeKey: 'cube', practiceTopicCode: 'formula', allowPartial: true, random: () => 0.83 })
+    expect(first).toHaveLength(8)
+    expect(new Set(first?.map((question) => question.id))).toEqual(new Set(next?.map((question) => question.id)))
+    expect(first?.map((question) => question.id)).not.toEqual(next?.map((question) => question.id))
   })
 
   it('supports a ten-question single-difficulty practice set when capacity exists', async () => {
@@ -61,25 +67,30 @@ describe('published question selection', () => {
       practiceTopicCode: 'fundamentals',
       difficulty: 'hard',
       random: () => 0.19,
+      allowPartial: true,
     })
 
-    expect(questions).toBeNull()
+    expect(questions).toHaveLength(7)
+    expect(questions?.every((question) => question.practiceTopicCode === 'fundamentals')).toBe(true)
   })
 
-  it('keeps focused practice unavailable when the approved pool is too small', async () => {
-    const first = await selectPublishedStandardAssessment({ shapeKey: 'cube', practiceTopicCode: 'formula', random: () => 0.23 })
+  it('reuses a small approved pool on later attempts while shuffling its order', async () => {
+    const first = await selectPublishedStandardAssessment({ shapeKey: 'cube', practiceTopicCode: 'formula', allowPartial: true, random: () => 0.23 })
     const second = await selectPublishedStandardAssessment({
-      shapeKey: 'cube', practiceTopicCode: 'formula', excludeQuestionIds: first?.map((question) => question.id), random: () => 0.23,
+      shapeKey: 'cube', practiceTopicCode: 'formula', allowPartial: true, excludeQuestionIds: first?.map((question) => question.id), random: () => 0.83,
     })
-    const third = await selectPublishedStandardAssessment({
-      shapeKey: 'cube',
-      practiceTopicCode: 'formula',
-      excludeQuestionIds: [...(first ?? []), ...(second ?? [])].map((question) => question.id),
-      random: () => 0.23,
-    })
+    expect(second).toHaveLength(8)
+    expect(new Set(first?.map((question) => question.id))).toEqual(new Set(second?.map((question) => question.id)))
+    expect(first?.map((question) => question.id)).not.toEqual(second?.map((question) => question.id))
+  })
 
-    expect(first).toBeNull()
-    expect(second).toBeNull()
-    expect(third).toBeNull()
+  it('filters by the source level and category without padding unrelated questions', async () => {
+    const questions = await selectPublishedStandardAssessment({
+      shapeKey: 'sphere', teacherLevel: 'nhận biết', teacherCategory: 'elements', allowPartial: true,
+    })
+    expect(questions?.map((question) => question.id)).toEqual(['teacher-20261028-sphere-001'])
+    expect(await selectPublishedStandardAssessment({
+      shapeKey: 'sphere', teacherLevel: 'vận dụng', teacherCategory: 'elements', allowPartial: true,
+    })).toBeNull()
   })
 })

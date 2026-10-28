@@ -9,6 +9,7 @@ import {
   CANONICAL_QUESTION_BANKS,
   questionToSeedRow,
 } from '../src/modules/assessment/domain/canonicalQuestionBank'
+import { TEACHER_DOCX_APPROVED_QUESTIONS } from '../src/modules/assessment/domain/teacherDocxApprovedBank'
 import { QUESTION_BANK_1800_BLUEPRINT } from '../src/modules/assessment/domain/expandedQuestionBank'
 import type { QuestionDifficulty, QuestionVisualType } from '../src/modules/assessment/domain/question'
 
@@ -105,7 +106,7 @@ async function main() {
   const db = drizzle(client)
   try {
     const now = Math.floor(Date.now() / 1000)
-    const rows = ALL_CANONICAL_QUESTIONS.map(questionToSeedRow)
+    const rows = [...ALL_CANONICAL_QUESTIONS, ...TEACHER_DOCX_APPROVED_QUESTIONS].map(questionToSeedRow)
     // Keep flagged AI rows archived so a later seed cannot republish them.
     const seedRows = rows.map((row) => row.isAiGenerated ? { ...row, status: 'archived' as const } : row)
     const chunkSize = 25

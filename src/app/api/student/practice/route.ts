@@ -5,6 +5,7 @@ import { assessmentSessionDrafts, assessmentSessions, studentSubmissions } from 
 import { requireLearningRole } from '@/lib/learningAuth'
 import { LEARNING_PATH_GRADES, orderLearningPathLessons } from '@/modules/curriculum/domain/learningPath'
 import { legacyCurriculumAdapter } from '@/modules/curriculum/infrastructure/legacyCurriculumAdapter'
+import { parseAssessmentSnapshot } from '@/modules/assessment/domain/session'
 
 export const runtime = 'nodejs'
 
@@ -21,6 +22,7 @@ export async function GET() {
       createdAt: assessmentSessions.createdAt,
       updatedAt: assessmentSessionDrafts.updatedAt,
       answeredCount: assessmentSessionDrafts.answeredCount,
+      questionSnapshot: assessmentSessions.questionSnapshot,
     }).from(assessmentSessions)
       .leftJoin(assessmentSessionDrafts, eq(assessmentSessionDrafts.sessionId, assessmentSessions.id))
       .where(and(
@@ -85,6 +87,7 @@ export async function GET() {
       shapeKey: activeSessions[0].shapeKey,
       assessmentUnitKey: activeSessions[0].assessmentUnitKey,
       answeredCount: activeSessions[0].answeredCount ?? 0,
+      questionCount: parseAssessmentSnapshot(activeSessions[0].questionSnapshot)?.questions.length ?? 10,
       updatedAt: activeSessions[0].updatedAt ?? activeSessions[0].createdAt,
     } : null,
     recentAttempts: attempts.slice(0, 8),

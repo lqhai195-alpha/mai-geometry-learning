@@ -21,7 +21,7 @@ async function runBuild(env: NodeJS.ProcessEnv): Promise<void> {
   await new Promise<void>((resolvePromise, reject) => {
     const child = spawn(
       'pnpm',
-      ['exec', 'opennextjs-cloudflare', 'build', '--config', 'wrangler.production.jsonc'],
+      ['exec', 'opennextjs-cloudflare', 'build', '--config', 'wrangler.production.jsonc', '--dangerouslyUseUnsupportedNextVersion'],
       { cwd: process.cwd(), env, stdio: 'inherit' },
     )
     child.once('error', reject)

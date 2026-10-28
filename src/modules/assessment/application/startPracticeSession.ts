@@ -75,6 +75,8 @@ export async function startPracticeSession(input: {
       source: data.source,
       shapeKey: data.shapeKey,
       practiceTopicCode: data.practiceTopicCode,
+      teacherLevel: data.teacherLevel,
+      teacherCategory: data.teacherCategory,
       difficulty: data.difficulty,
     })
     const active = await findActiveSelfPracticeSession(studentId)
@@ -107,14 +109,13 @@ export async function startPracticeSession(input: {
     remediationTopic: data.remediationTopic,
     excludeQuestionIds: [...new Set([...data.excludeQuestionIds, ...recentQuestionIds])],
     practiceTopicCode: data.practiceTopicCode,
+    teacherLevel: data.teacherLevel,
+    teacherCategory: data.teacherCategory,
     difficulty: data.difficulty,
     studentId,
     exerciseId: data.exerciseId ?? undefined,
   })
   if (questions.length === 0) return { ok: false, status: 422, error: 'Chưa có bộ câu hỏi phù hợp.' }
-  if (data.source === 'self_practice' && questions.length !== 10) {
-    return { ok: false, status: 422, error: 'Chủ đề này chưa có đủ 10 câu hỏi đã được duyệt.' }
-  }
 
   const now = Math.floor(Date.now() / 1000)
   const attribution = teacherExerciseAccess
@@ -133,6 +134,8 @@ export async function startPracticeSession(input: {
       exerciseId: data.exerciseId,
       remediationTopic: data.remediationTopic,
       practiceTopicCode: data.practiceTopicCode,
+      teacherLevel: data.teacherLevel,
+      teacherCategory: data.teacherCategory,
       difficulty: data.difficulty,
     }),
     assignmentId: data.assignmentId ?? null,

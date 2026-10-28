@@ -93,6 +93,20 @@ export function gradeAssessment(
         .filter((question, index) => !feedback[index]?.correct && question.practiceTopicCode)
         .map((question) => question.practiceTopicCode!),
     )),
+    weakTeacherCategories: Array.from(new Set(
+      questions
+        .filter((question, index) => !feedback[index]?.correct && question.sourceKind === 'teacher_docx')
+        .map((question) => question.answerSpec?.teacherCategory)
+        .filter((category): category is 'elements' | 'surface_area' | 'volume' =>
+          category === 'elements' || category === 'surface_area' || category === 'volume'),
+    )),
+    weakTeacherLevels: Array.from(new Set(
+      questions
+        .filter((question, index) => !feedback[index]?.correct && question.sourceKind === 'teacher_docx')
+        .map((question) => question.answerSpec?.teacherLevel)
+        .filter((level): level is 'nhận biết' | 'thông hiểu' | 'vận dụng' =>
+          level === 'nhận biết' || level === 'thông hiểu' || level === 'vận dụng'),
+    )),
     feedback,
   }
 }

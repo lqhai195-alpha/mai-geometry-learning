@@ -16,7 +16,7 @@ export type PracticeCatalog = {
       bestScore10: number | null
     }
   }>
-  activeSession: { id: string; shapeKey: CoreLessonKey; assessmentUnitKey: string | null; answeredCount: number; updatedAt: number } | null
+  activeSession: { id: string; shapeKey: CoreLessonKey; assessmentUnitKey: string | null; answeredCount: number; questionCount: number; updatedAt: number } | null
   recentAttempts: Array<{ id: string; shapeKey: CoreLessonKey; score: number; total: number; createdAt: number }>
 }
 

@@ -6,6 +6,8 @@ const practiceTopicCodeSchema = z.enum([
   'inverse_calculation', 'units_estimation', 'real_world', 'reasoning',
 ])
 const questionDifficultySchema = z.enum(['easy', 'medium', 'hard'])
+const teacherLevelSchema = z.enum(['nhận biết', 'thông hiểu', 'vận dụng'])
+const teacherCategorySchema = z.enum(['elements', 'surface_area', 'volume'])
 
 export const assessmentBlueprintSchema = z.enum(['standard', 'self-practice-standard-10-v1', 'formula-discovery'])
 export type AssessmentBlueprint = z.infer<typeof assessmentBlueprintSchema>
@@ -18,9 +20,18 @@ export const assessmentSessionStartSchema = z.object({
   exerciseId: z.string().uuid().optional().nullable(),
   remediationTopic: gradedTopicSchema.optional(),
   practiceTopicCode: practiceTopicCodeSchema.optional(),
+  teacherLevel: teacherLevelSchema.optional(),
+  teacherCategory: teacherCategorySchema.optional(),
   difficulty: questionDifficultySchema.optional(),
   excludeQuestionIds: z.array(z.string().min(1).max(120)).max(50).default([]),
 }).superRefine((value, context) => {
+  if (value.source !== 'self_practice' && (value.teacherLevel || value.teacherCategory)) {
+    context.addIssue({
+      code: 'custom',
+      path: ['teacherLevel'],
+      message: 'Bộ lọc loại/dạng chỉ dùng cho tự luyện.',
+    })
+  }
   if (value.source === 'teacher_exercise' && !value.exerciseId) {
     context.addIssue({
       code: 'custom',
@@ -111,6 +122,8 @@ export function assessmentUnitKey(input: {
   exerciseId?: string | null
   remediationTopic?: string | null
   practiceTopicCode?: string | null
+  teacherLevel?: string | null
+  teacherCategory?: string | null
   difficulty?: string | null
 }) {
   if (input.classroomExamId) return `classroom_exam:${input.classroomExamId}`
@@ -118,7 +131,10 @@ export function assessmentUnitKey(input: {
   if (input.exerciseId) return `teacher_exercise:${input.exerciseId}`
   if (input.source === 'remediation') return `remediation:${input.shapeKey}:${input.remediationTopic ?? 'mixed'}`
   if (input.source === 'self_practice') {
-    return `self_practice:${input.shapeKey}:${input.practiceTopicCode ?? 'all'}:${input.difficulty ?? 'balanced'}`
+    const base = `self_practice:${input.shapeKey}:${input.practiceTopicCode ?? 'all'}:${input.difficulty ?? 'balanced'}`
+    return input.teacherLevel || input.teacherCategory
+      ? `${base}:${input.teacherLevel ?? 'all'}:${input.teacherCategory ?? 'all'}`
+      : base
   }
   return `${input.source}:${input.shapeKey}`
 }
