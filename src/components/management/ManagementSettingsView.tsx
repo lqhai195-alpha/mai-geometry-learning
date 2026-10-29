@@ -86,7 +86,7 @@ export function ManagementSettingsView({ role }: { role: 'admin' | 'teacher' }) 
   return (
     <section className="management-settings-view">
       <div className="management-section-heading">
-        <div><span>Thiết lập vận hành</span><h1>Năm học</h1><p>Chỉ một năm học được mở đăng ký tại mỗi thời điểm.</p></div>
+        <div><h1>Năm học</h1><p>Chỉ một năm học được mở đăng ký tại mỗi thời điểm.</p></div>
         {role === 'admin' && <button type="button" onClick={() => setCreateOpen((open) => !open)}>{createOpen ? 'Đóng biểu mẫu' : 'Tạo năm học'}</button>}
       </div>
       {createOpen && role === 'admin' && <form className="management-create-strip is-year" onSubmit={(event) => void createYear(event)}>

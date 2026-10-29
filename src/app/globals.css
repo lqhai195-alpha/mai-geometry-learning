@@ -3811,15 +3811,46 @@ body:has(.management-app-shell) .site-footer { display:none; }
 .management-content .exercise-library-content { padding-top:.85rem; }
 .management-content .exercise-library-groups > section > h2 { font-size:17px; }
 .management-content .exercise-library-card > button { padding:.8rem 3.5rem .8rem .85rem; }
-.management-content .exercise-library-card > button p { font-size:13px; }
-.management-content .exercise-library-meta span { font-size:11px; }
+.management-content .exercise-library-card > button p { font-size:14px; }
+.management-content .exercise-library-meta span { font-size:12px; }
 .management-content .exercise-library-detail { font-size:12px; }
 .management-content .exercise-library-detail h3 { font-size:11px; }
 .management-content .exercise-library-source { font-size:11px; }
 
-.management-brand strong { font-size:.82rem; }
+.management-nav-group > h2 { font-size:11px; font-weight:600; letter-spacing:.06em; }
+.management-nav b { font-weight:600; }
+.management-section-heading h1,
+.management-section-heading.is-overview h1 { margin-top:0; font-weight:600; letter-spacing:-.035em; }
+.management-section-heading > button,
+.management-overview-teacher-code > button,
+.management-create-strip > button { font-weight:650; }
+.management-content .learning-admin-stats strong { font-weight:700; }
+.management-overview-layout h2,
+.management-content .exercise-library-groups > section > h2 { font-weight:600; }
+.management-overview-class-filter button,
+.management-student-tabs button,
+.management-content .exercise-library-filters button { font-weight:600; }
+.management-create-strip label,
+.management-filter-line label,
+.management-student-toolbar label,
+.management-content .exercise-library-refine label > span { font-weight:600; }
+.management-create-strip input,
+.management-create-strip select,
+.management-filter-line input,
+.management-filter-line select,
+.management-student-toolbar input,
+.management-student-toolbar select,
+.management-content .exercise-library-refine input,
+.management-content .exercise-library-refine select { font-weight:450; }
+.management-content .exercise-library-card > button p,
+.management-content .learning-admin-teacher-table strong,
+.management-content .learning-admin-table strong,
+.management-student-data-table strong,
+.management-classroom-table strong { font-weight:600; }
+
+.management-brand strong { font-size:.88rem; }
 .management-brand small { font-size:var(--management-caption); line-height:1.35; }
-.management-nav b { font-size:.72rem; line-height:1.3; }
+.management-nav b { font-size:13px; line-height:1.3; }
 .management-nav small { font-size:var(--management-caption); line-height:1.3; }
 .management-sidebar-footer strong { font-size:var(--management-label); }
 .management-sidebar-footer small { font-size:var(--management-caption); }
@@ -3831,6 +3862,7 @@ body:has(.management-app-shell) .site-footer { display:none; }
 .management-section-heading > button { font-size:var(--management-control); }
 .management-overview-teacher-code > span,
 .management-overview-teacher-code .learning-admin-copy span { font-size:var(--management-caption); }
+.management-overview-teacher-code > button { font-size:var(--management-label); }
 .management-overview-teacher-code > strong.is-missing { font-size:var(--management-meta); }
 
 .management-content .learning-admin-stats span { font-size:var(--management-label); line-height:1.4; }

@@ -11,7 +11,6 @@ type NavItem = {
   id: ManagementSection
   label: string
   mobileLabel?: string
-  description: string
   adminOnly?: boolean
   icon: ReactNode
 }
@@ -35,29 +34,29 @@ const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Vận hành',
     items: [
-      { id: 'overview', label: 'Tổng quan', description: 'Việc cần ưu tiên hôm nay', icon: <OverviewIcon /> },
+      { id: 'overview', label: 'Tổng quan', icon: <OverviewIcon /> },
     ],
   },
   {
     label: 'Quản lý',
     items: [
-      { id: 'teachers', label: 'Giáo viên', description: 'Tài khoản và phạm vi', adminOnly: true, icon: <TeacherIcon /> },
-      { id: 'classrooms', label: 'Lớp học', description: 'Tổ chức lớp và giao bài', icon: <ClassroomIcon /> },
-      { id: 'students', label: 'Học sinh', description: 'Tài khoản và hồ sơ học tập', icon: <StudentIcon /> },
+      { id: 'teachers', label: 'Giáo viên', adminOnly: true, icon: <TeacherIcon /> },
+      { id: 'classrooms', label: 'Lớp học', icon: <ClassroomIcon /> },
+      { id: 'students', label: 'Học sinh', icon: <StudentIcon /> },
     ],
   },
   {
     label: 'Hoạt động học',
     items: [
-      { id: 'exams', label: 'Bài kiểm tra', mobileLabel: 'Kiểm tra', description: 'Tạo đề, theo dõi và công bố', icon: <ExamIcon /> },
-      { id: 'practice', label: 'Tự luyện', description: 'Kết quả tự luyện của học sinh', icon: <PracticeIcon /> },
-      { id: 'question-bank', label: 'Kho đề', description: 'Câu hỏi dùng chung cho học–luyện–thi', icon: <QuestionBankIcon /> },
+      { id: 'exams', label: 'Bài kiểm tra', mobileLabel: 'Kiểm tra', icon: <ExamIcon /> },
+      { id: 'practice', label: 'Tự luyện', icon: <PracticeIcon /> },
+      { id: 'question-bank', label: 'Kho đề', icon: <QuestionBankIcon /> },
     ],
   },
   {
     label: 'Hệ thống',
     items: [
-      { id: 'settings', label: 'Năm học & thiết lập', description: 'Chu kỳ và đăng ký', adminOnly: true, icon: <SettingsIcon /> },
+      { id: 'settings', label: 'Năm học & thiết lập', adminOnly: true, icon: <SettingsIcon /> },
     ],
   },
 ]
@@ -104,7 +103,7 @@ export async function ManagementShell({
                     aria-current={activeSection === item.id ? 'page' : undefined}
                   >
                     <span className="management-nav-icon">{item.icon}</span>
-                    <span><b>{item.label}</b><small>{item.description}</small></span>
+                    <span><b>{item.label}</b></span>
                   </Link>
                 ))}
               </section>
@@ -127,7 +126,7 @@ export async function ManagementShell({
                       <h2>{group.label}</h2>
                       {group.items.map((item) => (
                         <Link key={item.id} href={`/management?section=${item.id}`} className={activeSection === item.id ? 'is-active' : ''} aria-current={activeSection === item.id ? 'page' : undefined}>
-                          <span>{item.icon}</span><div><b>{item.label}</b><small>{item.description}</small></div>
+                          <span>{item.icon}</span><div><b>{item.label}</b></div>
                         </Link>
                       ))}
                     </section>

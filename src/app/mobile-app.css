@@ -401,7 +401,7 @@
   .management-content .exercise-library-advanced-trigger { min-height: 44px; padding: 8px 12px; font-size: 13px; }
   .management-content .exercise-library-card > button { padding: 12px; }
   .management-content .exercise-library-card > button p { font-size: 14px; }
-  .management-content .exercise-library-meta span { font-size: 11px; }
+  .management-content .exercise-library-meta span { font-size: 12px; }
 
   .management-filter-line { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .management-filter-line .is-search { grid-column: 1 / -1; }

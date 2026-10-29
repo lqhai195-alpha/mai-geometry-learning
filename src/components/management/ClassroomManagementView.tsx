@@ -231,7 +231,7 @@ export function ClassroomManagementView({ role, teachers, onViewStudent }: { rol
   return (
     <section className="management-classrooms-view">
       <div className="management-section-heading">
-        <div><span>Tổ chức lớp học</span><h1>Lớp học</h1><p>{role === 'admin' ? 'Quản lý lớp theo năm học, khối và giáo viên phụ trách.' : 'Quản lý các lớp theo năm học, khối và tình trạng tuyển sinh.'}</p></div>
+        <div><h1>Lớp học</h1></div>
         <button type="button" onClick={() => setCreateOpen((open) => !open)} disabled={loading || availableYears.length === 0 || (role === 'admin' && activeTeachers.length === 0)}>
           {createOpen ? 'Đóng biểu mẫu' : 'Tạo lớp mới'}
         </button>
@@ -241,7 +241,7 @@ export function ClassroomManagementView({ role, teachers, onViewStudent }: { rol
       {!loading && !error && availableYears.length > 0 && role === 'admin' && activeTeachers.length === 0 && <p className="management-inline-notice" role="status">Cần có giáo viên đang hoạt động trước khi tạo lớp.</p>}
 
       {createOpen && <form className="management-create-strip" onSubmit={(event) => void createClassroom(event)}>
-        <header><strong>Tạo lớp mới</strong><small>Lớp được gắn cố định với một năm học và một giáo viên sở hữu.</small></header>
+        <header><strong>Tạo lớp mới</strong></header>
         <label><span>Tên lớp</span><input value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder="Ví dụ: 8A" required minLength={2} maxLength={80} /></label>
         <label><span>Năm học</span><select value={form.academicYearId} onChange={(event) => setForm((current) => ({ ...current, academicYearId: event.target.value }))} required>{availableYears.map((year) => <option key={year.id} value={year.id}>{year.label}</option>)}</select></label>
         <label><span>Khối</span><select value={form.gradeLevel} onChange={(event) => setForm((current) => ({ ...current, gradeLevel: event.target.value }))}><option value="7">Khối 7</option><option value="8">Khối 8</option><option value="9">Khối 9</option></select></label>
@@ -274,7 +274,7 @@ export function ClassroomManagementView({ role, teachers, onViewStudent }: { rol
           </div>
           {confirmAction?.classroom.id === classroom.id && <div className="management-inline-confirm"><p><strong>{confirmAction.status === 'closed' ? 'Kết thúc lớp?' : 'Lưu trữ lớp?'}</strong><span>Học sinh được gỡ khỏi lớp nhưng lịch sử học tập vẫn được giữ.</span></p><button type="button" onClick={() => setConfirmAction(null)}>Hủy</button><button type="button" className="is-confirm" disabled={busy} onClick={() => void updateClassroom(classroom, { status: confirmAction.status })}>Xác nhận</button></div>}
         </article>)}
-        {filteredClassrooms.length === 0 && <div className="management-empty-state"><strong>{classrooms.length === 0 ? 'Chưa có lớp học nào' : 'Không có lớp phù hợp'}</strong><p>{classrooms.length === 0 ? 'Tạo lớp đầu tiên sau khi đã cấu hình năm học và giáo viên.' : 'Thử thay đổi từ khóa hoặc bộ lọc.'}</p></div>}
+        {filteredClassrooms.length === 0 && <div className="management-empty-state"><strong>{classrooms.length === 0 ? 'Chưa có lớp học nào' : 'Không có lớp phù hợp'}</strong><p>{classrooms.length === 0 ? 'Chọn Tạo lớp mới để bắt đầu.' : 'Thử thay đổi từ khóa hoặc bộ lọc.'}</p></div>}
       </div>}
     </section>
   )

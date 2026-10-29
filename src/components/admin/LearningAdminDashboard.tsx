@@ -460,27 +460,25 @@ export function LearningAdminDashboard({ initialRole, section }: { initialRole: 
   const studentPage = paginateManagementItems(filteredStudents, listPage, MANAGEMENT_PAGE_SIZE)
   const studentsWithScores = activeStudents.filter((student) => student.averageScore10 !== null)
   const averageScore10 = studentsWithScores.length > 0 ? Math.round(studentsWithScores.reduce((sum, student) => sum + (student.averageScore10 ?? 0), 0) / studentsWithScores.length * 10) / 10 : null
-  const totalCompletedQuizzes = activeStudents.reduce((sum, student) => sum + student.completedQuizCount, 0)
   const editingTeacher = accountDialog?.kind === 'teacher' && accountDialog.mode === 'edit'
   const editingStudent = accountDialog?.kind === 'student' && accountDialog.mode === 'edit'
   const teacherPhoneIsValid = Boolean(normalizeVietnamMobileNumber(teacherForm.phoneNumber))
   const teacherFormValid = teacherForm.name.trim().length >= 2 && teacherForm.username.trim().length >= 3 && teacherPhoneIsValid
   const studentFormValid = studentForm.name.trim().length >= 2 && studentForm.username.trim().length >= 3 && (editingStudent || Boolean(studentForm.teacherId))
-  const sectionCopy: Record<ManagementSection, { eyebrow: string; title: string; description: string }> = {
-    overview: { eyebrow: activeRole === 'admin' ? 'Quản trị hệ thống' : 'Không gian giáo viên', title: 'Tổng quan vận hành', description: 'Theo dõi nhịp học và những việc cần ưu tiên.' },
-    classrooms: { eyebrow: 'Tổ chức học tập', title: 'Lớp học', description: 'Quản lý lớp theo năm học, khối và giáo viên phụ trách.' },
-    teachers: { eyebrow: 'Đội ngũ giảng dạy', title: 'Giáo viên', description: 'Tài khoản, mã đăng ký và phạm vi học sinh phụ trách.' },
-    students: { eyebrow: 'Người học', title: activeRole === 'teacher' ? 'Học sinh của tôi' : 'Học sinh', description: 'Theo dõi theo danh sách, lớp, chủ đề, luyện tập và từng bài kiểm tra.' },
-    exams: { eyebrow: 'Đánh giá theo lớp', title: 'Bài kiểm tra', description: 'Tạo đề, theo dõi tiến độ và công bố kết quả trên các lớp.' },
-    practice: { eyebrow: 'Tự học có định hướng', title: 'Tự luyện', description: 'Theo dõi lượt làm, kết quả và những học sinh cần hỗ trợ.' },
-    'question-bank': { eyebrow: 'Nội dung dùng chung', title: 'Kho đề', description: 'Quản lý câu hỏi theo hình khối, kỹ năng, mức độ và dạng câu.' },
-    settings: { eyebrow: 'Thiết lập vận hành', title: 'Năm học', description: 'Quản lý chu kỳ năm học và thời gian mở đăng ký.' },
+  const sectionCopy: Record<ManagementSection, string> = {
+    overview: 'Tổng quan',
+    classrooms: 'Lớp học',
+    teachers: 'Giáo viên',
+    students: activeRole === 'teacher' ? 'Học sinh của tôi' : 'Học sinh',
+    exams: 'Bài kiểm tra',
+    practice: 'Tự luyện',
+    'question-bank': 'Kho đề',
+    settings: 'Năm học',
   }
-  const currentCopy = sectionCopy[section]
 
   return (
     <main id="main-content" className={`learning-admin-shell ${section === 'overview' ? 'is-overview' : ''} ${section === 'overview' && activeRole === 'teacher' ? 'is-teacher-overview' : ''}`}>
-      {!['classrooms', 'settings'].includes(section) && <header className={`management-section-heading learning-admin-page-heading ${section === 'overview' ? 'is-overview' : ''} ${section === 'overview' && activeRole === 'teacher' ? 'is-teacher-overview' : ''}`}><div><span>{currentCopy.eyebrow}</span><h1>{currentCopy.title}</h1>{section !== 'overview' && <p>{currentCopy.description}</p>}</div>{section === 'overview' && activeRole === 'teacher' && teachers[0] && <aside className="management-overview-teacher-code" aria-label="Mã mời học sinh"><span>Mã mời học sinh</span><button type="button" onClick={() => void issueTeacherInvite(teachers[0]!)}>Tạo mã mời 30 ngày</button></aside>}{activeRole === 'admin' && (section === 'teachers' || section === 'students') && <button type="button" disabled={section === 'students' && activeTeachers.length === 0} onClick={() => openCreateDialog(section === 'teachers' ? 'teacher' : 'student')}><PlusIcon />{section === 'teachers' ? 'Thêm giáo viên' : 'Thêm học sinh'}</button>}</header>}
+      {!['classrooms', 'settings'].includes(section) && <header className={`management-section-heading learning-admin-page-heading ${section === 'overview' ? 'is-overview' : ''} ${section === 'overview' && activeRole === 'teacher' ? 'is-teacher-overview' : ''}`}><div><h1>{sectionCopy[section]}</h1></div>{section === 'overview' && activeRole === 'teacher' && teachers[0] && <aside className="management-overview-teacher-code" aria-label="Mã mời học sinh"><span>Mã mời học sinh</span><button type="button" onClick={() => void issueTeacherInvite(teachers[0]!)}>Tạo mã mời 30 ngày</button></aside>}{activeRole === 'admin' && (section === 'teachers' || section === 'students') && <button type="button" disabled={section === 'students' && activeTeachers.length === 0} onClick={() => openCreateDialog(section === 'teachers' ? 'teacher' : 'student')}><PlusIcon />{section === 'teachers' ? 'Thêm giáo viên' : 'Thêm học sinh'}</button>}</header>}
 
       {temporaryCredential && <section className="learning-admin-temp-password" role="alert"><div><span>Thông tin chỉ hiển thị một lần của {temporaryCredential.name}</span>{temporaryCredential.password && <strong>{temporaryCredential.password}</strong>}</div><p>Tên đăng nhập: <b>@{temporaryCredential.username}</b>{temporaryCredential.password ? <>. Mật khẩu hết hạn sau 24 giờ và phải đổi ở lần đăng nhập đầu tiên.</> : null}</p>{temporaryCredential.teacherInvite && <p><span>Mã mời học sinh:</span> <code>{temporaryCredential.teacherInvite}</code> <button type="button" className="learning-admin-copy" onClick={() => void copyCode(temporaryCredential.teacherInvite!, 'temporary-invite')}><CopyIcon /><span>{copiedCode === 'temporary-invite' ? 'Đã sao chép' : 'Sao chép mã mời'}</span></button>{temporaryCredential.inviteExpiresAt ? <small> Hết hạn {formatDate(temporaryCredential.inviteExpiresAt)}.</small> : null}</p>}<button type="button" onClick={() => setTemporaryCredential(null)}>Đã lưu an toàn</button></section>}
       {notice && <p className="learning-admin-notice" role="status">{notice}<button type="button" onClick={() => setNotice(null)} aria-label="Đóng thông báo">×</button></p>}
@@ -488,7 +486,18 @@ export function LearningAdminDashboard({ initialRole, section }: { initialRole: 
 
       {loading ? <div className="management-list-skeleton is-page" aria-label="Đang tải dữ liệu quản lý"><i /><i /><i /></div> : <>
         {section === 'overview' && <>
-          <section className="learning-admin-stats is-overview-stats" data-count={activeRole === 'admin' ? 5 : 4}>{activeRole === 'admin' ? <><div><span>Giáo viên đang hoạt động</span><strong>{activeTeachers.length}</strong><small>{teachers.length - activeTeachers.length} tài khoản đã lưu trữ</small></div><div><span>Học sinh đang hoạt động</span><strong>{activeStudents.length}</strong><small>{students.length - activeStudents.length} tài khoản đã lưu trữ</small></div><div><span>Lớp đang quản lý</span><strong>{managedClassroomCount}</strong><small>Không tính lớp đã lưu trữ</small></div><div><span>Điểm luyện tập trung bình</span><strong>{formatScore10(averageScore10)}</strong><small>{totalCompletedQuizzes} đề đã hoàn thành</small></div><div><span>Bài kiểm tra đã triển khai</span><strong>{deployedExamCount}</strong><small>Không tính đề đã hủy hoặc lưu trữ</small></div></> : <><div><span>Số lớp quản lý</span><strong>{managedClassroomCount}</strong><small>Không tính lớp đã lưu trữ</small></div><div><span>Tổng số học sinh quản lý</span><strong>{activeStudents.length}</strong><small>{students.length - activeStudents.length} tài khoản đã lưu trữ</small></div><div><span>Điểm luyện tập trung bình</span><strong>{formatScore10(averageScore10)}</strong><small>Lần làm gần nhất của mỗi đề</small></div><div><span>Bài kiểm tra đã triển khai</span><strong>{deployedExamCount}</strong><small>Không tính đề đã hủy hoặc lưu trữ</small></div></>}</section>
+          <section className="learning-admin-stats is-overview-stats" data-count={activeRole === 'admin' ? 5 : 4}>{activeRole === 'admin' ? <>
+            <div><span>Giáo viên hoạt động</span><strong>{activeTeachers.length}</strong></div>
+            <div><span>Học sinh hoạt động</span><strong>{activeStudents.length}</strong></div>
+            <div><span>Lớp đang quản lý</span><strong>{managedClassroomCount}</strong></div>
+            <div><span>Điểm luyện tập TB</span><strong>{formatScore10(averageScore10)}</strong></div>
+            <div><span>Bài kiểm tra đã giao</span><strong>{deployedExamCount}</strong></div>
+          </> : <>
+            <div><span>Lớp đang quản lý</span><strong>{managedClassroomCount}</strong></div>
+            <div><span>Học sinh đang quản lý</span><strong>{activeStudents.length}</strong></div>
+            <div><span>Điểm luyện tập TB</span><strong>{formatScore10(averageScore10)}</strong></div>
+            <div><span>Bài kiểm tra đã giao</span><strong>{deployedExamCount}</strong></div>
+          </>}</section>
           <ManagementOverviewPanel role={activeRole} teachers={teachers} students={students} classrooms={managedClassrooms} />
         </>}
 
