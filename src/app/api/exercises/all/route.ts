@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   }
 
   const searchParams = new URL(request.url).searchParams
-  const filter = searchParams.get('filter') || 'all' // 'all', 'bank', 'teacher'
+  const filter = searchParams.get('filter') || 'all'
   const page = Math.max(1, Number.parseInt(searchParams.get('page') ?? '1', 10) || 1)
   const pageSize = Math.min(100, Math.max(20, Number.parseInt(searchParams.get('pageSize') ?? '60', 10) || 60))
   const shape = searchParams.get('shape') ?? 'all'
@@ -35,11 +35,13 @@ export async function GET(request: Request) {
     const approved = new Map(TEACHER_DOCX_APPROVED_QUESTIONS.map((question) => [question.id, question]))
     const level = searchParams.get('sourceLevel') ?? 'all'
     const category = searchParams.get('sourceCategory') ?? 'all'
+    const reviewStatus = searchParams.get('reviewStatus') ?? 'all'
     const matches = teacherDocxBank.questions.filter((question) => (
       (shape === 'all' || question.shapeKey === shape)
       && (level === 'all' || question.level === level)
       && (category === 'all' || question.categoryCode === category)
-      && (!query || `${question.prompt} ${question.classificationLine} ${question.sourceFile}`.toLocaleLowerCase('vi').includes(query))
+      && (reviewStatus === 'all' || (reviewStatus === 'published') === approved.has(question.id))
+      && (!query || `${question.prompt} ${question.classificationLine} ${question.sourceFile} ${question.sourceItemNo}`.toLocaleLowerCase('vi').includes(query))
     ))
     const teacherDocx = matches.slice((page - 1) * pageSize, page * pageSize).map((question) => {
       const published = approved.get(question.id)
@@ -72,7 +74,11 @@ export async function GET(request: Request) {
         status: published ? 'published' : 'needs_review',
       }
     })
-    return NextResponse.json({ exerciseBank: [], teacherExercises: [], teacherDocx, pagination: { page, pageSize, total: matches.length } })
+    return NextResponse.json({
+      exerciseBank: [], teacherExercises: [], teacherDocx,
+      reviewSummary: { total: teacherDocxBank.questions.length, published: approved.size, needsReview: teacherDocxBank.questions.length - approved.size },
+      pagination: { page, pageSize, total: matches.length },
+    })
   }
   if (!isDbConfigured()) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
 

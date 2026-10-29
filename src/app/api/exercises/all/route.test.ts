@@ -44,6 +44,20 @@ describe('teacher DOCX intake', () => {
     expect(payload.teacherDocx[0]?.assetSpec?.src).toContain('sphere-001-3513497f.png')
   })
 
+  it('separates approved questions from the review queue after taxonomy filters', async () => {
+    auth.role = 'teacher'
+    const approvedResponse = await GET(new Request('http://test/api/exercises/all?filter=docx&shape=sphere&reviewStatus=published'))
+    const approved = await approvedResponse.json() as { teacherDocx: Array<{ status: string }>; pagination: { total: number }; reviewSummary: { total: number; published: number; needsReview: number } }
+    expect(approved.pagination.total).toBe(1)
+    expect(approved.teacherDocx.every((question) => question.status === 'published')).toBe(true)
+    expect(approved.reviewSummary).toEqual({ total: 469, published: 15, needsReview: 454 })
+
+    const pendingResponse = await GET(new Request('http://test/api/exercises/all?filter=docx&shape=sphere&reviewStatus=needs_review'))
+    const pending = await pendingResponse.json() as { teacherDocx: Array<{ status: string }>; pagination: { total: number } }
+    expect(pending.pagination.total).toBe(54)
+    expect(pending.teacherDocx.every((question) => question.status === 'needs_review')).toBe(true)
+  })
+
   it('does not expose the review queue to students', async () => {
     auth.role = 'student'
     const response = await GET(new Request('http://test/api/exercises/all?filter=docx'))

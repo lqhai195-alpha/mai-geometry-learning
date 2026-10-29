@@ -215,8 +215,8 @@ export function StudentManagementWorkspace({
   return <section className="management-student-workspace is-roster-workspace">
     <nav className="management-student-tabs" aria-label="Cách xem danh sách học sinh">
       <button type="button" role="tab" aria-selected={view === 'all'} className={view === 'all' ? 'is-active' : ''} onClick={() => { setView('all'); setQuery('') }}>Danh sách <span>{students.filter((student) => student.status === 'active').length}</span></button>
-      <button type="button" role="tab" aria-selected={view === 'classroom'} className={view === 'classroom' ? 'is-active' : ''} onClick={() => { setView('classroom'); setQuery('') }}>Phân theo lớp</button>
-      <button type="button" role="tab" aria-selected={view === 'practical'} className={view === 'practical' ? 'is-active' : ''} onClick={() => { setView('practical'); setQuery('') }}>Sản phẩm thực hành</button>
+      <button type="button" role="tab" aria-selected={view === 'classroom'} className={view === 'classroom' ? 'is-active' : ''} onClick={() => { setView('classroom'); setQuery('') }}>Theo lớp</button>
+      <button type="button" role="tab" aria-selected={view === 'practical'} className={view === 'practical' ? 'is-active' : ''} onClick={() => { setView('practical'); setQuery('') }}>Thực hành</button>
     </nav>
 
     {view !== 'practical' && <div className={`management-student-toolbar ${view === 'classroom' || role === 'admin' ? 'is-filtered' : ''}`} data-filters-open={filtersOpen}>

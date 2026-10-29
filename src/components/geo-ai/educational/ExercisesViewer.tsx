@@ -45,6 +45,7 @@ type ExercisesData = {
   exerciseBank: Exercise[]
   teacherExercises: Exercise[]
   teacherDocx?: Exercise[]
+  reviewSummary?: { total: number; published: number; needsReview: number }
   pagination?: { page: number; pageSize: number; total: number }
 }
 
@@ -115,6 +116,7 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
   const [visualTypeFilter, setVisualTypeFilter] = useState('all')
   const [sourceLevelFilter, setSourceLevelFilter] = useState('all')
   const [sourceCategoryFilter, setSourceCategoryFilter] = useState('all')
+  const [reviewStatusFilter, setReviewStatusFilter] = useState('all')
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false)
   const [page, setPage] = useState(1)
   const [deletingId, setDeletingId] = useState<string | null>(null)
@@ -127,33 +129,49 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
     }
 
     const controller = new AbortController()
+    let active = true
     const params = new URLSearchParams({
-      filter, page: String(page), pageSize: '60', shape: shapeFilter, difficulty: difficultyFilter,
+      filter, page: String(page), pageSize: filter === 'docx' ? '24' : '60', shape: shapeFilter, difficulty: difficultyFilter,
       questionType: typeFilter, practiceTopic: practiceTopicFilter, visualType: visualTypeFilter,
-      sourceLevel: sourceLevelFilter, sourceCategory: sourceCategoryFilter,
+      sourceLevel: sourceLevelFilter, sourceCategory: sourceCategoryFilter, reviewStatus: reviewStatusFilter,
     })
     if (search.trim()) params.set('q', search.trim())
     const timer = window.setTimeout(() => fetch(`/api/exercises/all?${params.toString()}`, { cache: 'no-store', signal: controller.signal })
       .then((res) => res.ok ? res.json() : Promise.reject(new Error(res.statusText)))
       .then((data) => {
+        if (!active) return
         setData(data)
         setError(null)
       })
       .catch((err) => {
+        if (!active) return
         if (err instanceof DOMException && err.name === 'AbortError') return
         setError(err instanceof Error ? err.message : 'Không thể tải bài tập')
         setData(null)
       })
-      .finally(() => setLoading(false)), 220)
-    return () => { window.clearTimeout(timer); controller.abort() }
-  }, [user, filter, page, shapeFilter, difficultyFilter, typeFilter, practiceTopicFilter, visualTypeFilter, sourceLevelFilter, sourceCategoryFilter, search])
+      .finally(() => { if (active) setLoading(false) }), 220)
+    return () => { active = false; window.clearTimeout(timer); controller.abort() }
+  }, [user, filter, page, shapeFilter, difficultyFilter, typeFilter, practiceTopicFilter, visualTypeFilter, sourceLevelFilter, sourceCategoryFilter, reviewStatusFilter, search])
 
   const filteredData = useMemo<ExercisesData | null>(() => data, [data])
   const totalPages = Math.max(1, Math.ceil((data?.pagination?.total ?? 0) / (data?.pagination?.pageSize ?? 60)))
   const activeAdvancedFilters = (filter === 'docx'
-    ? [sourceLevelFilter, sourceCategoryFilter]
+    ? [sourceLevelFilter, sourceCategoryFilter, reviewStatusFilter]
     : [practiceTopicFilter, difficultyFilter, typeFilter, visualTypeFilter]).filter((value) => value !== 'all').length
   function changeFilter(action: () => void) { setPage(1); setLoading(true); action() }
+  function clearFilters() {
+    setSearch('')
+    setShapeFilter('all')
+    setDifficultyFilter('all')
+    setTypeFilter('all')
+    setPracticeTopicFilter('all')
+    setVisualTypeFilter('all')
+    setSourceLevelFilter('all')
+    setSourceCategoryFilter('all')
+    setReviewStatusFilter('all')
+    setPage(1)
+    setLoading(true)
+  }
 
   async function deleteExercise(exercise: Exercise) {
     if (user?.role !== 'admin' || exercise.source !== 'exercise_bank') return
@@ -201,9 +219,9 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
         </p>
       </header>
 
-      <nav className="exercise-library-filters" aria-label="Lọc kho bài tập">
+      <nav className={`exercise-library-filters${user.role === 'teacher' ? ' is-teacher' : ''}`} aria-label="Lọc kho bài tập">
           {[
-            { value: 'all' as const, label: 'Tất cả' },
+            { value: 'all' as const, label: 'Đang dùng' },
             { value: 'bank' as const, label: 'Kho hệ thống' },
             { value: 'docx' as const, label: 'Đề Word' },
             ...(user.role === 'teacher'
@@ -230,6 +248,7 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
         </button>
         <div id="exercise-library-advanced" className={`exercise-library-advanced${showAdvancedFilters ? ' is-open' : ''}`}>
           {filter === 'docx' && <>
+            <label><span>Trạng thái duyệt</span><select value={reviewStatusFilter} onChange={(event) => changeFilter(() => setReviewStatusFilter(event.target.value))}><option value="all">Tất cả trạng thái</option><option value="published">Đã duyệt</option><option value="needs_review">Chờ soát</option></select></label>
             <label><span>Loại câu theo file</span><select value={sourceLevelFilter} onChange={(event) => changeFilter(() => setSourceLevelFilter(event.target.value))}><option value="all">Tất cả loại</option>{Object.entries(SOURCE_LEVEL_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             <label><span>Dạng câu theo file</span><select value={sourceCategoryFilter} onChange={(event) => changeFilter(() => setSourceCategoryFilter(event.target.value))}><option value="all">Tất cả dạng</option>{Object.entries(SOURCE_CATEGORY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           </>}
@@ -240,6 +259,7 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
           <label><span>Minh họa</span><select value={visualTypeFilter} onChange={(event) => changeFilter(() => setVisualTypeFilter(event.target.value))}><option value="all">Tất cả kiểu</option>{Object.entries(VISUAL_TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           </>}
         </div>
+        {(search || shapeFilter !== 'all' || activeAdvancedFilters > 0) && <button type="button" className="exercise-library-clear-filters" onClick={clearFilters}>Xóa bộ lọc</button>}
       </section>
 
       <div className="exercise-library-content">
@@ -295,9 +315,10 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
               </section>
             )}
 
-            {filter === 'docx' && (filteredData.teacherDocx?.length ?? 0) > 0 && <section>
+            {filter === 'docx' && <section>
               <h2>Đề Word <span>{filteredData.pagination?.total ?? filteredData.teacherDocx?.length}</span></h2>
-              <p>Chỉ câu đã đối chiếu đề, đáp án và hình mới phát hành cho học sinh; các câu còn lại tiếp tục chờ soát.</p>
+              {filteredData.reviewSummary && <div className="exercise-library-review-summary" aria-label="Tình trạng duyệt đề Word"><span><strong>{filteredData.reviewSummary.total}</strong> câu từ 9 bộ đề</span><span><strong>{filteredData.reviewSummary.published}</strong> đã duyệt cho học sinh</span><span><strong>{filteredData.reviewSummary.needsReview}</strong> chờ soát</span></div>}
+              <p className="exercise-library-review-note">Chỉ câu đã duyệt mới được đưa vào bài luyện của học sinh.</p>
               <div className="exercise-library-list">{filteredData.teacherDocx?.map((exercise) => <ExerciseCard key={exercise.id} exercise={exercise} expanded={expandedId === exercise.id} onToggle={() => setExpandedId(expandedId === exercise.id ? null : exercise.id)} canDelete={false} deleting={false} onDelete={() => undefined} />)}</div>
             </section>}
 
@@ -347,6 +368,7 @@ function ExerciseCard({
           <p>{exercise.prompt}</p>
           <div className="exercise-library-meta">
               <span>{SHAPE_LABELS[exercise.shapeKey] || exercise.shapeKey}</span>
+              {exercise.source === 'teacher_docx' && <span className={`exercise-library-review-status ${exercise.status === 'published' ? 'is-approved' : 'is-pending'}`}>{exercise.status === 'published' ? 'Đã duyệt' : 'Chờ soát'}</span>}
               {exercise.sourceLevel && <span>Loại: {SOURCE_LEVEL_LABELS[exercise.sourceLevel] || exercise.sourceLevel}</span>}
               {exercise.sourceCategory && <span>Dạng: {SOURCE_CATEGORY_LABELS[exercise.sourceCategory] || exercise.sourceCategory}</span>}
               <span>{TOPIC_LABELS[exercise.topic] || exercise.topic}</span>

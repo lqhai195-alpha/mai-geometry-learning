@@ -2075,6 +2075,20 @@ body:has(.geo-workbench) .site-footer { display: none; }
 .exercise-library-state,.exercise-library-empty { display:grid; min-height:55dvh; place-content:center; gap:.45rem; padding:2rem; color:var(--library-muted,var(--student-muted)); text-align:center; }.exercise-library-state { min-height:calc(100dvh - 8rem); background:var(--student-paper); }.exercise-library-state b,.exercise-library-empty b { color:var(--student-ink); font-size:.9rem; }.exercise-library-state p,.exercise-library-empty p { margin:0; font-size:.64rem; }.exercise-library-empty { min-height:16rem; border:1px dashed var(--library-line); background:rgba(255,255,255,.55); }.exercise-library-error { margin-bottom:1rem; border-left:4px solid #b44135; background:#fff0ee; padding:.85rem; color:#8d3027; font-size:.6rem; }.exercise-library-loading { display:grid; min-height:18rem; place-content:center; justify-items:center; gap:.8rem; color:var(--student-muted); }.exercise-library-loading.page { min-height:calc(100dvh - 4.8rem); background:var(--student-paper); }.exercise-library-loading span { width:3.7rem; height:3.7rem; border:2px solid var(--student-line); animation:student-turn 2.8s linear infinite; }.exercise-library-loading p { margin:0; font-size:.6rem; }
 .exercise-library-pagination { display:flex; align-items:center; justify-content:space-between; gap:1rem; border-top:1px solid var(--library-line); padding-top:1rem; color:var(--library-muted); font-size:var(--text-meta); }.exercise-library-pagination div { display:flex; gap:.45rem; }.exercise-library-pagination button { min-height:2.5rem; border:1px solid var(--library-line); border-radius:.55rem; background:var(--theme-surface); padding:.5rem .75rem; color:var(--student-cobalt); cursor:pointer; font:inherit; font-size:var(--text-control); font-weight:800; }.exercise-library-pagination button:disabled { cursor:not-allowed; opacity:.38; }
 
+.exercise-library-shell.is-embedded { min-height:0; background:transparent; padding:0 0 2rem; }
+.exercise-library-shell.is-embedded .exercise-library-heading { display:none; }
+.exercise-library-shell.is-embedded .exercise-library-filters { padding-top:.2rem; }
+.exercise-library-clear-filters { align-self:end; min-height:2.65rem; border:1px solid var(--library-line); border-radius:.6rem; background:transparent; padding:.55rem .8rem; color:var(--student-cobalt); cursor:pointer; font:inherit; font-size:var(--text-control); font-weight:800; }
+.exercise-library-clear-filters:hover,.exercise-library-clear-filters:focus-visible { border-color:var(--student-cobalt); background:var(--student-cobalt-soft); }
+.exercise-library-review-summary { display:flex; flex-wrap:wrap; gap:.45rem; margin:.2rem 0 .7rem; }
+.exercise-library-review-summary span { display:flex; align-items:baseline; gap:.3rem; border:1px solid var(--library-line); border-radius:.55rem; background:rgb(var(--theme-surface-rgb) / .68); padding:.5rem .7rem; color:var(--library-muted); font-size:var(--text-label); }
+.exercise-library-review-summary strong { color:var(--student-cobalt-strong); font-size:var(--text-meta); font-variant-numeric:tabular-nums; }
+.exercise-library-review-note { margin:0 0 .8rem; color:var(--library-muted); font-size:var(--text-label); line-height:1.5; }
+.exercise-library-meta .exercise-library-review-status { border:0; border-radius:.35rem; padding:.18rem .38rem; font-weight:800; }
+.exercise-library-review-status.is-approved { background:#e4f4ec; color:#166c4c; }
+.exercise-library-review-status.is-pending { background:#fff0d8; color:#81520d; }
+.exercise-library-filters button:focus-visible,.exercise-library-card > button:focus-visible,.exercise-library-pagination button:focus-visible,.exercise-library-clear-filters:focus-visible { outline:3px solid rgb(var(--theme-accent-rgb) / .35); outline-offset:2px; }
+
 @keyframes student-sheet-in { from { opacity:0; transform:translateX(1.2rem); } to { opacity:1; transform:translateX(0); } }
 @keyframes student-turn { to { transform:rotate(360deg); } }
 @keyframes student-pulse { from { opacity:.35; transform:translateY(0); } to { opacity:1; transform:translateY(-.35rem); } }
@@ -3762,12 +3776,46 @@ body:has(.management-app-shell) .site-footer { display:none; }
    Management views favour readable data density; student views keep a
    more expressive hierarchy without letting headings overwhelm content. */
 .management-app-shell {
-  --management-caption: var(--text-micro);
-  --management-label: var(--text-label);
-  --management-meta: var(--text-meta);
-  --management-control: var(--text-control);
-  --management-body: .8rem;
+  --management-caption: 11px;
+  --management-label: 12px;
+  --management-meta: 13px;
+  --management-control: 13px;
+  --management-body: 14px;
 }
+
+.management-app-shell { grid-template-columns:14rem minmax(0,1fr); }
+.management-sidebar { padding:1rem .75rem .75rem; }
+.management-nav { gap:.55rem; padding:.7rem 0; }
+.management-nav-group > a { min-height:2.75rem; padding:.35rem .5rem; }
+.management-nav-icon { width:1.7rem; height:1.7rem; }
+.management-content .learning-admin-shell { width:min(100%,88rem); padding:1.25rem clamp(1rem,2.5vw,2.5rem) 3rem; }
+.management-section-heading { gap:1.25rem; padding-bottom:.8rem; }
+.management-section-heading h1 { margin-top:.2rem; font-size:clamp(1.7rem,2.5vw,2rem); line-height:1.12; }
+.management-section-heading.is-overview h1 { font-size:clamp(1.65rem,2.4vw,1.95rem); line-height:1.12; }
+.management-section-heading p { margin-top:.35rem; }
+.management-section-heading > button { min-height:2.35rem; padding:.45rem .75rem; }
+.management-content .learning-admin-stats { margin-top:.7rem; }
+.management-content .learning-admin-stats div { padding:.65rem .8rem; }
+.management-content .learning-admin-stats strong { font-size:1.55rem; }
+.management-overview-layout { gap:1.1rem 1.5rem; margin-top:1.15rem; }
+.management-overview-layout > section { padding-top:.65rem; }
+.management-overview-layout > section > header { margin-bottom:.35rem; }
+.management-overview-focus > article,.management-overview-activity > article { min-height:3.15rem; padding:.4rem .1rem; }
+.management-filter-line { gap:.55rem; margin-top:.75rem; padding-bottom:.7rem; }
+.management-create-strip input,.management-create-strip select,.management-filter-line input,.management-filter-line select { min-height:2.35rem; padding:.4rem .6rem; }
+.management-content .exercise-library-shell.is-embedded .exercise-library-filters { padding:.4rem 0 .7rem; }
+.management-content .exercise-library-filters button { min-height:2.3rem; padding:.4rem .7rem; font-size:12px; }
+.management-content .exercise-library-refine { gap:.55rem; margin-top:.75rem; }
+.management-content .exercise-library-refine label > span { font-size:12px; }
+.management-content .exercise-library-refine input,.management-content .exercise-library-refine select { min-height:2.35rem; padding:.4rem .6rem; font-size:13px; }
+.management-content .exercise-library-content { padding-top:.85rem; }
+.management-content .exercise-library-groups > section > h2 { font-size:17px; }
+.management-content .exercise-library-card > button { padding:.8rem 3.5rem .8rem .85rem; }
+.management-content .exercise-library-card > button p { font-size:13px; }
+.management-content .exercise-library-meta span { font-size:11px; }
+.management-content .exercise-library-detail { font-size:12px; }
+.management-content .exercise-library-detail h3 { font-size:11px; }
+.management-content .exercise-library-source { font-size:11px; }
 
 .management-brand strong { font-size:.82rem; }
 .management-brand small { font-size:var(--management-caption); line-height:1.35; }
@@ -3777,8 +3825,8 @@ body:has(.management-app-shell) .site-footer { display:none; }
 .management-sidebar-footer small { font-size:var(--management-caption); }
 
 .management-section-heading span { font-size:var(--management-label); }
-.management-section-heading h1 { font-size:clamp(2rem,3vw,2.7rem); }
-.management-section-heading.is-overview h1 { font-size:clamp(1.85rem,2.5vw,2.45rem); }
+.management-section-heading h1 { font-size:clamp(1.7rem,2.5vw,2rem); }
+.management-section-heading.is-overview h1 { font-size:clamp(1.65rem,2.4vw,1.95rem); }
 .management-section-heading p { font-size:var(--management-body); line-height:1.6; }
 .management-section-heading > button { font-size:var(--management-control); }
 .management-overview-teacher-code > span,
@@ -3788,7 +3836,7 @@ body:has(.management-app-shell) .site-footer { display:none; }
 .management-content .learning-admin-stats span { font-size:var(--management-label); line-height:1.4; }
 .management-content .learning-admin-stats small { font-size:var(--management-caption); line-height:1.45; }
 .management-overview-layout header span { font-size:var(--management-label); }
-.management-overview-layout h2 { font-size:1.12rem; }
+.management-overview-layout h2 { font-size:1rem; }
 .management-overview-layout header a { font-size:var(--management-label); }
 .management-overview-class-filter button { font-size:var(--management-caption); }
 .management-overview-scope-filter label > span { font-size:var(--management-caption); }
@@ -3918,7 +3966,7 @@ body:has(.management-app-shell) .site-footer { display:none; }
 .management-exam-metrics span,
 .management-exam-metrics small { font-size:var(--management-caption); }
 
-.management-content .learning-admin-heading h1 { font-size:clamp(2.1rem,3.4vw,3.15rem); }
+.management-content .learning-admin-heading h1 { font-size:clamp(1.7rem,2.5vw,2.1rem); }
 .management-content .learning-admin-heading a,
 .management-content .learning-admin-teacher-table strong,
 .management-content .learning-admin-teacher-table b,

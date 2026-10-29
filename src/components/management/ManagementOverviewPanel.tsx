@@ -45,14 +45,14 @@ function OverviewAdminScopeFilter({
     <label>
       <span>Giáo viên</span>
       <select value={teacherId} onChange={(event) => onTeacherChange(event.target.value)}>
-        <option value="all">Tất cả giáo viên</option>
+        <option value="all">Tất cả</option>
         {teachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}
       </select>
     </label>
     <label>
       <span>Lớp</span>
       <select value={classroomId} onChange={(event) => onClassroomChange(event.target.value)}>
-        <option value="all">Tất cả lớp</option>
+        <option value="all">Tất cả</option>
         {scopedClassrooms.map((classroom) => <option key={classroom.id} value={classroom.id}>{classroom.name}</option>)}
         {includeUnassigned && <option value="unassigned">Chưa xếp lớp</option>}
       </select>

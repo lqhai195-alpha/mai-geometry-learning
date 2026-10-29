@@ -10,6 +10,7 @@ import { ManagementMobileMenu } from './ManagementMobileMenu'
 type NavItem = {
   id: ManagementSection
   label: string
+  mobileLabel?: string
   description: string
   adminOnly?: boolean
   icon: ReactNode
@@ -48,7 +49,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Hoạt động học',
     items: [
-      { id: 'exams', label: 'Bài kiểm tra', description: 'Tạo đề, theo dõi và công bố', icon: <ExamIcon /> },
+      { id: 'exams', label: 'Bài kiểm tra', mobileLabel: 'Kiểm tra', description: 'Tạo đề, theo dõi và công bố', icon: <ExamIcon /> },
       { id: 'practice', label: 'Tự luyện', description: 'Kết quả tự luyện của học sinh', icon: <PracticeIcon /> },
       { id: 'question-bank', label: 'Kho đề', description: 'Câu hỏi dùng chung cho học–luyện–thi', icon: <QuestionBankIcon /> },
     ],
@@ -78,8 +79,8 @@ export async function ManagementShell({
   })).filter((group) => group.items.length > 0)
   const roleLabel = user.role === 'admin' ? 'Quản trị viên' : 'Giáo viên'
   const primarySections: ManagementSection[] = user.role === 'admin'
-    ? ['overview', 'teachers', 'classrooms', 'students']
-    : ['overview', 'classrooms', 'students', 'exams']
+    ? ['overview', 'teachers', 'classrooms', 'students', 'question-bank']
+    : ['overview', 'classrooms', 'students', 'exams', 'question-bank']
   const primaryItems = visibleGroups.flatMap((group) => group.items).filter((item) => primarySections.includes(item.id))
   const activeItem = visibleGroups.flatMap((group) => group.items).find((item) => item.id === activeSection)
 
@@ -139,7 +140,7 @@ export async function ManagementShell({
           <nav className="management-mobile-bottom-nav" aria-label="Truy cập nhanh quản lý">
             {primaryItems.map((item) => (
               <Link key={item.id} href={`/management?section=${item.id}`} className={activeSection === item.id ? 'is-active' : ''} aria-current={activeSection === item.id ? 'page' : undefined}>
-                {item.icon}<span>{item.label}</span>
+                {item.icon}<span>{item.mobileLabel ?? item.label}</span>
               </Link>
             ))}
           </nav>

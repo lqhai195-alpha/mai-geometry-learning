@@ -75,6 +75,7 @@ export function ClassroomManagementView({ role, teachers, onViewStudent }: { rol
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailTab, setDetailTab] = useState<'overview' | 'students' | 'learning' | 'exams' | 'settings'>('overview')
   const [form, setForm] = useState({ name: '', academicYearId: '', gradeLevel: '7', teacherId: activeTeachers[0]?.id ?? '', enrollmentOpen: true })
+  const availableYears = academicYears.filter((year) => ['planning', 'active'].includes(year.status))
 
   async function loadData() {
     setLoading(true)
@@ -95,7 +96,7 @@ export function ClassroomManagementView({ role, teachers, onViewStudent }: { rol
       setClassrooms((classroomsData.classrooms ?? []) as ClassroomRow[])
       setForm((current) => ({
         ...current,
-        academicYearId: current.academicYearId || nextYears.find((year) => year.registrationOpen)?.id || nextYears.find((year) => year.status === 'active')?.id || nextYears[0]?.id || '',
+        academicYearId: current.academicYearId || nextYears.find((year) => year.status === 'active' && year.registrationOpen)?.id || nextYears.find((year) => year.status === 'active')?.id || nextYears.find((year) => year.status === 'planning')?.id || '',
         teacherId: current.teacherId || activeTeachers[0]?.id || '',
       }))
     } catch (reason) {
@@ -231,15 +232,18 @@ export function ClassroomManagementView({ role, teachers, onViewStudent }: { rol
     <section className="management-classrooms-view">
       <div className="management-section-heading">
         <div><span>Tổ chức lớp học</span><h1>Lớp học</h1><p>{role === 'admin' ? 'Quản lý lớp theo năm học, khối và giáo viên phụ trách.' : 'Quản lý các lớp theo năm học, khối và tình trạng tuyển sinh.'}</p></div>
-        <button type="button" onClick={() => setCreateOpen((open) => !open)} disabled={academicYears.length === 0 || (role === 'admin' && activeTeachers.length === 0)}>
+        <button type="button" onClick={() => setCreateOpen((open) => !open)} disabled={loading || availableYears.length === 0 || (role === 'admin' && activeTeachers.length === 0)}>
           {createOpen ? 'Đóng biểu mẫu' : 'Tạo lớp mới'}
         </button>
       </div>
 
+      {!loading && !error && availableYears.length === 0 && <p className="management-inline-notice" role="status">{role === 'admin' ? <>Cần tạo năm học đang hoạt động trước khi tạo lớp. <a href="/management?section=settings">Mở thiết lập năm học</a>.</> : 'Chưa có năm học đang hoạt động. Vui lòng liên hệ quản trị viên để tạo lớp.'}</p>}
+      {!loading && !error && availableYears.length > 0 && role === 'admin' && activeTeachers.length === 0 && <p className="management-inline-notice" role="status">Cần có giáo viên đang hoạt động trước khi tạo lớp.</p>}
+
       {createOpen && <form className="management-create-strip" onSubmit={(event) => void createClassroom(event)}>
         <header><strong>Tạo lớp mới</strong><small>Lớp được gắn cố định với một năm học và một giáo viên sở hữu.</small></header>
         <label><span>Tên lớp</span><input value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder="Ví dụ: 8A" required minLength={2} maxLength={80} /></label>
-        <label><span>Năm học</span><select value={form.academicYearId} onChange={(event) => setForm((current) => ({ ...current, academicYearId: event.target.value }))} required>{academicYears.filter((year) => ['planning', 'active'].includes(year.status)).map((year) => <option key={year.id} value={year.id}>{year.label}</option>)}</select></label>
+        <label><span>Năm học</span><select value={form.academicYearId} onChange={(event) => setForm((current) => ({ ...current, academicYearId: event.target.value }))} required>{availableYears.map((year) => <option key={year.id} value={year.id}>{year.label}</option>)}</select></label>
         <label><span>Khối</span><select value={form.gradeLevel} onChange={(event) => setForm((current) => ({ ...current, gradeLevel: event.target.value }))}><option value="7">Khối 7</option><option value="8">Khối 8</option><option value="9">Khối 9</option></select></label>
         {role === 'admin' && <label><span>Giáo viên phụ trách</span><select value={form.teacherId} onChange={(event) => setForm((current) => ({ ...current, teacherId: event.target.value }))} required>{activeTeachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}</select></label>}
         <label className="management-switch-field"><input type="checkbox" checked={form.enrollmentOpen} onChange={(event) => setForm((current) => ({ ...current, enrollmentOpen: event.target.checked }))} /><span>Cho phép học sinh chọn lớp khi đăng ký</span></label>
