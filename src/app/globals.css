@@ -3776,10 +3776,10 @@ body:has(.management-app-shell) .site-footer { display:none; }
    Management views favour readable data density; student views keep a
    more expressive hierarchy without letting headings overwhelm content. */
 .management-app-shell {
-  --management-caption: 11px;
-  --management-label: 12px;
-  --management-meta: 13px;
-  --management-control: 13px;
+  --management-caption: 12px;
+  --management-label: 13px;
+  --management-meta: 14px;
+  --management-control: 14px;
   --management-body: 14px;
 }
 
