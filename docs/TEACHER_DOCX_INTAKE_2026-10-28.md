@@ -39,6 +39,10 @@ Câu lập phương số 2 đang chặn phát hành: đáp án C có `EG` là đ
 
 Các con số và ghi chú phía trên mô tả trạng thái tiếp nhận ban đầu; đợt duyệt mới không biến các câu còn lại thành nội dung đã xác minh.
 
+## Cập nhật production ngày 30/10/2026
+
+Worker `d83b4229-70d5-45f5-9024-c87de4bbb54f` đang phục vụ tại `hinhhoc3d.pages.dev`. Đã chạy script xuất bản trên Turso `mai-geometry-production` và kiểm tra lại: 15/15 câu Word có trạng thái `published` (12 hình lập phương, mỗi hình nón, trụ, cầu 1 câu); cả 15 có nhãn loại/dạng và 3 câu có ảnh. Tổng bảng `exercise_bank` tăng từ 1.800 lên 1.815 câu, số câu `published` từ 169 lên 184. Tab Đề Word vẫn liệt kê đủ 469 câu nguồn; 454 câu còn lại tiếp tục chờ soát, không được xuất bản cho học sinh.
+
 Chạy lại phần trích xuất bằng Python trong bundled workspace runtime:
 
 ```bash
