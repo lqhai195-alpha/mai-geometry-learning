@@ -59,4 +59,4 @@ Chủ sở hữu đã duyệt đưa 454 câu còn lại vào kho đề. Việc d
 
 Tiếp tục dựng lại bằng ImageGen hình viên gạch của câu hình hộp chữ nhật số 6, dùng ảnh gốc `image6.png` làm tham chiếu. Đã kiểm tra bốn lỗ, phối cảnh, màu và đáp án B. PNG mới được khóa bằng SHA-256 `6fcf770f257ab241933a5bb65e6ad8c1e784acbf0da2cd8fbe51dac6bb6d1283`. Danh sách phát hành thành 112 câu; còn 357 câu cần hoàn thiện dữ liệu.
 
-Đã seed lại production: tổng 1.912 câu, 281 `published`, trong đó 112 câu Word và bốn câu Word có ảnh. Bản OpenNext tương ứng build đạt và sẽ được triển khai cùng ảnh mới.
+Đã seed lại production: tổng 1.912 câu, 281 `published`, trong đó 112 câu Word và bốn câu Word có ảnh. Bản OpenNext tương ứng build đạt và Worker `691850e2-09a7-449e-854f-eaeccce8b683` nhận 100% lưu lượng. Trang chủ trả 200; ảnh mới trả 200 `image/png`.
