@@ -78,3 +78,5 @@ Trình trích xuất hiện đọc công thức OMML theo đúng thứ tự tron
 Đợt bổ sung đã push commit `e1362eb`; Worker `a8e66eac-72de-4763-993d-5662efeed06c` nhận 100% lưu lượng. Turso production có 2.045 câu, 414 câu `published`; nguồn Word gồm 245 câu, 69 câu có hình. Toàn bộ 460 test, TypeScript và OpenNext build đạt; ảnh mẫu production trả 200 `image/png`.
 
 Tiếp tục khôi phục 10 câu hình trụ từ các ảnh nguồn riêng. Mỗi ảnh mới được đối chiếu số đo, đơn vị và nét khuất với Word; danh sách mã nguồn nâng lên **255/469 câu**, 79 câu có hình. 214 câu còn lại tiếp tục chờ dựng hình/khôi phục phương án hoặc sửa mâu thuẫn ở đề nguồn.
+
+Đã push commit `07cc9bc`, triển khai Worker `e0f82077-bc78-4a1c-99b8-9e8f953cf0cb` nhận 100% lưu lượng và seed Turso production. Sau ghi, bảng có 2.055 câu, 424 câu `published`; riêng Word có **255 câu**, trong đó 79 câu có hình. Toàn bộ 460 test, TypeScript và OpenNext build đạt; ảnh `cylinder-020.png` trên production trả 200 `image/png`.
