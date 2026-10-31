@@ -188,18 +188,23 @@ describe('self-practice and classroom exam flows', () => {
     }))
     expect(response.status).toBe(201)
     const payload = await response.json() as { session: { id: string; questions: Array<{ id: string; options: string[] }> } }
-    expect(new Set(payload.session.questions.map((question) => question.id))).toEqual(new Set([
-      'teacher-20261028-sphere-001', 'teacher-20261028-sphere-002',
-      'teacher-20261028-sphere-008', 'teacher-20261028-sphere-011', 'teacher-20261028-sphere-012',
-    ]))
+    expect(payload.session.questions).toHaveLength(10)
+    expect(payload.session.questions.every((question) => question.id.startsWith('teacher-20261028-sphere-'))).toBe(true)
     const catalog = await practiceRoute.GET()
-    expect((await catalog.json() as { activeSession: { questionCount: number } }).activeSession.questionCount).toBe(5)
+    expect((await catalog.json() as { activeSession: { questionCount: number } }).activeSession.questionCount).toBe(10)
 
     const answers = Object.fromEntries(payload.session.questions.map((question) => [question.id,
       ({
         'teacher-20261028-sphere-001': 'Tâm hình cầu',
         'teacher-20261028-sphere-002': 'Bán kính',
+        'teacher-20261028-sphere-003': 'Đường kính',
+        'teacher-20261028-sphere-004': '8 cm',
+        'teacher-20261028-sphere-005': '9 cm',
+        'teacher-20261028-sphere-006': 'OM = R',
+        'teacher-20261028-sphere-007': 'ON < R',
         'teacher-20261028-sphere-008': 'OP > R',
+        'teacher-20261028-sphere-009': 'Hình cầu',
+        'teacher-20261028-sphere-010': 'Mặt cầu',
         'teacher-20261028-sphere-011': 'cm²',
         'teacher-20261028-sphere-012': 'cm³',
       } as Record<string, string>)[question.id]]))
@@ -207,6 +212,6 @@ describe('self-practice and classroom exam flows', () => {
       sessionId: payload.session.id, answers, selfAssessment: null,
     }))
     expect(submitted.status).toBe(200)
-    await expect(submitted.json()).resolves.toMatchObject({ result: { total: 5, score: 5 } })
+    await expect(submitted.json()).resolves.toMatchObject({ result: { total: 10, score: 10 } })
   })
 })
