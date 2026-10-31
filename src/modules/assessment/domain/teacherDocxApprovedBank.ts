@@ -511,6 +511,32 @@ const reviewedCylinderVisuals = [
   [18, 'C', '04a40e24550d51d7e1c5d5d457b304691f88a92438cd0a49a27b4d95fc56cf2c', 'eb24a1b24b37aa82a31a28aea566ce22c15783bb2bd0d053b96eeb990a285795'],
   [19, 'B', 'fdf28663854883958925d68932f239bd74526f039ff1f5a4812ae74e7f6e2c49', 'cf77ab152f7539fff2ed1c49a6b79dd21424b58d176ea6eaa08ac4c5132c1820'],
   [20, 'C', '85b01d6456b0ad8559003dd5a9c60c46991d545b80bc1c14df075250ab8ae70f', 'cb874189d601644be7e4bdb6b3c302c7c585775821b88c85957ef9e702638baa'],
+  [5, 'B', 'f155b56f1d571c6c5361fd253c01db0fa98b76a77ba0c54631a5298012d2987b', '1f39d93c35c352eec194eaea94642e5b8732929e17e04014836435eaace4f715'],
+  [6, 'C', 'd46ec77ee544175fda081f230f61986c741341e40e7830a35ec2e4a86e13aa04', '73a4d27d16f2e5cafd56cdefb134b6a82bcec313c77d87b796c64b8d48d343fc'],
+  [21, 'C', '3c2c0b85254e72440d0496db161aeead92998e6e149e246c3fe2cc8d5f5baff8', '33d13d5fd54361296387ed35cabfbcb39f191f4228f48f14e461f463efeacea8'],
+  [22, 'C', '2dca80692a2909c84607b955dcfc5224a2272d59bdf4672ac7d0e8461966ec09', 'c5785b5cc112bc338457975ec75b5352bb9eab4131b6bbccced471757189db34'],
+  [23, 'C', 'c1867a95bd29bdffd446b89c4f8072e36c992d945bb33cc01554532dbfff03d7', 'f5e3ceea2fa3c4da87b52dcaa047c7ef6953169aee174ee11f9d93f819eeb1e4'],
+  [24, 'B', '9231eee029b67d74b08d4e8cc3818316f774e8f804e1f517b87c676d7ba73ad9', 'e46203331b2ea7d3f54d6e951489a16950210c478f295781590eb412cd76f1f3'],
+  [25, 'C', '4785e705a8af8fd7c8d1d4b1ae0468272ce1dfe4476716c59dbb06f728db03bb', '40bcc01dd6f7d334909e66414b629e8055769b134c01ba2fda7676e89693a786'],
+  [26, 'B', '3a9a5113096f54a3d2a9751b602e051f59a7617651c20a3862cab6f6c2c3f9e3', '6f602967d82e906ef9a306efa99a45caedb4748790ff332623814f46d0ae822b'],
+  [27, 'B', '01a7901ced66c69c6742c70392b89da7638a54aeeae0002608bdb3e6ad28ba87', '4e259ab0efc1d4b6701df4411dd57d069b39eb7be8d7a4af37ed3945443fc8e5'],
+  [28, 'C', 'b595484e3ff060099dd5fe5c7c3e9b1c6bd26035303f573ab77e86f1883e4599', '60b62ccf530a7023206bd10957953af35d8eb7fc3a5776fb8b66fda4ad73c709'],
+  [29, 'B', 'ee64cc917534da547736bbe93851f0c97faf198f50475b2ee9432c12bc1fd00a', 'd01d254d025dacdc99835358d2d0637604bb5b870110498d1a10b0de60b757a0'],
+  [30, 'B', 'e30dfcd2a6bf0f1aaf8442eada8336b11b26e41a7d6888f070ab075cea1ec98d', '03008e4d88449162446b294d3d1ff6537de7bcb7e5ace5491b524a4c17fc929f'],
+  [32, 'B', 'a63dc815dce856a591c7a299953ec6b98c9e046a6dfb97868be15078faa34bf0', '00a0251833f7ccef9fe25ede32380162fd289723672c9f0e5a704b9c81c48d92'],
+  [33, 'C', '0fd2407a2888eca5863c6019164b3bdd335f769a361cd05c5d27399e2d1daa38', 'c77720830c0cfe55ddd31928f5c1164a54d4ecc62f063f4ab5a6770cfefeb118'],
+  [34, 'D', 'a44053455be35bdd5abb278b353bc69e444d160d52ed57524971f156349fc8f0', 'f468729a6561af6b408369cc71a4252c1e9bfd5fafe961bd9d114b87b6e46a54'],
+  [35, 'A', '6132fee8d9b234cf45c707d510dd7c42186fcf968fd4e0299cf89eae4e9dc53a', '68cae498393897000687fb417ee2e7c462a596b2c71e5ff4cf334256bea32701'],
+  [46, 'B', '688692a74816bd07f834dfaabb030b1efeb05e5455cca56280237338c86f74ba', 'fccc68177a876057b9c7c69c4a43c802f6ef7d7208c83c500a5ff87f74795fa7'],
+  [47, 'D', '4c2bc321abde20a0210c0c47f650a038e606210ecadbe56bf3024ebefcf9a857', 'c46d334602e4802916d36d6772390728b06e57586cd6dfb1dd71bc7c91b89def'],
+  [48, 'A', '4a2840a939321eb349a40a8f929c0a57f41b412535176577d0a547f1dfff9d63', 'aeee7e452d4362e6ad2be514b2205eb4f2c04a11f27b25bb04bc201b7b70a47c'],
+  [49, 'C', '1d35e355e49106b8236534f9351bc28036c57b2e3f3e2f0f6bb1ad788d94a9a7', 'c4fc3b1c4c38d51b7b3a42a65b32baa1bcc1f8df6a7a8424304f81a7ff03ee59'],
+  [50, 'B', '7fca25a71546c4dae82f72fc5c336a7ad2c0d335f9aee4e11e9c331dd692c810', '2aae7f6e7b041c099bf2f0e4ac75951d4e289073c28a21103eb75ac3d1c6b19c'],
+  [51, 'D', 'bb0aed2f2147fc19ff2b312a5375d8edf7656ff6613027fe9bab0f65b17157bc', '8c1edf659d153fb6b8e50d28264624d7f0627f61136a7b4f4ec429526b1a48ff'],
+  [52, 'C', '07fb2e46ef18e2233b6db5f65df5bc9e095d2ca45254076088b4a8ae85cc94d9', '382d40b42abf40f3f6ee66855b23e00674a1cd8360f66ed458ad4f6d9f8af358'],
+  [53, 'A', '6f1990369c0650d8ddcacec0f096e803867f74e62a91d01996483e9c48eea189', '9c3fe4de5a680c205d90fc3f1fa8919e8e9d02ce86f796055401673f98ac26fb'],
+  [54, 'D', '0b22905badd8c78d40073b74da08301884ecb38dd0c15f318f6aeaa5e568746b', 'cdbf1d53425d005c8645f6f002a58637d75b06e204aaffbe00c6911b44eceb5a'],
+  [55, 'C', 'd0040d9b47532a6186428f76943ac94d614b683df8f7c6001160b9299829e0cf', '233af56155ec7cbb721883b694b47ca69cfeb1e02d1e9e42a6376b258631af35'],
 ] as const
 
 const reviewedCylinderApprovals = reviewedCylinderVisuals.map(([ordinal, answerLetter, sourceMediaSha256, sha256]) => {
@@ -534,7 +560,241 @@ const reviewedCylinderApprovals = reviewedCylinderVisuals.map(([ordinal, answerL
   }
 })
 
-export const TEACHER_DOCX_APPROVED_QUESTIONS: CanonicalQuestion[] = [...approvals, ...reviewedTextApprovals, ...sharedVisualApprovals, ...reviewedCylinderApprovals].map((approval) => {
+const reviewedConeVisuals = [
+  [8, "D", "4b8b9750c38e0a5ad4fd7ff2afb3bb8f617a120be9c13c42efca8d88b52829c8", "32d5d93db3de7463922ae057222f6de56ca36f5e54f6e73f864a2d9904b78e1d"],
+  [9, "A", "6f471b069919274b7a173018affbcb7393d3d95bc07e8bc0b83e45bfac541847", "a84c83d3f858cfc0e55f90515301ac4d64147689489c4f78a5b3d352ed0d2c3e"],
+  [10, "B", "5ce2ea80ab28039316fbefe0b59a75fd44e81b8cf3d824695b8510c3e4eb5d29", "bd91799946f3723be55fb495aed497a27dec8c3dec21086a2e6868225911a34e"],
+  [11, "C", "42f43b01bbe7657d1f6f0cb65381aca15b2b4d666d91dbea7cc66c4c72c0523e", "d6696f07ab080752ddb97583b2c365b2d4c5634ac19753ae649b189b6a3853ef"],
+  [16, "B", "b586ccd48b63855d1820dacdccf85d6c45e4d4f640e0d175135bd4f7b76eecd5", "4c14988f2cb20385bbc667e6ab2c76f8250d528f1767a5fde715cb2715c98010"],
+  [17, "B", "74f027320dcfc01f70cc58614a98a05437f12f0528b74bca35a2659ff127665c", "e2825cad35cff1ade1df958d5ec041b8630aeb6670cf9d103e5a36c91f3e5da1"],
+  [18, "C", "4e7ea623c191299343c10ddfc09e7cab366c5edb2141d496be630426fadbe3ac", "7735a4318345d6f4696804a52459b6f6638ec501b3ae595a529a4a3fdc8c4212"],
+  [19, "B", "9a32fc7aaad83d3e5d912dae69d4e058883ff3729aaa886eb7e63a8b0e4f1454", "4c8259fb304d62d78282ac8e7585af6c3d10ce4dad2c03a66c24b5e5fd051a3e"],
+  [20, "A", "2fa0f672f3db7796f379127a54be3eeee77ef5b911c4e3eb5520a8cd0bdaed1f", "7aa3b3c4ae94cacc37133e36ba8cbb528a85f7421b0cbf0827a20fcd3e58cfd2"],
+  [21, "B", "d13168d1ca8bd799278d4773ed122ca2b8a707b387c2de7341b97cbec607d62d", "385b5bb906bc7f65ee876310ff1b4c467b2fa8bee6b9246ddad7750987471101"],
+  [26, "B", "c24803694af7000ca237d8fbefdab47db5f83920eefcd38a008a15c79eb2a5ce", "ea1102d48d227258bfb19f488aff222ae86c17fff90ddf84383540b345c22de6"],
+  [27, "A", "e49446c71c7ca92ec1ab74ff8351d005ca1d769b8dba21a6634dcd6f14358ebc", "986f618738514859bfc763b0e2e7b2534d53e481ef4eb156666cf4f8228ea220"],
+  [28, "B", "68e582636b40575a88bab1a038a0b4891f659f4c60f0cd7463e2bb7a579f0df7", "cf859cb50c755090c21c6e957f62fd4e543917c5d26bc0f1ea9cb7ac6a99af8c"],
+  [29, "B", "94f011c5fc5b0f2ef223fa761424dadaba87e2cfc51ebe9776056e30861721c9", "4a3c76f6488e5a2eba98383e8a10f3e28083bfd705d59eff1a216432ac97439e"],
+  [33, "B", "5ade3f8e79e6f42e74c644faf25233c97107a903b11e7b012fb5626258c67f66", "928b4e9dadee0b69f07328a3b183c5fb60fb283550ae7f5893dad621f8c624bf"],
+  [34, "B", "9903f3c6fe3815546725d8a7faaca3afd590dee5c9d2996d6930b6be78297c62", "c030b4417a4518a36f4e5daf0a361ea0bae6ed9205c29209f5e6aa40d021fc72"],
+] as const
+
+const reviewedConeApprovals = reviewedConeVisuals.map(([ordinal, answerLetter, sourceMediaSha256, sha256]) => {
+  const id = `teacher-20261028-cone-${String(ordinal).padStart(3, '0')}`
+  const item = source.questions.find((question) => question.id === id)
+  if (!item || item.sourceSha256 !== '0310d8e4a5ee3989e737e504d81b146b1bf463d29d53e6d642c7686cce29de40'
+    || item.answerLetter !== answerLetter || item.sourceMedia.length !== 1
+    || item.sourceMedia[0]?.sha256 !== sourceMediaSha256
+    || item.reviewIssues.length !== 1) {
+    throw new Error(`Reviewed cone illustration no longer matches source: ${id}`)
+  }
+  return {
+    id, sourceSha256: item.sourceSha256, answerLetter, gradeLevel: 9 as const,
+    sourceMediaSha256, practiceTopicCode: item.categoryCode === 'elements' ? 'fundamentals' as const : 'direct_calculation' as const,
+    explanation: cleanSourceExplanation(item.explanationRaw).replace(/^Hướng dẫn giải:\s*/i, ''),
+    asset: {
+      kind: 'question-image' as const,
+      src: `/images/question-bank/teacher-docx/cone-${String(ordinal).padStart(3, '0')}.png`,
+      alt: item.prompt, visualType: 'photo' as const, generatedBy: 'gpt-image-2', sha256,
+    },
+  }
+})
+
+const reviewedSphereVisuals = [
+  [15, 'C', '20efc14e9eb7c94306fc70d1b43accecc7084d56ee18d357f0015741290bf66a', '6c14ba631a6885212434b0876399f77b398955cd64989126b62ef5cb923bdc90'],
+  [16, 'B', '32b8bd97ac19872addbadac41ef1ed4ad5560e151ee193b192ab019be63a1553', 'd48edb606fac491cc86b5c4bb8db6430fc348ed4a47c9892438f24268f9e3dd8'],
+  [17, 'C', 'fc813d4d051e432f6184274cf4157264837e491a5d764ba3b9dc3a766f22e8ee', 'fcc1cddcfa28e25a0f8fb0fc7cb4c005872eaf19bdc58389b96e563ee0aa8d7f'],
+  [18, 'D', '4e3d5ab6de764e9350c6ebe746c9e71a47ba8026daef60dfcca2d2b822aded70', '87d329bd50fd239cd5ff7f1b0699ed787840daf1db1c244eafc5eff6bea485c4'],
+  [19, 'A', '618c33f0875b4d7738a221fe2b916df9325fb8b99b4650c34a8c84a941f627f8', 'a0f3de5178fe3f5ee73ed73bcfe3389e3d388f2526bed7e09dcc95842cf3d80b'],
+  [20, 'C', '9779c8ddd5d8dfe0718605f31243bb935249ab4311685dbc844c4308a2cf1a13', '35e09823859cd263a6e7af2be5b5f975c26b642509690ff1b9d1250fb63fd906'],
+  [21, 'B', 'b482dca1837246b7695fe61465b1facceccbdb9c461945d29b50c822f912ff8e', '14fbd8754477ad0eb9d7d41e406529f49970e6d2c956e3cda0da04e3da555567'],
+  [22, 'D', '38d0c686c4828926a111d2f692d0eb92882d5a7efb75f620d1f0f5b6be92f3fa', '343c74dfb5f00961aaf768ec95d24ecf96f959770ee26bc32113714e07914f67'],
+  [23, 'C', '7fe0124d6b277e5bf8341dd8c8ebc98444848dbd5e8d08ef97db14f53cb3dbc0', '3f1001b6a3282d0e87875b0b17e57e44af33cf282844c1aa265516ca032bc283'],
+  [26, 'A', 'a7e679c23183312ea2a1f85bffa524d943f98de0967300c2272c475ffa36458e', 'b2fa42a75c7c0f656e595b702ab0f66dfd384215c8acb7baadfed6d11d6edd80'],
+  [28, 'B', '86b180e7451de461b2806be6d37e94e1c56ff4b2b85b8200ec1550172f9b6352', '94d7736a0c35e941d9969e10378a1eecbea5c2b58d7553fbd9c0f388ad1db931'],
+  [29, 'D', '65d419d07edfb7e0ebe661d3c81caee9890bdafff43c78dc470a97fcf081f92a', '1f245e5972902ced5b764af511d16d9b44438a2767a4aa53b2716e8c695a7df2'],
+  [30, 'B', '58de6735dad9139e680810e66a496be037c2de3e091c313d500751cc1051b04b', '107a6b44998f769c2e25d3b8f1d1de06c35d73cfe6f1dbc27ba731e6c2234dc5'],
+  [31, 'B', 'ff8b172ecd29a6796beb17008bb753abca1d2739e12087256288e0fea19509f8', '888897d6a6da8ae9d519f14cb24a6ba784ca38337606a18bd96e462818065389'],
+  [32, 'B', '5055965d3ebe08a429608b5d1b0035f0aeb40bbd2d0db5a883b440f8654a47cd', '1793ffa1e41697848c682b350bc8f76d76392df80eeba2b79ebf359169e43cd3'],
+  [33, 'C', '428a0556e90d61f50cc63ff60b20a82307a64f283ab2acc0ba52803f3788b4bc', 'e9d6cc481feb14c1c670d90683ce7e4993c76e665ebd9415d53b256e281a7fa9'],
+  [34, 'C', '28adf4ff986bd840de8e629bd8c8bb4bdacb40081587630073858dd58ad859bf', 'a7793b5ba0a345f5b2cee42f70ed21335f05219a4ae5a12e20b075fba5d5a588'],
+  [53, 'C', '8334120da4bb26dbf9a32ae156d16c13e0fe8e51959d3bcbb440585acfe32719', 'a2323677f5787878da9c05ce70eed988c7e30afdc65c6296adb2f4c9bf0052f5'],
+  [35, 'C', 'fd51e5cffed87e1c0fe8f2ce33336ea9f46ca3cc81dee33a6f31fd38cfeb2905', '677213578b5b9b63ef9983b15e4c40f1691faae9caa35bba381a1cbaf69ddd6c'],
+  [36, 'A', '7f1f8e2c240c42b01569be2d6c9317effaaadde24bbd2d8c0e67189a69fbf5bb', '21ec2a1e1c650dccd3fa4b371022f52aaa9bab915c1c9837b56eaa8be14f4721'],
+  [37, 'B', 'aa9a2f9dd8ea9f9217f950e212ffd96bf8fe94eebb60b5638311a4f78e40f03f', 'fb81daf5cfac07506f5a1afc5a06e9706c91051cd52efb0ad5dc874d641022f1'],
+  [39, 'D', '6ff79d7f9d5865b0be2b38e877f7cba956fe539483a275fc2c5d26cb23bc9c0e', '37f5cf89fb44115b33b21fc614eb4744bdbb20c962b44aa970601570ae917a6c'],
+  [40, 'A', 'f782e457f512dab6ac9e073d0bfa5951b79aec29d6219f24bbb0d93b97e3c4f2', 'f3bcb626e0a83b649f7aa18f65a07c8004fa3d5e16691c296e12808d01384c44'],
+  [41, 'B', '1b0be432a45845d09cd7fc02e8ff968ec7c7e152850b7f10c8bdee4f43662c9d', '94c692763f67adda0a8a453c1f9bbc78364491ade6e29eb382d392e94025c2d2'],
+  [43, 'D', 'd7ac256645fe2dee329afa388f98236f7c88e7b3acaa632bebed674dbd13d56e', '86b5796119f477b0e80c2c441c5d5b7f12037c82bf9875b14e2c848e259722ba'],
+  [45, 'B', '24f1085d6a2949c5d97ab0ad557a1c8cc2d9c7baf17cb3cfa85d5cb5b7c734fd', '8296e569519cefd4efcd10bd08ecf29b6920c78fae4ab5ddaad727c127353a59'],
+  [46, 'D', '0aac0313b92d2818ad9fcd3434a6452e5ea9f2a38843e717d033d518928cfc6a', '97b0dc1796d6776c126a4c158e87d34cd14b368c531ea683f870ea1484aedcbe'],
+  [47, 'C', 'f656575f97c57c6857d0078fd72200a153a615b7bfd8d895a17d800c96cf8b69', 'e6ae7fc998289326a9e399ae28227578c1ce25e82ea4c07d7d86300d917f1af4'],
+  [48, 'A', '556a7a719bfded7d896b38990b92048ac9abf40160646ecadc5d4eed89a32fd8', '3a1351a9e4d880de997bc410a33584ad2ee46901bdbc3a2c87f191b69979b144'],
+  [49, 'B', 'fb47aa06713f6aea429d3849b540ed8a809f4b675dd943a8005238a406ebce5e', '52b6a9d3bce1dbfa2f34ac54942bfacfc31d4e77e87bbec103addf43ed91d20e'],
+  [50, 'D', 'f64895f8ecbaeba3ea8848ea317780ca46a83035d03160489b71ff4fda644292', '38be9314ee0b4520b7ef36cfff93f818247f7889f400da13e3fd3d3e32a0e25b'],
+  [52, 'B', 'd0d94e5ecaaa5afea78e97ac5e65a4f8eb6036692072716c9d2e14d2ef90d3ba', '59cefcaf7fd07f60b3ded4a9adb78d5a033cd93be5ced7470d7eb6a49fb72055'],
+  [54, 'C', 'ce86acee19d7accaea592ca6feea2424497360d1bf93fcb217067b529aa90720', 'c23c2dc9e826f6dd41b91282214ef922ff135910bbf2c276cd14136ca3c63fe4'],
+] as const
+
+const sphereVolumeExplanations: Record<number, string> = {
+  36: 'V = (4/3)πR³ = (4/3)π·3³ = 36π cm³.',
+  37: 'R = 12 : 2 = 6 cm; V = (4/3)π·6³ = 288π cm³.',
+  39: 'Từ (4/3)πR³ = 36π suy ra R³ = 27, nên R = 3 cm.',
+  40: 'Từ (4/3)πR³ = 288π suy ra R³ = 216, R = 6 cm và đường kính bằng 12 cm.',
+  41: 'Thể tích tỉ lệ với lập phương bán kính, nên hình cầu bán kính 6 cm có thể tích gấp (6 : 3)³ = 8 lần.',
+  43: 'Thể tích tỉ lệ với lập phương bán kính; bán kính gấp 3 thì thể tích gấp 3³ = 27 lần.',
+  45: 'Bán kính hình cầu B bằng 2R nên thể tích của nó gấp 2³ = 8 lần hình cầu A.',
+  46: 'Bán kính trong bằng 12 : 2 = 6 cm; thể tích khí cần bơm là (4/3)π·6³ = 288π cm³.',
+  47: 'Mỗi viên bi cần (4/3)π·1,5³ = 4,5π cm³ thủy tinh; 20 viên cần 90π cm³.',
+  48: 'Mỗi quả cam có thể tích (4/3)π·3³ = 36π cm³; 5 quả cho 5·36π·40% = 72π cm³ nước ép.',
+  49: 'Thể tích lớp vỏ cầu trước khi trừ miệng là (4/3)π·(6³ − 5³) = (364/3)π cm³. Trừ phần khuyết (4/3)π còn 120π cm³.',
+  50: 'Mỗi quả cầu tuyết cần (4/3)π·3³ = 36π cm³; 360π : 36π = 10 quả.',
+  52: 'Mỗi quả cầu bán kính 1,5 cm cần (4/3)π·1,5³ ≈ 14,13 cm³. Mười hai quả cần 169,56 cm³, ít hơn 500 cm³.',
+  54: 'Kem trong nón: (1/3)π·3²·12 = 36π cm³. Viên kem hình cầu: (4/3)π·3³ = 36π cm³. Tổng là 72π cm³.',
+}
+
+const reviewedSphereApprovals = reviewedSphereVisuals.map(([ordinal, answerLetter, sourceMediaSha256, sha256]) => {
+  const id = `teacher-20261028-sphere-${String(ordinal).padStart(3, '0')}`
+  const item = source.questions.find((question) => question.id === id)
+  if (!item || item.sourceSha256 !== '8195c4432970d3322e57517c8ef58172bae3ead198d56a944b6f0931fcf0c50b'
+    || item.answerLetter !== answerLetter || item.sourceMedia.length < 1
+    || item.sourceMedia[0]?.sha256 !== sourceMediaSha256
+    || item.sourceMedia.slice(1).some((media) => !media.part.endsWith('.wmf'))
+    || item.reviewIssues.length !== 1) {
+    throw new Error(`Reviewed sphere illustration no longer matches source: ${id}`)
+  }
+  return {
+    id, sourceSha256: item.sourceSha256, answerLetter, gradeLevel: 9 as const,
+    sourceMediaSha256,
+    practiceTopicCode: item.categoryCode === 'elements' ? 'fundamentals' as const
+      : /nhiều hơn|tăng|giảm|gấp|so với|tỉ số/i.test(item.prompt) ? 'direct_calculation' as const
+      : /một cơ sở|một công viên|một xưởng|một quả bóng|một bình|bóng đèn|mâm cỗ/i.test(item.prompt)
+        ? 'real_world' as const : 'direct_calculation' as const,
+    explanation: sphereVolumeExplanations[ordinal] ?? (ordinal === 53
+      ? 'Thể tích quả cầu là (4/3)π·3³ = 36π cm³. Diện tích đáy bình là π·4² = 16π cm², nên nước dâng 36π : 16π = 2,25 cm.'
+      : cleanSourceExplanation(item.explanationRaw).replace(/^Hướng dẫn giải:\s*[•]?\s*/i, '')),
+    asset: {
+      kind: 'question-image' as const,
+      src: `/images/question-bank/teacher-docx/sphere-${String(ordinal).padStart(3, '0')}.png`,
+      alt: item.prompt, visualType: 'photo' as const, generatedBy: 'gpt-image-2', sha256,
+    },
+  }
+})
+
+const reviewedConeFormulaVisuals = [
+  [22, 'C', '4f0fa805821610935ccd2030db20a6b371a512bb0638f037745a6c7f1cd95b58:f3e675a29f8c7c016224db324d8f5c36786d26df182f6f9e4183708db9e91495', '56143865e2878e667b65a97976deb2d782a1074a4950276e4735c31a5a792ffb'],
+  [23, 'B', '397ecc4ab2138ef865f55b28445b3a7cbdb215183e04910b184e339112fe7dad:f93bfbf02198d33a947092d3b323ba7623fddfa8be40c70a04d9ef40ef0d5258', '47d1672e86cb4b7efe91e6ea4568303b4f4beab1ee741cd94311a64b8f026fee'],
+  [30, 'C', '5567bfc2748227530be0432c5b7f8b5c039b46d1de044abe9f0b35ac8d12a95e:cc2f79f719d8048ab3462a6f71e7a0d3e25c0d75d4512c95990047f338793c4e', '24f1a9d8955258ecd11423e906e8dad73361640bfac27b33d46fceb1f0c93a0a'],
+  [31, 'B', '71aaf2983df848d0665ce1a5de8edf0a62f66edc9c549947731e4c6ab2b37e3d:cc2f79f719d8048ab3462a6f71e7a0d3e25c0d75d4512c95990047f338793c4e', 'f12a7d373e9386f93cf752f53dba69bb4e19341e9c70a97ca1a0f0abf43c42a7'],
+  [32, 'B', 'f4e00501aed3591d87830e68736f017be8d825d54b6fe863692378f42b563534:27ab45a95003eb5e3a97d918bf5e270b88243635fdce9db4f35a8e4ae9ac443c', 'cf983f5e69faa26c84a5630cc7a20716ce4bbba94d293e0539dfd3c2c167f660'],
+  [35, 'C', 'b428ccadcf7c946597e8eef1c2c6ae156b9064a3fd80e23ce76b7ceb29c27700:cc2f79f719d8048ab3462a6f71e7a0d3e25c0d75d4512c95990047f338793c4e', 'c46f8274ee4fa1b4c88be1aed7356adf223e849aac8b61e4d6a9443e4446fc90'],
+  [36, 'A', '7fbb9df840923edde88a09c9f5ee6dc5ebed15ddace71292d65545af94741283:3cef3b8b41d64caf9012b659ff8cface1f56e50ce58e706c3cee571856cb3b72', 'c2bee2003817844cc2562e4e5b682896314bf7b07002484f085bb6181cd1b78c'],
+  [37, 'A', '51e9fda558c301246e0efa04966a4040e8da20cb0df397cd398487cebbe17d15:3cef3b8b41d64caf9012b659ff8cface1f56e50ce58e706c3cee571856cb3b72', '2250b1b44cb0d010bcba7ed620300a7c0bd7b5e43dc42d46647d9c58d956700d'],
+  [38, 'B', 'f3764ffb29b39122f265a8945266905ea6dc7886af5489a00b12355ae2025022:3cef3b8b41d64caf9012b659ff8cface1f56e50ce58e706c3cee571856cb3b72', 'd03cd56828b0e707e58a38512c403df5eb486dcb319dfbf327869236cfde131a'],
+  [39, 'B', '4962e82cd41ce0075a1848d8c5b6d0e2d4208198117a3c6e3f73c22025493bad:3cef3b8b41d64caf9012b659ff8cface1f56e50ce58e706c3cee571856cb3b72', '0da6283024c830187e30df1482499898f84f33c2c741f96003eadc521177fa34'],
+  [40, 'B', '6e907456646d1b7d555c705b47c7657d0cbeb0ad85b25c84faf5112678c64f9d:3cef3b8b41d64caf9012b659ff8cface1f56e50ce58e706c3cee571856cb3b72', '18c0913da06d234e18ded08fa7bdba735f18340dcf2817b578ec3d442fb282bd'],
+  [41, 'B', 'b7568d35584180d61247637e089916b85dddb89fa6eca8892b6cdc8f24588617:3cef3b8b41d64caf9012b659ff8cface1f56e50ce58e706c3cee571856cb3b72', '65b3ca286ac3776064443912b830d05c064b5852753995061b2ff867a0b69bd5'],
+  [42, 'C', 'a255d85be1ed2db136a7a1e88f8eba08d33bbdc29a588855b6e90fe86b96a536:3cef3b8b41d64caf9012b659ff8cface1f56e50ce58e706c3cee571856cb3b72', '122856523706291ad85087316be1d6d7b9a18071c42b5678da1bf2148b98b6f7'],
+  [43, 'C', '4f7b6208f90e4b6a2ac1d15aa72a85666d0de8579a308c634860943df47916ab:3cef3b8b41d64caf9012b659ff8cface1f56e50ce58e706c3cee571856cb3b72:2280258c92eaa5f6fafdd5f66de365bc8f6a890da19639212e1922f14e5203ab', '09c66ffe3552a7edf352eb48dfc0034cc9592343cd3b92d68ede7aab6d7ab54d'],
+  [44, 'B', 'b0a806d1514d47c2881b2455166ae0eb830cc588fa11dbd352f7fde2a5a38cc8:3cef3b8b41d64caf9012b659ff8cface1f56e50ce58e706c3cee571856cb3b72', '0764ffbc9ce212c8bedebd224670bc0f6dbba269b7c14076bb4fa78c2d101293'],
+  [46, 'B', '42efff387bd0f8f0fcc41e8fcfa41df0a6a7e0e2e1c0e152058464c1ebfae844:3cef3b8b41d64caf9012b659ff8cface1f56e50ce58e706c3cee571856cb3b72', '3a38c0fa5a4c5136f173a00f0a2e73e86d0ed2b2ae9c070ec91db5170f075921'],
+  [47, 'A', '7e19bf066db141bcdfb5f14224230dcc2fbe3a90565f82bb90ebccc4ec98e490:3cef3b8b41d64caf9012b659ff8cface1f56e50ce58e706c3cee571856cb3b72', '1b708020c50d4f98f4479ee8dd9707ff20853f948f85de8c60c2b9c6764d8a3f'],
+  [48, 'B', '79c6b4a997381f4c23fe27e585ebcc395120a923a86c98437078a8f4ed7e8ec3:3cef3b8b41d64caf9012b659ff8cface1f56e50ce58e706c3cee571856cb3b72', '5a6596878fd8ae1378d9f54d658bff0dde8da9c47b1765ac1bef1fd427f9aad4'],
+  [49, 'C', '469fcfd21aef4c445f860a9253c9aa0622273c1d90069d02d331489226288189:3cef3b8b41d64caf9012b659ff8cface1f56e50ce58e706c3cee571856cb3b72', 'bdfbeb256e693a92b4615d1a13f472c39ba38705fc8b257f4316802195144789'],
+  [50, 'B', 'e6b9cb494a8794baa2d053f844c08f50691df804f38852f4167125646fe1f3c8:3cef3b8b41d64caf9012b659ff8cface1f56e50ce58e706c3cee571856cb3b72', '69b0a73bc0814af7022c18fed84ca763729e236acdcea896bf612c320cbe4e13'],
+  [51, 'B', '782802da33ad5668079c179dbc4da4d0412243aae92e7181ccbdce8f99c64d57:358bf76d4911b8c306a2b1fc06550692bf32c04c883b13d3f5c2e2c15a0cb4f8', 'faa1170a2754d1f9f28f80a59138803a35b67aeff03c1e279501821bd5b5c19d'],
+  [52, 'B', '92a61e5175b02fe384bde7fc6a56f899bf88fee574c60b524127e59414ed9ff6:3cef3b8b41d64caf9012b659ff8cface1f56e50ce58e706c3cee571856cb3b72', '0c1722f24d8d22aad95e8240cc762d1aee87ade404524e1627d47ea5b37ac64a'],
+  [53, 'B', '25adbf5f3528e2f04ed1710327281de6e80fd1c08091433bcfe603a48b978ff3:4930dc00af1a4459800915c833ab1345bea6603e767161a7ad8b5eb160114978:3cef3b8b41d64caf9012b659ff8cface1f56e50ce58e706c3cee571856cb3b72', '2f5d82faa9286c284fb77fe0a088759b25571b506e143ef5aeb8e95ded1065b0'],
+  [54, 'B', 'd5e5e3e6c457c1d236ee7aee89e434d6a949fc9b04fd090f87830155f3e38269:077e741c48aeb7099bade46c238f4263bb60ed03d2c4625dfad077c8edf218d3:3cef3b8b41d64caf9012b659ff8cface1f56e50ce58e706c3cee571856cb3b72', '92c368a0e54784c5c4f47459c7e53dc8a0ce23380ea75645a42a0af9dce7a0fc'],
+  [55, 'C', '9fc523c2c8665e9480bcd861a9e59d5c518c051d44fca6229bb9c4cb31afd325:cce9f31ca870241a06fdf21902cd2a322b23559834b26032d7e288054b59b6bf:3cef3b8b41d64caf9012b659ff8cface1f56e50ce58e706c3cee571856cb3b72', 'e7a3328c4d379e41848e82a11876fe3c5c6dec278183b37d0cf964b875f1fe69'],
+] as const
+
+const coneFormulaExplanations: Record<number, string> = {
+  22: 'Đường sinh l = √(5² + 12²) = 13 cm, nên Sxq = πRl = 65π cm².',
+  23: 'Đường sinh l = √(8² + 15²) = 17 cm, nên Sxq = π·8·17 = 136π cm².',
+  30: 'Bán kính đáy R = 15 cm, đường sinh l = √(15² + 20²) = 25 cm. Diện tích thân và nắp là π·15·25 + π·15² = 600π cm².',
+  31: 'R = 15 cm và l = √(15² + 20²) = 25 cm; diện tích giấy xung quanh là πRl = 375π cm².',
+  32: 'Mỗi chụp có bán kính 10 cm và đường sinh √(10² + 24²) = 26 cm. Ba chụp cần 3·π·10·26 = 780π cm² nhựa.',
+  35: 'Mỗi hộp có R = 15 cm, l = 25 cm. Thân và nắp cần π·15·25 + π·15² = 600π cm²; 10 hộp cần 6000π cm².',
+  36: 'V = (1/3)πR²h = (1/3)π·3²·8 = 24π cm³.',
+  37: 'V = (1/3)π·5²·12 = 100π cm³.',
+  38: 'R = 8 : 2 = 4 cm; V = (1/3)π·4²·9 = 48π cm³.',
+  39: 'V = (1/3)Sđáy·h = (1/3)·36π·10 = 120π cm³.',
+  40: 'h = 3R = 12 cm; V = (1/3)π·4²·12 = 64π cm³.',
+  41: 'V = (1/3)π·6²·5 = 60π cm³.',
+  42: 'Từ V = (1/3)πR²h suy ra h = 3V/(πR²) = 3·75π/(π·5²) = 9 cm.',
+  43: 'Từ V = (1/3)πR²h suy ra R² = 3V/(πh) = 3·48π/(9π) = 16, nên R = 4 cm.',
+  44: 'V = (1/3)π·(2,5)²·12 = 25π cm³.',
+  46: 'R = 12 : 2 = 6 cm; dung tích khuôn là (1/3)π·6²·9 = 108π cm³.',
+  47: 'Từ 2πR = 4π suy ra R = 2 m; V = (1/3)π·2²·1,5 = 2π m³.',
+  48: 'R = 10 : 2 = 5 cm, h = √(13² − 5²) = 12 cm; V = (1/3)π·5²·12 = 100π cm³.',
+  49: 'Mỗi chiếc thạch có thể tích (1/3)π·4²·9 = 48π cm³; bốn chiếc có tổng thể tích 192π cm³.',
+  50: 'Khuôn có R = 3 cm và V = (1/3)π·3²·12 = 36π cm³; 75% dung tích là 27π cm³.',
+  51: 'Thân trụ có thể tích π·1²·2 = 2π m³; mái nón có thể tích (1/3)π·1²·0,75 = 0,25π m³. Tổng là 2,25π m³.',
+  52: 'Mỗi nến cần π·4²·10 + (1/3)π·4²·6 = 192π cm³ sáp; 10 nến cần 1920π cm³.',
+  53: 'Bán kính 3 cm. Mỗi nến cần π·3²·12 + (1/3)π·3²·9 = 135π cm³; năm nến cần 675π cm³.',
+  54: 'Bán kính 1,5 m, chiều cao mái √(2,5² − 1,5²) = 2 m. Tổng thể tích là π·1,5²·3 + (1/3)π·1,5²·2 = 8,25π m³.',
+  55: 'Thể tích bồn là π·0,5²·1,2 + (1/3)π·0,5²·0,6 = 0,35π m³ ≈ 1099 lít. Còn 80%·1099 − 150 = 729,2 lít, gần 729 lít.',
+}
+
+const reviewedConeFormulaApprovals = reviewedConeFormulaVisuals.map(([ordinal, answerLetter, mediaShas, sha256]) => {
+  const id = `teacher-20261028-cone-${String(ordinal).padStart(3, '0')}`
+  const item = source.questions.find((question) => question.id === id)
+  if (!item || item.sourceSha256 !== '0310d8e4a5ee3989e737e504d81b146b1bf463d29d53e6d642c7686cce29de40'
+    || item.answerLetter !== answerLetter || item.sourceMedia.map((media) => media.sha256).join(':') !== mediaShas
+    || item.reviewIssues.length !== 1 || !coneFormulaExplanations[ordinal]) {
+    throw new Error(`Reviewed cone formula illustration no longer matches source: ${id}`)
+  }
+  return {
+    id, sourceSha256: item.sourceSha256, answerLetter, gradeLevel: 9 as const,
+    sourceMediaSha256: item.sourceMedia[0]!.sha256,
+    practiceTopicCode: ordinal >= 30 ? 'real_world' as const : 'direct_calculation' as const,
+    explanation: coneFormulaExplanations[ordinal]!,
+    asset: {
+      kind: 'question-image' as const,
+      src: `/images/question-bank/teacher-docx/cone-${String(ordinal).padStart(3, '0')}.png`,
+      alt: item.prompt, visualType: 'photo' as const, generatedBy: 'gpt-image-2', sha256,
+    },
+  }
+})
+
+const reviewedPrismPyramidVisuals = [
+  ['triangular_prism', 20, 'B', 'beb8a6b1684b8536820a400ddcecdc6fc5c28fa92b1c2d6659a4a3dd44ffba6d', 'fb2b1a04a77dd876d1f4a525dd47bce029ae6c7af804b89f265d234227d7dd43'],
+  ['triangular_prism', 21, 'B', '87c62bdf15109d0bae63ad7bd2a35f4d8907a6facc41812484ae006beeddfa64', '509f7f115486e205bb37917596189f3cb1589a3550d2681a3612dab5a47f0388'],
+  ['triangular_prism', 22, 'B', '0e4008acab39c475ba124927d96f67e35e9d13c18028d27b4f9506e94b04c4d1', '08e250371eaf89fdf98061381efbf4776de02de148c4bb506f2765cea9aa16ff'],
+  ['triangular_prism', 33, 'B', '67f175b6a1a038d6b33c32ef88f8feaf146174541ed67f8c4640e20078566a80', 'afe5d69b7962e5ea60ef5998f51a3aedb14d972d6c10bf33fd8b0bd475c5f159'],
+  ['triangular_prism', 34, 'D', '2827dab0e15707fb048b3d84ab7b23aefad7dac73da56a136570a8d337d624fb', '4f93ca6f84c2bc0d63e9992772d6c084f0af5d97581b5cd88dbb7db61e774921'],
+  ['triangular_prism', 35, 'D', 'ea83b6799559a3ee24602ca13a40e79914032daae6e3c1856948fc6601fc9e3f', 'ebcad586c4e437d529e7b8d28790269ee485ad1c2e96f7e4751e2c451a52e1bf'],
+  ['triangular_prism', 36, 'D', '663b013b6842d22a96a9141effb5acf0cf25695b55c781dfb5a157d79b652e95', 'ee3f848b39c62aeb2231e42ea8623a336e2abceb17a36091350b3a4ed76a6aa9'],
+  ['triangular_prism', 46, 'C', '38ab88d61c1cff47c350d87df2df0c44d328dfa702e6366328129aa657e08de8', '0656f6c9c0dad4dd4458643953b7d404cb7780366c5cafb1d500bc49a3b909fd'],
+  ['quadrilateral_prism', 21, 'B', '4c3efbbe430af17ee026e6fb486c6c694b71e22ce29e326df8c3e42ea48bdf58', '49a92937ca521dfef5c1c912ae41e71514345db2c4ebc56101a9a9865a8bfc54'],
+  ['quadrilateral_prism', 26, 'B', 'cdba8854055bed8b863ec0301d5e2dcc5c28cfccc76ff57735a7d6bd1dc1621c', '79f318086faf249aacf2b7ada3181797151852719f7d8d309dc685e5b769dc95'],
+  ['triangular_pyramid', 6, 'D', '8657e5a1d50040593ac26fcdf30b0bc9735e589d90b6441bfd98946b037f3eab', '9a2d4970ba713339b86b297b805a2feaf9a7edb73640cc3b7fdf7dfa8e176b43'],
+] as const
+
+const reviewedPrismPyramidApprovals = reviewedPrismPyramidVisuals.map(([shape, ordinal, answerLetter, sourceMediaSha256, sha256]) => {
+  const id = `teacher-20261028-${shape}-${String(ordinal).padStart(3, '0')}`
+  const item = source.questions.find((question) => question.id === id)
+  if (!item || item.answerLetter !== answerLetter || item.sourceMedia.length !== 1
+    || item.sourceMedia[0]?.sha256 !== sourceMediaSha256 || item.reviewIssues.length !== 1) {
+    throw new Error(`Reviewed prism/pyramid illustration no longer matches source: ${id}`)
+  }
+  return {
+    id, sourceSha256: item.sourceSha256, answerLetter,
+    gradeLevel: shape === 'triangular_pyramid' ? 8 as const : 7 as const,
+    sourceMediaSha256,
+    practiceTopicCode: item.categoryCode === 'elements' ? 'fundamentals' as const
+      : /hộp|giá đỡ|thanh mái|bánh|khối gỗ|lăng kính/i.test(item.prompt) ? 'real_world' as const : 'direct_calculation' as const,
+    explanation: cleanSourceExplanation(item.explanationRaw).replace(/^Hướng dẫn giải:\s*/i, ''),
+    asset: {
+      kind: 'question-image' as const,
+      src: `/images/question-bank/teacher-docx/${shape.replaceAll('_', '-')}-${String(ordinal).padStart(3, '0')}.png`,
+      alt: item.prompt, visualType: 'photo' as const, generatedBy: 'gpt-image-2', sha256,
+    },
+  }
+})
+
+export const TEACHER_DOCX_APPROVED_QUESTIONS: CanonicalQuestion[] = [...approvals, ...reviewedTextApprovals, ...sharedVisualApprovals, ...reviewedCylinderApprovals, ...reviewedConeApprovals, ...reviewedSphereApprovals, ...reviewedConeFormulaApprovals, ...reviewedPrismPyramidApprovals].map((approval) => {
   const item = source.questions.find((question) => question.id === approval.id)
   if (!item || item.sourceSha256 !== approval.sourceSha256 || item.answerLetter !== approval.answerLetter
     || !item.level || item.categoryCode === 'unclassified'
