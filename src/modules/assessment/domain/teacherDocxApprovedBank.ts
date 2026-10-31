@@ -794,7 +794,78 @@ const reviewedPrismPyramidApprovals = reviewedPrismPyramidVisuals.map(([shape, o
   }
 })
 
-export const TEACHER_DOCX_APPROVED_QUESTIONS: CanonicalQuestion[] = [...approvals, ...reviewedTextApprovals, ...sharedVisualApprovals, ...reviewedCylinderApprovals, ...reviewedConeApprovals, ...reviewedSphereApprovals, ...reviewedConeFormulaApprovals, ...reviewedPrismPyramidApprovals].map((approval) => {
+const reviewedBoxVisuals = [
+  ['cube', 6, 'A', '648e464d02d57d86cfe07ed10ba911c870101bde8ad1fb374ff6477a086fad0a', '9a679c184a032dc68c20a65edc3e5c27095b23cb8372034d906e9e53116accbd'],
+  ['cube', 15, 'D', '838172d904cbb7632cc390b296d9495e68451d2eccce0db79babfe5b9a972dd2', 'a191488fa830b015f0552984307386a4317d6cab7c7e61d553a7441bb7e1feac'],
+  ['cube', 16, 'A', '7521496de6284ab32ede6762ed6d460b3aace2235ef71c6747c53cc522732e41', '801002304fb243de603e97c4f20de3d1497f4a4558f2cc5a8074117cf09b9208'],
+  ['cube', 22, 'A', '16623fea61923c907f563f24de0c92b03a57d0d913b917b71f0f411cfed4168a', '72b72605a26d366b6622d2aa09ff2001ae3f92886f7e3138d54c0c8becd8eaba'],
+  ['cube', 24, 'A', 'af577ec5ed5e99512e58cfe5f97552d5bf427f83557e8a187e1d350878372d40', 'f61481465f7813c66359e6b29ddc3155bbf56c317f0b6b342a9e5868b80c7660'],
+  ['cube', 31, 'D', 'c76805a3a32d0b9c477e62b2051c36adb6e3a1ff7bbb8a722ec429f01ee22639', 'e38a1abd49270423d1cec36a4c6ca1a0872e139ad788eedad631707a65f97575'],
+  ['cube', 33, 'A', '217fe53fae0ad1c319ef964938326874b455172f54a4a8110be8ec99a7088276', '896d9c8c09026a6cc46a72fe65ee21c1d94648062f40c68ace25050ab5a90325'],
+  ['cube', 37, 'D', 'ecabcc2a7f65289aba5b6f7109775e0a2f3d824f0e10c369df29d45fd3a12a29', 'a6572532960ac157273ead5edddd2149f895bde380e24c1cd28654e0fadafc9f'],
+  ['cube', 43, 'B', '2f58e892796416600b779ec0e039e052054bed25a65aeea6dd151d2b84b0dc6b', 'e41a8f769b2dbfc16f863d22857e5419798fdeeeb0371a61d6c8b5b86ef39bcb'],
+  ['rectangular_prism', 16, 'A', '8ebc33770583bfdb51da06b009a55b3b2c25bb722e5f9aaa647b963354ed2c90', '5a24049c374de50cf9d744a587269c1aeba544ec7b196fe3f68073e9b0041440'],
+  ['rectangular_prism', 17, 'A', '1cd1a722ad34a65c8d587cc380ee594abb1a6152cb516e6dcdc15c71e3188031', '5ecd33f6a34457a3b7ca6eb5764d4086e591ddc37aad70d6797f2cd16f774abc'],
+  ['rectangular_prism', 27, 'C', '1a0fa4f0903a18e85b519f0b3803e4efab0d342b07e5305e32f2369a657c5458', 'f738d3a5864ffa2deea31f0cb863ad60584e2b38a420571aea84b8f0017dfe97'],
+  ['rectangular_prism', 42, 'B', 'ee44b1bee8d99bf1e080877bf4e9f51981b903cee30f7c76fa089cf202665740', '2bb663b4d2be578a43e8c149545254710250394541254ac141d55025c11295d2'],
+  ['rectangular_prism', 45, 'C', '6e61f2502dd8159b6821ae7c8825f97063d34ff42ddc672e602ec7b21de6d672', '0d4aa8a2bf83450ae26522a0f31e425ca144359cfcedc97ef3265214b655e676'],
+  ['rectangular_prism', 47, 'B', '3b1b0a9c815dea127e3ba2bf24fb1e2c756a1e5cc4402228c0ca172fae7235b6', '56c5d8189027228361f2470e3e150a36945a33fd8346ade82cf3f06e253e9c24'],
+  ['rectangular_prism', 48, 'A', 'da423fdc3650b97506959a19e22376e331d20a6088173f6e57e1bdae5f281d71', '947d31af6209ef239b3a2f6d8a8a0c29a4d8a1554e9ce8b5d235550d5c00dca2'],
+] as const
+
+const reviewedBoxApprovals = reviewedBoxVisuals.map(([shape, ordinal, answerLetter, sourceMediaSha256, sha256]) => {
+  const id = `teacher-20261028-${shape}-${String(ordinal).padStart(3, '0')}`
+  const item = source.questions.find((question) => question.id === id)
+  if (!item || item.answerLetter !== answerLetter || item.sourceMedia.length !== 1
+    || item.sourceMedia[0]?.sha256 !== sourceMediaSha256 || item.reviewIssues.length !== 1) {
+    throw new Error(`Reviewed box illustration no longer matches source: ${id}`)
+  }
+  return {
+    id, sourceSha256: item.sourceSha256, answerLetter, gradeLevel: 7 as const,
+    sourceMediaSha256,
+    practiceTopicCode: item.categoryCode === 'elements' ? 'fundamentals' as const : 'real_world' as const,
+    explanation: ordinal === 15 && shape === 'cube'
+      ? 'Hình khai triển gồm sáu hình vuông bằng nhau; gấp theo các cạnh chung được hình lập phương.'
+      : cleanSourceExplanation(item.explanationRaw).replace(/^Hướng dẫn giải:\s*/i, ''),
+    asset: {
+      kind: 'question-image' as const,
+      src: `/images/question-bank/teacher-docx/${shape.replaceAll('_', '-')}-${String(ordinal).padStart(3, '0')}.png`,
+      alt: item.prompt, visualType: 'photo' as const, generatedBy: 'gpt-image-2', sha256,
+    },
+  }
+})
+
+const reviewedRealWorldVisuals = [
+  ['sphere', 24, 'A', '3a9e7a4b4d6c8e6dcf23804bdba0949d445bb6d8dd12a4bfa0ab5b9ef05ac782:0ff5e075cb88f0cd05233c6864b7241db42722458d025717204e16c1d4517852', '90d43f347ee026731a618afbfa62c6f4e8b0685b29e337821c9c5e1dd10c7dd1'],
+  ['sphere', 25, 'D', '6c3866eeb49b485affb0623a1b6dba80739ac1bfc9881083d28769446592bd85', '13482df174cbc76d5b9ba3e8a9cc0aa6f8b5b3ddfbcdd2c4fd2bbbe7221d2c5d'],
+  ['sphere', 27, 'B', '113fbad5b84dfe24a09756217b0ba04ccc2afe6f5432b508b6709cc9c561e56f', '1fcbe28a959aae682c4e4b18791172b84eb35a17e4b1ee6a61f353ded418b5c8'],
+  ['rectangular_prism', 36, 'D', 'd7169d7cd49530a10c3437f4bf838aa178210a3c7e3bde8d00e3a2751798aa62', '9f26665e74238f3d350a93fb19ac95a414592a3adccb9c4dc359ddc5f64bd883'],
+  ['rectangular_prism', 51, 'D', 'af1a23e29fc1bd54bbebed2b7f26754efd2e0bc99fe71b3ba31c3f2d171d2792', 'b7ee670381fb5adefb4680f54c85c0dd9065ea18b4aa249a765e6dd996449b0e'],
+] as const
+
+const reviewedRealWorldApprovals = reviewedRealWorldVisuals.map(([shape, ordinal, answerLetter, mediaShas, sha256]) => {
+  const id = `teacher-20261028-${shape}-${String(ordinal).padStart(3, '0')}`
+  const item = source.questions.find((question) => question.id === id)
+  if (!item || item.answerLetter !== answerLetter
+    || item.sourceMedia.map((media) => media.sha256).join(':') !== mediaShas
+    || item.reviewIssues.length !== 1) {
+    throw new Error(`Reviewed real-world illustration no longer matches source: ${id}`)
+  }
+  return {
+    id, sourceSha256: item.sourceSha256, answerLetter,
+    gradeLevel: shape === 'sphere' ? 9 as const : 7 as const,
+    sourceMediaSha256: item.sourceMedia[0]!.sha256,
+    practiceTopicCode: 'real_world' as const,
+    explanation: cleanSourceExplanation(item.explanationRaw).replace(/^Hướng dẫn giải:\s*/i, ''),
+    asset: {
+      kind: 'question-image' as const,
+      src: `/images/question-bank/teacher-docx/${shape.replaceAll('_', '-')}-${String(ordinal).padStart(3, '0')}.png`,
+      alt: item.prompt, visualType: 'photo' as const, generatedBy: 'gpt-image-2', sha256,
+    },
+  }
+})
+
+export const TEACHER_DOCX_APPROVED_QUESTIONS: CanonicalQuestion[] = [...approvals, ...reviewedTextApprovals, ...sharedVisualApprovals, ...reviewedCylinderApprovals, ...reviewedConeApprovals, ...reviewedSphereApprovals, ...reviewedConeFormulaApprovals, ...reviewedPrismPyramidApprovals, ...reviewedBoxApprovals, ...reviewedRealWorldApprovals].map((approval) => {
   const item = source.questions.find((question) => question.id === approval.id)
   if (!item || item.sourceSha256 !== approval.sourceSha256 || item.answerLetter !== approval.answerLetter
     || !item.level || item.categoryCode === 'unclassified'
