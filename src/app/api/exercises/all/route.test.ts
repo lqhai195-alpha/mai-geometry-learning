@@ -21,7 +21,7 @@ describe('teacher DOCX intake', () => {
     }
     expect(payload.pagination.total).toBe(469)
     expect(payload.teacherDocx).toHaveLength(60)
-    expect(payload.teacherDocx.filter((question) => question.status === 'published')).toHaveLength(12)
+    expect(payload.teacherDocx.filter((question) => question.status === 'published')).toHaveLength(14)
     expect(payload.exerciseBank).toHaveLength(0)
   })
 
@@ -50,7 +50,7 @@ describe('teacher DOCX intake', () => {
     const approved = await approvedResponse.json() as { teacherDocx: Array<{ status: string }>; pagination: { total: number }; reviewSummary: { total: number; published: number; needsReview: number } }
     expect(approved.pagination.total).toBe(1)
     expect(approved.teacherDocx.every((question) => question.status === 'published')).toBe(true)
-    expect(approved.reviewSummary).toEqual({ total: 469, published: 15, needsReview: 454 })
+    expect(approved.reviewSummary).toEqual({ total: 469, published: 111, needsReview: 358 })
 
     const pendingResponse = await GET(new Request('http://test/api/exercises/all?filter=docx&shape=sphere&reviewStatus=needs_review'))
     const pending = await pendingResponse.json() as { teacherDocx: Array<{ status: string }>; pagination: { total: number } }

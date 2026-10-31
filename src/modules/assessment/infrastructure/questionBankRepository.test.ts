@@ -9,7 +9,7 @@ import { TEACHER_DOCX_APPROVED_QUESTIONS } from '../domain/teacherDocxApprovedBa
 describe('published question selection', () => {
   it('keeps reviewed teacher DOCX questions available with exact source taxonomy', async () => {
     const questions = TEACHER_DOCX_APPROVED_QUESTIONS
-    expect(questions).toHaveLength(15)
+    expect(questions).toHaveLength(111)
     expect(questions.map((question) => question.id)).toContain('teacher-20261028-cube-001')
     expect(questions.map((question) => question.id)).toContain('teacher-20261028-sphere-001')
     expect(questions.map((question) => question.id)).toContain('teacher-20261028-cone-001')
@@ -70,7 +70,7 @@ describe('published question selection', () => {
       allowPartial: true,
     })
 
-    expect(questions).toHaveLength(7)
+    expect(questions).toHaveLength(8)
     expect(questions?.every((question) => question.practiceTopicCode === 'fundamentals')).toBe(true)
   })
 

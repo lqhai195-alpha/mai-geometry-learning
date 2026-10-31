@@ -48,3 +48,11 @@ Chạy lại phần trích xuất bằng Python trong bundled workspace runtime:
 ```bash
 /Users/haile/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3 scripts/import-teacher-docx-bank.py
 ```
+
+## Chủ sở hữu duyệt bộ đề ngày 31/10/2026
+
+Chủ sở hữu đã duyệt đưa 454 câu còn lại vào kho đề. Việc duyệt nội dung nguồn không khôi phục được công thức Word và ảnh bị mất khi trích văn bản. Đã kiểm tra và bổ sung thêm 96 câu không có ảnh, có đủ bốn phương án và đáp án đối chiếu được; danh sách phát hành thành 111/469 câu. Các câu này giữ phân loại hình khối, loại và dạng theo dòng đầu của Word. Chín file Word trong Downloads vẫn khớp SHA-256 của dữ liệu nguồn.
+
+358 câu còn lại cần hoàn thiện dữ liệu trước khi phát hành: 281 câu có ảnh/đối tượng Word chưa được dựng và đối chiếu (ngoài ba câu đã phát hành), các câu khác có thể thiếu số đo, công thức hoặc phương án dù bộ trích xuất không luôn phát hiện được. Chẳng hạn câu lập phương số 2 có phương án sai như đã ghi, câu lăng trụ tứ giác số 20 mất hai số đo trong đề. Tab Đề Word vẫn liệt kê cả 469 câu và đổi nhãn phần chưa phát hành thành **Cần hoàn thiện dữ liệu** để phân biệt với việc chủ sở hữu đã duyệt bộ đề.
+
+Đã upsert 111 câu vào Turso production và đối chiếu sau ghi: `exercise_bank` có 1.911 câu, trong đó 280 `published`; riêng 111 câu `teacher_docx` đều `published`, có nhãn loại/dạng và đủ bốn phương án. Ba câu có ảnh vẫn dùng ba PNG đã duyệt trước đó. Kiểm thử toàn bộ 460 ca, typecheck, Next build và OpenNext production bundle đạt.

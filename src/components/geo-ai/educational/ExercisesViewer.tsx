@@ -317,8 +317,8 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
 
             {filter === 'docx' && <section>
               <h2>Đề Word <span>{filteredData.pagination?.total ?? filteredData.teacherDocx?.length}</span></h2>
-              {filteredData.reviewSummary && <div className="exercise-library-review-summary" aria-label="Tình trạng duyệt đề Word"><span><strong>{filteredData.reviewSummary.total}</strong> câu từ 9 bộ đề</span><span><strong>{filteredData.reviewSummary.published}</strong> đã duyệt cho học sinh</span><span><strong>{filteredData.reviewSummary.needsReview}</strong> chờ soát</span></div>}
-              <p className="exercise-library-review-note">Chỉ câu đã duyệt mới được đưa vào bài luyện của học sinh.</p>
+              {filteredData.reviewSummary && <div className="exercise-library-review-summary" aria-label="Tình trạng đề Word"><span><strong>{filteredData.reviewSummary.total}</strong> câu từ 9 bộ đề</span><span><strong>{filteredData.reviewSummary.published}</strong> đã phát hành</span><span><strong>{filteredData.reviewSummary.needsReview}</strong> cần hoàn thiện dữ liệu</span></div>}
+              <p className="exercise-library-review-note">Bộ đề đã được chủ sở hữu duyệt. Câu thiếu hình, công thức hoặc phương án chỉ vào bài luyện sau khi phục hồi đầy đủ.</p>
               <div className="exercise-library-list">{filteredData.teacherDocx?.map((exercise) => <ExerciseCard key={exercise.id} exercise={exercise} expanded={expandedId === exercise.id} onToggle={() => setExpandedId(expandedId === exercise.id ? null : exercise.id)} canDelete={false} deleting={false} onDelete={() => undefined} />)}</div>
             </section>}
 
@@ -368,7 +368,7 @@ function ExerciseCard({
           <p>{exercise.prompt}</p>
           <div className="exercise-library-meta">
               <span>{SHAPE_LABELS[exercise.shapeKey] || exercise.shapeKey}</span>
-              {exercise.source === 'teacher_docx' && <span className={`exercise-library-review-status ${exercise.status === 'published' ? 'is-approved' : 'is-pending'}`}>{exercise.status === 'published' ? 'Đã duyệt' : 'Chờ soát'}</span>}
+              {exercise.source === 'teacher_docx' && <span className={`exercise-library-review-status ${exercise.status === 'published' ? 'is-approved' : 'is-pending'}`}>{exercise.status === 'published' ? 'Đã phát hành' : 'Cần hoàn thiện'}</span>}
               {exercise.sourceLevel && <span>Loại: {SOURCE_LEVEL_LABELS[exercise.sourceLevel] || exercise.sourceLevel}</span>}
               {exercise.sourceCategory && <span>Dạng: {SOURCE_CATEGORY_LABELS[exercise.sourceCategory] || exercise.sourceCategory}</span>}
               <span>{TOPIC_LABELS[exercise.topic] || exercise.topic}</span>
@@ -419,7 +419,7 @@ function ExerciseCard({
           <div className="exercise-library-source">
             <span>Mã: {exercise.id}</span>
             <span>{exercise.source === 'exercise_bank' ? 'Hệ thống' : exercise.source === 'teacher_docx' ? 'Đề Word' : 'Cá nhân'}</span>
-            {exercise.status && <span>{exercise.status === 'published' ? 'Đã phát hành' : exercise.status === 'needs_review' ? 'Chờ soát' : exercise.status}</span>}
+            {exercise.status && <span>{exercise.status === 'published' ? 'Đã phát hành' : exercise.status === 'needs_review' ? 'Cần hoàn thiện' : exercise.status}</span>}
             {exercise.sourceFile && <span>Nguồn: {exercise.sourceFile}</span>}
             {canDelete && <button type="button" onClick={onDelete} disabled={deleting} className="exercise-library-delete" aria-label="Xoá câu hỏi">{deleting ? 'Đang xoá...' : 'Xoá câu'}</button>}
           </div>

@@ -153,7 +153,57 @@ const approvals = [
   },
 ] as const
 
-export const TEACHER_DOCX_APPROVED_QUESTIONS: CanonicalQuestion[] = approvals.map((approval) => {
+// These text-only items were checked against their four choices and answer.
+// The remaining Word items still need their drawings or equations restored.
+const reviewedTextOrdinals = {
+  cube: [8],
+  rectangular_prism: [8, 18, 22, 33],
+  triangular_prism: [1, 3, 4, 16, 18, 32, 38],
+  quadrilateral_prism: [1, 4, 16, 17, 18, 33],
+  triangular_pyramid: [13, 14, 16, 17, 18, 19, 20, 21, 22, 23, ...Array.from({ length: 20 }, (_, index) => index + 25)],
+  square_pyramid: [...Array.from({ length: 19 }, (_, index) => index + 16), ...Array.from({ length: 19 }, (_, index) => index + 36)],
+  cylinder: [31, ...Array.from({ length: 9 }, (_, index) => index + 37)],
+} as const
+
+const reviewedSourceHashes: Record<keyof typeof reviewedTextOrdinals, string> = {
+  cube: '323ea155d2c2427affea24f02f9a8bdbcafed9164473f2e8b42c28c4419f26a7',
+  rectangular_prism: '7271f1b8bf7522d6851aeb2ccbf64346d1b6965b4c3b37b5a09f099d311d5d5d',
+  triangular_prism: '124cdd4a8413aa8ebdb2b8e5361f7fc978ef9c057057e34216743c0d6c67df6f',
+  quadrilateral_prism: '54de772499eb7373306e8187aca3796818a7df217f54879aaf80b6aa2e740e1a',
+  triangular_pyramid: '5e817d6ed8867d058fb6cb88d19d334e2feb82c401865a34f61fd38a0abfabc4',
+  square_pyramid: '2f6769dd16d5d4582da22608212f7bb9f2cfdd951224977552f20bd776508e32',
+  cylinder: '0c1f1ee71d28f3c0f67bba76bce76c811e916c8d91b2370960dc78bf4211c03b',
+}
+
+const reviewedTextApprovals = Object.entries(reviewedTextOrdinals).flatMap(([shape, ordinals]) =>
+  ordinals.map((ordinal) => {
+    const id = `teacher-20261028-${shape}-${String(ordinal).padStart(3, '0')}`
+    const item = source.questions.find((question) => question.id === id)
+    if (!item || item.sourceSha256 !== reviewedSourceHashes[shape as keyof typeof reviewedTextOrdinals]
+      || item.sourceMedia.length || item.reviewIssues.length || !item.answerLetter) {
+      throw new Error(`Reviewed Word text no longer matches source: ${id}`)
+    }
+    const gradeLevel = shape === 'cylinder' ? 9 as const
+      : shape === 'triangular_pyramid' || shape === 'square_pyramid' ? 8 as const : 7 as const
+    const practiceTopicCode = item.categoryCode === 'elements' ? 'fundamentals' as const
+      : /công thức/i.test(item.prompt) ? 'formula' as const : 'direct_calculation' as const
+    const formula = item.categoryCode === 'surface_area'
+      ? shape === 'triangular_pyramid' || shape === 'square_pyramid' ? 'Diện tích xung quanh bằng nửa chu vi đáy nhân trung đoạn.'
+        : 'Diện tích xung quanh bằng chu vi đáy nhân chiều cao.'
+      : item.categoryCode === 'volume'
+        ? shape === 'triangular_pyramid' || shape === 'square_pyramid' ? 'Thể tích hình chóp bằng diện tích đáy nhân chiều cao rồi chia 3.'
+          : shape === 'cylinder' ? 'Thể tích hình trụ bằng π nhân bình phương bán kính đáy nhân chiều cao.'
+            : 'Thể tích lăng trụ bằng diện tích đáy nhân chiều cao.'
+        : ''
+    return {
+      id, sourceSha256: item.sourceSha256, answerLetter: item.answerLetter,
+      gradeLevel, sourceMediaSha256: null, asset: null, practiceTopicCode,
+      explanation: `${formula} ${item.explanationRaw}`.trim(),
+    }
+  }),
+)
+
+export const TEACHER_DOCX_APPROVED_QUESTIONS: CanonicalQuestion[] = [...approvals, ...reviewedTextApprovals].map((approval) => {
   const item = source.questions.find((question) => question.id === approval.id)
   if (!item || item.sourceSha256 !== approval.sourceSha256 || item.answerLetter !== approval.answerLetter
     || !item.level || item.categoryCode === 'unclassified'
@@ -164,7 +214,7 @@ export const TEACHER_DOCX_APPROVED_QUESTIONS: CanonicalQuestion[] = approvals.ma
   if (options.some((option) => !option) || new Set(options).size !== 4) {
     throw new Error(`Teacher DOCX approval has incomplete options: ${approval.id}`)
   }
-  const sourceAnswer = item.options[approval.answerLetter]
+  const sourceAnswer = item.options[approval.answerLetter as keyof typeof item.options]
   if (!sourceAnswer) throw new Error(`Teacher DOCX answer is missing: ${approval.id}`)
   const displayOptions = (options as string[]).map(formatSourceMath)
   const answer = formatSourceMath(sourceAnswer)
@@ -179,11 +229,11 @@ export const TEACHER_DOCX_APPROVED_QUESTIONS: CanonicalQuestion[] = approvals.ma
     gradeLevel: approval.gradeLevel,
     type: 'choice',
     topic,
-    prompt: item.prompt,
+    prompt: formatSourceMath(item.prompt),
     options: displayOptions,
     answer,
     correctOptionId: `option-${['A', 'B', 'C', 'D'].indexOf(approval.answerLetter) + 1}`,
-    explanation: approval.explanation,
+    explanation: formatSourceMath(approval.explanation),
     difficulty,
     skill: item.categoryCode === 'elements' ? 'recognition' : 'calculation',
     skillCode: item.categoryCode === 'elements' ? 'recognition' : 'calculation',
