@@ -172,7 +172,7 @@ describe('self-practice and classroom exam flows', () => {
     await expect(result.json()).resolves.toMatchObject({ detailLevel: 'full_review', questions: expect.arrayContaining([expect.objectContaining({ id: expect.any(String) })]), feedback: expect.any(Array) })
   })
 
-  it('starts and grades a one-question self-practice set by source type and form', async () => {
+  it('starts and grades a partial self-practice set by source type and form', async () => {
     const sessionsRoute = await import('@/app/api/student/assessment-sessions/route')
     const abandonRoute = await import('@/app/api/student/assessment-sessions/[sessionId]/abandon/route')
     const practiceRoute = await import('@/app/api/student/practice/route')
@@ -188,15 +188,25 @@ describe('self-practice and classroom exam flows', () => {
     }))
     expect(response.status).toBe(201)
     const payload = await response.json() as { session: { id: string; questions: Array<{ id: string; options: string[] }> } }
-    expect(payload.session.questions.map((question) => question.id)).toEqual(['teacher-20261028-sphere-001'])
+    expect(new Set(payload.session.questions.map((question) => question.id))).toEqual(new Set([
+      'teacher-20261028-sphere-001', 'teacher-20261028-sphere-002',
+      'teacher-20261028-sphere-008', 'teacher-20261028-sphere-011', 'teacher-20261028-sphere-012',
+    ]))
     const catalog = await practiceRoute.GET()
-    expect((await catalog.json() as { activeSession: { questionCount: number } }).activeSession.questionCount).toBe(1)
+    expect((await catalog.json() as { activeSession: { questionCount: number } }).activeSession.questionCount).toBe(5)
 
-    const question = payload.session.questions[0]!
+    const answers = Object.fromEntries(payload.session.questions.map((question) => [question.id,
+      ({
+        'teacher-20261028-sphere-001': 'Tâm hình cầu',
+        'teacher-20261028-sphere-002': 'Bán kính',
+        'teacher-20261028-sphere-008': 'OP > R',
+        'teacher-20261028-sphere-011': 'cm²',
+        'teacher-20261028-sphere-012': 'cm³',
+      } as Record<string, string>)[question.id]]))
     const submitted = await submissionsRoute.POST(jsonRequest('http://test/api/student/submissions', {
-      sessionId: payload.session.id, answers: { [question.id]: 'Tâm hình cầu' }, selfAssessment: null,
+      sessionId: payload.session.id, answers, selfAssessment: null,
     }))
     expect(submitted.status).toBe(200)
-    await expect(submitted.json()).resolves.toMatchObject({ result: { total: 1, score: 1 } })
+    await expect(submitted.json()).resolves.toMatchObject({ result: { total: 5, score: 5 } })
   })
 })

@@ -9,13 +9,20 @@ import { TEACHER_DOCX_APPROVED_QUESTIONS } from '../domain/teacherDocxApprovedBa
 describe('published question selection', () => {
   it('keeps reviewed teacher DOCX questions available with exact source taxonomy', async () => {
     const questions = TEACHER_DOCX_APPROVED_QUESTIONS
-    expect(questions).toHaveLength(112)
+    expect(questions).toHaveLength(219)
     expect(questions.map((question) => question.id)).toContain('teacher-20261028-cube-001')
     expect(questions.map((question) => question.id)).toContain('teacher-20261028-sphere-001')
     expect(questions.map((question) => question.id)).toContain('teacher-20261028-cone-001')
     expect(questions.map((question) => question.id)).toContain('teacher-20261028-cylinder-001')
     expect(questions.find((question) => question.id === 'teacher-20261028-rectangular_prism-006')?.assetSpec?.src)
       .toBe('/images/question-bank/teacher-docx/rectangular-prism-006-brick.png')
+    const recoveredMath = questions.find((question) => question.id === 'teacher-20261028-quadrilateral_prism-020')
+    expect(recoveredMath?.prompt).toContain('chu vi đáy là 24 cm')
+    expect(recoveredMath?.prompt).toContain('chiều cao của lăng trụ là 15 cm')
+    expect(recoveredMath?.answer).toBe('360 cm²')
+    expect(questions.some((question) => question.id === 'teacher-20261028-quadrilateral_prism-031')).toBe(false)
+    expect(questions.some((question) => question.id === 'teacher-20261028-sphere-014')).toBe(false)
+    expect(questions.filter((question) => question.assetSpec)).toHaveLength(44)
     expect(questions.every((question) => question.status === 'published')).toBe(true)
     expect(questions.every((question) => ['elements', 'surface_area', 'volume'].includes(String(question.answerSpec?.teacherCategory)))).toBe(true)
   })
@@ -90,7 +97,10 @@ describe('published question selection', () => {
     const questions = await selectPublishedStandardAssessment({
       shapeKey: 'sphere', teacherLevel: 'nhận biết', teacherCategory: 'elements', allowPartial: true,
     })
-    expect(questions?.map((question) => question.id)).toEqual(['teacher-20261028-sphere-001'])
+    expect(new Set(questions?.map((question) => question.id))).toEqual(new Set([
+      'teacher-20261028-sphere-001', 'teacher-20261028-sphere-002',
+      'teacher-20261028-sphere-008', 'teacher-20261028-sphere-011', 'teacher-20261028-sphere-012',
+    ]))
     expect(await selectPublishedStandardAssessment({
       shapeKey: 'sphere', teacherLevel: 'vận dụng', teacherCategory: 'elements', allowPartial: true,
     })).toBeNull()

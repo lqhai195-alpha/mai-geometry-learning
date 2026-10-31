@@ -11,12 +11,11 @@ import argparse
 import hashlib
 import json
 import re
+import unicodedata
 from pathlib import Path
 
 from docx import Document
 from docx.oxml.ns import qn
-from docx.table import Table
-from docx.text.paragraph import Paragraph
 
 
 SOURCES = {
@@ -33,13 +32,14 @@ SOURCES = {
 
 QUESTION = re.compile(r"^Câu\s+(\d+)\s*[.(:\u00a0]", re.I)
 ANSWER = re.compile(r"đ[aá]p\s*[aá]n\s*[:.]?\s*([ABCD])\b", re.I)
-OPTION = re.compile(r"(?<![A-Za-zÀ-ỹ])([ABCD])\s*[.)]\s*", re.I)
+OPTION = re.compile(r"(?<![A-ZÀ-Ỹ])([ABCD])\s*[.)]\s*")
 LEVEL = re.compile(r"mức\s*độ\s*(nhận\s*biết|thông\s*hiểu|vận\s*dụng)", re.I)
 CATEGORY = re.compile(r"dạng\s+(?:về\s+)?([^)]*)", re.I)
 
 
 def clean(value: str) -> str:
-    return re.sub(r"\s+", " ", value.replace("\u200b", " ")).strip(" .;:")
+    value = unicodedata.normalize("NFC", value.replace("\u200b", " "))
+    return re.sub(r"\s+", " ", value).strip(" .;:")
 
 
 def category(value: str) -> str:
@@ -53,12 +53,42 @@ def category(value: str) -> str:
     return "unclassified"
 
 
+def inline_text(element) -> str:
+    """Read Word text and OMML equations in document order."""
+    tag = element.tag
+    if tag in (qn("w:t"), qn("m:t")):
+        return element.text or ""
+    if tag in (qn("w:br"), qn("w:cr")):
+        return "\n"
+    if tag == qn("w:tab"):
+        return "\t"
+    if tag == qn("m:f"):
+        num = element.find(qn("m:num"))
+        den = element.find(qn("m:den"))
+        if num is not None and den is not None:
+            return f"({inline_text(num)})/({inline_text(den)})"
+    if tag in (qn("m:sSup"), qn("m:sSub"), qn("m:sSubSup")):
+        base = element.find(qn("m:e"))
+        sub = element.find(qn("m:sub"))
+        sup = element.find(qn("m:sup"))
+        result = inline_text(base) if base is not None else ""
+        if sub is not None:
+            result += "_" + inline_text(sub)
+        if sup is not None:
+            superscript = inline_text(sup)
+            result += superscript.translate(str.maketrans("0123456789+-=", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼")) if superscript.isdigit() else "^(" + superscript + ")"
+        return result
+    if tag == qn("m:d"):
+        parts = [inline_text(child) for child in element if child.tag == qn("m:e")]
+        return "(" + ", ".join(parts) + ")"
+    return "".join(inline_text(child) for child in element)
+
+
 def block_text(element, document) -> str:
     if element.tag == qn("w:p"):
-        return Paragraph(element, document).text.strip()
+        return unicodedata.normalize("NFC", inline_text(element)).strip()
     if element.tag == qn("w:tbl"):
-        table = Table(element, document)
-        return "\n".join(cell.text for row in table.rows for cell in row.cells).strip()
+        return unicodedata.normalize("NFC", "\n".join(inline_text(cell).strip() for cell in element.xpath('.//*[local-name()="tc"]'))).strip()
     return ""
 
 
@@ -100,13 +130,31 @@ def extract(source_dir: Path) -> dict:
             answer_at = next((i for i, (text, _) in enumerate(chunk) if ANSWER.search(text)), None)
             before_answer = chunk[:answer_at] if answer_at is not None else chunk
             before_text = "\n".join(text for text, _ in before_answer)
-            option_matches = list(OPTION.finditer(before_text))
+            before_text = unicodedata.normalize("NFC", before_text)
+            option_matches = []
+            expected_option = "A"
+            for match in OPTION.finditer(before_text):
+                if match.group(1) == expected_option:
+                    option_matches.append(match)
+                    if expected_option == "D":
+                        break
+                    expected_option = chr(ord(expected_option) + 1)
             options = {}
             for index, match in enumerate(option_matches):
                 next_start = option_matches[index + 1].start() if index + 1 < len(option_matches) else len(before_text)
                 options[match.group(1).upper()] = clean(before_text[match.end():next_start])
             header_lines = header.splitlines()
-            prompt_raw = before_text[:option_matches[0].start()] if option_matches else before_text
+            fallback_prompt_raw = None
+            option_lines = [text for text, _ in before_answer if text]
+            if len(options) < 4 and len(option_lines) >= 5 and re.match(r"^D\s*[.)]", option_lines[-1]) and all(
+                "\n" not in line and len(line) < 100 for line in option_lines[-4:]
+            ):
+                options = {
+                    letter: clean(re.sub(r"^[ABCD]\s*[.)]\s*", "", line))
+                    for letter, line in zip("ABCD", option_lines[-4:])
+                }
+                fallback_prompt_raw = "\n".join(option_lines[:-4])
+            prompt_raw = fallback_prompt_raw if fallback_prompt_raw is not None else (before_text[:option_matches[0].start()] if option_matches else before_text)
             classification_line = header_lines[0]
             if prompt_raw.startswith(classification_line):
                 prompt_raw = prompt_raw[len(classification_line):]

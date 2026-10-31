@@ -60,3 +60,11 @@ Chủ sở hữu đã duyệt đưa 454 câu còn lại vào kho đề. Việc d
 Tiếp tục dựng lại bằng ImageGen hình viên gạch của câu hình hộp chữ nhật số 6, dùng ảnh gốc `image6.png` làm tham chiếu. Đã kiểm tra bốn lỗ, phối cảnh, màu và đáp án B. PNG mới được khóa bằng SHA-256 `6fcf770f257ab241933a5bb65e6ad8c1e784acbf0da2cd8fbe51dac6bb6d1283`. Danh sách phát hành thành 112 câu; còn 357 câu cần hoàn thiện dữ liệu.
 
 Đã seed lại production: tổng 1.912 câu, 281 `published`, trong đó 112 câu Word và bốn câu Word có ảnh. Bản OpenNext tương ứng build đạt và Worker `691850e2-09a7-449e-854f-eaeccce8b683` nhận 100% lưu lượng. Trang chủ trả 200; ảnh mới trả 200 `image/png`.
+
+## Đợt phục hồi dữ liệu tiếp theo
+
+Trình trích xuất hiện đọc công thức OMML theo đúng thứ tự trong DOCX, gồm phân số và chỉ số. Bản JSON vẫn giữ đủ 469 câu, mã câu, hash file nguồn, hash ảnh và nhãn phân loại theo hình khối/loại/dạng. Đã đối chiếu thêm câu chỉ có văn bản và các nhóm dùng đúng cùng ảnh nguồn; danh sách phát hành đạt **219/469 câu**. Trong đó 44 câu có hình được ImageGen dựng lại, khóa bằng SHA-256 của tệp PNG và của ảnh gốc. Các hình mới gồm chóp tứ giác đều, lăng trụ đứng tam giác, lăng trụ đứng tứ giác và chóp tam giác đều; đã so với hình trong Word về nhãn, nét khuất và các đoạn được hỏi.
+
+**250 câu còn lại chưa đủ điều kiện xuất bản** vì ảnh riêng chưa dựng/đối chiếu, công thức hay số đo chưa xác minh, hoặc đề/đáp án gốc có lỗi. Ví dụ: `quadrilateral_prism-031` cho đáp án 4,2 triệu đồng nhưng tính từ đề ra 5 triệu; `quadrilateral_prism-019` có hai phương án trùng; `triangular_prism-030` mô tả lăng trụ tam giác nhưng lại yêu cầu sơn bốn bức tường; `sphere-014` có công thức thể tích chưa khôi phục đầy đủ; `cube-002` thiếu phương án đúng như ghi trên. Các câu này vẫn hiện trong tab Đề Word để giáo viên xem và chỉnh nguồn, nhưng không đi vào lượt luyện của học sinh.
+
+Đã sửa lời giải câu `rectangular_prism-043`, `rectangular_prism-046` và `cylinder-045` khi phần giải nguồn tính/ghi nhầm hoặc lẫn tiêu đề của phần kế tiếp. Kết quả kiểm thử local trước phát hành: 460/460 test và `pnpm typecheck` đạt. Các số production ở đoạn trước chỉ phản ánh lần triển khai gần nhất; cần đối chiếu lại sau khi seed và deploy đợt này.
