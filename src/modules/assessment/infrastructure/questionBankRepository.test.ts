@@ -9,11 +9,13 @@ import { TEACHER_DOCX_APPROVED_QUESTIONS } from '../domain/teacherDocxApprovedBa
 describe('published question selection', () => {
   it('keeps reviewed teacher DOCX questions available with exact source taxonomy', async () => {
     const questions = TEACHER_DOCX_APPROVED_QUESTIONS
-    expect(questions).toHaveLength(111)
+    expect(questions).toHaveLength(112)
     expect(questions.map((question) => question.id)).toContain('teacher-20261028-cube-001')
     expect(questions.map((question) => question.id)).toContain('teacher-20261028-sphere-001')
     expect(questions.map((question) => question.id)).toContain('teacher-20261028-cone-001')
     expect(questions.map((question) => question.id)).toContain('teacher-20261028-cylinder-001')
+    expect(questions.find((question) => question.id === 'teacher-20261028-rectangular_prism-006')?.assetSpec?.src)
+      .toBe('/images/question-bank/teacher-docx/rectangular-prism-006-brick.png')
     expect(questions.every((question) => question.status === 'published')).toBe(true)
     expect(questions.every((question) => ['elements', 'surface_area', 'volume'].includes(String(question.answerSpec?.teacherCategory)))).toBe(true)
   })

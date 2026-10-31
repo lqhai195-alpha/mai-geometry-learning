@@ -56,3 +56,7 @@ Chủ sở hữu đã duyệt đưa 454 câu còn lại vào kho đề. Việc d
 358 câu còn lại cần hoàn thiện dữ liệu trước khi phát hành: 281 câu có ảnh/đối tượng Word chưa được dựng và đối chiếu (ngoài ba câu đã phát hành), các câu khác có thể thiếu số đo, công thức hoặc phương án dù bộ trích xuất không luôn phát hiện được. Chẳng hạn câu lập phương số 2 có phương án sai như đã ghi, câu lăng trụ tứ giác số 20 mất hai số đo trong đề. Tab Đề Word vẫn liệt kê cả 469 câu và đổi nhãn phần chưa phát hành thành **Cần hoàn thiện dữ liệu** để phân biệt với việc chủ sở hữu đã duyệt bộ đề.
 
 Đã upsert 111 câu vào Turso production và đối chiếu sau ghi: `exercise_bank` có 1.911 câu, trong đó 280 `published`; riêng 111 câu `teacher_docx` đều `published`, có nhãn loại/dạng và đủ bốn phương án. Ba câu có ảnh vẫn dùng ba PNG đã duyệt trước đó. Kiểm thử toàn bộ 460 ca, typecheck, Next build và OpenNext production bundle đạt.
+
+Tiếp tục dựng lại bằng ImageGen hình viên gạch của câu hình hộp chữ nhật số 6, dùng ảnh gốc `image6.png` làm tham chiếu. Đã kiểm tra bốn lỗ, phối cảnh, màu và đáp án B. PNG mới được khóa bằng SHA-256 `6fcf770f257ab241933a5bb65e6ad8c1e784acbf0da2cd8fbe51dac6bb6d1283`. Danh sách phát hành thành 112 câu; còn 357 câu cần hoàn thiện dữ liệu.
+
+Đã seed lại production: tổng 1.912 câu, 281 `published`, trong đó 112 câu Word và bốn câu Word có ảnh. Bản OpenNext tương ứng build đạt và sẽ được triển khai cùng ảnh mới.

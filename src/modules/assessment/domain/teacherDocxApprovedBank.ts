@@ -151,6 +151,23 @@ const approvals = [
       sha256: '1c4af176e29e6c216bce34b2a3d77f133e084adf0295ee03e6a76c1e34e9428e',
     },
   },
+  {
+    id: 'teacher-20261028-rectangular_prism-006',
+    sourceSha256: '7271f1b8bf7522d6851aeb2ccbf64346d1b6965b4c3b37b5a09f099d311d5d5d',
+    answerLetter: 'B',
+    gradeLevel: 7 as const,
+    sourceMediaSha256: '48c5aafb692f5bd06d53f212fd1ef5bd89367ff110d9f0d3d2e808d419107d1e',
+    practiceTopicCode: 'fundamentals',
+    explanation: 'Viên gạch có dạng hình hộp chữ nhật: sáu mặt hình chữ nhật, tám đỉnh và mười hai cạnh.',
+    asset: {
+      kind: 'question-image',
+      src: '/images/question-bank/teacher-docx/rectangular-prism-006-brick.png',
+      alt: 'Viên gạch đất nung dài dạng hình hộp chữ nhật, đầu gạch có bốn lỗ hình chữ nhật',
+      visualType: 'photo',
+      generatedBy: 'gpt-image-2',
+      sha256: '6fcf770f257ab241933a5bb65e6ad8c1e784acbf0da2cd8fbe51dac6bb6d1283',
+    },
+  },
 ] as const
 
 // These text-only items were checked against their four choices and answer.
