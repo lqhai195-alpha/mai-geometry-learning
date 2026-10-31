@@ -55,7 +55,7 @@ describe('teacher DOCX intake', () => {
     const approved = await approvedResponse.json() as { teacherDocx: Array<{ status: string }>; pagination: { total: number }; reviewSummary: { total: number; published: number; needsReview: number } }
     expect(approved.pagination.total).toBe(12)
     expect(approved.teacherDocx.every((question) => question.status === 'published')).toBe(true)
-    expect(approved.reviewSummary).toEqual({ total: 469, published: 245, needsReview: 224 })
+    expect(approved.reviewSummary).toEqual({ total: 469, published: 255, needsReview: 214 })
 
     const pendingResponse = await GET(new Request('http://test/api/exercises/all?filter=docx&shape=sphere&reviewStatus=needs_review'))
     const pending = await pendingResponse.json() as { teacherDocx: Array<{ status: string }>; pagination: { total: number } }

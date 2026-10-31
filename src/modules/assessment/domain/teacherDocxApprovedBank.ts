@@ -500,7 +500,41 @@ function cleanSourceExplanation(value: string) {
   return (value.split(/\bDẠNG\s+\d+\s*[.]|\bBÀI TẬP VẬN DỤNG\b/i)[0] ?? '').trim()
 }
 
-export const TEACHER_DOCX_APPROVED_QUESTIONS: CanonicalQuestion[] = [...approvals, ...reviewedTextApprovals, ...sharedVisualApprovals].map((approval) => {
+const reviewedCylinderVisuals = [
+  [3, 'C', 'e75cae5433263431084d4d516d3207cb11f0ca9cd2d2354f601b8272d5fd6482', '4d7eb2248c7c81d0ef72d8820534b9240649e7892bac5ee425436fbbfd7e5e20'],
+  [4, 'C', 'b2a74fcb2599ca629ac69ef96538f169c9e5699f18b8ef2d376005031249a03b', '46a99e1c5bc4c48b57a24086fdbd84db6cbbecd38e29ec72de70dfaefe6a849d'],
+  [7, 'C', '9d053c9dd5d86def7bedd383a644ea8628c902b0257e06ac2b72aa60bdff36d7', '29339bf5df5118aaf3d2e417516a32d4afbdb05569ccf75749b6cdc1a653bef1'],
+  [8, 'B', 'e8dd465867056cc11c46acc24bc376c18fb2dd9462b7e3b91cc6a26cc2c1645b', '019a9ea0d09104eea0e19096d99776e898025f9d28c50305822e9924b2ca00b7'],
+  [10, 'C', 'fafd7fc6ed16650f393b9d58cd65fca089c3288dda7fb04a243de22e55ea003a', '06d983f7ed968751c4ce2dd510332fbc2de2c32b5641addee4c7397a80c744b2'],
+  [12, 'C', '4447e817a44d938662ca6fcc84f7c3c09f46e2da1ad2e58be65a613f61d52706', '07d133fde78c274b70f67b9f0f101988ce66a6ee640cab3932eb8c8892146cfd'],
+  [17, 'B', '847290f557d42d2f1575be466ef7c9e281bc5fdf3af7ceabc7100a608b576084', 'ea721dc8967100a8e5252874c6839046b5dc98545685483daa61003355eb112c'],
+  [18, 'C', '04a40e24550d51d7e1c5d5d457b304691f88a92438cd0a49a27b4d95fc56cf2c', 'eb24a1b24b37aa82a31a28aea566ce22c15783bb2bd0d053b96eeb990a285795'],
+  [19, 'B', 'fdf28663854883958925d68932f239bd74526f039ff1f5a4812ae74e7f6e2c49', 'cf77ab152f7539fff2ed1c49a6b79dd21424b58d176ea6eaa08ac4c5132c1820'],
+  [20, 'C', '85b01d6456b0ad8559003dd5a9c60c46991d545b80bc1c14df075250ab8ae70f', 'cb874189d601644be7e4bdb6b3c302c7c585775821b88c85957ef9e702638baa'],
+] as const
+
+const reviewedCylinderApprovals = reviewedCylinderVisuals.map(([ordinal, answerLetter, sourceMediaSha256, sha256]) => {
+  const id = `teacher-20261028-cylinder-${String(ordinal).padStart(3, '0')}`
+  const item = source.questions.find((question) => question.id === id)
+  if (!item || item.sourceSha256 !== '0c1f1ee71d28f3c0f67bba76bce76c811e916c8d91b2370960dc78bf4211c03b'
+    || item.answerLetter !== answerLetter || item.sourceMedia.length !== 1
+    || item.sourceMedia[0]?.sha256 !== sourceMediaSha256
+    || item.reviewIssues.length !== 1) {
+    throw new Error(`Reviewed cylinder illustration no longer matches source: ${id}`)
+  }
+  return {
+    id, sourceSha256: item.sourceSha256, answerLetter, gradeLevel: 9 as const,
+    sourceMediaSha256, practiceTopicCode: item.categoryCode === 'elements' ? 'fundamentals' as const : 'direct_calculation' as const,
+    explanation: cleanSourceExplanation(item.explanationRaw).replace(/^Hướng dẫn giải:\s*/i, ''),
+    asset: {
+      kind: 'question-image' as const,
+      src: `/images/question-bank/teacher-docx/cylinder-${String(ordinal).padStart(3, '0')}.png`,
+      alt: item.prompt, visualType: 'photo' as const, generatedBy: 'gpt-image-2', sha256,
+    },
+  }
+})
+
+export const TEACHER_DOCX_APPROVED_QUESTIONS: CanonicalQuestion[] = [...approvals, ...reviewedTextApprovals, ...sharedVisualApprovals, ...reviewedCylinderApprovals].map((approval) => {
   const item = source.questions.find((question) => question.id === approval.id)
   if (!item || item.sourceSha256 !== approval.sourceSha256 || item.answerLetter !== approval.answerLetter
     || !item.level || item.categoryCode === 'unclassified'

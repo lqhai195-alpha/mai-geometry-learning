@@ -9,7 +9,7 @@ import { TEACHER_DOCX_APPROVED_QUESTIONS } from '../domain/teacherDocxApprovedBa
 describe('published question selection', () => {
   it('keeps reviewed teacher DOCX questions available with exact source taxonomy', async () => {
     const questions = TEACHER_DOCX_APPROVED_QUESTIONS
-    expect(questions).toHaveLength(245)
+    expect(questions).toHaveLength(255)
     expect(questions.map((question) => question.id)).toContain('teacher-20261028-cube-001')
     expect(questions.map((question) => question.id)).toContain('teacher-20261028-sphere-001')
     expect(questions.map((question) => question.id)).toContain('teacher-20261028-cone-001')
@@ -22,7 +22,7 @@ describe('published question selection', () => {
     expect(recoveredMath?.answer).toBe('360 cm²')
     expect(questions.some((question) => question.id === 'teacher-20261028-quadrilateral_prism-031')).toBe(false)
     expect(questions.some((question) => question.id === 'teacher-20261028-sphere-014')).toBe(false)
-    expect(questions.filter((question) => question.assetSpec)).toHaveLength(69)
+    expect(questions.filter((question) => question.assetSpec)).toHaveLength(79)
     expect(questions.every((question) => question.status === 'published')).toBe(true)
     expect(questions.every((question) => ['elements', 'surface_area', 'volume'].includes(String(question.answerSpec?.teacherCategory)))).toBe(true)
   })
