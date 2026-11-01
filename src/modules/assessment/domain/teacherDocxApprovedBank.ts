@@ -1,5 +1,6 @@
 import source from '../../../../data/teacher-docx-bank-2026-10-28.json'
 import type { CanonicalQuestion } from './canonicalQuestionBank'
+import { TEACHER_DOCX_REVIEWED_CORRECTIONS, TEACHER_DOCX_REVIEWED_SOURCE } from './teacherDocxReviewedCorrections'
 
 function formatSourceMath(value: string) {
   return value.replace(/\b(cm|dm|m)2\b/g, '$1²')
@@ -936,7 +937,7 @@ const reviewedWmfApprovals = [
   }
 })
 
-export const TEACHER_DOCX_APPROVED_QUESTIONS: CanonicalQuestion[] = [...approvals, ...reviewedTextApprovals, ...sharedVisualApprovals, ...reviewedCylinderApprovals, ...reviewedConeApprovals, ...reviewedSphereApprovals, ...reviewedConeFormulaApprovals, ...reviewedPrismPyramidApprovals, ...reviewedBoxApprovals, ...reviewedRealWorldApprovals, ...reviewedWmfApprovals].map((approval) => {
+const previouslyApprovedQuestions: CanonicalQuestion[] = [...approvals, ...reviewedTextApprovals, ...sharedVisualApprovals, ...reviewedCylinderApprovals, ...reviewedConeApprovals, ...reviewedSphereApprovals, ...reviewedConeFormulaApprovals, ...reviewedPrismPyramidApprovals, ...reviewedBoxApprovals, ...reviewedRealWorldApprovals, ...reviewedWmfApprovals].map((approval) => {
   const item = source.questions.find((question) => question.id === approval.id)
   if (!item || item.sourceSha256 !== approval.sourceSha256 || item.answerLetter !== approval.answerLetter
     || !item.level || item.categoryCode === 'unclassified'
@@ -997,3 +998,49 @@ export const TEACHER_DOCX_APPROVED_QUESTIONS: CanonicalQuestion[] = [...approval
     isAiGenerated: false,
   }
 })
+
+const reviewedSourceById = new Map(TEACHER_DOCX_REVIEWED_SOURCE.questions.map((item) => [item.id, item]))
+
+const newlyApprovedQuestions: CanonicalQuestion[] = Object.entries(TEACHER_DOCX_REVIEWED_CORRECTIONS).map(([shortId, correction]) => {
+  const id = `teacher-20261028-${shortId}`
+  const item = reviewedSourceById.get(id)
+  const original = source.questions.find((question) => question.id === id)
+  if (!item || !original || item.answerLetter !== correction.answerLetter
+    || item.sourceSha256 !== TEACHER_DOCX_REVIEWED_SOURCE.sourceSha256
+    || correction.options.length !== 4 || new Set(correction.options).size !== 4) {
+    throw new Error(`Reviewed correction no longer matches the owner's Word file: ${id}`)
+  }
+  const answer = correction.options['ABCD'.indexOf(correction.answerLetter)]!
+  const categoryCode = correction.categoryCode ?? item.categoryCode
+  const difficulty = item.level === 'nhận biết' ? 'easy' : item.level === 'thông hiểu' ? 'medium' : 'hard'
+  const cognitiveLevel = item.level === 'nhận biết' ? 'remember' : item.level === 'thông hiểu' ? 'understand' : 'apply'
+  const practiceTopicCode = correction.practiceTopicCode ?? (categoryCode === 'elements' ? 'fundamentals' : 'direct_calculation')
+  const assetSpec = correction.asset ? {
+    kind: 'question-image', src: correction.asset.src, alt: correction.asset.alt,
+    visualType: 'photo', generatedBy: 'gpt-image-2', sha256: correction.asset.sha256,
+  } : null
+  return {
+    id, shapeKey: item.shapeKey as CanonicalQuestion['shapeKey'], canonicalKey: id, variantFamilyId: id,
+    gradeLevel: ['triangular_pyramid', 'square_pyramid'].includes(item.shapeKey) ? 8
+      : ['cylinder', 'cone', 'sphere'].includes(item.shapeKey) ? 9 : 7,
+    type: 'choice', topic: categoryCode === 'elements' ? 'recognition' : 'formulas',
+    prompt: correction.prompt, options: correction.options, answer,
+    correctOptionId: `option-${'ABCD'.indexOf(correction.answerLetter) + 1}`,
+    explanation: correction.explanation, difficulty,
+    skill: categoryCode === 'elements' ? 'recognition' : 'calculation',
+    skillCode: categoryCode === 'elements' ? 'recognition' : 'calculation',
+    subtopicCode: categoryCode, practiceTopicCode, cognitiveLevel,
+    visualType: assetSpec ? 'photo' : 'text', assetSpec,
+    answerSpec: {
+      practiceTopicCode, cognitiveLevel, teacherLevel: item.level, teacherCategory: categoryCode,
+      sourceSha256: item.sourceSha256,
+      optionDiagnostics: Object.fromEntries(correction.options.map((option, index) => [`option-${index + 1}`, {
+        correct: option === answer, feedback: option === answer ? null : 'Hãy đối chiếu dữ kiện và hình vẽ rồi tính lại.',
+      }])),
+    },
+    sourceKind: 'teacher_docx', sourceFile: item.sourceFile, sourceItemNo: item.sourceItemNo,
+    status: 'published', isAiGenerated: false,
+  }
+})
+
+export const TEACHER_DOCX_APPROVED_QUESTIONS: CanonicalQuestion[] = [...previouslyApprovedQuestions, ...newlyApprovedQuestions]

@@ -21,7 +21,7 @@ describe('teacher DOCX intake', () => {
     }
     expect(payload.pagination.total).toBe(469)
     expect(payload.teacherDocx).toHaveLength(60)
-    expect(payload.teacherDocx.filter((question) => question.status === 'published')).toHaveLength(49)
+    expect(payload.teacherDocx.filter((question) => question.status === 'published')).toHaveLength(59)
     expect(payload.exerciseBank).toHaveLength(0)
   })
 
@@ -54,14 +54,28 @@ describe('teacher DOCX intake', () => {
     auth.role = 'teacher'
     const approvedResponse = await GET(new Request('http://test/api/exercises/all?filter=docx&shape=sphere&reviewStatus=published'))
     const approved = await approvedResponse.json() as { teacherDocx: Array<{ status: string }>; pagination: { total: number }; reviewSummary: { total: number; published: number; needsReview: number } }
-    expect(approved.pagination.total).toBe(54)
+    expect(approved.pagination.total).toBe(55)
     expect(approved.teacherDocx.every((question) => question.status === 'published')).toBe(true)
-    expect(approved.reviewSummary).toEqual({ total: 469, published: 434, needsReview: 35 })
+    expect(approved.reviewSummary).toEqual({ total: 469, published: 467, needsReview: 2 })
 
-    const pendingResponse = await GET(new Request('http://test/api/exercises/all?filter=docx&shape=sphere&reviewStatus=needs_review'))
-    const pending = await pendingResponse.json() as { teacherDocx: Array<{ status: string }>; pagination: { total: number } }
-    expect(pending.pagination.total).toBe(1)
+    const pendingResponse = await GET(new Request('http://test/api/exercises/all?filter=docx&reviewStatus=needs_review'))
+    const pending = await pendingResponse.json() as { teacherDocx: Array<{ id: string; status: string; manualReviewNote: string }>; pagination: { total: number } }
+    expect(pending.pagination.total).toBe(2)
     expect(pending.teacherDocx.every((question) => question.status === 'needs_review')).toBe(true)
+    expect(pending.teacherDocx.map((question) => question.id)).toEqual([
+      'teacher-20261028-cube-005', 'teacher-20261028-square_pyramid-014',
+    ])
+    expect(pending.teacherDocx.every((question) => question.manualReviewNote.length > 0)).toBe(true)
+  })
+
+  it('shows the revised question and its corrected taxonomy in the Word library', async () => {
+    auth.role = 'teacher'
+    const response = await GET(new Request('http://test/api/exercises/all?filter=docx&shape=square_pyramid&sourceCategory=elements&q=ch%C3%B3p%20t%E1%BB%A9%20gi%C3%A1c%20%C4%91%E1%BB%81u'))
+    const payload = await response.json() as { teacherDocx: Array<{ id: string; sourceCategory: string; sourceFile: string; prompt: string; assetSpec: { src: string } | null }> }
+    const revised = payload.teacherDocx.find((question) => question.id === 'teacher-20261028-square_pyramid-013')
+    expect(revised?.sourceCategory).toBe('elements')
+    expect(revised?.sourceFile).toContain('35 câu đã kiểm tra lại.docx')
+    expect(revised?.assetSpec?.src).toContain('pyramid-four-choices-reviewed.png')
   })
 
   it('does not expose the review queue to students', async () => {

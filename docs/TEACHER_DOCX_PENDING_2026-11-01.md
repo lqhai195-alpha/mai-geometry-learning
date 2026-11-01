@@ -1,5 +1,7 @@
 # Rà soát 82 câu Word còn lại - 01/11/2026
 
+Danh sách này là trạng thái trước khi nhận file Word đã kiểm tra lại. Kết quả mới nằm tại `TEACHER_DOCX_REVIEWED_2026-11-01.md`.
+
 Đã đối chiếu chín DOCX gốc, văn bản trích, phương án, đáp án và hình. **47 câu đã khôi phục và duyệt**, nâng kho Word lên **434/469 câu published** (256 câu có ảnh). 35 câu dưới đây vẫn hiện trong tab Đề Word ở trạng thái cần hoàn thiện; không xuất hiện trong bài luyện. Giữ nguyên dữ kiện và đáp án Word gốc, không sửa số để hợp thức hóa.
 
 Bộ trích đã đọc Content Control (`w:sdt`) và các phân số WMF đã kiểm bằng ảnh Word gốc. Câu `rectangular_prism-030` không có dòng đáp án, nhưng bốn phương án và lời giải 3 070 viên đều có trong Word; đáp án A được xác nhận từ lời giải. Các ảnh mới dùng ImageGen dựa trên ảnh nguồn, kiểm số đo/nhãn và khóa SHA-256.

@@ -5,9 +5,11 @@ import { requireLearningRole } from '@/lib/learningAuth'
 import { and, asc, eq, sql } from 'drizzle-orm'
 import teacherDocxBank from '../../../../../data/teacher-docx-bank-2026-10-28.json'
 import { TEACHER_DOCX_APPROVED_QUESTIONS } from '@/modules/assessment/domain/teacherDocxApprovedBank'
+import { TEACHER_DOCX_REVIEWED_SOURCE } from '@/modules/assessment/domain/teacherDocxReviewedCorrections'
 
 const manualReviewNotes: Record<string, string> = {
-  'teacher-20261028-cube-002': 'Đáp án C có EG là đường chéo của mặt trên, không phải đường chéo khối; không có phương án nào liệt kê đủ bốn đường chéo khối.',
+  'teacher-20261028-cube-005': 'Cả bốn khẳng định đều đúng với cách gán đỉnh ABCD.MNPQ; câu hỏi yêu cầu chọn mệnh đề sai nên chưa có đáp án duy nhất.',
+  'teacher-20261028-square_pyramid-014': 'Bản Word đã kiểm tra chỉ có ba hình lựa chọn; cần bổ sung hình thứ tư và xác nhận lại đáp án.',
 }
 
 export const runtime = 'nodejs'
@@ -33,44 +35,52 @@ export async function GET(request: Request) {
   const query = (searchParams.get('q') ?? '').trim().toLocaleLowerCase('vi').slice(0, 120)
   if (filter === 'docx') {
     const approved = new Map(TEACHER_DOCX_APPROVED_QUESTIONS.map((question) => [question.id, question]))
+    const reviewed = new Map(TEACHER_DOCX_REVIEWED_SOURCE.questions.map((question) => [question.id, question]))
     const level = searchParams.get('sourceLevel') ?? 'all'
     const category = searchParams.get('sourceCategory') ?? 'all'
     const reviewStatus = searchParams.get('reviewStatus') ?? 'all'
-    const matches = teacherDocxBank.questions.filter((question) => (
-      (shape === 'all' || question.shapeKey === shape)
-      && (level === 'all' || question.level === level)
-      && (category === 'all' || question.categoryCode === category)
-      && (reviewStatus === 'all' || (reviewStatus === 'published') === approved.has(question.id))
-      && (!query || `${question.prompt} ${question.classificationLine} ${question.sourceFile} ${question.sourceItemNo}`.toLocaleLowerCase('vi').includes(query))
-    ))
+    const sourceCategory = (question: (typeof teacherDocxBank.questions)[number]) =>
+      approved.get(question.id)?.answerSpec?.teacherCategory ?? reviewed.get(question.id)?.categoryCode ?? question.categoryCode
+    const matches = teacherDocxBank.questions.filter((question) => {
+      const latest = reviewed.get(question.id)
+      const published = approved.get(question.id)
+      return (shape === 'all' || question.shapeKey === shape)
+        && (level === 'all' || (latest?.level ?? question.level) === level)
+        && (category === 'all' || sourceCategory(question) === category)
+        && (reviewStatus === 'all' || (reviewStatus === 'published') === Boolean(published))
+        && (!query || `${published?.prompt ?? question.prompt} ${latest?.classificationLine ?? question.classificationLine} ${latest?.sourceFile ?? question.sourceFile} ${question.sourceItemNo}`.toLocaleLowerCase('vi').includes(query))
+    })
     const teacherDocx = matches.slice((page - 1) * pageSize, page * pageSize).map((question) => {
       const published = approved.get(question.id)
+      const latest = reviewed.get(question.id)
+      const sourceMedia = latest?.sourceMedia ?? question.sourceMedia
+      const effectiveCategory = sourceCategory(question)
       return {
         id: question.id,
         shapeKey: question.shapeKey,
-        topic: question.categoryCode === 'elements' ? 'recognition' : 'custom',
+        topic: effectiveCategory === 'elements' ? 'recognition' : 'custom',
         source: 'teacher_docx',
-        sourceFile: question.sourceFile,
+        sourceFile: latest?.sourceFile ?? question.sourceFile,
         sourceItemNo: question.sourceItemNo,
-        sourceLevel: question.level,
-        sourceCategory: question.categoryCode,
-        classificationLine: question.classificationLine,
-        reviewIssues: question.reviewIssues,
+        sourceLevel: latest?.level ?? question.level,
+        sourceCategory: effectiveCategory,
+        classificationLine: latest?.classificationLine ?? question.classificationLine,
+        reviewIssues: latest ? [] : question.reviewIssues,
         manualReviewNote: manualReviewNotes[question.id] ?? null,
-        sourceMediaCount: question.sourceMedia.length,
-        sourceMedia: question.sourceMedia.map((media, index) => ({
+        sourceMediaCount: sourceMedia.length,
+        sourceMedia: sourceMedia.map((media, index) => ({
           mimeType: media.mimeType,
           url: ['image/png', 'image/jpeg'].includes(media.mimeType)
             ? `/api/exercises/docx-media/${encodeURIComponent(question.id)}/${index}`
             : null,
         })),
         questionType: 'choice',
-        prompt: question.prompt,
+        prompt: published?.prompt ?? question.prompt,
         options: published?.options ?? ['A', 'B', 'C', 'D'].map((letter) => question.options[letter as keyof typeof question.options] || `[${letter}: cần đối chiếu file Word]`),
         answer: published?.answer ?? (question.answerLetter ? `${question.answerLetter}. ${question.options[question.answerLetter as keyof typeof question.options] || 'Cần đối chiếu file Word'}` : 'Cần đối chiếu file Word'),
         explanation: published?.explanation ?? question.explanationRaw,
         assetSpec: published?.assetSpec ?? null,
-        visualType: published?.visualType ?? (question.sourceMedia.length ? 'photo' : 'text'),
+        visualType: published?.visualType ?? (sourceMedia.length ? 'photo' : 'text'),
         status: published ? 'published' : 'needs_review',
       }
     })

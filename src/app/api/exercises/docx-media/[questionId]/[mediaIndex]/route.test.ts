@@ -27,4 +27,12 @@ describe('teacher DOCX source media', () => {
     const bytes = new Uint8Array(await response.arrayBuffer())
     expect(Array.from(bytes.slice(0, 8))).toEqual([137, 80, 78, 71, 13, 10, 26, 10])
   })
+
+  it.skipIf(!existsSync(join(sourceDir, '35 câu đã kiểm tra lại.docx')))('reads the revised Word image for a corrected question', async () => {
+    auth.role = 'teacher'
+    const response = await GET(new Request('http://test'), { params: Promise.resolve({ questionId: 'teacher-20261028-cube-013', mediaIndex: '0' }) })
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-type')).toBe('image/png')
+    expect((await response.arrayBuffer()).byteLength).toBeGreaterThan(100)
+  })
 })

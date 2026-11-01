@@ -1,0 +1,812 @@
+{
+  "schemaVersion": 1,
+  "sourceFile": "35 câu đã kiểm tra lại.docx",
+  "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+  "questions": [
+    {
+      "id": "teacher-20261028-cube-002",
+      "shapeKey": "cube",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "2",
+      "classificationLine": "Câu 2. (Mức độ nhận biết - Dạng về yếu tố cơ bản)",
+      "level": "nhận biết",
+      "categoryCode": "elements",
+      "answerLetter": "C",
+      "contentBlocks": [
+        "Các đường chéo của hình lập phương EFGH.ABCD là:     A. AD; BC; EH; HG                     B. FE; HB; AG; DF\t     C. HB; AG;FD ; EC\t\t       D. AE; BF; HD; AB"
+      ],
+      "explanationRaw": "Hướng dẫn giải: Đường chéo của hình lập phương là đoạn thẳng nối hai đỉnh đối diện không cùng nằm trên một mặt của hình lập phương",
+      "sourceMedia": [
+        {
+          "part": "/word/media/image1.png",
+          "sha256": "fca65fc1ba1cb1dc75268291bdacfb5af4dd0f9e6417391c6aad5aab2df43849",
+          "mimeType": "image/png"
+        }
+      ]
+    },
+    {
+      "id": "teacher-20261028-cube-004",
+      "shapeKey": "cube",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "4",
+      "classificationLine": "Câu 4. (Mức độ nhận biết - Dạng về yếu tố cơ bản)",
+      "level": "nhận biết",
+      "categoryCode": "elements",
+      "answerLetter": "A",
+      "contentBlocks": [
+        "Cho hình lập phương  ABCD.MNPQ , biết  DQ=4  cm. Khẳng định nào sau đây đúng?\tA. NB=4  cm. \t           B. CB=5  cm.\t   C. AB=6  cm.\t           D. NP=7  cm."
+      ],
+      "explanationRaw": "Hướng dẫn giải: Vì ABCD.MNPQ là hình lập phương nên NB=DQ=4 cm",
+      "sourceMedia": [
+        {
+          "part": "/word/media/image2.png",
+          "sha256": "191dafeb5079d689f200f8eddaa1d75dcc7f63764201203ecd7911b131d9b0de",
+          "mimeType": "image/png"
+        }
+      ]
+    },
+    {
+      "id": "teacher-20261028-cube-005",
+      "shapeKey": "cube",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "5",
+      "classificationLine": "Câu 5. (Mức độ nhận biết - Dạng về yếu tố cơ bản)",
+      "level": "nhận biết",
+      "categoryCode": "elements",
+      "answerLetter": "A",
+      "contentBlocks": [
+        "Cho hình lập phương ABCD.MNPQ . Khẳng định nào sau đây sai? A. Hình lập phương có  4  đường chéo  AP; BQ;CM; DN.B.  Hình lập phương có hai đáy là  ABCD; MNPQ C. Hình lập phương có  4  mặt bên là  AMNB; BCPN; CDQP; AMQD .  D.      AQ=BP=DM=CN ."
+      ],
+      "explanationRaw": "Hướng dẫn giải: Hình lập phương có 4 đường chéo AP; BQ;CM; DN",
+      "sourceMedia": [
+        {
+          "part": "/word/media/image3.png",
+          "sha256": "cb4b7d5d9473c3291e59ba3cfbd063c42c6fb0014da956d6650fb3aedbbf9014",
+          "mimeType": "image/png"
+        }
+      ]
+    },
+    {
+      "id": "teacher-20261028-cube-007",
+      "shapeKey": "cube",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "7",
+      "classificationLine": "Câu 7. (Mức độ nhận biết - Dạng về yếu tố cơ bản)",
+      "level": "nhận biết",
+      "categoryCode": "elements",
+      "answerLetter": "C",
+      "contentBlocks": [
+        "Các đường chéo của hình lập phương EFGH.ABCD là:A. AD; BC; EH; HG\t\tB. FE; HB; AG; DF\tC. HB; EC; FD ; AG\t\tD.  AE; BF; HD; AB"
+      ],
+      "explanationRaw": "Hướng dẫn giải: Đường chéo của hình lập phương là đoạn thẳng nối hai đỉnh đối diện không cùng nằm trên một mặt của hình lập phương",
+      "sourceMedia": [
+        {
+          "part": "/word/media/image4.png",
+          "sha256": "ca61b479cf8b88c706e4aee7c20b25b118bbae40b70f8295ed148596c2128118",
+          "mimeType": "image/png"
+        }
+      ]
+    },
+    {
+      "id": "teacher-20261028-cube-009",
+      "shapeKey": "cube",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "9",
+      "classificationLine": "Câu 9. (Mức độ nhận biết - Dạng về yếu tố cơ bản)",
+      "level": "nhận biết",
+      "categoryCode": "elements",
+      "answerLetter": "A",
+      "contentBlocks": [
+        "Cho hình lập phương  ABCD.MNPQ , biết  AB=6  cm. Khẳng định nào sau đây đúng?",
+        "A. QP=6  cm. \t   B. CB=3  cm.\t   C. NB=12  cm.\t   D. NP=18  cm."
+      ],
+      "explanationRaw": "Hướng dẫn giải: Vì ABCD.MNPQ là hình lập phương nên AB=QP=6 cm",
+      "sourceMedia": [
+        {
+          "part": "/word/media/image2.png",
+          "sha256": "191dafeb5079d689f200f8eddaa1d75dcc7f63764201203ecd7911b131d9b0de",
+          "mimeType": "image/png"
+        }
+      ]
+    },
+    {
+      "id": "teacher-20261028-cube-012",
+      "shapeKey": "cube",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "12",
+      "classificationLine": "Câu 12.(Mức độ nhận biết - Dạng về yếu tố cơ bản)",
+      "level": "nhận biết",
+      "categoryCode": "elements",
+      "answerLetter": "D",
+      "contentBlocks": [
+        "Cho hình lập phương ABCD.MNPQ, các cạnh  của mặt đáy MNPQ là:",
+        "A. AN; BQ; PD; MC\nB. AB; BC; CD; DA\nC. AM; NB; DQ; PC\nD. MN; NP; PQ; QM."
+      ],
+      "explanationRaw": "Hướng dẫn giải: Cạnh của mặt đáy là đoạn thảng nối hai đỉnh kề nhau của mặt đáy đó ( ví dụ: Hai đỉnh A, B kề nhau của mặt đáy ABCD nên AB là cạnh của mặt đáy đó)",
+      "sourceMedia": [
+        {
+          "part": "/word/media/image5.png",
+          "sha256": "d107c597e05fe001c36cdcb3753381b3ec4e85efbd2feb72db00c4b1e09d2930",
+          "mimeType": "image/png"
+        }
+      ]
+    },
+    {
+      "id": "teacher-20261028-cube-013",
+      "shapeKey": "cube",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "13",
+      "classificationLine": "Câu 13. (Mức độ nhận biết - Dạng về yếu tố cơ bản)",
+      "level": "nhận biết",
+      "categoryCode": "elements",
+      "answerLetter": "C",
+      "contentBlocks": [
+        "Cho hình lập phương ABCD.EFGH.",
+        "Chọn câu đúng:a) Hai đáy là ABFE và BDGF .b) Có bốn mặt bên là ABFE; BFGC; ABCD; DHEA.c) Có bốn đường chéo AG; FC; BH; DE.d) AG = BH = FG = EH."
+      ],
+      "explanationRaw": "Hướng dẫn giải: Đường chéo của hình lập phương là đoạn thẳng nối hai đỉnh đối diện không cùng nằm trên một mặt của hình lập phương",
+      "sourceMedia": [
+        {
+          "part": "/word/media/image6.png",
+          "sha256": "12340c827838d834a98a4b9f28eefc6673e8b7068b8fd270ce6e13fb48074be0",
+          "mimeType": "image/png"
+        }
+      ]
+    },
+    {
+      "id": "teacher-20261028-cube-014",
+      "shapeKey": "cube",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "14",
+      "classificationLine": "Câu 14. (Mức độ nhận biết - Dạng về yếu tố cơ bản)",
+      "level": "nhận biết",
+      "categoryCode": "elements",
+      "answerLetter": "B",
+      "contentBlocks": [
+        "Cho hình lập phương ABCD. MNPQ. Các cạnh bên của hình lập phương này là:",
+        "A. BC, AD, NA, QA;\t\t\tB. AM, BN, DQ, CP;C. AM, NA, NB, CP;\t\t\tD. BD, AQ, CQ, AD."
+      ],
+      "explanationRaw": "Hướng dẫn giải: Trong hình lập phương ABCD.MNPQ, các cạnh bên là AM, BN, DQ, CP",
+      "sourceMedia": [
+        {
+          "part": "/word/media/image5.png",
+          "sha256": "d107c597e05fe001c36cdcb3753381b3ec4e85efbd2feb72db00c4b1e09d2930",
+          "mimeType": "image/png"
+        }
+      ]
+    },
+    {
+      "id": "teacher-20261028-cube-025",
+      "shapeKey": "cube",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "10",
+      "classificationLine": "Câu 10. (Mức độ thông hiểu – Dạng về tính diện tích xung quanh)",
+      "level": "thông hiểu",
+      "categoryCode": "surface_area",
+      "answerLetter": "A",
+      "contentBlocks": [
+        "Một bồn trồng rau có dạng hình lập phương không có nắp, cạnh 0,8 m. Người ta cần sơn bốn mặt bên phía ngoài của bồn. Diện tích cần sơn là:",
+        "A. 2,56 m².",
+        "B. 5,12 m².",
+        "C. 5,12 dm².",
+        "D. 3,2 m²."
+      ],
+      "explanationRaw": "Hướng dẫn giải: Diện tích bốn mặt bên phía ngoài của bồn là: 0,8.0,8.4=2,56 (m²)",
+      "sourceMedia": []
+    },
+    {
+      "id": "teacher-20261028-rectangular_prism-002",
+      "shapeKey": "rectangular_prism",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "2",
+      "classificationLine": "Câu 2. (Mức độ nhận biết - Dạng về yếu tố cơ bản của hình hộp chữ nhật)",
+      "level": "nhận biết",
+      "categoryCode": "elements",
+      "answerLetter": "B",
+      "contentBlocks": [
+        "Các đường chéo của hình hộp chữ nhật ABCD.MNPQ là:\n\nA. AN; PQ; PD; MC\t\tB. AP; BQ; ND; CM\t\tC. AP; MB; DN; QC\t\tD. AN; BQ; ND; AP"
+      ],
+      "explanationRaw": "Hướng dẫn giải: Đường chéo của hình hộp chữ nhật là đoạn thẳng nối hai đỉnh đối diện không cùng nằm trên một mặt của hình hộp chữ nhật",
+      "sourceMedia": [
+        {
+          "part": "/word/media/image5.png",
+          "sha256": "d107c597e05fe001c36cdcb3753381b3ec4e85efbd2feb72db00c4b1e09d2930",
+          "mimeType": "image/png"
+        }
+      ]
+    },
+    {
+      "id": "teacher-20261028-rectangular_prism-007",
+      "shapeKey": "rectangular_prism",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "7",
+      "classificationLine": "Câu 7. (Mức độ nhận biết - Dạng về yếu tố cơ bản của hình hộp chữ nhật)",
+      "level": "nhận biết",
+      "categoryCode": "elements",
+      "answerLetter": "C",
+      "contentBlocks": [
+        "Các đường chéo của hình hộp chữ nhật EFGH.ABCD là:A. AD; BC; EH; HG\t\tFE; HB; AG; DF\tC. HB; GA; FD ; EC\t\t    D. AE; BF; HD; AB"
+      ],
+      "explanationRaw": "Hướng dẫn giải: Đường chéo của hình hộp chữ nhật là đoạn thẳng nối hai đỉnh đối diện không cùng nằm trên một mặt của hình hộp chữ nhật",
+      "sourceMedia": [
+        {
+          "part": "/word/media/image4.png",
+          "sha256": "ca61b479cf8b88c706e4aee7c20b25b118bbae40b70f8295ed148596c2128118",
+          "mimeType": "image/png"
+        }
+      ]
+    },
+    {
+      "id": "teacher-20261028-rectangular_prism-020",
+      "shapeKey": "rectangular_prism",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "6",
+      "classificationLine": "Câu 6. (Mức độ thông hiểu – Dạng về tính diện tích xung quanh hình hộp chữ nhật)",
+      "level": "thông hiểu",
+      "categoryCode": "surface_area",
+      "answerLetter": "A",
+      "contentBlocks": [
+        "Một bể cá dạng hình hộp chữ nhật có chiều dài đáy là 30 dm, chiều rộng đáy là 20 dm và chiều cao là 15 dm. Diện tích xung quanh của bể cá đó là:\n\nA. 15 m².B. 15 dm².C. 15 000 cm².D. 1 5000 dm²."
+      ],
+      "explanationRaw": "Hướng dẫn giải: Diện tích xung quanh của bể cá là: S_xq = 2 . (30 + 20) . 15 = 1 500 dm² = 15 m²",
+      "sourceMedia": [
+        {
+          "part": "/word/media/image7.jpeg",
+          "sha256": "78b3e7dcb5d22e3e0b4e116bc25592e60f6a4b0d5cb29d0b53a886d074866b49",
+          "mimeType": "image/jpeg"
+        }
+      ]
+    },
+    {
+      "id": "teacher-20261028-rectangular_prism-024",
+      "shapeKey": "rectangular_prism",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "10",
+      "classificationLine": "Câu 10. (Mức độ thông hiểu – Dạng về tính diện tích xung quanh hình hộp chữ nhật)",
+      "level": "thông hiểu",
+      "categoryCode": "surface_area",
+      "answerLetter": "B",
+      "contentBlocks": [
+        "Một bồn trồng rau có dạng hình hộp chữ nhật không có nắp, chiều dài 2 m, chiều rộng 1,2 m và chiều cao 0,8 m. Người ta cần sơn bốn mặt bên phía ngoài của bồn. Diện tích cần sơn là:",
+        "A. 2,56 m².",
+        "B. 5,12 m².",
+        "C. 5,12 dm².",
+        "D. 3,2 m²."
+      ],
+      "explanationRaw": "Hướng dẫn giải: Diện tích bốn mặt bên phía ngoài của bồn là: S_xq = 2 . (2 + 1,2) . 0,8 = 5,12 m²",
+      "sourceMedia": []
+    },
+    {
+      "id": "teacher-20261028-rectangular_prism-032",
+      "shapeKey": "rectangular_prism",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "1",
+      "classificationLine": "Câu 1. (Mức độ thông hiểu - Dạng về tính thể tích hình hộp chữ nhật)",
+      "level": "thông hiểu",
+      "categoryCode": "volume",
+      "answerLetter": "A",
+      "contentBlocks": [
+        "Một hộp bút được thiết kế theo dạng hình hộp chữ nhật như hình vẽ dưới đây.",
+        "Lớp vải ở thân hộp màu xanh với chiều dài  32  cm, đáy là hình vuông có cạnh  6  cm được may bằng vải màu đỏ. Tính thể tích của hộp bút này.",
+        "A. 1 152  (cm3).\t   B. 768  (cm3).\t   C. 384  (cm3).\t   D. 2 304  (cm3)."
+      ],
+      "explanationRaw": "Hướng dẫn giải: Thể tích của hộp bút là: 32.6²=1 152 (cm3) Lăng trụ đứng tam giác",
+      "sourceMedia": [
+        {
+          "part": "/word/media/image8.png",
+          "sha256": "e1f1d22d068d8e24c17e5c38020b208540c712012080cd514c42f9a33dd69b2b",
+          "mimeType": "image/png"
+        }
+      ]
+    },
+    {
+      "id": "teacher-20261028-triangular_prism-005",
+      "shapeKey": "triangular_prism",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "5",
+      "classificationLine": "Câu 5. (Mức độ nhận biết - Dạng về yếu tố cơ bản)",
+      "level": "nhận biết",
+      "categoryCode": "elements",
+      "answerLetter": "D",
+      "contentBlocks": [
+        "Chọn câu đúng.",
+        "A. Các mặt bên của hình lăng trụ đứng tam giác là các hình tam giác",
+        "B. Các mặt bên của hình lăng trụ đứng tam giác là các hình thang cân;",
+        "C. Các mặt đáy của hình lăng trụ đứng tam giác là các hình tứ giác;",
+        "D. Các mặt đáy của hình lăng trụ đứng tam giác là các hình tam giác."
+      ],
+      "explanationRaw": "Hướng dẫn giải: Trong hình lăng trụ đứng tam giác có các mặt đáy là các hình tam giác",
+      "sourceMedia": []
+    },
+    {
+      "id": "teacher-20261028-triangular_prism-017",
+      "shapeKey": "triangular_prism",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "2",
+      "classificationLine": "Câu 2. (Mức độ thông hiểu - Dạng về tính diện tích xung quanh)",
+      "level": "thông hiểu",
+      "categoryCode": "surface_area",
+      "answerLetter": "C",
+      "contentBlocks": [
+        "Tính diện tích xung quanh của hình dưới đây (biết AB = AC):A. 2 640 cm2;\t\tB. 2 640 cm3;\tC. 682 cm2;\t\t           D. 836 cm3."
+      ],
+      "explanationRaw": "Hướng dẫn giải: Vì AB=AC=8 cm, và BC=15 cm nên chu vi của mặt đáy tam giác ABC là: 8+8+15=31 (cm) Diện tích xung quanh của hình lăng trụ đứng là: 31.22=682 (cm²)",
+      "sourceMedia": [
+        {
+          "part": "/word/media/image9.png",
+          "sha256": "25c8f2b25389c0a785bcfd4986feb3ec618aca509377d116e70aa52c7b3faba4",
+          "mimeType": "image/png"
+        }
+      ]
+    },
+    {
+      "id": "teacher-20261028-triangular_prism-019",
+      "shapeKey": "triangular_prism",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "4",
+      "classificationLine": "Câu 4  . (Mức độ thông hiểu - Dạng về tính diện tích xung quanh)",
+      "level": "thông hiểu",
+      "categoryCode": "surface_area",
+      "answerLetter": "B",
+      "contentBlocks": [
+        "Cho hình lăng trụ đứng có diện tích xung quanh bằng 336 cm2, chiều cao 14 cm. Khi đó, chu vi đáy của hình lăng trụ đứng là:",
+        "A.12cm       \t\t\tB. 24cm\t\tC.36cm\t\tD.48cm"
+      ],
+      "explanationRaw": "Hướng dẫn giải: Công thức tính diện tích xung quanh của hình lăng trụ đứng là chu vi đáy nhân với chiều cao: S_xq=C_đáy.h Trong đó: S_xq là diện tích xung quanh. C_đáy là chu vi đáy. h là chiều cao. Từ công thức trên, ta suy ra chu vi đáy của hình lăng trụ đứng là: C_đáy=(S_xq)/(h) Thay số vào công thức: C_đáy=(336)/(14)=24 (cm)",
+      "sourceMedia": []
+    },
+    {
+      "id": "teacher-20261028-triangular_prism-024",
+      "shapeKey": "triangular_prism",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "10",
+      "classificationLine": "Câu 10. (Mức độ thông hiểu – Dạng về tính diện tích xung quanh)",
+      "level": "thông hiểu",
+      "categoryCode": "surface_area",
+      "answerLetter": "B",
+      "contentBlocks": [
+        "Một khối gỗ có dạng hình lăng trụ đứng tam giác vuông. Độ dài các cạnh đáy của tam giác lần lượt là 6 cm, 8 cm và 10 cm. Chiều cao của khối gỗ là 15 cm. Tính diện tích xung quanh của khối gỗ đó.",
+        "A. 180 cm²\t\tB. 360 cm²\t\tC. 240 cm²\t\tD. 720 cm²"
+      ],
+      "explanationRaw": "Hướng dẫn giải: Chu vi mặt đáy của khối gỗ là: C_đáy=6+8+10=24 (cm) Diện tích xung quanh của khối gỗ là: S_xq=C_đáy⋅h=24⋅15=360 (cm²)",
+      "sourceMedia": []
+    },
+    {
+      "id": "teacher-20261028-triangular_prism-030",
+      "shapeKey": "triangular_prism",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "19",
+      "classificationLine": "Câu 19. (Mức độ vận dụng - Dạng về tính diện tích xung quanh)",
+      "level": "vận dụng",
+      "categoryCode": "surface_area",
+      "answerLetter": "A",
+      "contentBlocks": [
+        "Một gian phòng triễn lãm có dạng hình lăng trụ đứng tam giác. Mặt đáy là tam giác vuông có hai cạnh góc vuông bằng 6 m và 8 m, cạnh còn lại bằng 10 m. Chiều cao căn phòng là 4 m. Người ta muốn sơn xung quanh  bên trong (không tính trần và sàn nhà). Biết tổng diện tích các cửa ra vào và cửa sổ là 12 m² và chi phí sơn là 50000 đồng/m². Tổng chi phí sơn phòng là:",
+        "A. 4200000 đồng\t\t\tB. 4800000 đồng",
+        "C. 5100000 đồng\t\t\tD. 3900000 đồng"
+      ],
+      "explanationRaw": "Hướng dẫn giải: Chu vi mặt đáy căn phòng là: C_đáy=6+8+10=24 (m) Diện tích xung quanh của căn phòng là: S_xq=C_đáy⋅h=24⋅4=96 (m²) Diện tích thực tế cần sơn (trừ diện tích cửa) là: S_sơn=96-12=84 (m²) Tổng chi phí sơn là: Chi phí=84⋅50000=4200000 (đồng)",
+      "sourceMedia": []
+    },
+    {
+      "id": "teacher-20261028-triangular_prism-037",
+      "shapeKey": "triangular_prism",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "6",
+      "classificationLine": "Câu 6. (Mức độ thông hiểu - Dạng về tính thể tích)",
+      "level": "thông hiểu",
+      "categoryCode": "volume",
+      "answerLetter": "B",
+      "contentBlocks": [
+        "Tính thể tích của hình dưới đây: Biết đáy tâm giác vuông có 2 cạnh góc vuông lần lượt là 14 cm và 16 cm, chiều cao của lăng trụ là 20 cm.A. 4 480 cm3;\tB. 2240 cm3;\t\tC. 8 860 cm3;\t\tD. 8 960 cm3."
+      ],
+      "explanationRaw": "Hướng dẫn giải: Diện tích mặt đáy là tam giác vuông (S_đáy): S_đáy=(1)/(2).14.16=112 (cm²) Thể tích của hình lăng trụ (V): V=S_đáy.h=112.20=2240 (cm³) Lăng trụ đứng tứ giác",
+      "sourceMedia": [
+        {
+          "part": "/word/media/image10.png",
+          "sha256": "290e945a90ce4a29561cac68238e16014e39e8cbdbfefb65a3eb9e290d2302f2",
+          "mimeType": "image/png"
+        }
+      ]
+    },
+    {
+      "id": "teacher-20261028-quadrilateral_prism-003",
+      "shapeKey": "quadrilateral_prism",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "3",
+      "classificationLine": "Câu 3. (Mức độ nhận biết - Dạng về yếu tố cơ bản)",
+      "level": "nhận biết",
+      "categoryCode": "elements",
+      "answerLetter": "D",
+      "contentBlocks": [
+        "Hình lăng trụ tứ giác có đáy là có hai mặt đáy:",
+        "A. cắt nhau;\t\t\t\t\tB. trùng nhau;",
+        "C. vuông góc;\t\t\t\tD. song song."
+      ],
+      "explanationRaw": "Hướng dẫn: Trong hình lăng trụ đứng tứ giác: Hai mặt đáy song song với nhau",
+      "sourceMedia": []
+    },
+    {
+      "id": "teacher-20261028-quadrilateral_prism-005",
+      "shapeKey": "quadrilateral_prism",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "5",
+      "classificationLine": "Câu 5. (Mức độ nhận biết - Dạng về yếu tố cơ bản)",
+      "level": "nhận biết",
+      "categoryCode": "elements",
+      "answerLetter": "C",
+      "contentBlocks": [
+        "Chọn câu đúng.",
+        "A. Các mặt bên của hình lăng trụ đứng tứ giác là các hình tam giác;",
+        "B. Các mặt bên của hình lăng trụ đứng tứ giác là các hình thang cân;",
+        "C. Các mặt đáy của hình lăng trụ đứng tứ giác là các hình tứ giác;",
+        "D. Các mặt đáy của hình lăng trụ đứng tứ giác là các hình tam giác."
+      ],
+      "explanationRaw": "Hướng dẫn giải: Trong hình lăng trụ đứng tứ giác có các mặt đáy là các hình tứ giác",
+      "sourceMedia": []
+    },
+    {
+      "id": "teacher-20261028-quadrilateral_prism-011",
+      "shapeKey": "quadrilateral_prism",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "11",
+      "classificationLine": "Câu 11. (Mức độ nhận biết - Dạng về yếu tố cơ bản)",
+      "level": "nhận biết",
+      "categoryCode": "elements",
+      "answerLetter": "D",
+      "contentBlocks": [
+        "Chọn câu đúng.Các cạnh của mặt đáy ABCD của lăng trụ đứng tứ giác ABCD.A’B’C’D’ dưới đây là: A. AC; BB’; CA; DD’. B. A’B; BB’; CC’; CD.C. AA’; BB’; AB; CD.D. AB; AD; BC;CD."
+      ],
+      "explanationRaw": "Hướng dẫn giải: Cạnh của mặt đáy là đoạn thẳng nối hai đỉnh kề nhau của mặt đáy đó (ví dụ: Hai đỉnh A, B kề nhau của mặt đáy ABCD nên AB là cạnh của mặt đáy đó)",
+      "sourceMedia": [
+        {
+          "part": "/word/media/image11.png",
+          "sha256": "a81238ba06364b3edf51ba854c887641975a9c5fba4536614c1b651b16937415",
+          "mimeType": "image/png"
+        }
+      ]
+    },
+    {
+      "id": "teacher-20261028-quadrilateral_prism-019",
+      "shapeKey": "quadrilateral_prism",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "4",
+      "classificationLine": "Câu 4  . (Mức độ thông hiểu - Dạng về tính diện tích xung quanh)",
+      "level": "thông hiểu",
+      "categoryCode": "surface_area",
+      "answerLetter": "B",
+      "contentBlocks": [
+        "Cho hình lăng trụ đứng tứ giác có diện tích xung quanh bằng 336 cm2, chiều cao 7 cm. Khi đó, chu vi đáy của hình lăng trụ đứng tứ giác là:",
+        "A.12cm       \t\t\tB. 48cm\t\tC.36cm\t\tD.480cm"
+      ],
+      "explanationRaw": "Hướng dẫn giải: Công thức tính diện tích xung quanh của hình lăng trụ đứng là: S_xq=C_đáy×h Trong đó: S_xq là diện tích xung quanh. C_đáy là chu vi đáy. h là chiều cao. Từ công thức trên, ta suy ra chu vi đáy của hình lăng trụ đứng là: C_đáy=(S_xq)/(h) Thay số vào công thức: C_đáy=(336)/(7)=48 (cm)",
+      "sourceMedia": []
+    },
+    {
+      "id": "teacher-20261028-quadrilateral_prism-025",
+      "shapeKey": "quadrilateral_prism",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "10",
+      "classificationLine": "Câu 10. (Mức độ thông hiểu – Dạng về tính diện tích xung quanh)",
+      "level": "thông hiểu",
+      "categoryCode": "surface_area",
+      "answerLetter": "B",
+      "contentBlocks": [
+        "Một hình lăng trụ đứng tứ giác có đáy là hình vuông cạnh 6 cm và diện tích xung quanh bằng 144 cm². Tính chiều cao của hình lăng trụ đó.",
+        "A. 8cm\t\tB. 6cm\t\tC. 4cm\t\t\tD. 7cm"
+      ],
+      "explanationRaw": "Hướng dẫn giải: Chu vi mặt đáy hình vuông là: C_đáy=4⋅6=24 (cm) Từ công thức tính diện tích xung quanh S_xq=C_đáy⋅h, ta suy ra chiều cao h của lăng trụ là: h=(S_xq)/(C_đáy)=(144)/(24)=6 (cm)",
+      "sourceMedia": []
+    },
+    {
+      "id": "teacher-20261028-quadrilateral_prism-031",
+      "shapeKey": "quadrilateral_prism",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "19",
+      "classificationLine": "Câu 19. (Mức độ vận dụng - Dạng về tính diện tích xung quanh)",
+      "level": "vận dụng",
+      "categoryCode": "surface_area",
+      "answerLetter": "A",
+      "contentBlocks": [
+        "Một gian phòng triễn lãm có dạng hình lăng trụ đứng tứ giác. Mặt đáy là hình chữ nhật có hai cạnh bằng 6 m và 8 m. Chiều cao căn phòng là 4 m. Người ta muốn sơn xung quanh 4 bức tường bên trong (không tính trần và sàn nhà). Biết tổng diện tích các cửa ra vào và cửa sổ là 12 m² và chi phí sơn là 50 000 đồng/m². Tổng chi phí sơn phòng là:",
+        "A. 5 000 000 đồng\t\t\tB. 4 800 000 đồng",
+        "C. 5 100 000 đồng\t\t\tD. 3 900 000 đồng"
+      ],
+      "explanationRaw": "Hướng dẫn giải: Chu vi mặt đáy căn phòng là: C_đáy=(6+8).2=28 (m) Diện tích xung quanh của căn phòng là: S_xq=C_đáy⋅h=28⋅4=112 (m²) Diện tích thực tế cần sơn (trừ diện tích cửa) là: S_sơn=112-12=100 (m²) Tổng chi phí sơn là: Chi phí=100⋅50000=5 000 000 (đồng)",
+      "sourceMedia": []
+    },
+    {
+      "id": "teacher-20261028-triangular_pyramid-004",
+      "shapeKey": "triangular_pyramid",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "4",
+      "classificationLine": "Câu 4. (Mức độ nhận biết - Dạng về yếu tố cơ bản của hình chóp tam giác đều)",
+      "level": "nhận biết",
+      "categoryCode": "elements",
+      "answerLetter": "D",
+      "contentBlocks": [
+        "Hình nào sau đây trong thực tế có dạng hình chóp tam giác đều?\nA. \t   B. \t\n   C. \t   D."
+      ],
+      "explanationRaw": "Hướng dẫn giải: Quan sát mặt đáy và các mặt bên: hình chóp tam giác đều có đáy là tam giác đều và ba mặt bên là các tam giác cân bằng nhau",
+      "sourceMedia": [
+        {
+          "part": "/word/media/image12.png",
+          "sha256": "e8425c07088db683704d2a4d8b267500c8f6a1dbbec0c1bc45d0deec0647da81",
+          "mimeType": "image/png"
+        },
+        {
+          "part": "/word/media/image13.png",
+          "sha256": "c5f66255dab380bc80aac019785b6adf86c6e2a18611909af7d6f43fdee2d78b",
+          "mimeType": "image/png"
+        },
+        {
+          "part": "/word/media/image14.png",
+          "sha256": "890b9d91a2c753aa5f3b0ae0f906b9d6afc36d909ab5f4046ce33dbd8a79107e",
+          "mimeType": "image/png"
+        },
+        {
+          "part": "/word/media/image15.png",
+          "sha256": "a75c3a82c68e70c874d28379d77f14fea25a4d1ed3271ec4ad2a26827873eb4a",
+          "mimeType": "image/png"
+        }
+      ]
+    },
+    {
+      "id": "teacher-20261028-triangular_pyramid-008",
+      "shapeKey": "triangular_pyramid",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "8",
+      "classificationLine": "Câu 8. (Mức độ nhận biết - Dạng về yếu tố cơ bản của hình chóp tam giác đều)",
+      "level": "nhận biết",
+      "categoryCode": "elements",
+      "answerLetter": "A",
+      "contentBlocks": [
+        "Biết rằng trong các hình sau, có một hình ảnh của hình chóp tam giác đều. Đó là hình nào?\nA. \t   B. \t\n   C.           D."
+      ],
+      "explanationRaw": "Hướng dẫn giải: Đối chiếu hình vẽ với đặc điểm: một đáy tam giác đều, ba mặt bên là tam giác cân bằng nhau",
+      "sourceMedia": [
+        {
+          "part": "/word/media/image16.png",
+          "sha256": "7521496de6284ab32ede6762ed6d460b3aace2235ef71c6747c53cc522732e41",
+          "mimeType": "image/png"
+        },
+        {
+          "part": "/word/media/image17.png",
+          "sha256": "79888b251aac967132ef7f1180a19a2a75923302e683f6d3daf154e658a61b66",
+          "mimeType": "image/png"
+        },
+        {
+          "part": "/word/media/image18.png",
+          "sha256": "49f0d3bbfaf6b4434df117b715cd10897a4414a7e74ddc7ed2ff0e622a9f54da",
+          "mimeType": "image/png"
+        },
+        {
+          "part": "/word/media/image19.png",
+          "sha256": "cc7eeb151bc7f00453a9ca3a8c3044c1b33e0ee81b4b6d4c17aa5139aca9445c",
+          "mimeType": "image/png"
+        }
+      ]
+    },
+    {
+      "id": "teacher-20261028-triangular_pyramid-009",
+      "shapeKey": "triangular_pyramid",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "9",
+      "classificationLine": "Câu 9. (Mức độ nhận biết - Dạng về yếu tố cơ bản của hình chóp tam giác đều)",
+      "level": "nhận biết",
+      "categoryCode": "elements",
+      "answerLetter": "D",
+      "contentBlocks": [
+        "Các khẳng định sau đây là sai?\nA. Hình chóp tam giác đều có đỉnh là đỉnh chung của các mặt bên.\nB. Hình chóp tam giác đều có đường cao là đoạn thẳng nối đỉnh với trọng tâm của tam giác đáy.\nC.  Mặt bên của hình chóp tam giác đều là các tam giác cân bằng nhau có chung đỉnh;\nD. Hình chóp tam giác đều có mặt đáy là hình thang cân."
+      ],
+      "explanationRaw": "Hướng dẫn giải: Mặt đáy bắt buộc là tam giác đều. Lưu ý: tam giác đều cũng là một trường hợp đặc biệt của tam giác cân",
+      "sourceMedia": []
+    },
+    {
+      "id": "teacher-20261028-triangular_pyramid-024",
+      "shapeKey": "triangular_pyramid",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "10",
+      "classificationLine": "Câu 10. (Mức độ thông hiểu - Dạng tính diện tích xung quanh hình chóp tam giác đều)",
+      "level": "thông hiểu",
+      "categoryCode": "surface_area",
+      "answerLetter": "C",
+      "contentBlocks": [
+        "Một chiếc chụp đèn bằng giấy có dạng hình chóp tam giác đều, cạnh đáy dài 14 cm và trung đoạn dài 10 cm. Diện tích giấy cần dùng để làm ba mặt bên của chiếc chụp đèn (không tính phần giấy dán chồng lên nhau) là",
+        "A. 420 cm².          B. 140 cm².          C. 210 cm².          D. 70 cm²."
+      ],
+      "explanationRaw": "Hướng dẫn giải: Chu vi đáy của chiếc chụp đèn là: C = 3 · 14 = 42 (cm). Diện tích giấy cần dùng để làm ba mặt bên là: Sxq =(1)/(2)· C · d =(1)/(2)· (3 · 14) · 10 = 210 (cm²). Vậy diện tích giấy cần dùng là 210 cm²",
+      "sourceMedia": []
+    },
+    {
+      "id": "teacher-20261028-square_pyramid-013",
+      "shapeKey": "square_pyramid",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "13",
+      "classificationLine": "Câu 13. (Mức độ thông hiểu - Dạng về tính diện tích xung quanh hình chóp tứ giác đều)",
+      "level": "thông hiểu",
+      "categoryCode": "surface_area",
+      "answerLetter": "B",
+      "contentBlocks": [
+        "Biết rằng trong các hình sau, có một hình ảnh của hình chóp tứ giác đều. Đó là hình nào?",
+        "B. \t\n   C.      D."
+      ],
+      "explanationRaw": "",
+      "sourceMedia": [
+        {
+          "part": "/word/media/image16.png",
+          "sha256": "7521496de6284ab32ede6762ed6d460b3aace2235ef71c6747c53cc522732e41",
+          "mimeType": "image/png"
+        },
+        {
+          "part": "/word/media/image17.png",
+          "sha256": "79888b251aac967132ef7f1180a19a2a75923302e683f6d3daf154e658a61b66",
+          "mimeType": "image/png"
+        },
+        {
+          "part": "/word/media/image18.png",
+          "sha256": "49f0d3bbfaf6b4434df117b715cd10897a4414a7e74ddc7ed2ff0e622a9f54da",
+          "mimeType": "image/png"
+        },
+        {
+          "part": "/word/media/image19.png",
+          "sha256": "cc7eeb151bc7f00453a9ca3a8c3044c1b33e0ee81b4b6d4c17aa5139aca9445c",
+          "mimeType": "image/png"
+        }
+      ]
+    },
+    {
+      "id": "teacher-20261028-square_pyramid-014",
+      "shapeKey": "square_pyramid",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "14",
+      "classificationLine": "Câu 14. (Mức độ nhận biết - Dạng về yếu tố cơ bản của hình chóp tứ giác đều)",
+      "level": "nhận biết",
+      "categoryCode": "elements",
+      "answerLetter": "C",
+      "contentBlocks": [
+        "Những miếng bìa nào dưới đây khi gấp theo đường nét đứt sẽ tạo lập thành hình chóp tứ giác đều?",
+        "B. \t\n   C."
+      ],
+      "explanationRaw": "",
+      "sourceMedia": [
+        {
+          "part": "/word/media/image20.png",
+          "sha256": "d7c1427e89aeadcfeef1b43a1bc39dd482e31da12d5853196beb5903f067461c",
+          "mimeType": "image/png"
+        },
+        {
+          "part": "/word/media/image21.png",
+          "sha256": "ae47eee2e0e6990023b7f1623f196dce65fd74da875d291436da4437b33cec22",
+          "mimeType": "image/png"
+        },
+        {
+          "part": "/word/media/image22.png",
+          "sha256": "02a2d05c9451f2e0fe5d14c86537bb3c37d06fcd521f671a7dc2d0e06e4b28fd",
+          "mimeType": "image/png"
+        }
+      ]
+    },
+    {
+      "id": "teacher-20261028-square_pyramid-015",
+      "shapeKey": "square_pyramid",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "1",
+      "classificationLine": "Câu 1. (Mức độ thông hiểu - Dạng về tính diện tích xung quanh hình chóp tứ giác đều)",
+      "level": "thông hiểu",
+      "categoryCode": "surface_area",
+      "answerLetter": "C",
+      "contentBlocks": [
+        "Đèn đá muối Himalaya là một loại đèn độc đáo có bộ phận chụp đèn làm từ tinh thể muối. Hình trên là một chiếc chụp đèn đá muối có dạng hình chóp tứ giác đều (không tính phần chân để của đèn). Biết mặt bên của chụp đèn là một tam giác cân có cạnh bằng 20 cm, đường cao của các mặt bên bằng 22,4 cm. Diện tích xung quanh của phần chụp đèn bằng",
+        "A. 1 792 cm2.\t   B. 224 cm2.\t\n   C. 896cm2.\t   D. 448 cm2."
+      ],
+      "explanationRaw": "Hướng dẫn giải: Diện tích xung quanh của phần chụp đèn là: S_xq=p.d=(1)/(2).(4.20).22,4=896 (cm2)",
+      "sourceMedia": [
+        {
+          "part": "/word/media/image23.png",
+          "sha256": "c745148674d7f2baa867273370d13fe7c2fe20d882c10b775e32fd4276cf964d",
+          "mimeType": "image/png"
+        }
+      ]
+    },
+    {
+      "id": "teacher-20261028-cone-045",
+      "shapeKey": "cone",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "10",
+      "classificationLine": "Câu 10. (Mức độ thông hiểu - Dạng về tính thể tích hình nón)",
+      "level": "thông hiểu",
+      "categoryCode": "volume",
+      "answerLetter": "C",
+      "contentBlocks": [
+        "Hình nón có bán kính đáy 9 cm và chiều cao bằng  bán kính đáy của hình nón. Thể tích hình nón bằng:",
+        "A. 54π cm³\nB. 81π cm³\nC. 162π cm³\nD. 486π cm³"
+      ],
+      "explanationRaw": "Hướng dẫn giải: Bán kính đáy R = 9 cm. Vì chiều cao bằng bán kính nên: h = · 9 = 6 (cm). Áp dụng công thức V = · π · R² · h. Thay số: V = · π · 9² · 6 = 162π (cm³). Vậy thể tích hình nón bằng 162π cm³. Chọn C",
+      "sourceMedia": [
+        {
+          "part": "/word/media/image24.wmf",
+          "sha256": "71562cd5c3fa873fc4d78bf107d71b5dd4d84ed7a5bbc3b18359d8cc8deba9d5",
+          "mimeType": "image/x-wmf"
+        },
+        {
+          "part": "/word/media/image25.png",
+          "sha256": "a3491f7807361d685b23ef0e4b33ec7a744f8c624230d5687ef19f9048adc17b",
+          "mimeType": "image/png"
+        },
+        {
+          "part": "/word/media/image26.wmf",
+          "sha256": "52bc2e653338529f39e9c8934e82fe227a91a8b60d4eb8132fad32b19bcf88b7",
+          "mimeType": "image/x-wmf"
+        },
+        {
+          "part": "/word/media/image27.wmf",
+          "sha256": "65f0b73840e93439954f792cbc32291444384304364f86f335268399f31688f3",
+          "mimeType": "image/x-wmf"
+        },
+        {
+          "part": "/word/media/image28.wmf",
+          "sha256": "3cef3b8b41d64caf9012b659ff8cface1f56e50ce58e706c3cee571856cb3b72",
+          "mimeType": "image/x-wmf"
+        }
+      ]
+    },
+    {
+      "id": "teacher-20261028-sphere-051",
+      "shapeKey": "sphere",
+      "sourceFile": "35 câu đã kiểm tra lại.docx",
+      "sourceSha256": "ec98d0f267ab93adb4cd528d28097a425c31cbc5287072b8775b3f676bb805c2",
+      "sourceItemNo": "16",
+      "classificationLine": "Câu 16 (Mức độ Vận dụng – Dạng Thể tích hình cầu)",
+      "level": "vận dụng",
+      "categoryCode": "volume",
+      "answerLetter": "B",
+      "contentBlocks": [
+        "Một khinh khí cầu có phần vỏ chứa không khí nóng được xem gần đúng là hình cầu, đường kính trong 12 m. Giả sử thể tích không khí nóng chiếm 80% thể tích hình cầu đó. Hỏi thể tích không khí nóng bên trong khinh khí cầu là bao nhiêu mét khối?",
+        "A. 288π m³\nB. 230,4π m³\nC. 144π m³\nD. 576π m³"
+      ],
+      "explanationRaw": "Hướng dẫn giải: Bán kính trong của phần vỏ khinh khí cầu là: R = 12 : 2 = 6 (m). Thể tích hình cầu tương ứng là: V = πR³ = π .6³ = 288π (m³). Thể tích không khí nóng bên trong khinh khí cầu là: 288π .80% = 230,4π (m³). Vậy thể tích không khí nóng là 230,4π m³. Chọn B. ——————————————————————",
+      "sourceMedia": [
+        {
+          "part": "/word/media/image29.png",
+          "sha256": "0ae9266c8c54db7b8ea9def602b5f1144cf471e143a9515bcd5a953ce10b9450",
+          "mimeType": "image/png"
+        }
+      ]
+    }
+  ]
+}

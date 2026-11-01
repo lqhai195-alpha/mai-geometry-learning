@@ -6,6 +6,7 @@ import JSZip from 'jszip'
 import { NextResponse } from 'next/server'
 import { requireLearningRole } from '@/lib/learningAuth'
 import teacherDocxBank from '../../../../../../../data/teacher-docx-bank-2026-10-28.json'
+import { TEACHER_DOCX_REVIEWED_SOURCE } from '@/modules/assessment/domain/teacherDocxReviewedCorrections'
 
 export const runtime = 'nodejs'
 
@@ -17,7 +18,8 @@ export async function GET(_request: Request, context: { params: Promise<{ questi
   }
 
   const { questionId, mediaIndex } = await context.params
-  const question = teacherDocxBank.questions.find((item) => item.id === questionId)
+  const question = TEACHER_DOCX_REVIEWED_SOURCE.questions.find((item) => item.id === questionId)
+    ?? teacherDocxBank.questions.find((item) => item.id === questionId)
   const index = Number(mediaIndex)
   const media = Number.isSafeInteger(index) && index >= 0 ? question?.sourceMedia[index] : null
   if (!question || !media || !['image/png', 'image/jpeg'].includes(media.mimeType)) {

@@ -1,0 +1,16 @@
+# Đối chiếu 35 câu Word đã kiểm tra lại
+
+Nguồn: `35 câu đã kiểm tra lại.docx` do chủ sở hữu cung cấp ngày 01/11/2026. Bộ trích lưu tại `data/teacher-docx-reviewed-2026-11-01.json`; mỗi ảnh nguồn có mã băm và đường dẫn phần nhúng trong Word. Các ghi chú đỏ cũ trong file chỉ là lịch sử kiểm tra, không được dùng thay nội dung câu đã sửa.
+
+Đã duyệt thêm **33 câu**, nâng kho Word lên **467/469 câu published**. Hai mươi câu mới có hình dựng lại; đáp án, lời giải và loại/dạng dùng ở bài luyện lấy theo phiên bản đã hiệu đính. `square_pyramid-013` là câu nhận biết hình, nên phân loại vận hành là `elements` dù dòng tiêu đề trong Word ghi diện tích xung quanh. `cube-013` dùng đúng thứ tự nhãn như ảnh Word; câu dẫn được diễn đạt thành “các đỉnh ký hiệu như hình vẽ” để không áp đặt quy ước đánh số đỉnh khác hình nguồn.
+
+Hai câu vẫn chờ sửa:
+
+| Mã câu | Vấn đề cần xử lý |
+| --- | --- |
+| `cube-005` | Cả bốn mệnh đề đều đúng theo hình lập phương ABCD.MNPQ; yêu cầu chọn câu sai không có đáp án duy nhất. |
+| `square_pyramid-014` | Chỉ có ba hình miếng bìa trong bản Word đã kiểm tra; chưa đủ bốn phương án A–D để đối chiếu đáp án C. |
+
+Hai câu này vẫn hiện cho giáo viên/quản trị ở trạng thái cần hoàn thiện, kèm lý do, và không được chọn vào bài luyện. Dữ liệu bài luyện được seed bằng ID câu ổn định nên lần cập nhật sau sẽ sửa câu hiện có thay vì tạo bản sao.
+
+Kiểm tra local: 462/462 bài kiểm thử, TypeScript và Next.js build đạt; database local có đúng 467 câu Word `published`, trong đó 33 câu trỏ tới file Word mới. Production chưa được seed hoặc deploy trong đợt này vì cổng phát hành yêu cầu biến môi trường Turso/R2 production chưa có trong phiên làm việc.
