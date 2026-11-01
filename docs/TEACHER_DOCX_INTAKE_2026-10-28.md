@@ -90,3 +90,9 @@ Không phát hành các câu có lỗi chưa giải quyết, gồm `sphere-038` 
 Đã push commit `87f50a2`, triển khai Worker `939b51b7-81f6-4665-83f1-a5b75257d083` nhận 100% lưu lượng và seed Turso production: tổng 2.166 câu, 535 `published`, trong đó 366 câu Word và 190 câu Word có ảnh. Ảnh mới trên production và trang chủ trả 200. Tiếp tục soát và bổ sung 16 câu lập phương/hộp chữ nhật và 5 câu vật thể thực tế có hình minh họa khớp đề; danh sách local nâng lên **387/469**, 211 câu có hình và còn 82 câu. Các sơ đồ khối không có nhãn đỉnh dù đề hỏi đỉnh, cũng như hình hộp chữ nhật dùng cho đề hình lập phương, được giữ lại để chỉnh hình trước khi duyệt.
 
 Đã push commit `8a7c682` và triển khai Worker `bd9ac422-a71a-45e7-9114-9e82771abab6` nhận 100% lưu lượng. Turso production có 2.187 câu, 556 `published`; riêng Word có **387 câu**, trong đó **211 câu có ảnh**. Trang chủ và ảnh mới trả 200. Danh sách từng câu còn cần sửa/đối chiếu nằm ở `docs/TEACHER_DOCX_PENDING_2026-11-01.md`.
+
+## Rà soát 82 câu còn lại ngày 01/11/2026
+
+Đã khôi phục 47 câu từ Content Control trong DOCX, công thức/phương án WMF và hình gốc được dựng lại bằng ImageGen. Danh sách local đạt **434/469 câu**, 256 câu có hình. Câu `rectangular_prism-030` không có dòng đáp án nhưng lời giải Word tính rõ 3 070 viên, trùng phương án A; đã ghi nhận nguồn xác định đáp án. 35 câu còn lại có lỗi/mâu thuẫn đề gốc hoặc thiếu lựa chọn hình, được giữ ngoài bài luyện; lý do từng câu ở `docs/TEACHER_DOCX_PENDING_2026-11-01.md`.
+
+Đã kiểm mã băm của cả chín DOCX gốc và mọi PNG thuộc 434 câu được duyệt. TypeScript, 460/460 test và OpenNext production build đều đạt. Số production cần cập nhật sau deploy và seed.

@@ -306,8 +306,13 @@
       "categoryRaw": "yếu tố cơ bản",
       "categorySection": "DẠNG 1. CÁC YẾU TỐ CƠ BẢN CỦA HÌNH LẬP PHƯƠNG",
       "categoryCode": "elements",
-      "prompt": "Cho hình lập phương ABCD.MNPQ , biết AB=6 cm. Khẳng định nào sau đây đúng? QP=6 cm. B. CB=3 cm. C. NB=12 cm. D. NP=18 cm",
-      "options": {},
+      "prompt": "Cho hình lập phương ABCD.MNPQ , biết AB=6 cm. Khẳng định nào sau đây đúng?",
+      "options": {
+        "A": "QP=6 cm",
+        "B": "CB=3 cm",
+        "C": "NB=12 cm",
+        "D": "NP=18 cm"
+      },
       "answerLetter": "A",
       "explanationRaw": "Hướng dẫn giải: Vì ABCD.MNPQ là hình lập phương nên AB=QP=6 cm",
       "sourceMedia": [
@@ -318,9 +323,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -435,8 +438,13 @@
       "categoryRaw": "yếu tố cơ bản",
       "categorySection": "DẠNG 1. CÁC YẾU TỐ CƠ BẢN CỦA HÌNH LẬP PHƯƠNG",
       "categoryCode": "elements",
-      "prompt": "Cho hình lập phương ABCD.EFGH. Chọn câu đúng:a) Hai đáy là ABFE và BDGF .b) Có bốn mặt bên là ABFE; BFGC; ABCD; DHEA.c) Có bốn đường chéo AG; FC; BH; DE.d) AE = BF = FG = EH",
-      "options": {},
+      "prompt": "Cho hình lập phương ABCD.EFGH. Chọn câu đúng",
+      "options": {
+        "A": "Hai đáy là ABFE và BDGF",
+        "B": "Có bốn mặt bên là ABFE; BFGC; ABCD; DHEA",
+        "C": "Có bốn đường chéo AG; FC; BH; DE",
+        "D": "AE = BF = FG = EH"
+      },
       "answerLetter": "C",
       "explanationRaw": "Hướng dẫn giải: Đường chéo của hình lập phương là đoạn thẳng nối hai đỉnh đối diện không cùng nằm trên một mặt của hình lập phương",
       "sourceMedia": [
@@ -447,9 +455,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -813,8 +819,13 @@
       "categoryRaw": "tính diện tích xung quanh",
       "categorySection": "DẠNG 2. TÍNH DIỆN TÍCH XUNG QUANH HÌNH LẬP PHƯƠNG",
       "categoryCode": "surface_area",
-      "prompt": "Bạn Mai làm một chiếc hộp để đựng quà sinh nhật bằng bìa cứng có dạng hình lập phương với chiều dài cạnh là 25 cm. Diện tích bìa cứng dùng để làm hộp (bỏ qua diện tích các mép dán) làA. 4 000 cm2. B. 3750 cm2. C. 1 000 cm2. D. 720 cm2",
-      "options": {},
+      "prompt": "Bạn Mai làm một chiếc hộp để đựng quà sinh nhật bằng bìa cứng có dạng hình lập phương với chiều dài cạnh là 25 cm. Diện tích bìa cứng dùng để làm hộp (bỏ qua diện tích các mép dán) là",
+      "options": {
+        "A": "4 000 cm2",
+        "B": "3750 cm2",
+        "C": "1 000 cm2",
+        "D": "720 cm2"
+      },
       "answerLetter": "B",
       "explanationRaw": "Hướng dẫn giải: Diện tích bìa cứng dùng để làm chiếc hộp là: 25.25.6=3 750 (cm²)",
       "sourceMedia": [
@@ -825,9 +836,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -868,8 +877,13 @@
       "categoryRaw": "tính diện tích xung quanh",
       "categorySection": "DẠNG 2. TÍNH DIỆN TÍCH XUNG QUANH HÌNH LẬP PHƯƠNG",
       "categoryCode": "surface_area",
-      "prompt": "Một thùng carton hình lập phương có kích thước dài 70 cm. Diện tích giấy bìa làm thùng carton này (bỏ qua diện tích các mép dán) làA. 22 400 cm2. B. 17 500 cm2. C. 29400 cm2. D. 13 300 cm2",
-      "options": {},
+      "prompt": "Một thùng carton hình lập phương có kích thước dài 70 cm. Diện tích giấy bìa làm thùng carton này (bỏ qua diện tích các mép dán) là",
+      "options": {
+        "A": "22 400 cm2",
+        "B": "17 500 cm2",
+        "C": "29400 cm2",
+        "D": "13 300 cm2"
+      },
       "answerLetter": "C",
       "explanationRaw": "Hướng dẫn giải: Hình lập phương gồm 6 mặt là hình vuông, cạnh 70 cm. Diện tích giấy bìa làm thùng carton là: 70.70.6=29 400 (cm²)",
       "sourceMedia": [
@@ -880,9 +894,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -1147,8 +1159,13 @@
       "categoryRaw": "tính thể tích",
       "categorySection": "DẠNG 3. TÍNH THỂ TÍCH HÌNH LẬP PHƯƠNG",
       "categoryCode": "volume",
-      "prompt": "Một thùng nhựa dạng hình lập phương có cạnh 1,8 cm. Tính thể tích của thùng nhựa. 5,832 cm33 000 cm33 200 cm3 D. 3 400 cm3",
-      "options": {},
+      "prompt": "Một thùng nhựa dạng hình lập phương có cạnh 1,8 cm. Tính thể tích của thùng nhựa",
+      "options": {
+        "A": "5,832 cm3",
+        "B": "3 000 cm3",
+        "C": "3 200 cm3",
+        "D": "3 400 cm3"
+      },
       "answerLetter": "A",
       "explanationRaw": "Hướng dẫn giải: Thể tích của thùng nhựa là: 1,8.1,8.1,8=5,832 (cm³)",
       "sourceMedia": [
@@ -1159,9 +1176,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -1227,8 +1242,13 @@
       "categoryRaw": "tính thể tích",
       "categorySection": "DẠNG 3. TÍNH THỂ TÍCH HÌNH LẬP PHƯƠNG",
       "categoryCode": "volume",
-      "prompt": "Bạn Thanh làm một chiếc hộp đựng đồ hình lập phương với chiều rộng 33cm. Hỏi thể tích chiếc hộp đó là bao nhiêu? 10 000 cm335937 cm320 500 cm3D. 40 500 cm3",
-      "options": {},
+      "prompt": "Bạn Thanh làm một chiếc hộp đựng đồ hình lập phương với chiều rộng 33cm. Hỏi thể tích chiếc hộp đó là bao nhiêu?",
+      "options": {
+        "A": "10 000 cm3",
+        "B": "35937 cm3",
+        "C": "20 500 cm3",
+        "D": "40 500 cm3"
+      },
       "answerLetter": "B",
       "explanationRaw": "Hướng dẫn giải: Thể tích chiếc hộp đựng đồ đó là: 33.33.33=35 937 (cm³)",
       "sourceMedia": [
@@ -1239,9 +1259,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -1540,8 +1558,13 @@
       "categoryRaw": "yếu tố cơ bản của hình hộp chữ nhật",
       "categorySection": "DẠNG 1. CÁC YẾU TỐ CƠ BẢN CỦA HÌNH HỘP CHỮ NHẬT",
       "categoryCode": "elements",
-      "prompt": "",
-      "options": {},
+      "prompt": "Hình hộp chữ nhật có",
+      "options": {
+        "A": "8 mặt, 6 đỉnh, 12 cạnh",
+        "B": "8 mặt, 12 đỉnh, 6 cạnh",
+        "C": "6 mặt, 8 đỉnh, 12 cạnh",
+        "D": "6 mặt, 12 đỉnh, 8 cạnh"
+      },
       "answerLetter": "C",
       "explanationRaw": "Hướng dẫn giải: Hình hộp chữ nhật có 6 mặt, mỗi mặt là một hình chữ nhật; có 8 đỉnh và 12 cạnh",
       "sourceMedia": [
@@ -1552,10 +1575,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable",
-        "prompt_incomplete_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -1571,8 +1591,13 @@
       "categoryRaw": "yếu tố cơ bản của hình hộp chữ nhật",
       "categorySection": "DẠNG 1. CÁC YẾU TỐ CƠ BẢN CỦA HÌNH HỘP CHỮ NHẬT",
       "categoryCode": "elements",
-      "prompt": "",
-      "options": {},
+      "prompt": "Các đường chéo của hình hộp chữ nhật ABCD.MNBQ là",
+      "options": {
+        "A": "AN; BQ; PD; MC",
+        "B": "AP; BQ; ND; MC",
+        "C": "AP; MB; DN; QC",
+        "D": "AN; BQ; ND; AP"
+      },
       "answerLetter": "B",
       "explanationRaw": "Hướng dẫn giải: Đường chéo của hình hộp chữ nhật là đoạn thẳng nối hai đỉnh đối diện không cùng nằm trên một mặt của hình hộp chữ nhật",
       "sourceMedia": [
@@ -1583,10 +1608,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable",
-        "prompt_incomplete_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -1602,8 +1624,13 @@
       "categoryRaw": "yếu tố cơ bản của hình hộp chữ nhật",
       "categorySection": "DẠNG 1. CÁC YẾU TỐ CƠ BẢN CỦA HÌNH HỘP CHỮ NHẬT",
       "categoryCode": "elements",
-      "prompt": "",
-      "options": {},
+      "prompt": "Cho hình hộp chữ nhật ABCD.A’B’C’D’. Chọn khẳng định sai",
+      "options": {
+        "A": "Hình hộp chữ nhật ABCD.A’B’C’D’ có 8 đỉnh; 12 cạnh và 6 mặt",
+        "B": "Tất cả các mặt của hình hộp chữ nhật ABCD.A’B’C’D’ đều là hình chữ nhật",
+        "C": "Hình hộp chữ nhật ABCD.A’B’C’D’ có bốn cạnh bên không bằng nhau",
+        "D": "Có 3 góc vuông ở mỗi đỉnh của hình hộp chữ nhật ABCD.A’B’C’D’"
+      },
       "answerLetter": "C",
       "explanationRaw": "Hướng dẫn giải: Hình hộp chữ nhật có 6 mặt, 8 đỉnh và 12 cạnh. Tất cả các mặt đều là hình chữ nhật và tại mỗi đỉnh có 3 góc vuông. Đặc biệt, bốn cạnh bên của hình hộp chữ nhật bằng nhau",
       "sourceMedia": [
@@ -1614,10 +1641,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable",
-        "prompt_incomplete_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -1633,8 +1657,13 @@
       "categoryRaw": "yếu tố cơ bản của hình hộp chữ nhật",
       "categorySection": "DẠNG 1. CÁC YẾU TỐ CƠ BẢN CỦA HÌNH HỘP CHỮ NHẬT",
       "categoryCode": "elements",
-      "prompt": "Cho hình hộp chữ nhật ABCD.MNPQ , biết NB=3 cm. Khẳng định nào sau đây đúng? DQ=3 cm. B. CB=3 cm. C. AB=3 cm. D. NP=3 cm",
-      "options": {},
+      "prompt": "Cho hình hộp chữ nhật ABCD.MNPQ , biết NB=3 cm. Khẳng định nào sau đây đúng?",
+      "options": {
+        "A": "DQ=3 cm",
+        "B": "CB=3 cm",
+        "C": "AB=3 cm",
+        "D": "NP=3 cm"
+      },
       "answerLetter": "A",
       "explanationRaw": "Hướng dẫn giải: Vì ABCD.MNPQ là hình hộp chữ nhật nên NB=DQ=3 cm",
       "sourceMedia": [
@@ -1645,9 +1674,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -1663,8 +1690,13 @@
       "categoryRaw": "yếu tố cơ bản của hình hộp chữ nhật",
       "categorySection": "DẠNG 1. CÁC YẾU TỐ CƠ BẢN CỦA HÌNH HỘP CHỮ NHẬT",
       "categoryCode": "elements",
-      "prompt": "",
-      "options": {},
+      "prompt": "Trong hình hộp chữ nhật ABCD.EFGH, nhóm nào sau đây gồm toàn bộ các đỉnh thuộc mặt đáy dưới?",
+      "options": {
+        "A": "A, B, C, D",
+        "B": "E, F, G, H",
+        "C": "A, B, E, F",
+        "D": "C, D, G, H"
+      },
       "answerLetter": "B",
       "explanationRaw": "",
       "sourceMedia": [
@@ -1675,10 +1707,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable",
-        "prompt_incomplete_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -1815,8 +1844,13 @@
       "categoryRaw": "yếu tố cơ bản của hình hộp chữ nhật",
       "categorySection": "DẠNG 1. CÁC YẾU TỐ CƠ BẢN CỦA HÌNH HỘP CHỮ NHẬT",
       "categoryCode": "elements",
-      "prompt": "",
-      "options": {},
+      "prompt": "Quan sát hình hộp chữ nhật ABCD.A'B'C'D' (Hình dưới). Hãy kể tên các mặt đáy của hình hộp?",
+      "options": {
+        "A": "Các mặt đáy: ABCD, A'B'C'D'",
+        "B": "Các mặt đáy: ABB'A', CDD'C'",
+        "C": "Các mặt đáy: ABCD, BCC'B'",
+        "D": "Các mặt đáy: A'B'C'D', BCC'B'"
+      },
       "answerLetter": "A",
       "explanationRaw": "",
       "sourceMedia": [
@@ -1827,10 +1861,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable",
-        "prompt_incomplete_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -1978,8 +2009,13 @@
       "categoryRaw": "yếu tố cơ bản của hình hộp chữ nhật",
       "categorySection": "DẠNG 1. CÁC YẾU TỐ CƠ BẢN CỦA HÌNH HỘP CHỮ NHẬT",
       "categoryCode": "elements",
-      "prompt": "Hình hộp chữ nhật có bao nhiêu đường chéo? 2 B. 4 C. 6 D. 12",
-      "options": {},
+      "prompt": "Hình hộp chữ nhật có bao nhiêu đường chéo?",
+      "options": {
+        "A": "2",
+        "B": "4",
+        "C": "6",
+        "D": "12"
+      },
       "answerLetter": "B",
       "explanationRaw": "Hướng dẫn giải: Đường chéo của hình hộp chữ nhật nối hai đỉnh đối diện nhau trong không gian. Có 4 đường chéo: AP, BQ, CM và DN. DẠNG 2. TÍNH DIỆN TÍCH XUNG QUANH HÌNH HỘP CHỮ NHẬT 10 câu ở mức độ thông hiểu + 10 câu mức độ vận dụng",
       "sourceMedia": [
@@ -1990,9 +2026,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -2137,8 +2171,13 @@
       "categoryRaw": "tính diện tích xung quanh hình hộp chữ nhật",
       "categorySection": "DẠNG 2. TÍNH DIỆN TÍCH XUNG QUANH HÌNH HỘP CHỮ NHẬT",
       "categoryCode": "surface_area",
-      "prompt": "",
-      "options": {},
+      "prompt": "Một bể cá dạng hình hộp chữ nhật có chiều dài đáy là 30 dm, chiều rộng đáy là 20 dm và chiều cao là 15 dm. Diện tích xung quanh của bể cá đó là",
+      "options": {
+        "A": "15 m²",
+        "B": "15 dm²",
+        "C": "15 000 cm²",
+        "D": "1 500 dm²"
+      },
       "answerLetter": "A",
       "explanationRaw": "Hướng dẫn giải: Diện tích xung quanh của bể cá là: S_xq = 2 . (30 + 20) . 15 = 1 500 dm² = 15 m²",
       "sourceMedia": [
@@ -2149,10 +2188,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable",
-        "prompt_incomplete_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -2168,8 +2204,13 @@
       "categoryRaw": "tính diện tích xung quanh hình hộp chữ nhật",
       "categorySection": "DẠNG 2. TÍNH DIỆN TÍCH XUNG QUANH HÌNH HỘP CHỮ NHẬT",
       "categoryCode": "surface_area",
-      "prompt": "",
-      "options": {},
+      "prompt": "Một thùng đựng hàng dạng hình hộp chữ nhật có chiều dài đáy là 50 cm, chiều rộng đáy là 30 cm và chiều cao là 40 cm. Diện tích xung quanh của thùng là",
+      "options": {
+        "A": "6 400 cm²",
+        "B": "6 400 dm²",
+        "C": "6,4 m²",
+        "D": "640 cm²"
+      },
       "answerLetter": "A",
       "explanationRaw": "Hướng dẫn giải: Diện tích xung quanh của thùng là: S_xq = 2 . (50 + 30) . 40 = 6 400 cm²",
       "sourceMedia": [
@@ -2180,10 +2221,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable",
-        "prompt_incomplete_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -2224,8 +2262,13 @@
       "categoryRaw": "tính diện tích xung quanh hình hộp chữ nhật",
       "categorySection": "DẠNG 2. TÍNH DIỆN TÍCH XUNG QUANH HÌNH HỘP CHỮ NHẬT",
       "categoryCode": "surface_area",
-      "prompt": "",
-      "options": {},
+      "prompt": "Một chiếc hộp quà có dạng hình hộp chữ nhật với chiều dài 40 cm, chiều rộng 25 cm và chiều cao 20 cm. Người ta muốn dán giấy trang trí xung quanh mặt bên của hộp. Diện tích giấy cần dùng để phủ kín bốn mặt bên là",
+      "options": {
+        "A": "2 600 cm²",
+        "B": "2 600 dm²",
+        "C": "26 m²",
+        "D": "1 300 cm²"
+      },
       "answerLetter": "A",
       "explanationRaw": "Hướng dẫn giải: Diện tích giấy cần dùng là: S_xq = 2 . (40 + 25) .20 = 2 600 cm²",
       "sourceMedia": [
@@ -2236,10 +2279,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable",
-        "prompt_incomplete_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -2293,8 +2333,13 @@
       "categoryRaw": "tính diện tích xung quanh hình hộp chữ nhật",
       "categorySection": "DẠNG 2. TÍNH DIỆN TÍCH XUNG QUANH HÌNH HỘP CHỮ NHẬT",
       "categoryCode": "surface_area",
-      "prompt": "",
-      "options": {},
+      "prompt": "Bạn Đô làm một chiếc hộp để đựng quà sinh nhật bằng bìa cứng có dạng hình hộp chữ nhật với chiều dài 25 cm, chiều rộng 20 cm, chiều cao 8 cm. Diện tích bìa cứng dùng để làm hộp (bỏ qua diện tích các mép dán) là",
+      "options": {
+        "A": "4 000 cm2",
+        "B": "1 720 cm2",
+        "C": "1 000 cm2",
+        "D": "720 cm2"
+      },
       "answerLetter": "B",
       "explanationRaw": "Hướng dẫn giải: Diện tích bìa cứng dùng để làm đáy và nắp hộp là: 25.20.2=1 000 (cm2) Diện tích bìa cứng dùng để làm mặt xung quanh hộp là: 2.(25+20).8=720 (cm2) Diện tích bìa cứng dùng để làm hộp là: 1 000+720=1 720 (cm2)",
       "sourceMedia": [
@@ -2305,10 +2350,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable",
-        "prompt_incomplete_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -2324,8 +2366,13 @@
       "categoryRaw": "tính diện tích xung quanh hình hộp chữ nhật",
       "categorySection": "DẠNG 2. TÍNH DIỆN TÍCH XUNG QUANH HÌNH HỘP CHỮ NHẬT",
       "categoryCode": "surface_area",
-      "prompt": "",
-      "options": {},
+      "prompt": "Một bể nuôi cá cảnh bằng kính có dạng hình hộp chữ nhật (không có nắp) dài 60 cm, rộng 42 cm và cao 36 cm. Tính diện tích kính để làm bể cá đó, đơn vị cm2",
+      "options": {
+        "A": "7 344 cm2",
+        "B": "2 520 cm2",
+        "C": "9 864 cm2",
+        "D": "9 846 cm2"
+      },
       "answerLetter": "C",
       "explanationRaw": "Hướng dẫn giải: Diện tích xung quanh bể cá là: (60+42).2.36=7 344 cm2. Diện tích đáy bể cá là: 60.42=2 520 cm2. Diện tích kính để làm bể cá là: 7 344+2 520=9 864 cm2",
       "sourceMedia": [
@@ -2336,10 +2383,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable",
-        "prompt_incomplete_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -2438,10 +2482,15 @@
       "categoryRaw": "tính diện tích xung quanh hình hộp chữ nhật",
       "categorySection": "DẠNG 2. TÍNH DIỆN TÍCH XUNG QUANH HÌNH HỘP CHỮ NHẬT",
       "categoryCode": "surface_area",
-      "prompt": "Một bể bơi có chiều dài 12 m, chiều rộng 5 m và sâu 2,75 m. Hỏi người thợ phải dùng bao nhiêu viên gạch men hình chữ nhật để lát đáy và xung quanh thành bể đó? Biết rằng diện tích mạch vữa lát không đáng kể và mỗi viên gạch có chiều dài 25 cm, chiều rộng 20 cm. 3070 viên 3000 viên 4500 viên D. 1250 viên Hướng dẫn giải: Diện tích xung quanh của bể bơi là: Sxq = 2.(12+5).2,75 = 93,5 (m2) Diện tích mặt đáy của bể bơi là: Sđáy = 12 . 5 = 60 (m2) Diện tích xung quanh và một mặt đáy của bể bơi là: S = 93,5 + 60 = 153,5 (m2) Diện tích một viên gạch men là: 20 . 25 = 500 (cm2) Đổi: 500 cm2 = 0,05 m2. Số viên gạch men cần dùng là: 153,5 : 0,05 = 3 070 (viên)",
-      "options": {},
-      "answerLetter": null,
-      "explanationRaw": "",
+      "prompt": "Một bể bơi có chiều dài 12 m, chiều rộng 5 m và sâu 2,75 m. Hỏi người thợ phải dùng bao nhiêu viên gạch men hình chữ nhật để lát đáy và xung quanh thành bể đó? Biết rằng diện tích mạch vữa lát không đáng kể và mỗi viên gạch có chiều dài 25 cm, chiều rộng 20 cm.",
+      "options": {
+        "A": "3070 viên",
+        "B": "3000 viên",
+        "C": "4500 viên",
+        "D": "1250 viên"
+      },
+      "answerLetter": "A",
+      "explanationRaw": "Hướng dẫn giải Diện tích xung quanh của bể bơi là: Sxq = 2.(12+5).2,75 = 93,5 (m2) Diện tích mặt đáy của bể bơi là: Sđáy = 12 . 5 = 60 (m2) Diện tích xung quanh và một mặt đáy của bể bơi là: S = 93,5 + 60 = 153,5 (m2) Diện tích một viên gạch men là: 20 . 25 = 500 (cm2) Đổi: 500 cm2 = 0,05 m2 Số viên gạch men cần dùng là: 153,5 : 0,05 = 3 070 (viên)",
       "sourceMedia": [
         {
           "part": "/word/media/image22.jpeg",
@@ -2450,9 +2499,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -2634,8 +2681,13 @@
       "categoryRaw": "tính thể tích hình hộp chữ nhật",
       "categorySection": "DẠNG 3. TÍNH DIỆN THỂ TÍCH HÌNH HỘP CHỮ NHẬT",
       "categoryCode": "volume",
-      "prompt": "",
-      "options": {},
+      "prompt": "Một khối gỗ dạng hình hộp chữ nhật có kích thước như hình. Tính thể tích của khối gỗ",
+      "options": {
+        "A": "2 400 cm3",
+        "B": "3 000 cm3",
+        "C": "3 200 cm3",
+        "D": "3 400 cm3"
+      },
       "answerLetter": "A",
       "explanationRaw": "Hướng dẫn giải: Thêt tích khối gỗ là: V=20.12.10=2 400 cm3",
       "sourceMedia": [
@@ -2646,10 +2698,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable",
-        "prompt_incomplete_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -2665,8 +2714,13 @@
       "categoryRaw": "tính thể tích hình hộp chữ nhật",
       "categorySection": "DẠNG 3. TÍNH DIỆN THỂ TÍCH HÌNH HỘP CHỮ NHẬT",
       "categoryCode": "volume",
-      "prompt": "",
-      "options": {},
+      "prompt": "Tính thể tích hộp sữa có dạng hình hộp chữ nhật như hình vẽ",
+      "options": {
+        "A": "1200 cm3",
+        "B": "1000 cm3",
+        "C": "1500 cm3",
+        "D": "1700 cm3"
+      },
       "answerLetter": "C",
       "explanationRaw": "Hướng dẫn giải: Thể tích hộp sữa là: V=10.10.15=1 500 cm3",
       "sourceMedia": [
@@ -2677,10 +2731,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable",
-        "prompt_incomplete_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -2696,8 +2747,13 @@
       "categoryRaw": "tính thể tích hình hộp chữ nhật",
       "categorySection": "DẠNG 3. TÍNH DIỆN THỂ TÍCH HÌNH HỘP CHỮ NHẬT",
       "categoryCode": "volume",
-      "prompt": "",
-      "options": {},
+      "prompt": "Một chiếc thùng giữ nhiệt (hình vẽ) có lòng trong có dạng một hình hộp chữ nhật với chiều dài 50 cm, chiều rộng 30 cm, chiều cao 30 cm. Tính dung tích của thùng giữ nhiệt đó",
+      "options": {
+        "A": "10 000 cm3",
+        "B": "45 000 cm3",
+        "C": "20 500 cm3",
+        "D": "40 500 cm3"
+      },
       "answerLetter": "B",
       "explanationRaw": "Hướng dẫn giải: Thể tích của thùng giữ nhiệt là: V=50.30.30=45 000 cm3",
       "sourceMedia": [
@@ -2708,10 +2764,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable",
-        "prompt_incomplete_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -2727,8 +2780,13 @@
       "categoryRaw": "tính thể tích hình hộp chữ nhật",
       "categorySection": "DẠNG 3. TÍNH DIỆN THỂ TÍCH HÌNH HỘP CHỮ NHẬT",
       "categoryCode": "volume",
-      "prompt": "",
-      "options": {},
+      "prompt": "Bạn Thanh làm một chiếc hộp đựng đồ hình hộp chữ nhật với chiều dài 20cm, chiều rộng 30cm, chiều cao 50cm. Hỏi thể tích chiếc hộp đó là bao nhiêu?",
+      "options": {
+        "A": "20 000 cm3",
+        "B": "30 000 cm3",
+        "C": "35 000 cm3",
+        "D": "40 000 cm3"
+      },
       "answerLetter": "B",
       "explanationRaw": "Hướng dẫn giải: Thể tích của chiếc hộp là: V=20.30.50=30 000 cm3",
       "sourceMedia": [
@@ -2739,10 +2797,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable",
-        "prompt_incomplete_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -2758,8 +2813,13 @@
       "categoryRaw": "tính thể tích hình hộp chữ nhật",
       "categorySection": "DẠNG 3. TÍNH DIỆN THỂ TÍCH HÌNH HỘP CHỮ NHẬT",
       "categoryCode": "volume",
-      "prompt": "",
-      "options": {},
+      "prompt": "Một bể bơi có hình dạng một hình hộp chữ nhật, có kích thước bên trong của đáy lần lượt là 6m và 25m . Dung tích nước trong hồ khi mực nước trong hồ cao 2m là?",
+      "options": {
+        "A": "300 m3",
+        "B": "350 m3",
+        "C": "400 m3",
+        "D": "250 m3"
+      },
       "answerLetter": "A",
       "explanationRaw": "Hướng dẫn giải: Dung tích nước trong hồ là: V=6.25.2=300 m3",
       "sourceMedia": [
@@ -2770,10 +2830,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable",
-        "prompt_incomplete_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -2847,8 +2904,13 @@
       "categoryRaw": "tính thể tích hình hộp chữ nhật",
       "categorySection": "DẠNG 3. TÍNH DIỆN THỂ TÍCH HÌNH HỘP CHỮ NHẬT",
       "categoryCode": "volume",
-      "prompt": "",
-      "options": {},
+      "prompt": "Một bể nước hình hộp chữ nhật có chiều dài và chiều rộng lần lượt là 28 cm và 16 cm. Mực nước trong bể cao 7 cm. Người ta thả một hòn đá cảnh vào trong bể thì nước trong bể dâng lên và cao 8 cm. Thể tích của hòn đá cảnh là",
+      "options": {
+        "A": "3 136 cm3",
+        "B": "3 584 cm3",
+        "C": "448 cm3",
+        "D": "6 720 cm3"
+      },
       "answerLetter": "C",
       "explanationRaw": "Hướng dẫn giải: Thể tích lượng nước trong bể là: 28.16.7=3 136 (cm3) Thể tích của cả nước và hòn đá cảnh là: 28.16.8=3 584 (cm3) Thể tích hòn đá là: 3584-3136=448 (cm3)",
       "sourceMedia": [
@@ -2859,10 +2921,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable",
-        "prompt_incomplete_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -3002,8 +3061,13 @@
       "categoryRaw": "tính thể tích hình hộp chữ nhật",
       "categorySection": "DẠNG 3. TÍNH DIỆN THỂ TÍCH HÌNH HỘP CHỮ NHẬT",
       "categoryCode": "volume",
-      "prompt": "",
-      "options": {},
+      "prompt": "Một bểnước hình hộp chữ nhật có kích thước đáy là 2 m x 3 m chưa có nước. Mở vòi nước chảy vào bề trong 8 giờ, mỗi giờ vòi chảy được 500 lít nước. Hỏi khi đó mực nước trong bề cao bao nhiêu mét?",
+      "options": {
+        "A": "0,67 m",
+        "B": "1 m",
+        "C": "0,66 m",
+        "D": "2 m"
+      },
       "answerLetter": "A",
       "explanationRaw": "Hướng dẫn giải: Đổi: 500l= 500 dm3 = 0,5 m3. Diện tích mặt đáy của bể nước hình hộp chữ nhật là: 2.3 = 6 (m2) Lượng nước vòi chảy vào bể trong 8 giờ là: 0,5.8 = 4 (m3) Khi đó, mực nước trong bể có chiều cao là: 4:6=0,67 (m)",
       "sourceMedia": [
@@ -3014,10 +3078,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable",
-        "prompt_incomplete_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -3033,8 +3094,13 @@
       "categoryRaw": "tính thể tích hình hộp chữ nhật",
       "categorySection": "DẠNG 3. TÍNH DIỆN THỂ TÍCH HÌNH HỘP CHỮ NHẬT",
       "categoryCode": "volume",
-      "prompt": "",
-      "options": {},
+      "prompt": "Tinh thể tích của hình hộp chữ nhật biết nó có diện tích xung quanh là 10 000 cm2, chiều cao bằng 50 cm và chiều dài hơn chiều rộng 12 cm",
+      "options": {
+        "A": "122 000 cm³",
+        "B": "123 000 cm³",
+        "C": "123 200 cm³",
+        "D": "123 500 cm³"
+      },
       "answerLetter": "C",
       "explanationRaw": "Hướng dẫn giải: Chu vi đáy của hình hộp chữ nhật là: 10 000 : 50 = 200 (cm) Tổng chiều dài và chiều rộng của hình hộp chữ nhật là: 200 : 2 = 100 (cm) Chiều dài của hình hộp chữ nhật là: (100 + 12) : 2 = 56 (cm) Chiều rộng của hình hộp chữ nhật là: 100 − 56 = 44 (cm) Thể tích của hình hộp chữ nhật là: 56.44.50 = 123 200 (cm³)",
       "sourceMedia": [
@@ -3045,10 +3111,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable",
-        "prompt_incomplete_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -3830,8 +3893,13 @@
       "categoryRaw": "tính diện tích xung quanh",
       "categorySection": "DẠNG 2. TÍNH DIỆN TÍCH XUNG QUANH HÌNH LĂNG TRỤ ĐỨNG TAM GIÁC",
       "categoryCode": "surface_area",
-      "prompt": "Một lăng kính thủy tinh có dạng hình lăng trụ đứng có đáy là tam giác đều, kích thước như Hình 10.9. Người ta làm một chiếc hộp bằng bìa cứng để đựng vừa khít lăng kính thủy tinh nói trên (hở hai đáy tam giác). Diện tích bìa cần dùng (bỏ qua mép nối) làA. 9000 cm2 B. 90 cm2 C. 990 cm2 D. 900 cm2",
-      "options": {},
+      "prompt": "Một lăng kính thủy tinh có dạng hình lăng trụ đứng có đáy là tam giác đều, kích thước như Hình 10.9. Người ta làm một chiếc hộp bằng bìa cứng để đựng vừa khít lăng kính thủy tinh nói trên (hở hai đáy tam giác). Diện tích bìa cần dùng (bỏ qua mép nối) là",
+      "options": {
+        "A": "9000 cm2",
+        "B": "90 cm2",
+        "C": "990 cm2",
+        "D": "900 cm2"
+      },
       "answerLetter": "B",
       "explanationRaw": "Hướng dẫn giải: Chu vi đáy tam giác đều của lăng kính thủy tinh là: 3+3+3 = 9 (cm) Diện tích bìa cứng cần dùng chính là diện tích xung quanh của lăng kính thủy tinh và bằng: Sxq = 9 . 10 = 90 (cm2) Vậy diện tích bìa cần dùng 90 cm2",
       "sourceMedia": [
@@ -3842,9 +3910,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -4251,8 +4317,13 @@
       "categoryRaw": "tính thể tích",
       "categorySection": "DẠNG 3. TÍNH THỂ TÍCH HÌNH LĂNG TRỤ ĐỨNG TAM GIÁC",
       "categoryCode": "volume",
-      "prompt": "Một lăng kính được làm bằng thuỷ tinh có dạng một hình lăng trụ đứng tam giác như Hình 10.28 (chiều cao mặt đáy là 8.7 cm, đáy tương ương với chiều cao là 10 cm, chiều dài lăng kính là 20 cm). Thể tích thuỷ tinh dùng để làm lăng kính là 800 cm3870 cm3780 cm3D. 700 cm3",
-      "options": {},
+      "prompt": "Một lăng kính được làm bằng thuỷ tinh có dạng một hình lăng trụ đứng tam giác như Hình 10.28 (chiều cao mặt đáy là 8.7 cm, đáy tương ương với chiều cao là 10 cm, chiều dài lăng kính là 20 cm). Thể tích thuỷ tinh dùng để làm lăng kính là",
+      "options": {
+        "A": "800 cm3",
+        "B": "870 cm3",
+        "C": "780 cm3",
+        "D": "700 cm3"
+      },
       "answerLetter": "B",
       "explanationRaw": "Hướng dẫn giải: Diện tích tam giác đáy là S_đáy=(1)/(2).10.8,7=43,5 (cm²). Thể tích thuỷ tinh dùng làm lăng kính là: V=S_đáy.h=43,5.20=870 (cm³)",
       "sourceMedia": [
@@ -4263,9 +4334,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -5978,8 +6047,13 @@
       "categoryRaw": "yếu tố cơ bản của hình chóp tam giác đều",
       "categorySection": "DẠNG 1. CÁC YẾU TỐ CƠ BẢN CỦA HÌNH CHÓP TAM GIÁC ĐỀU",
       "categoryCode": "elements",
-      "prompt": "Cho hình chóp tam giác đều S.ABC . Đỉnh của hình chóp là: Đỉnh S.Đỉnh O.Đỉnh H.Đỉnh A",
-      "options": {},
+      "prompt": "Cho hình chóp tam giác đều S.ABC . Đỉnh của hình chóp là",
+      "options": {
+        "A": "Đỉnh S",
+        "B": "Đỉnh O",
+        "C": "Đỉnh H",
+        "D": "Đỉnh A"
+      },
       "answerLetter": "A",
       "explanationRaw": "Hướng dẫn giải: Đỉnh hình chóp là điểm chung của ba mặt bên. Trên hình, điểm đó là S",
       "sourceMedia": [
@@ -5990,9 +6064,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -6268,15 +6340,17 @@
       "categoryRaw": "yếu tố cơ bản của hình chóp tam giác đều",
       "categorySection": "DẠNG 1. CÁC YẾU TỐ CƠ BẢN CỦA HÌNH CHÓP TAM GIÁC ĐỀU",
       "categoryCode": "elements",
-      "prompt": "Các khẳng định sau đây là sai? Hình chóp tam giác đều có đỉnh là đỉnh chung của các mặt bên. B. Hình chóp tam giác đều có đường cao là đoạn thẳng nối đỉnh với trọng tâm của tam giác đáy. C. Mặt bên của hình chóp tam giác đều là các tam giác cân bằng nhau có chung đỉnh; D. Hình chóp tam giác đều có mặt đáy là tam giác cân",
-      "options": {},
+      "prompt": "Các khẳng định sau đây là sai?",
+      "options": {
+        "A": "Hình chóp tam giác đều có đỉnh là đỉnh chung của các mặt bên",
+        "B": "Hình chóp tam giác đều có đường cao là đoạn thẳng nối đỉnh với trọng tâm của tam giác đáy",
+        "C": "Mặt bên của hình chóp tam giác đều là các tam giác cân bằng nhau có chung đỉnh",
+        "D": "Hình chóp tam giác đều có mặt đáy là tam giác cân"
+      },
       "answerLetter": "D",
       "explanationRaw": "Hướng dẫn giải: Mặt đáy bắt buộc là tam giác đều. Lưu ý: tam giác đều cũng là một trường hợp đặc biệt của tam giác cân",
       "sourceMedia": [],
-      "reviewIssues": [
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable"
-      ],
+      "reviewIssues": [],
       "status": "needs_review"
     },
     {
@@ -6291,15 +6365,17 @@
       "categoryRaw": "yếu tố cơ bản của hình chóp tam giác đều",
       "categorySection": "DẠNG 1. CÁC YẾU TỐ CƠ BẢN CỦA HÌNH CHÓP TAM GIÁC ĐỀU",
       "categoryCode": "elements",
-      "prompt": "Các khẳng định sau đây là sai? Hình chóp tam giác đều có đỉnh là đỉnh chung của các mặt bên. B. Hình chóp tam giác đều có đường cao là đoạn thẳng nối đỉnh với trọng tâm của tam giác đáy. C. Mặt bên của hình chóp tam giác đều là các tam giác cân bằng nhau có chung đỉnh; D. Hình chóp tam giác đều có mặt đáy là tam giác thường",
-      "options": {},
+      "prompt": "Các khẳng định sau đây là sai?",
+      "options": {
+        "A": "Hình chóp tam giác đều có đỉnh là đỉnh chung của các mặt bên",
+        "B": "Hình chóp tam giác đều có đường cao là đoạn thẳng nối đỉnh với trọng tâm của tam giác đáy",
+        "C": "Mặt bên của hình chóp tam giác đều là các tam giác cân bằng nhau có chung đỉnh",
+        "D": "Hình chóp tam giác đều có mặt đáy là tam giác thường"
+      },
       "answerLetter": "D",
       "explanationRaw": "Hướng dẫn giải: cần nêu chính xác mặt đáy là tam giác đều",
       "sourceMedia": [],
-      "reviewIssues": [
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable"
-      ],
+      "reviewIssues": [],
       "status": "needs_review"
     },
     {
@@ -6347,8 +6423,13 @@
       "categoryRaw": "yếu tố cơ bản của hình chóp tam giác đều",
       "categorySection": "DẠNG 1. CÁC YẾU TỐ CƠ BẢN CỦA HÌNH CHÓP TAM GIÁC ĐỀU",
       "categoryCode": "elements",
-      "prompt": "Cho hình chóp đều tam giác đều S.ABC như hình vẽ. Khẳng định nào sau đây đúng? Hình chóp có 4 mặt, 1 đỉnh, 6 cạnh.Hình chóp có 3 mặt, 1 đỉnh, 6 cạnh.Hình chóp có 4 mặt, 1 đỉnh, 4 cạnh.Hình chóp có 4 mặt, 4 đỉnh, 6 cạnh",
-      "options": {},
+      "prompt": "Cho hình chóp đều tam giác đều S.ABC như hình vẽ. Khẳng định nào sau đây đúng?",
+      "options": {
+        "A": "Hình chóp có 4 mặt, 1 đỉnh, 6 cạnh",
+        "B": "Hình chóp có 3 mặt, 1 đỉnh, 6 cạnh",
+        "C": "Hình chóp có 4 mặt, 1 đỉnh, 4 cạnh",
+        "D": "Hình chóp có 4 mặt, 4 đỉnh, 6 cạnh"
+      },
       "answerLetter": "D",
       "explanationRaw": "Hướng dẫn giải: Hình chóp tam giác đều có 1 mặt đáy và 3 mặt bên (4 mặt); 3 đỉnh đáy và 1 đỉnh chóp (4 đỉnh); 3 cạnh đáy và 3 cạnh bên (6 cạnh)",
       "sourceMedia": [
@@ -6359,9 +6440,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -8169,8 +8248,13 @@
       "categoryRaw": "tính thể tích hình chóp tứ giác đều",
       "categorySection": "DẠNG 3. TÍNH DIỆN THỂ TÍCH HÌNH CHÓP TỨ GIÁC ĐỀU",
       "categoryCode": "volume",
-      "prompt": "Kim tự tháp Kheops (Kê - ốp) là công trình vĩ đại có hình dạng là một hình chóp tứ giác đều, cạnh đáy bằng 233 m; chiều cao 146,5 m. Thể tích kim tự tháp Kheops gần nhất với giá trị nào dưới đây? 2 660 000 m3. B. 265 000 m3. C. 2 650 000 m3. D. 264 000 m3",
-      "options": {},
+      "prompt": "Kim tự tháp Kheops (Kê - ốp) là công trình vĩ đại có hình dạng là một hình chóp tứ giác đều, cạnh đáy bằng 233 m; chiều cao 146,5 m. Thể tích kim tự tháp Kheops gần nhất với giá trị nào dưới đây?",
+      "options": {
+        "A": "2 660 000 m3",
+        "B": "265 000 m3",
+        "C": "2 650 000 m3",
+        "D": "264 000 m3"
+      },
       "answerLetter": "C",
       "explanationRaw": "Hướng dẫn giải: Thể tích kim tự tháp Kheops là: V=(1)/(3).(233)².146,5=2 651 112,8 (m3)",
       "sourceMedia": [
@@ -8181,9 +8265,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "options_incomplete_or_unreadable",
-        "answer_missing_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -9108,10 +9190,10 @@
         "A": "2πRh",
         "B": "πR²",
         "C": "πR²h",
-        "D": "2πR(h+R)Đáp án: AHướng dẫn giải: Diện tích xung quanh của hình trụ bằng chu vi đáy nhân chiều cao:Sxq= 2πRh"
+        "D": "2πR(h+R)"
       },
-      "answerLetter": null,
-      "explanationRaw": "",
+      "answerLetter": "A",
+      "explanationRaw": "Hướng dẫn giải: Diện tích xung quanh của hình trụ bằng chu vi đáy nhân chiều cao:Sxq= 2πRh",
       "sourceMedia": [
         {
           "part": "/word/media/image11.png",
@@ -9120,8 +9202,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "answer_missing_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -10876,7 +10957,7 @@
       "options": {
         "A": "V = πR²h",
         "B": "V = πRh",
-        "C": "V = πR²h",
+        "C": "V = (1)/(3)πR²h",
         "D": "V = πRl"
       },
       "answerLetter": "C",
@@ -10894,8 +10975,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "duplicate_option_text"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -12833,9 +12913,9 @@
       "prompt": "Công thức tính thể tích hình cầu bán kính R là công thức nào?",
       "options": {
         "A": "V = πR²h",
-        "B": "V = πR³",
+        "B": "V = (4)/(3)πR³",
         "C": "V = 4πR²",
-        "D": "V =πR²h"
+        "D": "V = (1)/(3)πR²h"
       },
       "answerLetter": "B",
       "explanationRaw": "Hướng dẫn giải: • Thể tích hình cầu được tính bằng V = πR³",
@@ -13656,8 +13736,8 @@
       "options": {
         "A": "4π · 5²",
         "B": "π · 5²",
-        "C": "π · 5³",
-        "D": "π · 5³"
+        "C": "(4)/(3)π · 5³",
+        "D": "(1)/(3)π · 5³"
       },
       "answerLetter": "C",
       "explanationRaw": "Hướng dẫn giải: Công thức thể tích hình cầu là V = πR³. Với R = 5 cm, biểu thức đúng là V = π · 5³. Vậy biểu thức đúng là phương án C. ——————————————————————",
@@ -13679,8 +13759,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "duplicate_option_text"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -13812,10 +13891,10 @@
       "categoryCode": "volume",
       "prompt": "Hai hình cầu có đường kính lần lượt là 8 cm và 12 cm. Tỉ số thể tích hình cầu lớn so với hình cầu nhỏ là bao nhiêu?",
       "options": {
-        "A": "",
-        "B": "",
-        "C": "",
-        "D": ""
+        "A": "3/2",
+        "B": "9/4",
+        "C": "27/8",
+        "D": "8/27"
       },
       "answerLetter": "C",
       "explanationRaw": "Hướng dẫn giải: V = πR³; tỉ số bán kính bằng tỉ số đường kính. Tỉ số thể tích hình cầu lớn so với hình cầu nhỏ V_lớn:V_nhỏ = (12:8)³ = . Vậy tỉ số cần tìm là: ——————————————————————",
@@ -13857,9 +13936,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "empty_or_unreadable_option",
-        "duplicate_option_text"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -13915,10 +13992,10 @@
       "categoryCode": "volume",
       "prompt": "Nếu bán kính hình cầu giảm còn một nửa thì thể tích còn bao nhiêu phần thể tích ban đầu?",
       "options": {
-        "A": "",
-        "B": "",
-        "C": "",
-        "D": ""
+        "A": "1/8",
+        "B": "1/2",
+        "C": "1/4",
+        "D": "1/16"
       },
       "answerLetter": "A",
       "explanationRaw": "Hướng dẫn giải: Ta có công thức tính thể tích của hình cầu: V = πR³. Tỉ số thể tích của hình cầu mới và hình cầu cũ là: V_mới :V_cũ = : R³ = . Vậy thể tích mới bằng thể tích ban đầu. ——————————————————————",
@@ -13960,9 +14037,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "empty_or_unreadable_option",
-        "duplicate_option_text"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     },
@@ -14368,10 +14443,10 @@
         "A": "Không đủ, thiếu 50% lượng nhựa",
         "B": "Đủ, lượng nhựa vừa đúng",
         "C": "Đủ, còn thừa 50% lượng nhựa",
-        "D": "Không đủ, cần thêm 8 quả nhỏ nữa. Đáp án đúng: B. Hướng dẫn giải: Thể tích của 1 quả cầu nhỏ: V_1=(4)/(3)πR_1³=(4)/(3)π.30³=(4)/(3)π.27 000=36 000π (cm³) Tổng thể tích nhựa của 8 quả cầu nhỏ: V_tổng=8.V_1=8.36 000π=288 000π (cm³) Thể tích của quả cầu mới cần đúc: V_2=(4)/(3)πR_2³=(4)/(3)π.60³=(4)/(3)π.216 000=288 000π (cm³) Ta thấy: V_tổng=V_2=288 000π cm³. nên lượng nhựa thu hồi vừa đủ để đúc một quả cầu lớn. Vậy lượng nhựa thu hồi đủ để làm quả cầu lớn, không thừa và không thiếu. Chọn B"
+        "D": "Không đủ, cần thêm 8 quả nhỏ nữa"
       },
-      "answerLetter": null,
-      "explanationRaw": "",
+      "answerLetter": "B",
+      "explanationRaw": "Hướng dẫn giải: Thể tích của 1 quả cầu nhỏ: V_1=(4)/(3)πR_1³=(4)/(3)π.30³=(4)/(3)π.27 000=36 000π (cm³) Tổng thể tích nhựa của 8 quả cầu nhỏ: V_tổng=8.V_1=8.36 000π=288 000π (cm³) Thể tích của quả cầu mới cần đúc: V_2=(4)/(3)πR_2³=(4)/(3)π.60³=(4)/(3)π.216 000=288 000π (cm³) Ta thấy: V_tổng=V_2=288 000π cm³. nên lượng nhựa thu hồi vừa đủ để đúc một quả cầu lớn. Vậy lượng nhựa thu hồi đủ để làm quả cầu lớn, không thừa và không thiếu. Chọn B",
       "sourceMedia": [
         {
           "part": "/word/media/image67.png",
@@ -14380,8 +14455,7 @@
         }
       ],
       "reviewIssues": [
-        "source_media_requires_imagegen_and_visual_review",
-        "answer_missing_or_unreadable"
+        "source_media_requires_imagegen_and_visual_review"
       ],
       "status": "needs_review"
     }

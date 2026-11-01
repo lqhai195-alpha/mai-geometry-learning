@@ -30,8 +30,31 @@ SOURCES = {
     "sphere": "BAI_TAP_HINH_CAU.docx",
 }
 
+# These option fractions are WMF drawings in Word; each was read from the source image.
+VERIFIED_WMF_OPTIONS = {
+    "cone-015": (("73e250fcfc0f41ae9e59e5fb797536103ad8615916d5772f6226207b7797d07c",),
+                 ("V = πR²h", "V = πRh", "V = (1)/(3)πR²h", "V = πRl")),
+    "sphere-014": (("a47f36b18eca5a9bda3327eb7e42fbcea4ddb58d4c218249c1b0612105234b96", "73e250fcfc0f41ae9e59e5fb797536103ad8615916d5772f6226207b7797d07c"),
+                   ("V = πR²h", "V = (4)/(3)πR³", "V = 4πR²", "V = (1)/(3)πR²h")),
+    "sphere-038": (("25a8a6140da64e8cb211c42a908489377a275efa8765e191c40025f6148aafdb", "0e5ec2cd40be7358e093b559244f5c8d1898007133ea7acf55806b3a135d62a3"),
+                   ("4π · 5²", "π · 5²", "(4)/(3)π · 5³", "(1)/(3)π · 5³")),
+    "sphere-042": (("61fd3a3aa3998326a40659d9cdaf4b51d2686a319e517da9f020489f11c63b58", "d015e278d1ed45fc029b6c35ff262beffaefd3b57d20ffa0ddfd2a9de447c8d1", "bd58bc160061d94db665c4b795a4439d15f2f577ca486485a58f9185c2ed1557", "01a1cdfacd5087d60171698eb6d038c1de3e3ae11682bcc1568039a3f634ecd0"),
+                   ("3/2", "9/4", "27/8", "8/27")),
+    "sphere-044": (("836b791529148c1745750d59ba7df86427b02e43b596e0d87bd5b6cbcbcb6d49", "39f673d86fcc92dfc8285f0573a85eadc52f5644823a8c080d0979e7cfbfdf24", "cc5ea335b3c52091f0efa3d9b9deab8f6071f9f9b52c18f27d265245df13f332", "060cb28e8c777074c95e9d763ddd1506d19267226f5d6be49089195b9b7fb0ee"),
+                   ("1/8", "1/2", "1/4", "1/16")),
+}
+
+VERIFIED_SOURCE_RECOVERIES = {
+    "rectangular_prism-030": {
+        "sourceSha256": "7271f1b8bf7522d6851aeb2ccbf64346d1b6965b4c3b37b5a09f099d311d5d5d",
+        "promptStart": "Một bể bơi có chiều dài 12 m, chiều rộng 5 m và sâu 2,75 m.",
+        "options": ("3070 viên", "3000 viên", "4500 viên", "1250 viên"),
+        "answerLetter": "A",  # The Word solution ends with 3 070 tiles; no answer tag is present.
+    },
+}
+
 QUESTION = re.compile(r"^Câu\s+(\d+)\s*[.(:\u00a0]", re.I)
-ANSWER = re.compile(r"đ[aá]p\s*[aá]n\s*[:.]?\s*([ABCD])\b", re.I)
+ANSWER = re.compile(r"đ[aá]p\s*[aá]n(?:\s*đúng)?\s*[:.]?\s*([ABCD])(?=\b|Hướng)", re.I)
 OPTION = re.compile(r"(?<![A-ZÀ-Ỹ])([ABCD])\s*[.)]\s*")
 LEVEL = re.compile(r"mức\s*độ\s*(nhận\s*biết|thông\s*hiểu|vận\s*dụng)", re.I)
 CATEGORY = re.compile(r"dạng\s+(?:về\s+)?([^)]*)", re.I)
@@ -89,6 +112,13 @@ def block_text(element, document) -> str:
         return unicodedata.normalize("NFC", inline_text(element)).strip()
     if element.tag == qn("w:tbl"):
         return unicodedata.normalize("NFC", "\n".join(inline_text(cell).strip() for cell in element.xpath('.//*[local-name()="tc"]'))).strip()
+    if element.tag == qn("w:sdt"):
+        content = element.find(qn("w:sdtContent"))
+        if content is not None:
+            return unicodedata.normalize("NFC", "\n".join(
+                inline_text(paragraph).strip()
+                for paragraph in content.xpath('.//*[local-name()="p"]')
+            )).strip()
     return ""
 
 
@@ -129,8 +159,16 @@ def extract(source_dir: Path) -> dict:
             chunk = blocks[start:end]
             answer_at = next((i for i, (text, _) in enumerate(chunk) if ANSWER.search(text)), None)
             before_answer = chunk[:answer_at] if answer_at is not None else chunk
+            if answer_at is not None:
+                answer_block = chunk[answer_at][0]
+                answer_in_block = ANSWER.search(answer_block)
+                if answer_in_block and answer_in_block.start():
+                    before_answer = [*before_answer, (answer_block[:answer_in_block.start()], [])]
             before_text = "\n".join(text for text, _ in before_answer)
             before_text = unicodedata.normalize("NFC", before_text)
+            before_text = re.sub(r"(là)(?=A[.)])", r"\1 ", before_text, flags=re.I)
+            if all(re.search(rf"\b{letter}\)", before_text) for letter in "abcd") and not re.search(r"\bA[.)]", before_text):
+                before_text = re.sub(r"\b([abcd])\)", lambda match: match.group(1).upper() + ")", before_text)
             option_matches = []
             expected_option = "A"
             for match in OPTION.finditer(before_text):
@@ -154,6 +192,39 @@ def extract(source_dir: Path) -> dict:
                     for letter, line in zip("ABCD", option_lines[-4:])
                 }
                 fallback_prompt_raw = "\n".join(option_lines[:-4])
+            if not options and before_answer and before_answer[-1][0].count("\n") >= 4:
+                lines = [line.strip() for line in before_text.splitlines() if line.strip()]
+                if len(lines) >= 6 and all(len(line) < 100 for line in lines[-4:]):
+                    options = {
+                        letter: clean(re.sub(r"^[ABCD]\s*[.)]\s*", "", line))
+                        for letter, line in zip("ABCD", lines[-4:])
+                    }
+                    fallback_prompt_raw = "\n".join(lines[:-4])
+            if not options and len(before_answer) >= 2:
+                last = before_answer[-1][0].strip()
+                matches = list(re.finditer(r"\b([BCD])\s*[.)]\s*", last))
+                if [match.group(1) for match in matches] == list("BCD") and matches[0].start() > 0:
+                    options = {"A": clean(last[:matches[0].start()])}
+                    for index, match in enumerate(matches):
+                        end = matches[index + 1].start() if index < 2 else len(last)
+                        options[match.group(1)] = clean(last[match.end():end])
+                    fallback_prompt_raw = "\n".join(text for text, _ in before_answer[:-1])
+            if not options and len(before_answer) >= 2:
+                last = before_answer[-1][0]
+                values = re.findall(r"\d[\d\s,\.\u2009]*?\s*cm3(?=\d|\s|D\.|$)", last)
+                if len(values) == 4 and "D." in last:
+                    options = dict(zip("ABCD", map(clean, values)))
+                    fallback_prompt_raw = "\n".join(text for text, _ in before_answer[:-1])
+            if not options:
+                for repeated in (r"Đỉnh\s+[A-Z]", r"Hình chóp có\s+\d+\s+mặt"):
+                    matches = list(re.finditer(repeated, before_text))
+                    if len(matches) == 4:
+                        options = {
+                            letter: clean(before_text[match.start():matches[index + 1].start() if index < 3 else len(before_text)])
+                            for index, (letter, match) in enumerate(zip("ABCD", matches))
+                        }
+                        fallback_prompt_raw = before_text[:matches[0].start()]
+                        break
             prompt_raw = fallback_prompt_raw if fallback_prompt_raw is not None else (before_text[:option_matches[0].start()] if option_matches else before_text)
             classification_line = header_lines[0]
             if prompt_raw.startswith(classification_line):
@@ -169,8 +240,35 @@ def extract(source_dir: Path) -> dict:
                 category_code = category(section)
             answer_match = ANSWER.search(chunk[answer_at][0]) if answer_at is not None else None
             answer_letter = answer_match.group(1).upper() if answer_match else None
-            explanation = clean("\n".join(text for text, _ in chunk[answer_at + 1:])) if answer_at is not None else ""
+            explanation_parts = [text for text, _ in chunk[answer_at + 1:]] if answer_at is not None else []
+            if answer_match:
+                explanation_parts.insert(0, chunk[answer_at][0][answer_match.end():])
+            explanation = clean("\n".join(explanation_parts))
             media = list({item["sha256"]: item for _, items in chunk for item in items}.values())
+            verified = VERIFIED_WMF_OPTIONS.get(f"{shape}-{ordinal:03d}")
+            if verified:
+                expected_media, reviewed_options = verified
+                if not set(expected_media).issubset({item["sha256"] for item in media}):
+                    raise ValueError(f"Reviewed WMF options no longer match {shape}-{ordinal:03d}")
+                options = dict(zip("ABCD", reviewed_options))
+            recovery = VERIFIED_SOURCE_RECOVERIES.get(f"{shape}-{ordinal:03d}")
+            if recovery:
+                if digest != recovery["sourceSha256"] or not prompt.startswith(recovery["promptStart"]):
+                    raise ValueError(f"Reviewed source recovery no longer matches {shape}-{ordinal:03d}")
+                option_lines = [clean(text) for text, _ in chunk if clean(text)]
+                expected = list(recovery["options"])
+                if not all(any(line == value or line == "D. " + value for line in option_lines) for value in expected):
+                    raise ValueError(f"Reviewed options no longer match {shape}-{ordinal:03d}")
+                solution = " ".join(option_lines)
+                if "3 070 (viên)" not in solution:
+                    raise ValueError(f"Reviewed solution no longer matches {shape}-{ordinal:03d}")
+                options = dict(zip("ABCD", expected))
+                answer_letter = recovery["answerLetter"]
+                prompt = prompt.split(expected[0])[0].strip()
+                explanation_start = solution.find("Hướng dẫn giải")
+                if explanation_start < 0:
+                    raise ValueError(f"Reviewed explanation no longer matches {shape}-{ordinal:03d}")
+                explanation = clean(solution[explanation_start:])
             issues = []
             if media:
                 issues.append("source_media_requires_imagegen_and_visual_review")

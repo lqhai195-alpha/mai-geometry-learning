@@ -9,7 +9,7 @@ import { TEACHER_DOCX_APPROVED_QUESTIONS } from '../domain/teacherDocxApprovedBa
 describe('published question selection', () => {
   it('keeps reviewed teacher DOCX questions available with exact source taxonomy', async () => {
     const questions = TEACHER_DOCX_APPROVED_QUESTIONS
-    expect(questions).toHaveLength(387)
+    expect(questions).toHaveLength(434)
     expect(questions.map((question) => question.id)).toContain('teacher-20261028-cube-001')
     expect(questions.map((question) => question.id)).toContain('teacher-20261028-sphere-001')
     expect(questions.map((question) => question.id)).toContain('teacher-20261028-cone-001')
@@ -21,8 +21,10 @@ describe('published question selection', () => {
     expect(recoveredMath?.prompt).toContain('chiều cao của lăng trụ là 15 cm')
     expect(recoveredMath?.answer).toBe('360 cm²')
     expect(questions.some((question) => question.id === 'teacher-20261028-quadrilateral_prism-031')).toBe(false)
-    expect(questions.some((question) => question.id === 'teacher-20261028-sphere-014')).toBe(false)
-    expect(questions.filter((question) => question.assetSpec)).toHaveLength(211)
+    expect(questions.find((question) => question.id === 'teacher-20261028-sphere-014')?.answer).toBe('V = (4)/(3)πR³')
+    expect(questions.some((question) => question.id === 'teacher-20261028-rectangular_prism-020')).toBe(false)
+    expect(questions.find((question) => question.id === 'teacher-20261028-rectangular_prism-037')?.answer).toBe('2 400 cm³')
+    expect(questions.filter((question) => question.assetSpec)).toHaveLength(256)
     expect(questions.every((question) => question.status === 'published')).toBe(true)
     expect(questions.every((question) => ['elements', 'surface_area', 'volume'].includes(String(question.answerSpec?.teacherCategory)))).toBe(true)
   })
@@ -106,7 +108,7 @@ describe('published question selection', () => {
       'teacher-20261028-sphere-007', 'teacher-20261028-sphere-008',
       'teacher-20261028-sphere-009', 'teacher-20261028-sphere-010',
       'teacher-20261028-sphere-011', 'teacher-20261028-sphere-012',
-      'teacher-20261028-sphere-015',
+      'teacher-20261028-sphere-013', 'teacher-20261028-sphere-014', 'teacher-20261028-sphere-015',
     ])
     expect(questions?.every((question) => eligible.has(question.id))).toBe(true)
     expect(await selectPublishedStandardAssessment({

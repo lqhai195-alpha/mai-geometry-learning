@@ -21,7 +21,7 @@ describe('teacher DOCX intake', () => {
     }
     expect(payload.pagination.total).toBe(469)
     expect(payload.teacherDocx).toHaveLength(60)
-    expect(payload.teacherDocx.filter((question) => question.status === 'published')).toHaveLength(39)
+    expect(payload.teacherDocx.filter((question) => question.status === 'published')).toHaveLength(49)
     expect(payload.exerciseBank).toHaveLength(0)
   })
 
@@ -46,7 +46,7 @@ describe('teacher DOCX intake', () => {
         'teacher-20261028-sphere-007',
         'teacher-20261028-sphere-008', 'teacher-20261028-sphere-009',
         'teacher-20261028-sphere-010', 'teacher-20261028-sphere-011', 'teacher-20261028-sphere-012',
-        'teacher-20261028-sphere-015'])
+        'teacher-20261028-sphere-013', 'teacher-20261028-sphere-014', 'teacher-20261028-sphere-015'])
     expect(payload.teacherDocx[0]?.assetSpec?.src).toContain('sphere-001-3513497f.png')
   })
 
@@ -54,13 +54,13 @@ describe('teacher DOCX intake', () => {
     auth.role = 'teacher'
     const approvedResponse = await GET(new Request('http://test/api/exercises/all?filter=docx&shape=sphere&reviewStatus=published'))
     const approved = await approvedResponse.json() as { teacherDocx: Array<{ status: string }>; pagination: { total: number }; reviewSummary: { total: number; published: number; needsReview: number } }
-    expect(approved.pagination.total).toBe(48)
+    expect(approved.pagination.total).toBe(54)
     expect(approved.teacherDocx.every((question) => question.status === 'published')).toBe(true)
-    expect(approved.reviewSummary).toEqual({ total: 469, published: 387, needsReview: 82 })
+    expect(approved.reviewSummary).toEqual({ total: 469, published: 434, needsReview: 35 })
 
     const pendingResponse = await GET(new Request('http://test/api/exercises/all?filter=docx&shape=sphere&reviewStatus=needs_review'))
     const pending = await pendingResponse.json() as { teacherDocx: Array<{ status: string }>; pagination: { total: number } }
-    expect(pending.pagination.total).toBe(7)
+    expect(pending.pagination.total).toBe(1)
     expect(pending.teacherDocx.every((question) => question.status === 'needs_review')).toBe(true)
   })
 

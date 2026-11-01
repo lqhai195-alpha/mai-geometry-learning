@@ -118,6 +118,21 @@ const approvals = [
     },
   },
   {
+    id: 'teacher-20261028-sphere-013',
+    sourceSha256: '8195c4432970d3322e57517c8ef58172bae3ead198d56a944b6f0931fcf0c50b',
+    answerLetter: 'A', gradeLevel: 9 as const,
+    sourceMediaSha256: 'ac01d8ed735c8d9587c4c38ab5e583316c7280a641b7a5e0fce685657501f079',
+    practiceTopicCode: 'formula',
+    explanation: 'Diện tích mặt cầu bán kính R được tính bằng S = 4πR².',
+    asset: {
+      kind: 'question-image' as const,
+      src: '/images/question-bank/teacher-docx/sphere-001-3513497f.png',
+      alt: 'Hình cầu có tâm O và bán kính R', visualType: 'photo' as const,
+      generatedBy: 'gpt-image-2',
+      sha256: '3513497ffefb0792509d7ddd33b01636061e1043e0977b3c9717659ae5d38eab',
+    },
+  },
+  {
     id: 'teacher-20261028-cone-001',
     sourceSha256: '0310d8e4a5ee3989e737e504d81b146b1bf463d29d53e6d642c7686cce29de40',
     answerLetter: 'B',
@@ -406,7 +421,7 @@ const reviewedTextOrdinals = {
   rectangular_prism: [8, 18, 22, 28, 29, 31, 33, 34, 35, 43, 46],
   triangular_prism: [1, 2, 3, 4, 16, 18, 23, 26, 27, 28, 29, 31, 32, 38, 39, 41, 43, 44, 45, 47, 48, 49, 50, 51],
   quadrilateral_prism: [1, 2, 4, 16, 17, 18, 20, 22, 23, 24, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52],
-  triangular_pyramid: [13, 14, 16, 17, 18, 19, 20, 21, 22, 23, ...Array.from({ length: 20 }, (_, index) => index + 25)],
+  triangular_pyramid: [10, 15, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, ...Array.from({ length: 20 }, (_, index) => index + 25)],
   square_pyramid: [...Array.from({ length: 19 }, (_, index) => index + 16), ...Array.from({ length: 19 }, (_, index) => index + 36)],
   cylinder: [31, ...Array.from({ length: 9 }, (_, index) => index + 37)],
 } as const
@@ -463,14 +478,14 @@ const sharedVisualGroups = [
   { shape: 'cone', reference: 'teacher-20261028-cone-012', ordinals: [13] },
   { shape: 'cylinder', reference: 'teacher-20261028-cylinder-001', ordinals: [2] },
   { shape: 'cylinder', reference: 'teacher-20261028-cylinder-009', ordinals: [11] },
-  { shape: 'cylinder', reference: 'teacher-20261028-cylinder-013', ordinals: [15] },
+  { shape: 'cylinder', reference: 'teacher-20261028-cylinder-013', ordinals: [14, 15] },
   { shape: 'cylinder', reference: 'teacher-20261028-cylinder-016', ordinals: [36] },
   { shape: 'square_pyramid', reference: 'teacher-20261028-square_pyramid-001', ordinals: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] },
   { shape: 'triangular_prism', reference: 'teacher-20261028-triangular_prism-006', ordinals: [7, 8, 9, 10, 11] },
   { shape: 'triangular_prism', reference: 'teacher-20261028-triangular_prism-012', ordinals: [13, 14, 15] },
   { shape: 'quadrilateral_prism', reference: 'teacher-20261028-quadrilateral_prism-006', ordinals: [7, 8, 9, 10] },
   { shape: 'quadrilateral_prism', reference: 'teacher-20261028-quadrilateral_prism-012', ordinals: [13, 14, 15] },
-  { shape: 'triangular_pyramid', reference: 'teacher-20261028-triangular_pyramid-002', ordinals: [3, 5, 7, 11] },
+  { shape: 'triangular_pyramid', reference: 'teacher-20261028-triangular_pyramid-002', ordinals: [1, 3, 5, 7, 11, 12] },
 ] as const
 
 const sharedVisualApprovals = sharedVisualGroups.flatMap(({ shape, reference, ordinals }) => {
@@ -601,6 +616,10 @@ const reviewedConeApprovals = reviewedConeVisuals.map(([ordinal, answerLetter, s
 })
 
 const reviewedSphereVisuals = [
+  [38, 'C', 'e38abfb95683fd25ee2aa28cd4bf9d4b85993945732a9c888d8baa55201e8fca', '2afbd645d6b7f1679c45edddb46b5d44b5c2ae6683d72071d3204f0a499235e5'],
+  [42, 'C', '2c7115c7f87c3f20f9d48b1e17934106bc5db162d61597aedf2045568dac8c47', 'b0a4cdc3974faf951ecbbfcc45e4e574f04080bad236135bcc950e83aeab4366'],
+  [44, 'A', 'd4c1464a7a84993a1d20346bbf9920e191a3d3ef5e620cb6130563344a3e8c04', '1b69ec2e09bd24cc444facd2bd7390ae2441f883be7a0c4a95de761d5f48686b'],
+  [55, 'B', '24cd3984b90f5339eeabf45dd239b7411c9e2786dfe56728894e61259e1d5482', 'ac23507f9b8dd07c81a47b575972d79facc618c99e80eb7190ab2945ce2748d5'],
   [15, 'C', '20efc14e9eb7c94306fc70d1b43accecc7084d56ee18d357f0015741290bf66a', '6c14ba631a6885212434b0876399f77b398955cd64989126b62ef5cb923bdc90'],
   [16, 'B', '32b8bd97ac19872addbadac41ef1ed4ad5560e151ee193b192ab019be63a1553', 'd48edb606fac491cc86b5c4bb8db6430fc348ed4a47c9892438f24268f9e3dd8'],
   [17, 'C', 'fc813d4d051e432f6184274cf4157264837e491a5d764ba3b9dc3a766f22e8ee', 'fcc1cddcfa28e25a0f8fb0fc7cb4c005872eaf19bdc58389b96e563ee0aa8d7f'],
@@ -759,6 +778,10 @@ const reviewedConeFormulaApprovals = reviewedConeFormulaVisuals.map(([ordinal, a
 })
 
 const reviewedPrismPyramidVisuals = [
+  ['triangular_prism', 25, 'B', 'e5bd5cf040fcbcbccbdb086b94184be01a9c98083b29c7ed07fc0c089be516df', '0abaec114dde412e038048e1c72a26a04b73df7b1503cfb597e07608e3e4efa6'],
+  ['triangular_prism', 40, 'B', 'edf7e0afe563a2f566f6da3e3024833521864248bf4af4bb407565867fe6d434', '0fdd7eb399cc9d74f6aa9ff947a17277ee79babac918dd54620e54e90365f9a2'],
+  ['triangular_prism', 42, 'B', 'e5bd5cf040fcbcbccbdb086b94184be01a9c98083b29c7ed07fc0c089be516df', '0abaec114dde412e038048e1c72a26a04b73df7b1503cfb597e07608e3e4efa6'],
+  ['square_pyramid', 35, 'C', 'd89166e18c2d5c76fdbe876462dedb9adf291e2829d16ec4aeb249d992a288e6', '2699ae28acdfd9d77f32da8e2d285b65edb2f82d24f936934b9af06167b36cfb'],
   ['triangular_prism', 20, 'B', 'beb8a6b1684b8536820a400ddcecdc6fc5c28fa92b1c2d6659a4a3dd44ffba6d', 'fb2b1a04a77dd876d1f4a525dd47bce029ae6c7af804b89f265d234227d7dd43'],
   ['triangular_prism', 21, 'B', '87c62bdf15109d0bae63ad7bd2a35f4d8907a6facc41812484ae006beeddfa64', '509f7f115486e205bb37917596189f3cb1589a3550d2681a3612dab5a47f0388'],
   ['triangular_prism', 22, 'B', '0e4008acab39c475ba124927d96f67e35e9d13c18028d27b4f9506e94b04c4d1', '08e250371eaf89fdf98061381efbf4776de02de148c4bb506f2765cea9aa16ff'],
@@ -795,6 +818,19 @@ const reviewedPrismPyramidApprovals = reviewedPrismPyramidVisuals.map(([shape, o
 })
 
 const reviewedBoxVisuals = [
+  ['cube', 10, 'A', '1fac66d2e5248ea1c55fdba931cd83fed8168fb38ebc054f5b6fb907d6ff3acf', '1ac9f15ecb789084133447b08930fdd58fa0e807354e16971b4eccb1bb8776bf'],
+  ['cube', 11, 'C', '1fac66d2e5248ea1c55fdba931cd83fed8168fb38ebc054f5b6fb907d6ff3acf', '3fd963493abaec0aa988753527a6c6270a0325600f9bdbd395a659abe5134562'],
+  ['rectangular_prism', 4, 'A', '191dafeb5079d689f200f8eddaa1d75dcc7f63764201203ecd7911b131d9b0de', '34b86d44b15b99f3b6fe806a317c36cb811b2e05b32d90b757e8e50e5cbe6b26'],
+  ['rectangular_prism', 9, 'A', '191dafeb5079d689f200f8eddaa1d75dcc7f63764201203ecd7911b131d9b0de', '45bc81f85a8aa11ed4e52cc93db3dbe50f96d32e9041cd4d01efd5d17016e06b'],
+  ['rectangular_prism', 11, 'C', 'bff947702003f2444a3b33e3e50abb39b4f4b4d0d80daf274ea4d805af259be3', '4dd486e341709e4c2fc100b75f3fcf849e57f98435063b7d7a66b045f1a08647'],
+  ['rectangular_prism', 12, 'B', 'd107c597e05fe001c36cdcb3753381b3ec4e85efbd2feb72db00c4b1e09d2930', '8920405f02b7c4c2b47167a0c24f13dd50d671cd46d1deea0b03edf8a0c059b9'],
+  ['rectangular_prism', 13, 'C', 'bff947702003f2444a3b33e3e50abb39b4f4b4d0d80daf274ea4d805af259be3', '584ce40a09da121470afafcea3e87d98890b5401f922a9adc38d300ad4a8159f'],
+  ['rectangular_prism', 14, 'D', 'd107c597e05fe001c36cdcb3753381b3ec4e85efbd2feb72db00c4b1e09d2930', 'ec0fbd37d7311be8b4ddffe7df1150d9eac4c4df1fa6e63a385698700eb2214e'],
+  ['rectangular_prism', 15, 'B', 'd107c597e05fe001c36cdcb3753381b3ec4e85efbd2feb72db00c4b1e09d2930', 'dfb1564c8bea263310319cc42b07f5fde0719d05e151eb1436c7644967a7ccbd'],
+  ['cube', 26, 'B', '8f2c5449b426dbce4e43d8a20e960565d45fd16f73bdc3cbe167bd021b8fe093', '3f3d7c0b2ff32b537ac64ac2f4766486587081f7cce2b17f834f3484782f5024'],
+  ['cube', 28, 'C', '5fdf28bb06619fe475c9012b3c5a4427aa8c823acd40a5baa98061723d53e162', '7f75813e99605282f64b79380cb23699d6114f2d45a80434055ceeb8b23231fb'],
+  ['cube', 38, 'A', 'aa237a0495d99e0fdc292789ddc37bbfd589120daba9d6234e3e401025665863', '2e1a9c05d4c8b55c68b124c7344f6fe9b06c7856832084e97e292e4e468f1b92'],
+  ['cube', 41, 'B', '5f47b164b7fbf09c7cf88c199299784ee749f02b003610d17df0d17a459d1e82', 'c39534e6909763e25ca0c61e82b32c7bbd0688b2f772268069cb2ab08e6aba1e'],
   ['cube', 6, 'A', '648e464d02d57d86cfe07ed10ba911c870101bde8ad1fb374ff6477a086fad0a', '9a679c184a032dc68c20a65edc3e5c27095b23cb8372034d906e9e53116accbd'],
   ['cube', 15, 'D', '838172d904cbb7632cc390b296d9495e68451d2eccce0db79babfe5b9a972dd2', 'a191488fa830b015f0552984307386a4317d6cab7c7e61d553a7441bb7e1feac'],
   ['cube', 16, 'A', '7521496de6284ab32ede6762ed6d460b3aace2235ef71c6747c53cc522732e41', '801002304fb243de603e97c4f20de3d1497f4a4558f2cc5a8074117cf09b9208'],
@@ -811,6 +847,22 @@ const reviewedBoxVisuals = [
   ['rectangular_prism', 45, 'C', '6e61f2502dd8159b6821ae7c8825f97063d34ff42ddc672e602ec7b21de6d672', '0d4aa8a2bf83450ae26522a0f31e425ca144359cfcedc97ef3265214b655e676'],
   ['rectangular_prism', 47, 'B', '3b1b0a9c815dea127e3ba2bf24fb1e2c756a1e5cc4402228c0ca172fae7235b6', '56c5d8189027228361f2470e3e150a36945a33fd8346ade82cf3f06e253e9c24'],
   ['rectangular_prism', 48, 'A', 'da423fdc3650b97506959a19e22376e331d20a6088173f6e57e1bdae5f281d71', '947d31af6209ef239b3a2f6d8a8a0c29a4d8a1554e9ce8b5d235550d5c00dca2'],
+  ['rectangular_prism', 1, 'C', '26f7db5902adeedef64fc421610e3260a002e51500c430c12c443b745b152f46', '2d69a47bd8ba6dd80f595139379f6d9b2bed9ecada5475df338ee5d16919cf56'],
+  ['rectangular_prism', 3, 'C', '196d66eeaef30bbde47973c39932fadc680fc62bb21bf96835b7f79410118aa9', 'c11f8fe389043fdcf35a4b0a8986ffb4d685b0aef6b5b920310d36676d12d42e'],
+  ['rectangular_prism', 5, 'B', '677abb16755da486794f75f287e3f023acf2e80a3d340ea163d3fda67686d19f', '299602d33a721e362d9d8d9115cc45fee0338a669d4ac4dd3abd3801db7a2c3d'],
+  ['rectangular_prism', 10, 'A', 'a4913a704b0ae7174d4361b4335b7e4b55fbecd466838cf0bcf7102fd78fe741', 'bd066eb58b59864e1f5eec428095c7f78b6d3ef2e530a272cacf2a81c87580b1'],
+  ['rectangular_prism', 21, 'A', 'dbe08cf8efd9ab751397232bb5ec265d0279bf10d201f47661204636c87f014d', 'fbd519ef8a5e31ce6e0a901be3cd512e2da4fd11df9c49b500c7c26f43e84297'],
+  ['rectangular_prism', 23, 'A', '8c8780c64ec4514d359623a9d838c66fb4e10fc06bca635e61ced4388ef5f508', '73a075f6793d6f6a33b2b5fa2d8a1326852efabeaa9c5d9ada29fb1875e1957f'],
+  ['rectangular_prism', 25, 'B', '1a98e5ac527bb6694e00a6f49739a213867f912efa7054e329b9923748463382', '9fcebdba22fc5462e86a23eb4d9635a309504ff5f4b998fac82257662959d412'],
+  ['rectangular_prism', 26, 'C', 'da423fdc3650b97506959a19e22376e331d20a6088173f6e57e1bdae5f281d71', '51166e3085c0dfd44da7d93397fe22a56f4baee742d08018db1a512e123b49f4'],
+  ['rectangular_prism', 37, 'A', '762532dad1bf012cd57e97af47d13320b1b7b1976bc9f7b7451912a2f00fc200', '11fba5dca825465f37cb0188bc777076b48e1c01746e23c573ac473ab172dc4e'],
+  ['rectangular_prism', 38, 'C', '8b984563d9c829628140ace86fe81288c46be56ddd9548c15b4c96e63f9e6090', '2f1b8e339db93c999a3a55fb03de6eef8a78670398eaf5312f493f750ea2f499'],
+  ['rectangular_prism', 39, 'B', '29477c6195bc20b8d8e46f51b8bd785f73e9fc4af043b12e17e48c8ad99ac166', '7d8e367aa75c219388ab60097fa30c2ac232352c4972ee4eaedc450cc307f5ea'],
+  ['rectangular_prism', 40, 'B', '5f47b164b7fbf09c7cf88c199299784ee749f02b003610d17df0d17a459d1e82', 'fff13864e1c638ee5811b24681f38e07e2f906be5e09c7aca79c523916849681'],
+  ['rectangular_prism', 41, 'A', 'af1a23e29fc1bd54bbebed2b7f26754efd2e0bc99fe71b3ba31c3f2d171d2792', 'd65cdace22d6bab8d0fe960a2f65ed8eac6d8389712482c76ba1fd98d350c66c'],
+  ['rectangular_prism', 44, 'C', '9a606951d8de2fa918d2b9237b2005123e934943bbc6de09daa09ec371ddb6f4', '04165228991fc6b4c3b850fa70c6e04debbe1208d320417f5209120d57069028'],
+  ['rectangular_prism', 49, 'A', 'd6721a68ae4bd13911d2c82eb17a85ddf7387f86b8e837c00625d7724bf8e9d2', '538abc70f57df67b59015ac82231174907027514051b3c86369f0dd2d708d36b'],
+  ['rectangular_prism', 50, 'C', 'dbe08cf8efd9ab751397232bb5ec265d0279bf10d201f47661204636c87f014d', '3944ca1426f5e83557365c26e9423d0666ecbf5af9bc8e69ca2ca772ad256165'],
 ] as const
 
 const reviewedBoxApprovals = reviewedBoxVisuals.map(([shape, ordinal, answerLetter, sourceMediaSha256, sha256]) => {
@@ -836,6 +888,8 @@ const reviewedBoxApprovals = reviewedBoxVisuals.map(([shape, ordinal, answerLett
 })
 
 const reviewedRealWorldVisuals = [
+  ['rectangular_prism', 30, 'A', 'af1a23e29fc1bd54bbebed2b7f26754efd2e0bc99fe71b3ba31c3f2d171d2792', 'b7ee670381fb5adefb4680f54c85c0dd9065ea18b4aa249a765e6dd996449b0e'],
+  ['rectangular_prism', 19, 'A', '3ff873270ca42e903e414dd787b0da42efa9c99a6ba3ca152d07911ee4bd1393:98a05365b078dfec45d062be6dd842dbfe6472bf645e27268de68af0eeb16f81', '3c66e82983abe51d26f8facd281e7d741ffa283883445b7275eb958983882ead'],
   ['sphere', 24, 'A', '3a9e7a4b4d6c8e6dcf23804bdba0949d445bb6d8dd12a4bfa0ab5b9ef05ac782:0ff5e075cb88f0cd05233c6864b7241db42722458d025717204e16c1d4517852', '90d43f347ee026731a618afbfa62c6f4e8b0685b29e337821c9c5e1dd10c7dd1'],
   ['sphere', 25, 'D', '6c3866eeb49b485affb0623a1b6dba80739ac1bfc9881083d28769446592bd85', '13482df174cbc76d5b9ba3e8a9cc0aa6f8b5b3ddfbcdd2c4fd2bbbe7221d2c5d'],
   ['sphere', 27, 'B', '113fbad5b84dfe24a09756217b0ba04ccc2afe6f5432b508b6709cc9c561e56f', '1fcbe28a959aae682c4e4b18791172b84eb35a17e4b1ee6a61f353ded418b5c8'],
@@ -865,7 +919,24 @@ const reviewedRealWorldApprovals = reviewedRealWorldVisuals.map(([shape, ordinal
   }
 })
 
-export const TEACHER_DOCX_APPROVED_QUESTIONS: CanonicalQuestion[] = [...approvals, ...reviewedTextApprovals, ...sharedVisualApprovals, ...reviewedCylinderApprovals, ...reviewedConeApprovals, ...reviewedSphereApprovals, ...reviewedConeFormulaApprovals, ...reviewedPrismPyramidApprovals, ...reviewedBoxApprovals, ...reviewedRealWorldApprovals].map((approval) => {
+const reviewedWmfApprovals = [
+  { id: 'teacher-20261028-cone-015', answerLetter: 'C', reference: 'teacher-20261028-cone-001', explanation: 'Thể tích hình nón bằng một phần ba diện tích đáy nhân chiều cao: V = (1/3)πR²h.' },
+  { id: 'teacher-20261028-sphere-014', answerLetter: 'B', reference: 'teacher-20261028-sphere-001', explanation: 'Thể tích hình cầu bán kính R là V = (4/3)πR³.' },
+].map(({ id, answerLetter, reference, explanation }) => {
+  const item = source.questions.find((question) => question.id === id)
+  const original = approvals.find((approval) => approval.id === reference)
+  if (!item || !original?.asset || item.answerLetter !== answerLetter || item.reviewIssues.length !== 1
+    || !item.sourceMedia.some((media) => media.sha256 === original.sourceMediaSha256)) {
+    throw new Error(`Reviewed Word formula no longer matches source: ${id}`)
+  }
+  return {
+    id, sourceSha256: item.sourceSha256, answerLetter,
+    gradeLevel: 9 as const, sourceMediaSha256: item.sourceMedia[0]!.sha256,
+    practiceTopicCode: 'formula' as const, explanation, asset: original.asset,
+  }
+})
+
+export const TEACHER_DOCX_APPROVED_QUESTIONS: CanonicalQuestion[] = [...approvals, ...reviewedTextApprovals, ...sharedVisualApprovals, ...reviewedCylinderApprovals, ...reviewedConeApprovals, ...reviewedSphereApprovals, ...reviewedConeFormulaApprovals, ...reviewedPrismPyramidApprovals, ...reviewedBoxApprovals, ...reviewedRealWorldApprovals, ...reviewedWmfApprovals].map((approval) => {
   const item = source.questions.find((question) => question.id === approval.id)
   if (!item || item.sourceSha256 !== approval.sourceSha256 || item.answerLetter !== approval.answerLetter
     || !item.level || item.categoryCode === 'unclassified'
