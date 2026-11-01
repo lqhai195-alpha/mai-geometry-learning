@@ -18,12 +18,9 @@ export function productionReadinessErrors(
   env: Readonly<Record<string, string | undefined>>,
   status: ProductionReleaseStatus,
 ): string[] {
-  const errors: string[] = []
+  const errors = releaseConfigErrors(env, status)
   const tursoUrl = env.TURSO_URL?.trim() ?? ''
 
-  if (env.NEXT_PUBLIC_APP_MODE !== 'production') {
-    errors.push('NEXT_PUBLIC_APP_MODE phải là production.')
-  }
   if ((env.AUTH_SECRET?.trim().length ?? 0) < 32) {
     errors.push('AUTH_SECRET phải có ít nhất 32 ký tự.')
   }
@@ -33,8 +30,34 @@ export function productionReadinessErrors(
   if (!env.TURSO_AUTH_TOKEN?.trim()) {
     errors.push('Thiếu TURSO_AUTH_TOKEN cho database production.')
   }
-  if (!env.R2_ACCOUNT_ID?.trim() || !env.R2_ACCESS_KEY_ID?.trim() || !env.R2_SECRET_ACCESS_KEY?.trim()) {
+  if (!env.R2_ACCESS_KEY_ID?.trim() || !env.R2_SECRET_ACCESS_KEY?.trim()) {
     errors.push('Thiếu thông tin ký URL riêng tư cho kho R2 bài thực hành.')
+  }
+  return errors
+}
+
+export function productionReadinessErrorsForWorker(
+  vars: Readonly<Record<string, string | undefined>>,
+  secretNames: ReadonlySet<string>,
+  status: ProductionReleaseStatus,
+): string[] {
+  const errors = releaseConfigErrors(vars, status)
+  for (const name of ['AUTH_SECRET', 'TURSO_URL', 'TURSO_AUTH_TOKEN', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY']) {
+    if (!secretNames.has(name)) errors.push(`Worker production thiếu secret ${name}.`)
+  }
+  return errors
+}
+
+function releaseConfigErrors(
+  env: Readonly<Record<string, string | undefined>>,
+  status: ProductionReleaseStatus,
+): string[] {
+  const errors: string[] = []
+  if (env.NEXT_PUBLIC_APP_MODE !== 'production') {
+    errors.push('NEXT_PUBLIC_APP_MODE phải là production.')
+  }
+  if (!env.R2_ACCOUNT_ID?.trim()) {
+    errors.push('Thiếu R2_ACCOUNT_ID cho kho R2 bài thực hành.')
   }
   if (!env.PRACTICAL_MEDIA_BUCKET_NAME?.trim()) {
     errors.push('Thiếu tên bucket R2 riêng tư cho bài thực hành.')

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CORE_LESSON_KEYS } from '../../src/modules/curriculum/domain/lesson'
-import { productionReadinessErrors, type ProductionReleaseStatus } from './production-readiness'
+import { productionReadinessErrors, productionReadinessErrorsForWorker, type ProductionReleaseStatus } from './production-readiness'
 
 function approvedStatus(): ProductionReleaseStatus {
   return {
@@ -45,5 +45,20 @@ describe('production release gate', () => {
     expect(errors.some((error) => error.includes('database production'))).toBe(true)
     expect(errors.some((error) => error.includes('sao lưu'))).toBe(true)
     expect(errors.some((error) => error.includes('Bài cube'))).toBe(true)
+  })
+
+  it('accepts configured Worker secrets without requiring their values locally', () => {
+    const vars = {
+      NEXT_PUBLIC_APP_MODE: 'production',
+      R2_ACCOUNT_ID: 'account-id',
+      PRACTICAL_MEDIA_BUCKET_NAME: 'mai-practical-private',
+      ENABLE_LEGACY_TOOLS: 'false',
+    }
+    const secrets = new Set(['AUTH_SECRET', 'TURSO_URL', 'TURSO_AUTH_TOKEN', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'])
+    expect(productionReadinessErrorsForWorker(vars, secrets, approvedStatus())).toEqual([])
+    secrets.delete('TURSO_AUTH_TOKEN')
+    expect(productionReadinessErrorsForWorker(vars, secrets, approvedStatus())).toContain(
+      'Worker production thiếu secret TURSO_AUTH_TOKEN.',
+    )
   })
 })

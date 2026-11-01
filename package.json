@@ -12,7 +12,7 @@
     "build": "next build",
     "start": "next start",
     "cf:build:preview": "NEXT_PUBLIC_APP_MODE=preview opennextjs-cloudflare build --config wrangler.jsonc",
-    "cf:build:production": "pnpm production:ready && tsx scripts/build-cloudflare-production.ts",
+    "cf:build:production": "pnpm production:ready:cloudflare && tsx scripts/build-cloudflare-production.ts",
     "cf:preview": "pnpm cf:build:preview && opennextjs-cloudflare preview --config wrangler.jsonc",
     "deploy:preview": "pnpm cf:build:preview && opennextjs-cloudflare deploy --config wrangler.jsonc",
     "deploy:production": "pnpm cf:build:production && opennextjs-cloudflare deploy --config wrangler.production.jsonc",
@@ -57,6 +57,7 @@
     "db:setup": "pnpm db:migrate && pnpm db:seed && pnpm db:seed-showcase",
     "config:check": "tsx --env-file=.env.local scripts/check-env.ts",
     "production:ready": "tsx scripts/check-production-ready.ts",
+    "production:ready:cloudflare": "tsx scripts/check-cloudflare-production-ready.ts",
     "setup": "pnpm config:check && pnpm db:setup",
     "check": "pnpm typecheck && pnpm test && pnpm build"
   },

@@ -22,3 +22,9 @@ Chủ sở hữu gửi ảnh sửa `cube-005`: phương án A đổi thành “H
 Chủ sở hữu xác nhận `square_pyramid-014` dùng đúng ba hình A, B, C và đáp án C như file Word. Ảnh phục vụ bài luyện ghép từ ba hình Word, không thêm phương án D. Cả hai câu được duyệt với mã ổn định cũ, nâng danh sách lên **469/469 câu Word published**. Các đoạn phía trên ghi lại trạng thái trước lần xác nhận này.
 
 Đã seed database local và kiểm tra hai bản ghi: `cube-005` có bốn phương án, đáp án A mới; `square_pyramid-014` có đúng ba phương án, đáp án C. TypeScript, 463/463 test và Next.js build đạt. Production tiếp tục chờ cấu hình Turso/R2 và cổng phát hành đạt trước khi seed hoặc deploy.
+
+## Phát hành production 02/11/2026
+
+Đã xuất snapshot Turso trước khi seed tại `.local-data/release-2026-11-02/mai-geometry-production-before-teacher-docx.db` (`PRAGMA integrity_check = ok`). Sau seed, Turso production có đúng **469 câu Word `published` với 469 ID khác nhau**; tổng bảng `exercise_bank` là 2.269 câu. `teacher-20261028-cube-005` có bốn phương án và đáp án A; `teacher-20261028-square_pyramid-014` có ba phương án và đáp án C.
+
+Worker production version `fbaff9c7-501e-4b41-9baa-70430faaf39e` đã deploy. Cổng phát hành kiểm tra cấu hình công khai và sự hiện diện của các secret runtime trực tiếp trên Cloudflare, vì giá trị secret không thể đọc lại từ Wrangler. TypeScript, 464/464 test và OpenNext build đạt. Trên `https://hinhhoc3d.pages.dev`, `BUILD_ID` khớp bản build, trang chủ và `/api/auth/me` trả `200`, API học sinh chưa đăng nhập trả `401`, hai ảnh của `cube-005` và `square_pyramid-014` trả `200 image/png`.
