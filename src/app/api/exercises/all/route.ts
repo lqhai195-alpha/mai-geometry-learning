@@ -8,9 +8,25 @@ import { TEACHER_DOCX_APPROVED_QUESTIONS } from '@/modules/assessment/domain/tea
 import { TEACHER_DOCX_REVIEWED_SOURCE } from '@/modules/assessment/domain/teacherDocxReviewedCorrections'
 
 const manualReviewNotes: Record<string, string> = {
+  'teacher-20261028-square_pyramid-001': 'Dòng phân loại gốc ghi nhầm chóp tam giác đều; câu hỏi và tên bộ đề đều là chóp tứ giác đều.',
+  'teacher-20261028-square_pyramid-013': 'Dòng phân loại gốc ghi dạng diện tích xung quanh, nhưng câu hỏi nhận diện hình và nằm trong mục yếu tố cơ bản. Kho đề giữ nhãn theo dòng phân loại của câu.',
   'teacher-20261028-cube-005': 'Phương án A được chủ sở hữu cập nhật bằng ảnh hiệu đính; nội dung mới khác file Word trước đó.',
   'teacher-20261028-square_pyramid-014': 'Giữ nguyên ba hình lựa chọn A, B, C và đáp án C theo file Word gốc.',
 }
+
+const reviewedById = new Map(TEACHER_DOCX_REVIEWED_SOURCE.questions.map((question) => [question.id, question]))
+const sourceById = new Map(teacherDocxBank.questions.map((question) => [question.id, question]))
+const taxonomyCounts = new Map<string, { shapeKey: string; level: string; category: string; count: number }>()
+for (const question of teacherDocxBank.questions) {
+  const reviewed = reviewedById.get(question.id)
+  const level = reviewed?.level ?? question.level
+  const category = reviewed?.categoryCode ?? question.categoryCode
+  const key = `${question.shapeKey}:${level}:${category}`
+  const facet = taxonomyCounts.get(key)
+  if (facet) facet.count += 1
+  else taxonomyCounts.set(key, { shapeKey: question.shapeKey, level, category, count: 1 })
+}
+const taxonomy = [...taxonomyCounts.values()]
 
 export const runtime = 'nodejs'
 
@@ -32,29 +48,28 @@ export async function GET(request: Request) {
   const questionType = searchParams.get('questionType') ?? 'all'
   const practiceTopic = searchParams.get('practiceTopic') ?? 'all'
   const visualType = searchParams.get('visualType') ?? 'all'
+  const sourceLevel = searchParams.get('sourceLevel') ?? 'all'
+  const sourceCategory = searchParams.get('sourceCategory') ?? 'all'
   const query = (searchParams.get('q') ?? '').trim().toLocaleLowerCase('vi').slice(0, 120)
   if (filter === 'docx') {
     const approved = new Map(TEACHER_DOCX_APPROVED_QUESTIONS.map((question) => [question.id, question]))
-    const reviewed = new Map(TEACHER_DOCX_REVIEWED_SOURCE.questions.map((question) => [question.id, question]))
-    const level = searchParams.get('sourceLevel') ?? 'all'
-    const category = searchParams.get('sourceCategory') ?? 'all'
     const reviewStatus = searchParams.get('reviewStatus') ?? 'all'
-    const sourceCategory = (question: (typeof teacherDocxBank.questions)[number]) =>
-      approved.get(question.id)?.answerSpec?.teacherCategory ?? reviewed.get(question.id)?.categoryCode ?? question.categoryCode
+    const sourceCategoryFor = (question: (typeof teacherDocxBank.questions)[number]) =>
+      reviewedById.get(question.id)?.categoryCode ?? question.categoryCode
     const matches = teacherDocxBank.questions.filter((question) => {
-      const latest = reviewed.get(question.id)
+      const latest = reviewedById.get(question.id)
       const published = approved.get(question.id)
       return (shape === 'all' || question.shapeKey === shape)
-        && (level === 'all' || (latest?.level ?? question.level) === level)
-        && (category === 'all' || sourceCategory(question) === category)
+        && (sourceLevel === 'all' || (latest?.level ?? question.level) === sourceLevel)
+        && (sourceCategory === 'all' || sourceCategoryFor(question) === sourceCategory)
         && (reviewStatus === 'all' || (reviewStatus === 'published') === Boolean(published))
         && (!query || `${published?.prompt ?? question.prompt} ${latest?.classificationLine ?? question.classificationLine} ${latest?.sourceFile ?? question.sourceFile} ${question.sourceItemNo}`.toLocaleLowerCase('vi').includes(query))
     })
     const teacherDocx = matches.slice((page - 1) * pageSize, page * pageSize).map((question) => {
       const published = approved.get(question.id)
-      const latest = reviewed.get(question.id)
+      const latest = reviewedById.get(question.id)
       const sourceMedia = latest?.sourceMedia ?? question.sourceMedia
-      const effectiveCategory = sourceCategory(question)
+      const effectiveCategory = sourceCategoryFor(question)
       return {
         id: question.id,
         shapeKey: question.shapeKey,
@@ -64,6 +79,7 @@ export async function GET(request: Request) {
         sourceItemNo: question.sourceItemNo,
         sourceLevel: latest?.level ?? question.level,
         sourceCategory: effectiveCategory,
+        sourceCategoryRaw: question.categoryRaw,
         classificationLine: latest?.classificationLine ?? question.classificationLine,
         reviewIssues: latest ? [] : question.reviewIssues,
         manualReviewNote: manualReviewNotes[question.id] ?? null,
@@ -86,6 +102,7 @@ export async function GET(request: Request) {
     })
     return NextResponse.json({
       exerciseBank: [], teacherExercises: [], teacherDocx,
+      taxonomy,
       reviewSummary: { total: teacherDocxBank.questions.length, published: approved.size, needsReview: teacherDocxBank.questions.length - approved.size },
       pagination: { page, pageSize, total: matches.length },
     })
@@ -105,6 +122,8 @@ export async function GET(request: Request) {
       if (difficulty !== 'all') bankConditions.push(eq(exerciseBank.difficulty, difficulty))
       if (questionType !== 'all') bankConditions.push(eq(exerciseBank.questionType, questionType))
       if (practiceTopic !== 'all') bankConditions.push(sql`json_extract(${exerciseBank.answerSpec}, '$.practiceTopicCode') = ${practiceTopic}`)
+      if (sourceLevel !== 'all') bankConditions.push(sql`json_extract(${exerciseBank.answerSpec}, '$.teacherLevel') = ${sourceLevel}`)
+      if (sourceCategory !== 'all') bankConditions.push(sql`json_extract(${exerciseBank.answerSpec}, '$.teacherCategory') = ${sourceCategory}`)
       if (visualType !== 'all') bankConditions.push(sql`json_extract(${exerciseBank.assetSpec}, '$.visualType') = ${visualType}`)
       if (query) bankConditions.push(sql`(lower(${exerciseBank.prompt}) like ${`%${query}%`} or lower(coalesce(${exerciseBank.explanation}, '')) like ${`%${query}%`} or lower(coalesce(${exerciseBank.subtopicCode}, '')) like ${`%${query}%`})`)
       const where = and(...bankConditions)
@@ -155,6 +174,11 @@ export async function GET(request: Request) {
         cognitiveLevel: answerSpec?.cognitiveLevel ?? null,
         sourceLevel: answerSpec?.teacherLevel ?? null,
         sourceCategory: answerSpec?.teacherCategory ?? null,
+        sourceCategoryRaw: ex.sourceKind === 'teacher_docx' ? sourceById.get(ex.id)?.categoryRaw ?? null : null,
+        classificationLine: ex.sourceKind === 'teacher_docx'
+          ? reviewedById.get(ex.id)?.classificationLine ?? sourceById.get(ex.id)?.classificationLine
+          : null,
+        manualReviewNote: ex.sourceKind === 'teacher_docx' ? manualReviewNotes[ex.id] ?? null : null,
         visualType: assetSpec?.visualType ?? (assetSpec ? 'photo' : 'text'),
       }
       })
@@ -192,12 +216,14 @@ export async function GET(request: Request) {
         && (difficulty === 'all' || difficulty === 'medium')
         && (questionType === 'all' || exercise.questionType === questionType)
         && practiceTopic === 'all'
+        && sourceLevel === 'all'
+        && sourceCategory === 'all'
         && visualType === 'all'
         && (!query || `${exercise.prompt} ${exercise.title ?? ''}`.toLocaleLowerCase('vi').includes(query))
       ))
     }
 
-    return NextResponse.json({ ...results, pagination: { page, pageSize, total: results.exerciseBankTotal ?? results.teacherExercises.length } })
+    return NextResponse.json({ ...results, taxonomy, pagination: { page, pageSize, total: results.exerciseBankTotal ?? results.teacherExercises.length } })
   } catch (error) {
     console.error('Failed to fetch exercises:', error)
     return NextResponse.json({ error: 'Không thể tải bài tập.' }, { status: 500 })

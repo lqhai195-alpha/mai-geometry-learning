@@ -5,6 +5,7 @@ import {
   selectPublishedStandardAssessment,
 } from './questionBankRepository'
 import { TEACHER_DOCX_APPROVED_QUESTIONS } from '../domain/teacherDocxApprovedBank'
+import teacherDocxSource from '../../../../data/teacher-docx-bank-2026-10-28.json'
 import { gradeAssessment } from '../domain/grading'
 import { toPublicQuestion } from '../domain/publicQuestion'
 
@@ -37,7 +38,15 @@ describe('published question selection', () => {
     expect(originalThreeChoices?.correctOptionId).toBe('option-3')
     expect(toPublicQuestion(originalThreeChoices!).options).toEqual(['Hình A', 'Hình B', 'Hình C'])
     expect(gradeAssessment([originalThreeChoices!], { [originalThreeChoices!.id]: 'Hình C' }).score).toBe(1)
-    expect(questions.find((question) => question.id === 'teacher-20261028-square_pyramid-013')?.answerSpec?.teacherCategory).toBe('elements')
+    const sourceById = new Map(teacherDocxSource.questions.map((question) => [question.id, question]))
+    for (const question of questions) {
+      const original = sourceById.get(question.id)
+      expect(question.answerSpec?.teacherLevel).toBe(original?.level)
+      expect(question.answerSpec?.teacherCategory).toBe(original?.categoryCode)
+    }
+    const pyramidRecognition = questions.find((question) => question.id === 'teacher-20261028-square_pyramid-013')
+    expect(pyramidRecognition?.answerSpec?.teacherCategory).toBe('surface_area')
+    expect(pyramidRecognition?.topic).toBe('recognition')
     expect(questions.every((question) => question.status === 'published')).toBe(true)
     expect(questions.every((question) => ['elements', 'surface_area', 'volume'].includes(String(question.answerSpec?.teacherCategory)))).toBe(true)
   })

@@ -1014,6 +1014,7 @@ const newlyApprovedQuestions: CanonicalQuestion[] = Object.entries(TEACHER_DOCX_
   }
   const answer = correction.options['ABCD'.indexOf(correction.answerLetter)]!
   const categoryCode = correction.categoryCode ?? item.categoryCode
+  const semanticCategoryCode = correction.semanticCategoryCode ?? categoryCode
   const difficulty = item.level === 'nhận biết' ? 'easy' : item.level === 'thông hiểu' ? 'medium' : 'hard'
   const cognitiveLevel = item.level === 'nhận biết' ? 'remember' : item.level === 'thông hiểu' ? 'understand' : 'apply'
   const practiceTopicCode = correction.practiceTopicCode ?? (categoryCode === 'elements' ? 'fundamentals' : 'direct_calculation')
@@ -1025,12 +1026,12 @@ const newlyApprovedQuestions: CanonicalQuestion[] = Object.entries(TEACHER_DOCX_
     id, shapeKey: item.shapeKey as CanonicalQuestion['shapeKey'], canonicalKey: id, variantFamilyId: id,
     gradeLevel: ['triangular_pyramid', 'square_pyramid'].includes(item.shapeKey) ? 8
       : ['cylinder', 'cone', 'sphere'].includes(item.shapeKey) ? 9 : 7,
-    type: 'choice', topic: categoryCode === 'elements' ? 'recognition' : 'formulas',
+    type: 'choice', topic: semanticCategoryCode === 'elements' ? 'recognition' : 'formulas',
     prompt: correction.prompt, options: correction.options, answer,
     correctOptionId: `option-${'ABCD'.indexOf(correction.answerLetter) + 1}`,
     explanation: correction.explanation, difficulty,
-    skill: categoryCode === 'elements' ? 'recognition' : 'calculation',
-    skillCode: categoryCode === 'elements' ? 'recognition' : 'calculation',
+    skill: semanticCategoryCode === 'elements' ? 'recognition' : 'calculation',
+    skillCode: semanticCategoryCode === 'elements' ? 'recognition' : 'calculation',
     subtopicCode: categoryCode, practiceTopicCode, cognitiveLevel,
     visualType: assetSpec ? 'photo' : 'text', assetSpec,
     answerSpec: {

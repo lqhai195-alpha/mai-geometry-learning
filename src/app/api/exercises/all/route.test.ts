@@ -80,14 +80,17 @@ describe('teacher DOCX intake', () => {
     expect(original?.answer).toBe('Hình C')
   })
 
-  it('shows the revised question and its corrected taxonomy in the Word library', async () => {
+  it('keeps the red source classification and flags the inconsistent pyramid question', async () => {
     auth.role = 'teacher'
-    const response = await GET(new Request('http://test/api/exercises/all?filter=docx&shape=square_pyramid&sourceCategory=elements&q=ch%C3%B3p%20t%E1%BB%A9%20gi%C3%A1c%20%C4%91%E1%BB%81u'))
-    const payload = await response.json() as { teacherDocx: Array<{ id: string; sourceCategory: string; sourceFile: string; prompt: string; assetSpec: { src: string } | null }> }
+    const response = await GET(new Request('http://test/api/exercises/all?filter=docx&shape=square_pyramid&sourceLevel=th%C3%B4ng%20hi%E1%BB%83u&sourceCategory=surface_area&q=ch%C3%B3p%20t%E1%BB%A9%20gi%C3%A1c%20%C4%91%E1%BB%81u'))
+    const payload = await response.json() as { teacherDocx: Array<{ id: string; sourceCategory: string; sourceFile: string; prompt: string; manualReviewNote: string; assetSpec: { src: string } | null }>; taxonomy: Array<{ shapeKey: string; level: string; category: string; count: number }> }
     const revised = payload.teacherDocx.find((question) => question.id === 'teacher-20261028-square_pyramid-013')
-    expect(revised?.sourceCategory).toBe('elements')
+    expect(revised?.sourceCategory).toBe('surface_area')
     expect(revised?.sourceFile).toContain('35 câu đã kiểm tra lại.docx')
     expect(revised?.assetSpec?.src).toContain('pyramid-four-choices-reviewed.png')
+    expect(revised?.manualReviewNote).toContain('Dòng phân loại gốc')
+    expect(payload.taxonomy.find((item) => item.shapeKey === 'square_pyramid'
+      && item.level === 'thông hiểu' && item.category === 'surface_area')?.count).toBe(11)
   })
 
   it('does not expose the review queue to students', async () => {

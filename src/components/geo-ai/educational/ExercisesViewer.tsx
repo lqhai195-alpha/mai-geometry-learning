@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { LearningUser } from '@/components/geo-ai/auth/AuthRolePanel'
 import { MathPrompt, MathSpan } from './MathPrompt'
 import { QuestionAssetFigure } from '@/components/assessment/QuestionAssetFigure'
+import { teacherCategoryLabel, teacherSourceCategoryLabel, TEACHER_LEVEL_LABELS } from '@/modules/assessment/domain/teacherDocxTaxonomy'
 
 type Exercise = {
   id: string
@@ -32,6 +33,7 @@ type Exercise = {
   source: 'exercise_bank' | 'teacher_exercises' | 'teacher_docx'
   sourceLevel?: string
   sourceCategory?: string
+  sourceCategoryRaw?: string | null
   classificationLine?: string
   reviewIssues?: string[]
   manualReviewNote?: string | null
@@ -47,6 +49,7 @@ type ExercisesData = {
   teacherDocx?: Exercise[]
   reviewSummary?: { total: number; published: number; needsReview: number }
   pagination?: { page: number; pageSize: number; total: number }
+  taxonomy?: Array<{ shapeKey: string; level: string; category: string; count: number }>
 }
 
 const TOPIC_LABELS: Record<string, string> = {
@@ -90,8 +93,8 @@ const PRACTICE_TOPIC_LABELS: Record<string, string> = {
 }
 
 const VISUAL_TYPE_LABELS: Record<string, string> = { text: 'Không hình', svg: 'SVG hình học', photo: 'Ảnh / hình vẽ', mixed: 'Nhiều hình' }
-const SOURCE_LEVEL_LABELS: Record<string, string> = { 'nhận biết': 'Nhận biết', 'thông hiểu': 'Thông hiểu', 'vận dụng': 'Vận dụng' }
-const SOURCE_CATEGORY_LABELS: Record<string, string> = { elements: 'Yếu tố cơ bản', surface_area: 'Diện tích', volume: 'Thể tích' }
+const CATEGORY_ORDER = ['elements', 'surface_area', 'volume']
+const LEVEL_ORDER = ['nhận biết', 'thông hiểu', 'vận dụng']
 const REVIEW_ISSUE_LABELS: Record<string, string> = {
   source_media_requires_imagegen_and_visual_review: 'Có hình hoặc công thức nhúng: cần dựng lại và soát hình',
   options_incomplete_or_unreadable: 'Phương án đọc từ Word chưa đủ',
@@ -154,9 +157,13 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
   }, [user, filter, page, shapeFilter, difficultyFilter, typeFilter, practiceTopicFilter, visualTypeFilter, sourceLevelFilter, sourceCategoryFilter, reviewStatusFilter, search])
 
   const filteredData = useMemo<ExercisesData | null>(() => data, [data])
+  const availableLevels = LEVEL_ORDER.filter((level) => data?.taxonomy?.some((item) =>
+    item.shapeKey === shapeFilter && item.level === level))
+  const availableCategories = CATEGORY_ORDER.filter((category) => data?.taxonomy?.some((item) =>
+    item.shapeKey === shapeFilter && item.level === sourceLevelFilter && item.category === category))
   const totalPages = Math.max(1, Math.ceil((data?.pagination?.total ?? 0) / (data?.pagination?.pageSize ?? 60)))
   const activeAdvancedFilters = (filter === 'docx'
-    ? [sourceLevelFilter, sourceCategoryFilter, reviewStatusFilter]
+    ? [reviewStatusFilter]
     : [practiceTopicFilter, difficultyFilter, typeFilter, visualTypeFilter]).filter((value) => value !== 'all').length
   function changeFilter(action: () => void) { setPage(1); setLoading(true); action() }
   function clearFilters() {
@@ -230,7 +237,13 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
           ].map((option) => (
             <button
               key={option.value}
-              onClick={() => changeFilter(() => setFilter(option.value))}
+              onClick={() => changeFilter(() => {
+                setFilter(option.value)
+                if (option.value === 'teacher') {
+                  setSourceLevelFilter('all')
+                  setSourceCategoryFilter('all')
+                }
+              })}
               className={filter === option.value ? 'is-active' : ''}
               aria-pressed={filter === option.value}
             >
@@ -240,8 +253,19 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
       </nav>
 
       <section className="exercise-library-refine" aria-label="Bộ lọc chi tiết">
-        <label><span>Tìm câu hỏi</span><input value={search} onChange={(event) => changeFilter(() => setSearch(event.target.value))} placeholder="Nhập nội dung, kỹ năng..." /></label>
-        <label><span>Hình khối</span><select value={shapeFilter} onChange={(event) => changeFilter(() => setShapeFilter(event.target.value))}><option value="all">Tất cả hình khối</option>{Object.entries(SHAPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <label><span>Hình khối</span><select value={shapeFilter} onChange={(event) => changeFilter(() => {
+          setShapeFilter(event.target.value)
+          setSourceLevelFilter('all')
+          setSourceCategoryFilter('all')
+        })}><option value="all">Tất cả hình khối</option>{Object.entries(SHAPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        {filter !== 'teacher' && <>
+          <label><span>Loại</span><select value={sourceLevelFilter} disabled={shapeFilter === 'all'} onChange={(event) => changeFilter(() => {
+            setSourceLevelFilter(event.target.value)
+            setSourceCategoryFilter('all')
+          })}><option value="all">{shapeFilter === 'all' ? 'Chọn hình khối trước' : 'Tất cả loại'}</option>{availableLevels.map((level) => <option key={level} value={level}>{TEACHER_LEVEL_LABELS[level]}</option>)}</select></label>
+          <label><span>Dạng</span><select value={sourceCategoryFilter} disabled={sourceLevelFilter === 'all'} onChange={(event) => changeFilter(() => setSourceCategoryFilter(event.target.value))}><option value="all">{sourceLevelFilter === 'all' ? 'Chọn loại trước' : 'Tất cả dạng'}</option>{availableCategories.map((category) => <option key={category} value={category}>{teacherCategoryLabel(shapeFilter, category)}</option>)}</select></label>
+        </>}
+        <label><span>Tìm câu hỏi</span><input value={search} onChange={(event) => changeFilter(() => setSearch(event.target.value))} placeholder="Nhập nội dung câu hỏi..." /></label>
         <button type="button" className="exercise-library-advanced-trigger" aria-expanded={showAdvancedFilters} aria-controls="exercise-library-advanced" onClick={() => setShowAdvancedFilters((open) => !open)}>
           Bộ lọc nâng cao{activeAdvancedFilters > 0 ? ` (${activeAdvancedFilters})` : ''}
           <span aria-hidden="true">{showAdvancedFilters ? '−' : '+'}</span>
@@ -249,8 +273,6 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
         <div id="exercise-library-advanced" className={`exercise-library-advanced${showAdvancedFilters ? ' is-open' : ''}`}>
           {filter === 'docx' && <>
             <label><span>Trạng thái duyệt</span><select value={reviewStatusFilter} onChange={(event) => changeFilter(() => setReviewStatusFilter(event.target.value))}><option value="all">Tất cả trạng thái</option><option value="published">Đã duyệt</option><option value="needs_review">Chờ soát</option></select></label>
-            <label><span>Loại câu theo file</span><select value={sourceLevelFilter} onChange={(event) => changeFilter(() => setSourceLevelFilter(event.target.value))}><option value="all">Tất cả loại</option>{Object.entries(SOURCE_LEVEL_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-            <label><span>Dạng câu theo file</span><select value={sourceCategoryFilter} onChange={(event) => changeFilter(() => setSourceCategoryFilter(event.target.value))}><option value="all">Tất cả dạng</option>{Object.entries(SOURCE_CATEGORY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           </>}
           {filter !== 'docx' && <>
           <label><span>Nhóm kiến thức</span><select value={practiceTopicFilter} onChange={(event) => changeFilter(() => setPracticeTopicFilter(event.target.value))}><option value="all">Tất cả nhóm</option>{Object.entries(PRACTICE_TOPIC_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
@@ -259,7 +281,7 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
           <label><span>Minh họa</span><select value={visualTypeFilter} onChange={(event) => changeFilter(() => setVisualTypeFilter(event.target.value))}><option value="all">Tất cả kiểu</option>{Object.entries(VISUAL_TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           </>}
         </div>
-        {(search || shapeFilter !== 'all' || activeAdvancedFilters > 0) && <button type="button" className="exercise-library-clear-filters" onClick={clearFilters}>Xóa bộ lọc</button>}
+        {(search || shapeFilter !== 'all' || sourceLevelFilter !== 'all' || sourceCategoryFilter !== 'all' || activeAdvancedFilters > 0) && <button type="button" className="exercise-library-clear-filters" onClick={clearFilters}>Xóa bộ lọc</button>}
       </section>
 
       <div className="exercise-library-content">
@@ -317,8 +339,8 @@ export function ExercisesViewer({ user, embedded = false }: { user: LearningUser
 
             {filter === 'docx' && <section>
               <h2>Đề Word <span>{filteredData.pagination?.total ?? filteredData.teacherDocx?.length}</span></h2>
-              {filteredData.reviewSummary && <div className="exercise-library-review-summary" aria-label="Tình trạng đề Word"><span><strong>{filteredData.reviewSummary.total}</strong> câu từ 9 bộ đề</span><span><strong>{filteredData.reviewSummary.published}</strong> đã phát hành</span><span><strong>{filteredData.reviewSummary.needsReview}</strong> cần hoàn thiện dữ liệu</span></div>}
-              <p className="exercise-library-review-note">Bộ đề đã được chủ sở hữu duyệt. Câu thiếu hình, công thức hoặc phương án chỉ vào bài luyện sau khi phục hồi đầy đủ.</p>
+              {filteredData.reviewSummary && <div className="exercise-library-review-summary" aria-label="Tình trạng đề Word"><span><strong>{filteredData.reviewSummary.total}</strong> câu từ 9 bộ đề</span><span><strong>{filteredData.reviewSummary.published}</strong> đã phát hành</span>{filteredData.reviewSummary.needsReview > 0 && <span><strong>{filteredData.reviewSummary.needsReview}</strong> cần hoàn thiện dữ liệu</span>}</div>}
+              {Boolean(filteredData.reviewSummary?.needsReview) && <p className="exercise-library-review-note">Câu thiếu hình, công thức hoặc phương án chỉ vào bài luyện sau khi phục hồi đầy đủ.</p>}
               <div className="exercise-library-list">{filteredData.teacherDocx?.map((exercise) => <ExerciseCard key={exercise.id} exercise={exercise} expanded={expandedId === exercise.id} onToggle={() => setExpandedId(expandedId === exercise.id ? null : exercise.id)} canDelete={false} deleting={false} onDelete={() => undefined} />)}</div>
             </section>}
 
@@ -348,6 +370,7 @@ function ExerciseCard({
   deleting: boolean
   onDelete: () => void
 }) {
+  const isWordQuestion = exercise.source === 'teacher_docx' || exercise.sourceKind === 'teacher_docx'
   return (
     <article className={`exercise-library-card ${expanded ? 'is-expanded' : ''}`}>
       {exercise.isAiGenerated && (
@@ -367,17 +390,11 @@ function ExerciseCard({
         <div>
           <p>{exercise.prompt}</p>
           <div className="exercise-library-meta">
-              <span>{SHAPE_LABELS[exercise.shapeKey] || exercise.shapeKey}</span>
-              {exercise.source === 'teacher_docx' && <span className={`exercise-library-review-status ${exercise.status === 'published' ? 'is-approved' : 'is-pending'}`}>{exercise.status === 'published' ? 'Đã phát hành' : 'Cần hoàn thiện'}</span>}
-              {exercise.sourceLevel && <span>Loại: {SOURCE_LEVEL_LABELS[exercise.sourceLevel] || exercise.sourceLevel}</span>}
-              {exercise.sourceCategory && <span>Dạng: {SOURCE_CATEGORY_LABELS[exercise.sourceCategory] || exercise.sourceCategory}</span>}
-              <span>{TOPIC_LABELS[exercise.topic] || exercise.topic}</span>
-              {exercise.practiceTopicCode && <span>{PRACTICE_TOPIC_LABELS[exercise.practiceTopicCode] || exercise.practiceTopicCode}</span>}
-              {exercise.visualType && <span>{VISUAL_TYPE_LABELS[exercise.visualType] || exercise.visualType}</span>}
-              <span>{QUESTION_TYPE_LABELS[exercise.questionType] || exercise.questionType}</span>
-              {exercise.difficulty && (
-                <span>{DIFFICULTY_LABELS[exercise.difficulty] || exercise.difficulty}</span>
-              )}
+              <span>Hình khối: {SHAPE_LABELS[exercise.shapeKey] || exercise.shapeKey}</span>
+              {exercise.sourceLevel && <span>Loại: {TEACHER_LEVEL_LABELS[exercise.sourceLevel] || exercise.sourceLevel}</span>}
+              {exercise.sourceCategory && <span>Dạng: {teacherSourceCategoryLabel(exercise.shapeKey, exercise.sourceCategory, exercise.sourceCategoryRaw, exercise.id)}</span>}
+              {exercise.source === 'exercise_bank' && !exercise.sourceLevel && <span>Chưa có nhãn loại/dạng theo đề Word</span>}
+              {isWordQuestion && <span className={`exercise-library-review-status ${exercise.status === 'published' ? 'is-approved' : 'is-pending'}`}>{exercise.status === 'published' ? 'Đã phát hành' : 'Cần hoàn thiện'}</span>}
           </div>
         </div>
         <i aria-hidden="true">{expanded ? '−' : '+'}</i>
@@ -414,7 +431,15 @@ function ExerciseCard({
             <section><h3>Giải thích</h3><MathPrompt text={exercise.explanation} /></section>
           )}
 
-          {exercise.source === 'teacher_docx' && <section><h3>Đối chiếu nguồn</h3><p>{exercise.classificationLine}</p><p>{exercise.status === 'published' ? 'Đã đối chiếu nội dung, đáp án và hình (nếu có).' : exercise.sourceMediaCount ? `${exercise.sourceMediaCount} hình/đối tượng ảnh trong file gốc chưa được dựng lại hoặc duyệt.` : 'Không phát hiện ảnh nhúng trong câu.'}</p>{exercise.manualReviewNote && <p role="alert">{exercise.manualReviewNote}</p>}{exercise.sourceMedia?.map((media, index) => media.url ? <figure key={index} className="exercise-library-source-media"><img src={media.url} alt={`Ảnh gốc ${index + 1} của câu ${exercise.sourceItemNo ?? exercise.id}`} loading="lazy" /><figcaption>Ảnh gốc {index + 1} trong file Word</figcaption></figure> : <p key={index}>Đối tượng ảnh {index + 1} là WMF, cần mở file Word để đối chiếu.</p>)}{exercise.status !== 'published' && (exercise.reviewIssues?.length ? <ul>{exercise.reviewIssues.map((issue) => <li key={issue}>{REVIEW_ISSUE_LABELS[issue] || issue}</li>)}</ul> : <p>Văn bản được trích xuất đầy đủ; vẫn cần kiểm tra nội dung và đáp án trước khi phát hành.</p>)}</section>}
+          {isWordQuestion && <section><h3>Đối chiếu nguồn</h3><p>{exercise.classificationLine}</p>{exercise.source === 'teacher_docx' && <><p>{exercise.status === 'published' ? 'Đã đối chiếu nội dung, đáp án và hình (nếu có).' : exercise.sourceMediaCount ? `${exercise.sourceMediaCount} hình/đối tượng ảnh trong file gốc chưa được dựng lại hoặc duyệt.` : 'Không phát hiện ảnh nhúng trong câu.'}</p>{exercise.sourceMedia?.map((media, index) => media.url ? <figure key={index} className="exercise-library-source-media"><img src={media.url} alt={`Ảnh gốc ${index + 1} của câu ${exercise.sourceItemNo ?? exercise.id}`} loading="lazy" /><figcaption>Ảnh gốc {index + 1} trong file Word</figcaption></figure> : <p key={index}>Đối tượng ảnh {index + 1} là WMF, cần mở file Word để đối chiếu.</p>)}</>}{exercise.manualReviewNote && <p role="alert">{exercise.manualReviewNote}</p>}{exercise.status !== 'published' && (exercise.reviewIssues?.length ? <ul>{exercise.reviewIssues.map((issue) => <li key={issue}>{REVIEW_ISSUE_LABELS[issue] || issue}</li>)}</ul> : <p>Văn bản được trích xuất đầy đủ; vẫn cần kiểm tra nội dung và đáp án trước khi phát hành.</p>)}</section>}
+
+          <section><h3>Thông tin kỹ thuật</h3><p>{[
+            TOPIC_LABELS[exercise.topic] || exercise.topic,
+            exercise.practiceTopicCode && (PRACTICE_TOPIC_LABELS[exercise.practiceTopicCode] || exercise.practiceTopicCode),
+            exercise.visualType && (VISUAL_TYPE_LABELS[exercise.visualType] || exercise.visualType),
+            QUESTION_TYPE_LABELS[exercise.questionType] || exercise.questionType,
+            exercise.difficulty && (DIFFICULTY_LABELS[exercise.difficulty] || exercise.difficulty),
+          ].filter(Boolean).join(' · ')}</p></section>
 
           <div className="exercise-library-source">
             <span>Mã: {exercise.id}</span>

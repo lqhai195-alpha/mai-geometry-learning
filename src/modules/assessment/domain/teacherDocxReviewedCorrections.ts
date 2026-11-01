@@ -11,6 +11,7 @@ type Correction = {
   asset?: { src: string; alt: string; sha256: string }
   practiceTopicCode?: CanonicalQuestion['practiceTopicCode']
   categoryCode?: 'elements' | 'surface_area' | 'volume'
+  semanticCategoryCode?: 'elements' | 'surface_area' | 'volume'
   ownerCorrectionSha256?: string
 }
 
@@ -231,7 +232,8 @@ const corrections: Record<string, Correction> = {
     answerLetter: 'B',
     explanation: 'Hình B có đáy tứ giác đều và các mặt bên là những tam giác cân bằng nhau.',
     asset: { src: '/images/question-bank/teacher-docx/pyramid-four-choices-reviewed.png', alt: 'Bốn lựa chọn A chóp tam giác đều, B chóp tứ giác, C lăng trụ tam giác, D khối hộp', sha256: 'd85e9a04194d1e0849b632c042fca698bbd1a8eae918b497ee86341afb13c4ee' },
-    categoryCode: 'elements',
+    practiceTopicCode: 'fundamentals',
+    semanticCategoryCode: 'elements',
   },
   'square_pyramid-015': {
     prompt: 'Chụp đèn đá muối có dạng hình chóp tứ giác đều. Mỗi mặt bên là tam giác cân có cạnh đáy 20 cm và đường cao tương ứng 22,4 cm. Diện tích xung quanh của chụp đèn là:',
