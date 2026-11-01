@@ -1007,7 +1007,9 @@ const newlyApprovedQuestions: CanonicalQuestion[] = Object.entries(TEACHER_DOCX_
   const original = source.questions.find((question) => question.id === id)
   if (!item || !original || item.answerLetter !== correction.answerLetter
     || item.sourceSha256 !== TEACHER_DOCX_REVIEWED_SOURCE.sourceSha256
-    || correction.options.length !== 4 || new Set(correction.options).size !== 4) {
+    || correction.options.length !== (shortId === 'square_pyramid-014' ? 3 : 4)
+    || new Set(correction.options).size !== correction.options.length
+    || !correction.options['ABCD'.indexOf(correction.answerLetter)]) {
     throw new Error(`Reviewed correction no longer matches the owner's Word file: ${id}`)
   }
   const answer = correction.options['ABCD'.indexOf(correction.answerLetter)]!
@@ -1034,6 +1036,7 @@ const newlyApprovedQuestions: CanonicalQuestion[] = Object.entries(TEACHER_DOCX_
     answerSpec: {
       practiceTopicCode, cognitiveLevel, teacherLevel: item.level, teacherCategory: categoryCode,
       sourceSha256: item.sourceSha256,
+      ...(correction.ownerCorrectionSha256 ? { ownerCorrectionSha256: correction.ownerCorrectionSha256 } : {}),
       optionDiagnostics: Object.fromEntries(correction.options.map((option, index) => [`option-${index + 1}`, {
         correct: option === answer, feedback: option === answer ? null : 'Hãy đối chiếu dữ kiện và hình vẽ rồi tính lại.',
       }])),

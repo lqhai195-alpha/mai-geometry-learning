@@ -8,8 +8,8 @@ import { TEACHER_DOCX_APPROVED_QUESTIONS } from '@/modules/assessment/domain/tea
 import { TEACHER_DOCX_REVIEWED_SOURCE } from '@/modules/assessment/domain/teacherDocxReviewedCorrections'
 
 const manualReviewNotes: Record<string, string> = {
-  'teacher-20261028-cube-005': 'Cả bốn khẳng định đều đúng với cách gán đỉnh ABCD.MNPQ; câu hỏi yêu cầu chọn mệnh đề sai nên chưa có đáp án duy nhất.',
-  'teacher-20261028-square_pyramid-014': 'Bản Word đã kiểm tra chỉ có ba hình lựa chọn; cần bổ sung hình thứ tư và xác nhận lại đáp án.',
+  'teacher-20261028-cube-005': 'Phương án A được chủ sở hữu cập nhật bằng ảnh hiệu đính; nội dung mới khác file Word trước đó.',
+  'teacher-20261028-square_pyramid-014': 'Giữ nguyên ba hình lựa chọn A, B, C và đáp án C theo file Word gốc.',
 }
 
 export const runtime = 'nodejs'

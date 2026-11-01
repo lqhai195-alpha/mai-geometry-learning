@@ -5,15 +5,29 @@ export const TEACHER_DOCX_REVIEWED_SOURCE = reviewed
 
 type Correction = {
   prompt: string
-  options: [string, string, string, string]
+  options: [string, string, string] | [string, string, string, string]
   answerLetter: 'A' | 'B' | 'C' | 'D'
   explanation: string
   asset?: { src: string; alt: string; sha256: string }
   practiceTopicCode?: CanonicalQuestion['practiceTopicCode']
   categoryCode?: 'elements' | 'surface_area' | 'volume'
+  ownerCorrectionSha256?: string
 }
 
 const corrections: Record<string, Correction> = {
+  'cube-005': {
+    prompt: 'Cho hình lập phương ABCD.MNPQ. Khẳng định nào sau đây sai?',
+    options: [
+      'Hình lập phương có 8 đường chéo AQ; CQ; DM; DB; AN; MB; BP; CN.',
+      'Hình lập phương có hai đáy là ABCD; MNPQ.',
+      'Hình lập phương có 4 mặt bên là AMNB; BCPN; CDQP; AMQD.',
+      'AQ = BP = DM = CN.',
+    ],
+    answerLetter: 'A',
+    explanation: 'Hình lập phương chỉ có 4 đường chéo khối: AP, BQ, CM, DN. Các đoạn liệt kê ở A là đường chéo mặt, nên khẳng định có 8 đường chéo của hình lập phương là sai.',
+    asset: { src: '/images/question-bank/teacher-docx/cube-abcd-mnpq-square-reviewed.png', alt: 'Hình lập phương ABCD.MNPQ với đúng tám nhãn đỉnh như ảnh chủ sở hữu gửi', sha256: '6e8ddd35b91c58236378226c68d577fadb1d688b7b225865c65b828a7530eb75' },
+    ownerCorrectionSha256: '852404c1f72ad0bafcd36fff1f7e6844fea7d14814042f7ec17913a9efa13cb0',
+  },
   'cube-004': {
     prompt: 'Cho hình lập phương ABCD.MNPQ, biết DQ = 4 cm. Khẳng định nào sau đây đúng?',
     options: ['NB = 4 cm', 'CB = 5 cm', 'AB = 6 cm', 'NP = 7 cm'],
@@ -225,6 +239,13 @@ const corrections: Record<string, Correction> = {
     answerLetter: 'C',
     explanation: 'Diện tích bốn mặt bên là 4 × (20 × 22,4)/2 = 896 cm².',
     asset: { src: '/images/question-bank/teacher-docx/square-pyramid-015-reviewed.png', alt: 'Đèn đá muối có chụp dạng hình chóp tứ giác đều', sha256: 'bbf7d4c9ba13cea88e756620805a31831713759790e3869cfa0cd5fe16f0a845' },
+  },
+  'square_pyramid-014': {
+    prompt: 'Những miếng bìa nào dưới đây khi gấp theo đường nét đứt sẽ tạo lập thành hình chóp tứ giác đều?',
+    options: ['Hình A', 'Hình B', 'Hình C'],
+    answerLetter: 'C',
+    explanation: 'Miếng bìa C gấp theo các đường nét đứt để tạo một đáy hình vuông và bốn mặt bên tam giác của hình chóp tứ giác đều.',
+    asset: { src: '/images/question-bank/teacher-docx/square-pyramid-014-reviewed.png', alt: 'Ba hình khai triển A, B, C từ file Word; đáp án C', sha256: '87b62d41c7053e67803502f60936fffce8abdbc43bff2b58710f29ddeaa8417a' },
   },
   'cone-045': {
     prompt: 'Hình nón có bán kính đáy 9 cm và chiều cao bằng 2/3 bán kính đáy. Thể tích hình nón bằng bao nhiêu?',

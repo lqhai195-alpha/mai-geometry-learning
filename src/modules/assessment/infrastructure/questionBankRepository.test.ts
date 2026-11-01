@@ -5,12 +5,14 @@ import {
   selectPublishedStandardAssessment,
 } from './questionBankRepository'
 import { TEACHER_DOCX_APPROVED_QUESTIONS } from '../domain/teacherDocxApprovedBank'
+import { gradeAssessment } from '../domain/grading'
+import { toPublicQuestion } from '../domain/publicQuestion'
 
 describe('published question selection', () => {
   it('keeps reviewed teacher DOCX questions available with exact source taxonomy', async () => {
     const questions = TEACHER_DOCX_APPROVED_QUESTIONS
-    expect(questions).toHaveLength(467)
-    expect(new Set(questions.map((question) => question.id)).size).toBe(467)
+    expect(questions).toHaveLength(469)
+    expect(new Set(questions.map((question) => question.id)).size).toBe(469)
     expect(questions.map((question) => question.id)).toContain('teacher-20261028-cube-001')
     expect(questions.map((question) => question.id)).toContain('teacher-20261028-sphere-001')
     expect(questions.map((question) => question.id)).toContain('teacher-20261028-cone-001')
@@ -25,9 +27,16 @@ describe('published question selection', () => {
     expect(questions.find((question) => question.id === 'teacher-20261028-sphere-014')?.answer).toBe('V = (4)/(3)πR³')
     expect(questions.find((question) => question.id === 'teacher-20261028-rectangular_prism-020')?.answer).toBe('15 m²')
     expect(questions.find((question) => question.id === 'teacher-20261028-rectangular_prism-037')?.answer).toBe('2 400 cm³')
-    expect(questions.filter((question) => question.assetSpec)).toHaveLength(276)
-    expect(questions.some((question) => question.id === 'teacher-20261028-cube-005')).toBe(false)
-    expect(questions.some((question) => question.id === 'teacher-20261028-square_pyramid-014')).toBe(false)
+    expect(questions.filter((question) => question.assetSpec)).toHaveLength(278)
+    const correctedCube = questions.find((question) => question.id === 'teacher-20261028-cube-005')
+    expect(correctedCube?.answer).toContain('8 đường chéo')
+    expect(correctedCube?.answerSpec?.ownerCorrectionSha256).toBe('852404c1f72ad0bafcd36fff1f7e6844fea7d14814042f7ec17913a9efa13cb0')
+    const originalThreeChoices = questions.find((question) => question.id === 'teacher-20261028-square_pyramid-014')
+    expect(originalThreeChoices?.options).toEqual(['Hình A', 'Hình B', 'Hình C'])
+    expect(originalThreeChoices?.answer).toBe('Hình C')
+    expect(originalThreeChoices?.correctOptionId).toBe('option-3')
+    expect(toPublicQuestion(originalThreeChoices!).options).toEqual(['Hình A', 'Hình B', 'Hình C'])
+    expect(gradeAssessment([originalThreeChoices!], { [originalThreeChoices!.id]: 'Hình C' }).score).toBe(1)
     expect(questions.find((question) => question.id === 'teacher-20261028-square_pyramid-013')?.answerSpec?.teacherCategory).toBe('elements')
     expect(questions.every((question) => question.status === 'published')).toBe(true)
     expect(questions.every((question) => ['elements', 'surface_area', 'volume'].includes(String(question.answerSpec?.teacherCategory)))).toBe(true)

@@ -21,7 +21,7 @@ describe('teacher DOCX intake', () => {
     }
     expect(payload.pagination.total).toBe(469)
     expect(payload.teacherDocx).toHaveLength(60)
-    expect(payload.teacherDocx.filter((question) => question.status === 'published')).toHaveLength(59)
+    expect(payload.teacherDocx.filter((question) => question.status === 'published')).toHaveLength(60)
     expect(payload.exerciseBank).toHaveLength(0)
   })
 
@@ -56,16 +56,28 @@ describe('teacher DOCX intake', () => {
     const approved = await approvedResponse.json() as { teacherDocx: Array<{ status: string }>; pagination: { total: number }; reviewSummary: { total: number; published: number; needsReview: number } }
     expect(approved.pagination.total).toBe(55)
     expect(approved.teacherDocx.every((question) => question.status === 'published')).toBe(true)
-    expect(approved.reviewSummary).toEqual({ total: 469, published: 467, needsReview: 2 })
+    expect(approved.reviewSummary).toEqual({ total: 469, published: 469, needsReview: 0 })
 
     const pendingResponse = await GET(new Request('http://test/api/exercises/all?filter=docx&reviewStatus=needs_review'))
     const pending = await pendingResponse.json() as { teacherDocx: Array<{ id: string; status: string; manualReviewNote: string }>; pagination: { total: number } }
-    expect(pending.pagination.total).toBe(2)
+    expect(pending.pagination.total).toBe(0)
     expect(pending.teacherDocx.every((question) => question.status === 'needs_review')).toBe(true)
-    expect(pending.teacherDocx.map((question) => question.id)).toEqual([
-      'teacher-20261028-cube-005', 'teacher-20261028-square_pyramid-014',
-    ])
-    expect(pending.teacherDocx.every((question) => question.manualReviewNote.length > 0)).toBe(true)
+    expect(pending.teacherDocx).toEqual([])
+  })
+
+  it('shows the owner-corrected cube answer and the original three-choice pyramid question', async () => {
+    auth.role = 'teacher'
+    const response = await GET(new Request('http://test/api/exercises/all?filter=docx&reviewStatus=published&pageSize=100'))
+    const payload = await response.json() as { teacherDocx: Array<{ id: string; options: string[]; answer: string; status: string }> }
+    const cube = payload.teacherDocx.find((question) => question.id === 'teacher-20261028-cube-005')
+    expect(cube?.status).toBe('published')
+    expect(cube?.options[0]).toContain('8 đường chéo')
+    expect(cube?.answer).toContain('8 đường chéo')
+    const pyramidResponse = await GET(new Request('http://test/api/exercises/all?filter=docx&shape=square_pyramid&reviewStatus=published&pageSize=100'))
+    const pyramid = await pyramidResponse.json() as typeof payload
+    const original = pyramid.teacherDocx.find((question) => question.id === 'teacher-20261028-square_pyramid-014')
+    expect(original?.options).toEqual(['Hình A', 'Hình B', 'Hình C'])
+    expect(original?.answer).toBe('Hình C')
   })
 
   it('shows the revised question and its corrected taxonomy in the Word library', async () => {
