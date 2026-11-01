@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, exists } from 'drizzle-orm'
 import { isManagementV2WriteEnabled } from '@/core/config/managementV2'
 import { db } from '@/db/client'
 import { adminAuditEvents, learningUsers, studentProfiles, teacherProfiles } from '@/db/schema'
@@ -82,7 +82,7 @@ export async function createManagedStudentAccount(actorId: string, data: CreateM
   }
 }
 
-export async function updateManagedStudentAccount(actorId: string, studentId: string, data: { name: string; username: string }) {
+export async function updateManagedStudentAccount(actorId: string, studentId: string, data: { name: string; username: string }, scopeTeacherId?: string) {
   const [target] = await db.select({ id: learningUsers.id }).from(learningUsers)
     .where(and(eq(learningUsers.id, studentId), eq(learningUsers.role, 'student'))).limit(1)
   if (!target) throw new ManagedAccountError(404, 'Không tìm thấy học sinh.')
@@ -90,11 +90,16 @@ export async function updateManagedStudentAccount(actorId: string, studentId: st
   if (duplicate && duplicate.id !== studentId) throw new ManagedAccountError(409, 'Tên đăng nhập này đã tồn tại.')
   const normalizedName = data.name.replace(/\s+/g, ' ')
   await db.transaction(async (tx) => {
-    await tx.update(learningUsers).set({
+    const updated = await tx.update(learningUsers).set({
       name: normalizedName,
       username: data.username,
       email: `${data.username}@student.local.invalid`,
-    }).where(eq(learningUsers.id, studentId))
+    }).where(and(
+      eq(learningUsers.id, studentId),
+      scopeTeacherId ? exists(tx.select({ id: studentProfiles.userId }).from(studentProfiles)
+        .where(and(eq(studentProfiles.userId, studentId), eq(studentProfiles.teacherId, scopeTeacherId)))) : undefined,
+    ))
+    if (updated.rowsAffected === 0) throw new ManagedAccountError(404, 'Không tìm thấy học sinh.')
     await tx.insert(adminAuditEvents).values({
       id: crypto.randomUUID(),
       actorId,

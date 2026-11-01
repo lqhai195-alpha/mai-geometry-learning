@@ -63,6 +63,8 @@ export function ClassroomManagementView({ role, teachers, onViewStudent }: { rol
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [listLoadFailed, setListLoadFailed] = useState(false)
+  const [detailLoadFailed, setDetailLoadFailed] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
   const [confirmAction, setConfirmAction] = useState<{ classroom: ClassroomRow; status: 'closed' | 'archived' } | null>(null)
@@ -94,12 +96,14 @@ export function ClassroomManagementView({ role, teachers, onViewStudent }: { rol
       const nextYears = (yearsData.academicYears ?? []) as AcademicYear[]
       setAcademicYears(nextYears)
       setClassrooms((classroomsData.classrooms ?? []) as ClassroomRow[])
+      setListLoadFailed(false)
       setForm((current) => ({
         ...current,
         academicYearId: current.academicYearId || nextYears.find((year) => year.status === 'active' && year.registrationOpen)?.id || nextYears.find((year) => year.status === 'active')?.id || nextYears.find((year) => year.status === 'planning')?.id || '',
         teacherId: current.teacherId || activeTeachers[0]?.id || '',
       }))
     } catch (reason) {
+      setListLoadFailed(true)
       setError(reason instanceof Error ? reason.message : 'Không tải được dữ liệu lớp học.')
     } finally {
       setLoading(false)
@@ -183,7 +187,9 @@ export function ClassroomManagementView({ role, teachers, onViewStudent }: { rol
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.error ?? 'Chưa tải được chi tiết lớp.')
       setClassroomStudents(data.students ?? [])
+      setDetailLoadFailed(false)
     } catch (reason) {
+      setDetailLoadFailed(true)
       setError(reason instanceof Error ? reason.message : 'Chưa tải được chi tiết lớp.')
       setClassroomStudents([])
     } finally {
@@ -213,8 +219,8 @@ export function ClassroomManagementView({ role, teachers, onViewStudent }: { rol
           <button type="button" className={detailTab === 'settings' ? 'is-active' : ''} onClick={() => setDetailTab('settings')}>Thiết lập</button>
         </nav>
         {notice && <p className="management-inline-notice" role="status">{notice}</p>}
-        {error && <p className="management-inline-error" role="alert">{error}</p>}
-        {detailLoading ? <div className="management-list-skeleton is-page" aria-label="Đang tải chi tiết lớp"><i /><i /><i /></div> : <>
+        {error && <p className="management-inline-error" role="alert">{error}{detailLoadFailed && <button type="button" onClick={() => void openClassroom(selectedClassroom)}>Thử lại</button>}</p>}
+        {detailLoading ? <div className="management-list-skeleton is-page" aria-label="Đang tải chi tiết lớp"><i /><i /><i /></div> : !detailLoadFailed && <>
           {detailTab === 'overview' && <div className="management-classroom-overview">
             <section className="management-classroom-kpis"><div><span>Học sinh đang học</span><strong>{classroomStudents.length}</strong><small>theo danh sách phân lớp hiện tại</small></div><div><span>Lượt làm bài</span><strong>{classroomStudents.reduce((sum, student) => sum + student.submissionCount, 0)}</strong><small>phát sinh trong lớp này</small></div><div><span>Điểm trung bình</span><strong>{classroomAverageScore === null ? '—' : `${classroomAverageScore}/10`}</strong><small>{studentsWithResults.length} học sinh đã có kết quả</small></div></section>
             <section className="management-classroom-focus"><header><span>Nhịp học của lớp</span><h2>Nhìn nhanh trước khi giao bài</h2></header>{classroomStudents.length === 0 ? <p>Chưa có học sinh trong lớp. Học sinh có thể chọn lớp khi đăng ký hoặc được phân lớp từ trang Học sinh.</p> : <><div><span>Đã có hoạt động</span><b>{classroomStudents.filter((student) => student.submissionCount > 0).length}/{classroomStudents.length}</b></div><div><span>Chưa có bài làm</span><b>{classroomStudents.filter((student) => student.submissionCount === 0).length}</b></div><p>Dùng tab Bài kiểm tra để tạo đề theo số câu, thời lượng, độ khó và nội dung phù hợp riêng cho lớp {selectedClassroom.name}.</p></>}</section>
@@ -260,7 +266,7 @@ export function ClassroomManagementView({ role, teachers, onViewStudent }: { rol
         <label><span>Trạng thái</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="current">Đang vận hành</option><option value="all">Tất cả</option><option value="planning">Đang chuẩn bị</option><option value="active">Đang hoạt động</option><option value="closed">Đã kết thúc</option><option value="archived">Đã lưu trữ</option></select></label>
       </div>
 
-      {loading ? <div className="management-list-skeleton" aria-label="Đang tải lớp học"><i /><i /><i /></div> : <div className={`management-classroom-table ${role === 'teacher' ? 'is-teacher-scope' : ''}`}>
+      {loading ? <div className="management-list-skeleton" aria-label="Đang tải lớp học"><i /><i /><i /></div> : !listLoadFailed && <div className={`management-classroom-table ${role === 'teacher' ? 'is-teacher-scope' : ''}`}>
         <header><span>Lớp</span>{role === 'admin' && <span>Phụ trách</span>}<span>Học sinh</span><span>Đăng ký</span><span>Thao tác</span></header>
         {filteredClassrooms.map((classroom) => <article key={classroom.id}>
           <div data-label="Lớp"><strong>{classroom.name}</strong><small>Khối {classroom.gradeLevel} · {classroom.academicYearLabel ?? 'Chưa rõ năm học'}</small><em data-status={classroom.status}>{classroomStatusLabel(classroom.status)}</em></div>

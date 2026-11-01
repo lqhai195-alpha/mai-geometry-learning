@@ -22,7 +22,7 @@ import { getLearningSession, requireLearningRole } from '@/lib/learningAuth'
 import { updateManagedStudentAccount } from '@/modules/identity/application/managedStudentAccounts'
 import { ManagedAccountError } from '@/modules/identity/application/managedAccountError'
 import { loadManagedStudentForActor } from '@/modules/identity/application/managementQueries'
-import { canAccessManagement } from '@/modules/identity/domain/managementAuthorization'
+import { canAccessManagement, canManageStudent } from '@/modules/identity/domain/managementAuthorization'
 import { canPermanentlyDeleteAccount, permanentDeletionAvailableAt } from '@/modules/identity/domain/accountLifecycle'
 import { getPracticalMediaStorage } from '@/modules/practical-project/infrastructure/mediaStorageFactory'
 import {
@@ -50,10 +50,9 @@ export async function GET(_request: Request, context: Context) {
 
 export async function PATCH(request: Request, context: Context) {
   if (!isDbConfigured()) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
-  const auth = await requireLearningRole('admin')
-  if (!auth.ok || auth.session.role !== 'admin' || !canAccessManagement(auth.session)) {
-    return NextResponse.json({ error: 'Chỉ quản trị viên được sửa tài khoản học sinh.' }, { status: 403 })
-  }
+  const auth = await requireLearningRole()
+  if (!auth.ok) return NextResponse.json({ error: 'Bạn cần đăng nhập.' }, { status: auth.status })
+  if (!canAccessManagement(auth.session)) return NextResponse.json({ error: 'Tài khoản này không có quyền sửa học sinh.' }, { status: 403 })
 
   const rateLimit = await consumeRateLimit({
     key: `update-student:${auth.session.id}`,
@@ -70,8 +69,15 @@ export async function PATCH(request: Request, context: Context) {
   const parsed = updateSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: 'Thông tin học sinh không hợp lệ.' }, { status: 400 })
   const { studentId } = await context.params
+  const [target] = await db.select({ teacherId: studentProfiles.teacherId }).from(learningUsers)
+    .innerJoin(studentProfiles, eq(studentProfiles.userId, learningUsers.id))
+    .where(and(eq(learningUsers.id, studentId), eq(learningUsers.role, 'student')))
+    .limit(1)
+  if (!target || !canManageStudent(auth.session, target.teacherId)) {
+    return NextResponse.json({ error: 'Không tìm thấy học sinh.' }, { status: 404 })
+  }
   try {
-    return NextResponse.json({ student: await updateManagedStudentAccount(auth.session.id, studentId, parsed.data) })
+    return NextResponse.json({ student: await updateManagedStudentAccount(auth.session.id, studentId, parsed.data, auth.session.role === 'teacher' ? auth.session.id : undefined) })
   } catch (error) {
     if (error instanceof ManagedAccountError) return NextResponse.json({ error: error.message }, { status: error.status })
     throw error

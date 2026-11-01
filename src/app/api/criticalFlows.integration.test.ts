@@ -313,6 +313,25 @@ describe('critical account, learning, and management flows', () => {
       },
     })
 
+    state.sessionCookie = undefined
+    expect((await loginRoute.POST(await jsonRequest('http://test/api/auth/login', {
+      identifier: 'teacher.updated',
+      password: 'teacher-new-safe-password',
+    }))).status).toBe(200)
+    const teacherUpdatesOwnStudent = await studentDetailsRoute.PATCH(
+      await jsonRequest('http://test/api/management/students/student-id', {
+        name: 'Học sinh do cô Mai cập nhật',
+        username: 'student.managed.updated',
+      }, 'PATCH'),
+      { params: Promise.resolve({ studentId: managedStudentCreated.student.id }) },
+    )
+    expect(teacherUpdatesOwnStudent.status).toBe(200)
+    state.sessionCookie = undefined
+    expect((await loginRoute.POST(await jsonRequest('http://test/api/auth/login', {
+      identifier: 'admin.e2e',
+      password: 'admin-safe-password',
+    }))).status).toBe(200)
+
     const oldClassroomId = crypto.randomUUID()
     await database.insert(schema.classrooms).values({
       id: oldClassroomId,
@@ -346,6 +365,20 @@ describe('critical account, learning, and management flows', () => {
     const oldMembership = await database.select().from(schema.classroomStudents)
       .where(eq(schema.classroomStudents.studentId, managedStudentCreated.student.id))
     expect(oldMembership).toHaveLength(0)
+
+    state.sessionCookie = undefined
+    expect((await loginRoute.POST(await jsonRequest('http://test/api/auth/login', {
+      identifier: 'teacher.updated',
+      password: 'teacher-new-safe-password',
+    }))).status).toBe(200)
+    const teacherCannotUpdateTransferredStudent = await studentDetailsRoute.PATCH(
+      await jsonRequest('http://test/api/management/students/student-id', {
+        name: 'Không được sửa',
+        username: 'student.managed.updated',
+      }, 'PATCH'),
+      { params: Promise.resolve({ studentId: managedStudentCreated.student.id }) },
+    )
+    expect(teacherCannotUpdateTransferredStudent.status).toBe(404)
 
     state.sessionCookie = undefined
     const secondTeacherLogin = await loginRoute.POST(await jsonRequest('http://test/api/auth/login', {

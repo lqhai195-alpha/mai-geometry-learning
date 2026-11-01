@@ -219,6 +219,7 @@ export function LearningAdminDashboard({ initialRole, section }: { initialRole: 
   const [overview, setOverview] = useState<ManagementOverview | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [overviewLoadFailed, setOverviewLoadFailed] = useState(false)
   const [temporaryCredential, setTemporaryCredential] = useState<TemporaryCredential | null>(null)
   const [selectedTeacherId, setSelectedTeacherId] = useState<string | null>(null)
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null)
@@ -250,7 +251,9 @@ export function LearningAdminDashboard({ initialRole, section }: { initialRole: 
     setError(null)
     try {
       setOverview(await loadManagementOverview())
+      setOverviewLoadFailed(false)
     } catch (reason) {
+      setOverviewLoadFailed(true)
       setError(reason instanceof Error ? reason.message : 'Không tải được dữ liệu quản lý.')
     } finally { setLoading(false) }
   }
@@ -482,9 +485,9 @@ export function LearningAdminDashboard({ initialRole, section }: { initialRole: 
 
       {temporaryCredential && <section className="learning-admin-temp-password" role="alert"><div><span>Thông tin chỉ hiển thị một lần của {temporaryCredential.name}</span>{temporaryCredential.password && <strong>{temporaryCredential.password}</strong>}</div><p>Tên đăng nhập: <b>@{temporaryCredential.username}</b>{temporaryCredential.password ? <>. Mật khẩu hết hạn sau 24 giờ và phải đổi ở lần đăng nhập đầu tiên.</> : null}</p>{temporaryCredential.teacherInvite && <p><span>Mã mời học sinh:</span> <code>{temporaryCredential.teacherInvite}</code> <button type="button" className="learning-admin-copy" onClick={() => void copyCode(temporaryCredential.teacherInvite!, 'temporary-invite')}><CopyIcon /><span>{copiedCode === 'temporary-invite' ? 'Đã sao chép' : 'Sao chép mã mời'}</span></button>{temporaryCredential.inviteExpiresAt ? <small> Hết hạn {formatDate(temporaryCredential.inviteExpiresAt)}.</small> : null}</p>}<button type="button" onClick={() => setTemporaryCredential(null)}>Đã lưu an toàn</button></section>}
       {notice && <p className="learning-admin-notice" role="status">{notice}<button type="button" onClick={() => setNotice(null)} aria-label="Đóng thông báo">×</button></p>}
-      {error && <p className="learning-admin-error" role="alert">{error}</p>}
+      {error && <p className="management-inline-error" role="alert">{error}{overviewLoadFailed && <button type="button" onClick={() => void loadOverview()}>Thử lại</button>}</p>}
 
-      {loading ? <div className="management-list-skeleton is-page" aria-label="Đang tải dữ liệu quản lý"><i /><i /><i /></div> : <>
+      {loading ? <div className="management-list-skeleton is-page" aria-label="Đang tải dữ liệu quản lý"><i /><i /><i /></div> : !overviewLoadFailed && <>
         {section === 'overview' && <>
           <section className="learning-admin-stats is-overview-stats" data-count={activeRole === 'admin' ? 5 : 4}>{activeRole === 'admin' ? <>
             <div><span>Giáo viên hoạt động</span><strong>{activeTeachers.length}</strong></div>
@@ -540,10 +543,10 @@ export function LearningAdminDashboard({ initialRole, section }: { initialRole: 
           students={students}
           classrooms={workspaceClassrooms}
           onViewResults={(studentId) => void openStudentResults(studentId)}
-          onEdit={activeRole === 'admin' ? (studentId) => {
+          onEdit={(studentId) => {
             const student = students.find((item) => item.id === studentId)
             if (student) openStudentEdit(student)
-          } : undefined}
+          }}
           onTransferTeacher={activeRole === 'admin' ? (studentId) => {
             const student = students.find((item) => item.id === studentId)
             if (student) openLifecycleDialog({ kind: 'student-transfer', student })
