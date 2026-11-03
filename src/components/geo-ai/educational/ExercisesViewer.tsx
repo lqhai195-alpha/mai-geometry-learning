@@ -33,6 +33,7 @@ type Exercise = {
   source: 'exercise_bank' | 'teacher_exercises' | 'teacher_docx'
   sourceLevel?: string
   sourceCategory?: string
+  sourceForm?: string | null
   sourceCategoryRaw?: string | null
   classificationLine?: string
   reviewIssues?: string[]
@@ -332,7 +333,7 @@ function ExerciseCard({
           <div className="exercise-library-meta">
               <span>Hình khối: {SHAPE_LABELS[exercise.shapeKey] || exercise.shapeKey}</span>
               <span>Loại: {exercise.sourceLevel ? TEACHER_LEVEL_LABELS[exercise.sourceLevel] || exercise.sourceLevel : 'Chưa phân loại'}</span>
-              <span>Dạng: {exercise.sourceCategory ? teacherSourceCategoryLabel(exercise.shapeKey, exercise.sourceCategory, exercise.sourceCategoryRaw, exercise.id) : 'Chưa phân loại'}</span>
+              <span>Dạng: {exercise.sourceForm ?? (exercise.sourceCategory ? teacherSourceCategoryLabel(exercise.shapeKey, exercise.sourceCategory, exercise.sourceCategoryRaw, exercise.id) : 'Chưa phân loại')}</span>
               {isWordQuestion && <span className={`exercise-library-review-status ${exercise.status === 'published' ? 'is-approved' : 'is-pending'}`}>{exercise.status === 'published' ? 'Đã phát hành' : 'Cần hoàn thiện'}</span>}
           </div>
         </div>

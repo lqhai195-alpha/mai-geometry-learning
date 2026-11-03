@@ -1,9 +1,10 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { ALL_CANONICAL_QUESTIONS, CANONICAL_QUESTION_BANKS } from './canonicalQuestionBank'
+import { ALL_CANONICAL_QUESTIONS, CANONICAL_QUESTION_BANKS, questionToSeedRow } from './canonicalQuestionBank'
 import { QUESTION_BANK_1800_BLUEPRINT } from './expandedQuestionBank'
 import type { QuestionDifficulty, QuestionVisualType } from './question'
+import legacyTaxonomy from '../../../../data/legacy-question-taxonomy-2026-11-03.json'
 
 const DIFFICULTIES: QuestionDifficulty[] = ['easy', 'medium', 'hard']
 const VISUAL_TYPES: QuestionVisualType[] = ['text', 'svg', 'photo', 'mixed']
@@ -14,6 +15,21 @@ function firstVietnameseNumber(value: string) {
 }
 
 describe('canonical question bank', () => {
+  it('keeps reviewed Loai and Dang for every published legacy question', () => {
+    const published = ALL_CANONICAL_QUESTIONS.filter((question) => !question.isAiGenerated)
+    expect(published).toHaveLength(169)
+    expect(Object.keys(legacyTaxonomy).sort()).toEqual(published.map((question) => question.canonicalKey).sort())
+    for (const question of published) {
+      const row = questionToSeedRow(question)
+      const spec = JSON.parse(row.answerSpec!) as { teacherLevel: string; teacherCategory: string; teacherForm: string }
+      expect(['nhận biết', 'thông hiểu', 'vận dụng']).toContain(spec.teacherLevel)
+      expect(['elements', 'surface_area', 'volume']).toContain(spec.teacherCategory)
+      expect(spec.teacherForm).toBeTruthy()
+    }
+    const mixed = questionToSeedRow(published.find((question) => question.id === 'question-cylinder-185')!)
+    expect(JSON.parse(mixed.answerSpec!).teacherForm).toBe('Tổng hợp diện tích xung quanh và thể tích')
+  })
+
   it('publishes the complete 1,800-question blueprint for all nine shapes', () => {
     expect(ALL_CANONICAL_QUESTIONS).toHaveLength(1800)
     expect(new Set(ALL_CANONICAL_QUESTIONS.map((question) => question.prompt)).size).toBe(1800)

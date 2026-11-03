@@ -11,6 +11,8 @@ import { TRIANGULAR_PRISM_QUESTION_BANK } from './triangularPrismQuestionBank'
 import { TRIANGULAR_PYRAMID_QUESTION_BANK } from './triangularPyramidQuestionBank'
 import { SOURCE_VISUAL_QUESTION_BANKS } from './sourceVisualQuestionBank'
 import { expandShapeQuestionBank } from './expandedQuestionBank'
+import { teacherCategoryLabel } from './teacherDocxTaxonomy'
+import legacyTaxonomy from '../../../../data/legacy-question-taxonomy-2026-11-03.json'
 
 export type CanonicalQuestion = AssessmentQuestion & {
   shapeKey: CoreLessonKey
@@ -788,6 +790,18 @@ export function canonicalQuestionCapacity(shapeKeys: string[]) {
 }
 
 export function questionToSeedRow(question: CanonicalQuestion) {
+  const isLegacyPublished = !question.isAiGenerated
+    && ['existing_curated_bank', 'teacher_source_visual'].includes(question.sourceKind)
+  const classification = (legacyTaxonomy as Record<string, { level: string; category: string; form?: string }>)[question.canonicalKey]
+  if (isLegacyPublished && !classification) throw new Error(`Missing reviewed taxonomy for ${question.id}`)
+  const answerSpec = classification && isLegacyPublished
+    ? {
+      ...question.answerSpec,
+      teacherLevel: classification.level,
+      teacherCategory: classification.category,
+      teacherForm: classification.form ?? teacherCategoryLabel(question.shapeKey, classification.category),
+    }
+    : question.answerSpec
   return {
     id: question.id,
     shapeKey: question.shapeKey,
@@ -801,7 +815,7 @@ export function questionToSeedRow(question: CanonicalQuestion) {
     options: question.options ? JSON.stringify(question.options) : null,
     answer: question.answer,
     correctOptionId: question.correctOptionId ?? null,
-    answerSpec: question.answerSpec ? JSON.stringify(question.answerSpec) : null,
+    answerSpec: answerSpec ? JSON.stringify(answerSpec) : null,
     explanation: question.explanation ?? null,
     hint: question.hint ?? null,
     assetSpec: question.assetSpec ? JSON.stringify(question.assetSpec) : null,

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { db, isDbConfigured } from '@/db/client'
 import { exerciseBank, teacherExercises } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
-import { and, asc, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull, ne, or, sql } from 'drizzle-orm'
 import teacherDocxBank from '../../../../../data/teacher-docx-bank-2026-10-28.json'
 import { TEACHER_DOCX_APPROVED_QUESTIONS } from '@/modules/assessment/domain/teacherDocxApprovedBank'
 import { TEACHER_DOCX_REVIEWED_SOURCE } from '@/modules/assessment/domain/teacherDocxReviewedCorrections'
@@ -85,6 +85,7 @@ export async function GET(request: Request) {
         sourceItemNo: question.sourceItemNo,
         sourceLevel: latest?.level ?? question.level,
         sourceCategory: effectiveCategory,
+        sourceForm: sourceFormById.get(question.id),
         sourceCategoryRaw: question.categoryRaw,
         classificationLine: latest?.classificationLine ?? question.classificationLine,
         reviewIssues: latest ? [] : question.reviewIssues,
@@ -132,7 +133,8 @@ export async function GET(request: Request) {
       if (sourceCategory !== 'all') bankConditions.push(sql`json_extract(${exerciseBank.answerSpec}, '$.teacherCategory') = ${sourceCategory}`)
       if (sourceForm !== 'all') {
         const matchingIds = [...sourceFormById].filter(([, form]) => form === sourceForm).map(([id]) => id)
-        bankConditions.push(matchingIds.length ? inArray(exerciseBank.id, matchingIds) : sql`1 = 0`)
+        const legacyForm = sql`json_extract(${exerciseBank.answerSpec}, '$.teacherForm') = ${sourceForm}`
+        bankConditions.push(matchingIds.length ? or(inArray(exerciseBank.id, matchingIds), legacyForm)! : legacyForm)
       }
       if (visualType !== 'all') bankConditions.push(sql`json_extract(${exerciseBank.assetSpec}, '$.visualType') = ${visualType}`)
       if (query) bankConditions.push(sql`(lower(${exerciseBank.prompt}) like ${`%${query}%`} or lower(coalesce(${exerciseBank.explanation}, '')) like ${`%${query}%`} or lower(coalesce(${exerciseBank.subtopicCode}, '')) like ${`%${query}%`})`)
@@ -184,6 +186,7 @@ export async function GET(request: Request) {
         cognitiveLevel: answerSpec?.cognitiveLevel ?? null,
         sourceLevel: answerSpec?.teacherLevel ?? null,
         sourceCategory: answerSpec?.teacherCategory ?? null,
+        sourceForm: answerSpec?.teacherForm ?? (ex.sourceKind === 'teacher_docx' ? sourceFormById.get(ex.id) : null),
         sourceCategoryRaw: ex.sourceKind === 'teacher_docx' ? sourceById.get(ex.id)?.categoryRaw ?? null : null,
         classificationLine: ex.sourceKind === 'teacher_docx'
           ? reviewedById.get(ex.id)?.classificationLine ?? sourceById.get(ex.id)?.classificationLine
@@ -234,7 +237,28 @@ export async function GET(request: Request) {
       ))
     }
 
-    return NextResponse.json({ ...results, taxonomy, pagination: { page, pageSize, total: results.exerciseBankTotal ?? results.teacherExercises.length } })
+    const legacyLevel = sql<string>`json_extract(${exerciseBank.answerSpec}, '$.teacherLevel')`
+    const legacyCategory = sql<string>`json_extract(${exerciseBank.answerSpec}, '$.teacherCategory')`
+    const legacyForm = sql<string>`json_extract(${exerciseBank.answerSpec}, '$.teacherForm')`
+    const legacyFacets = filter === 'teacher' ? [] : await db.select({
+      shapeKey: exerciseBank.shapeKey,
+      level: legacyLevel,
+      category: legacyCategory,
+      form: legacyForm,
+      count: sql<number>`count(*)`,
+    }).from(exerciseBank).where(and(
+      eq(exerciseBank.status, 'published'), eq(exerciseBank.isAiGenerated, 0),
+      ne(exerciseBank.sourceKind, 'teacher_docx'),
+      isNotNull(legacyLevel), isNotNull(legacyCategory), isNotNull(legacyForm),
+    )).groupBy(exerciseBank.shapeKey, legacyLevel, legacyCategory, legacyForm)
+    const allTaxonomy = new Map(taxonomy.map((facet) => [`${facet.shapeKey}:${facet.level}:${facet.form}`, { ...facet }]))
+    for (const facet of legacyFacets) {
+      const key = `${facet.shapeKey}:${facet.level}:${facet.form}`
+      const existing = allTaxonomy.get(key)
+      if (existing) existing.count += Number(facet.count)
+      else allTaxonomy.set(key, { ...facet, count: Number(facet.count) })
+    }
+    return NextResponse.json({ ...results, taxonomy: [...allTaxonomy.values()], pagination: { page, pageSize, total: results.exerciseBankTotal ?? results.teacherExercises.length } })
   } catch (error) {
     console.error('Failed to fetch exercises:', error)
     return NextResponse.json({ error: 'Không thể tải bài tập.' }, { status: 500 })
