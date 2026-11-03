@@ -9,11 +9,19 @@ const authToken = process.env.TURSO_AUTH_TOKEN?.trim()
 if (!url) throw new Error('TURSO_URL is required')
 if (url.startsWith('libsql://') && !authToken) throw new Error('TURSO_AUTH_TOKEN is required for remote Turso')
 
+const production = process.argv.includes('--production')
+const remote = url.startsWith('libsql://') || url.startsWith('https://')
+if (production && !remote) throw new Error('--production requires a remote TURSO_URL; .env.local may point to a local file')
+if (process.argv.includes('--apply') && remote && !production) {
+  throw new Error('Remote updates require both --apply and --production')
+}
+
 type Classification = { level: string; category: string; form?: string }
 const classifications = legacyTaxonomy as Record<string, Classification>
 const apply = process.argv.includes('--apply')
 
 async function main() {
+  console.log(`Taxonomy target: ${remote ? 'remote Turso' : 'local database'}${production ? ' (production confirmed)' : ''}`)
   const client = createClient({ url: url!, authToken })
   try {
     const result = await client.execute(`
