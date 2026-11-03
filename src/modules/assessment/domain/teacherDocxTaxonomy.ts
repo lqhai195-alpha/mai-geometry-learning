@@ -1,13 +1,13 @@
 import type { TeacherQuestionCategory } from './question'
 
 export const TEACHER_LEVEL_LABELS: Record<string, string> = {
-  'nhận biết': 'Nhận biết',
-  'thông hiểu': 'Thông hiểu',
-  'vận dụng': 'Vận dụng',
+  'nhận biết': 'Mức độ nhận biết',
+  'thông hiểu': 'Mức độ thông hiểu',
+  'vận dụng': 'Mức độ vận dụng',
 }
 
 const CATEGORY_LABELS: Record<TeacherQuestionCategory, string> = {
-  elements: 'Các yếu tố cơ bản',
+  elements: 'Yếu tố cơ bản',
   surface_area: 'Tính diện tích xung quanh',
   volume: 'Tính thể tích',
 }
@@ -25,12 +25,11 @@ export function teacherSourceCategoryLabel(
   shapeKey: string,
   category: string,
   raw: string | null | undefined,
-  questionId: string,
+  _questionId: string,
 ): string {
   const sourceLabel = raw?.replace(/\s+/g, ' ').trim()
-  if (!sourceLabel || sourceLabel === 'tính thể' || sourceLabel === 'tính thể tích hình'
-    || questionId === 'teacher-20261028-square_pyramid-001') {
-    return teacherCategoryLabel(shapeKey, category)
+  if (sourceLabel?.toLocaleLowerCase('vi').startsWith('tổng hợp thể tích')) {
+    return sourceLabel.charAt(0).toLocaleUpperCase('vi') + sourceLabel.slice(1)
   }
-  return sourceLabel.charAt(0).toLocaleUpperCase('vi') + sourceLabel.slice(1)
+  return teacherCategoryLabel(shapeKey, category)
 }

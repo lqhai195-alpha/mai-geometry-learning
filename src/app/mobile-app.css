@@ -1,6 +1,4 @@
 /* Mobile layout shared by learning, teaching, and administration. */
-.exercise-library-advanced { display: contents; }
-.exercise-library-advanced-trigger { display: none; }
 .management-student-filter-fields { display: contents; }
 .management-student-filter-toggle { display: none; }
 .management-student-username { display: none; }
@@ -164,10 +162,6 @@
   .management-content .exercise-library-refine { margin-top: 1rem; }
   .management-content .exercise-library-refine input,
   .management-content .exercise-library-refine select { min-height: 2.8rem; }
-  .management-content .exercise-library-advanced-trigger { display: flex; grid-column: 1 / -1; min-height: 2.75rem; align-items: center; justify-content: space-between; border: 1px solid var(--student-line); border-radius: .72rem; background: var(--theme-surface); padding: .65rem .85rem; color: var(--student-cobalt-strong); font: inherit; font-size: .8rem; font-weight: 800; text-align: left; }
-  .management-content .exercise-library-advanced-trigger span { font-size: 1.15rem; line-height: 1; }
-  .management-content .exercise-library-advanced { display: none; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
-  .management-content .exercise-library-advanced.is-open { display: grid; }
   .management-content .exercise-library-list { display: grid; gap: .65rem; border-top: 0; }
   .management-content .exercise-library-card { overflow: hidden; border: 1px solid var(--student-line); border-radius: .9rem; background: var(--theme-surface); }
   .management-content .exercise-library-card > button { align-items: start; gap: .6rem; padding: .9rem .8rem; }
@@ -322,7 +316,6 @@
   .management-exam-command-table > article { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .learning-admin-modal-fields input,
   .learning-admin-modal-fields select { font-size: 16px; }
-  .management-content .exercise-library-advanced { grid-template-columns: 1fr; }
   .student-mobile-brand small { max-width: 15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .student-task-sheet-grabber { grid-template-columns: 4rem minmax(0, 1fr); gap: .25rem; }
   .student-task-sheet-grabber > div button { padding-inline: .1rem; }
@@ -395,10 +388,10 @@
   .management-content .exercise-library-filters.is-teacher { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .management-content .exercise-library-filters button { min-height: 44px; padding: 8px 10px; font-size: 12px; }
   .management-content .exercise-library-refine { gap: 10px; margin-top: 10px; }
+  .management-content .exercise-library-refine.is-personal { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .management-content .exercise-library-refine label > span { font-size: 12px; }
   .management-content .exercise-library-refine input,
   .management-content .exercise-library-refine select { min-height: 44px; font-size: 16px; }
-  .management-content .exercise-library-advanced-trigger { min-height: 44px; padding: 8px 12px; font-size: 13px; }
   .management-content .exercise-library-card > button { padding: 12px; }
   .management-content .exercise-library-card > button p { font-size: 14px; }
   .management-content .exercise-library-meta span { font-size: 12px; }
@@ -441,6 +434,7 @@
 }
 
 @media (max-width: 480px) {
+  .management-content .exercise-library-refine.is-personal { grid-template-columns: 1fr; }
   .management-student-data-table > article { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
   .management-student-data-table > article > div { padding: 10px 12px; }
   .management-student-data-table > article > div:first-child,

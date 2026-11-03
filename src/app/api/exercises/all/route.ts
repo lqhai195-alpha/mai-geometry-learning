@@ -2,10 +2,11 @@ import { NextResponse } from 'next/server'
 import { db, isDbConfigured } from '@/db/client'
 import { exerciseBank, teacherExercises } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
-import { and, asc, eq, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, sql } from 'drizzle-orm'
 import teacherDocxBank from '../../../../../data/teacher-docx-bank-2026-10-28.json'
 import { TEACHER_DOCX_APPROVED_QUESTIONS } from '@/modules/assessment/domain/teacherDocxApprovedBank'
 import { TEACHER_DOCX_REVIEWED_SOURCE } from '@/modules/assessment/domain/teacherDocxReviewedCorrections'
+import { teacherSourceCategoryLabel } from '@/modules/assessment/domain/teacherDocxTaxonomy'
 
 const manualReviewNotes: Record<string, string> = {
   'teacher-20261028-square_pyramid-001': 'Dòng phân loại gốc ghi nhầm chóp tam giác đều; câu hỏi và tên bộ đề đều là chóp tứ giác đều.',
@@ -16,15 +17,18 @@ const manualReviewNotes: Record<string, string> = {
 
 const reviewedById = new Map(TEACHER_DOCX_REVIEWED_SOURCE.questions.map((question) => [question.id, question]))
 const sourceById = new Map(teacherDocxBank.questions.map((question) => [question.id, question]))
-const taxonomyCounts = new Map<string, { shapeKey: string; level: string; category: string; count: number }>()
+const taxonomyCounts = new Map<string, { shapeKey: string; level: string; category: string; form: string; count: number }>()
+const sourceFormById = new Map<string, string>()
 for (const question of teacherDocxBank.questions) {
   const reviewed = reviewedById.get(question.id)
   const level = reviewed?.level ?? question.level
   const category = reviewed?.categoryCode ?? question.categoryCode
-  const key = `${question.shapeKey}:${level}:${category}`
+  const form = teacherSourceCategoryLabel(question.shapeKey, category, question.categoryRaw, question.id)
+  sourceFormById.set(question.id, form)
+  const key = `${question.shapeKey}:${level}:${form}`
   const facet = taxonomyCounts.get(key)
   if (facet) facet.count += 1
-  else taxonomyCounts.set(key, { shapeKey: question.shapeKey, level, category, count: 1 })
+  else taxonomyCounts.set(key, { shapeKey: question.shapeKey, level, category, form, count: 1 })
 }
 const taxonomy = [...taxonomyCounts.values()]
 
@@ -50,6 +54,7 @@ export async function GET(request: Request) {
   const visualType = searchParams.get('visualType') ?? 'all'
   const sourceLevel = searchParams.get('sourceLevel') ?? 'all'
   const sourceCategory = searchParams.get('sourceCategory') ?? 'all'
+  const sourceForm = searchParams.get('sourceForm') ?? 'all'
   const query = (searchParams.get('q') ?? '').trim().toLocaleLowerCase('vi').slice(0, 120)
   if (filter === 'docx') {
     const approved = new Map(TEACHER_DOCX_APPROVED_QUESTIONS.map((question) => [question.id, question]))
@@ -62,6 +67,7 @@ export async function GET(request: Request) {
       return (shape === 'all' || question.shapeKey === shape)
         && (sourceLevel === 'all' || (latest?.level ?? question.level) === sourceLevel)
         && (sourceCategory === 'all' || sourceCategoryFor(question) === sourceCategory)
+        && (sourceForm === 'all' || sourceFormById.get(question.id) === sourceForm)
         && (reviewStatus === 'all' || (reviewStatus === 'published') === Boolean(published))
         && (!query || `${published?.prompt ?? question.prompt} ${latest?.classificationLine ?? question.classificationLine} ${latest?.sourceFile ?? question.sourceFile} ${question.sourceItemNo}`.toLocaleLowerCase('vi').includes(query))
     })
@@ -124,6 +130,10 @@ export async function GET(request: Request) {
       if (practiceTopic !== 'all') bankConditions.push(sql`json_extract(${exerciseBank.answerSpec}, '$.practiceTopicCode') = ${practiceTopic}`)
       if (sourceLevel !== 'all') bankConditions.push(sql`json_extract(${exerciseBank.answerSpec}, '$.teacherLevel') = ${sourceLevel}`)
       if (sourceCategory !== 'all') bankConditions.push(sql`json_extract(${exerciseBank.answerSpec}, '$.teacherCategory') = ${sourceCategory}`)
+      if (sourceForm !== 'all') {
+        const matchingIds = [...sourceFormById].filter(([, form]) => form === sourceForm).map(([id]) => id)
+        bankConditions.push(matchingIds.length ? inArray(exerciseBank.id, matchingIds) : sql`1 = 0`)
+      }
       if (visualType !== 'all') bankConditions.push(sql`json_extract(${exerciseBank.assetSpec}, '$.visualType') = ${visualType}`)
       if (query) bankConditions.push(sql`(lower(${exerciseBank.prompt}) like ${`%${query}%`} or lower(coalesce(${exerciseBank.explanation}, '')) like ${`%${query}%`} or lower(coalesce(${exerciseBank.subtopicCode}, '')) like ${`%${query}%`})`)
       const where = and(...bankConditions)
@@ -218,6 +228,7 @@ export async function GET(request: Request) {
         && practiceTopic === 'all'
         && sourceLevel === 'all'
         && sourceCategory === 'all'
+        && sourceForm === 'all'
         && visualType === 'all'
         && (!query || `${exercise.prompt} ${exercise.title ?? ''}`.toLocaleLowerCase('vi').includes(query))
       ))

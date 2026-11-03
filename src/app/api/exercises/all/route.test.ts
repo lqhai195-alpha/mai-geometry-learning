@@ -18,11 +18,13 @@ describe('teacher DOCX intake', () => {
       teacherDocx: Array<{ id: string; status: string }>
       exerciseBank: unknown[]
       pagination: { total: number }
+      taxonomy: Array<{ count: number }>
     }
     expect(payload.pagination.total).toBe(469)
     expect(payload.teacherDocx).toHaveLength(60)
     expect(payload.teacherDocx.filter((question) => question.status === 'published')).toHaveLength(60)
     expect(payload.exerciseBank).toHaveLength(0)
+    expect(payload.taxonomy.reduce((total, group) => total + group.count, 0)).toBe(469)
   })
 
   it('paginates and filters the unpublished source questions by the teacher taxonomy', async () => {
@@ -91,6 +93,24 @@ describe('teacher DOCX intake', () => {
     expect(revised?.manualReviewNote).toContain('Dòng phân loại gốc')
     expect(payload.taxonomy.find((item) => item.shapeKey === 'square_pyramid'
       && item.level === 'thông hiểu' && item.category === 'surface_area')?.count).toBe(11)
+  })
+
+  it('filters by the exact Word form, including the combined sphere volume forms', async () => {
+    auth.role = 'teacher'
+    const params = new URLSearchParams({
+      filter: 'docx', shape: 'sphere', sourceLevel: 'vận dụng',
+      sourceForm: 'Tổng hợp thể tích hình trụ và hình cầu',
+    })
+    const response = await GET(new Request(`http://test/api/exercises/all?${params}`))
+    const payload = await response.json() as {
+      teacherDocx: Array<{ id: string }>
+      pagination: { total: number }
+      taxonomy: Array<{ shapeKey: string; level: string; form: string; count: number }>
+    }
+    expect(payload.pagination.total).toBe(1)
+    expect(payload.teacherDocx.map((question) => question.id)).toEqual(['teacher-20261028-sphere-053'])
+    expect(payload.taxonomy.some((item) => item.shapeKey === 'sphere' && item.level === 'vận dụng'
+      && item.form === 'Tổng hợp thể tích hình trụ và hình cầu' && item.count === 1)).toBe(true)
   })
 
   it('does not expose the review queue to students', async () => {
