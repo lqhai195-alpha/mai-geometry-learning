@@ -347,19 +347,6 @@ function ExerciseCard({
             <QuestionAssetFigure assetSpec={exercise.assetSpec} />
           </div>
 
-          {exercise.options && exercise.options.length > 0 && (
-            <section>
-              <h3>Lựa chọn</h3>
-              <ul>
-                {exercise.options.map((option, idx) => (
-                  <li key={idx}>
-                    <MathSpan text={typeof option === 'string' ? option : JSON.stringify(option)} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
           <section>
             <h3>Đáp án</h3>
             <p className="exercise-library-answer">
@@ -373,13 +360,7 @@ function ExerciseCard({
 
           {isWordQuestion && <section><h3>Đối chiếu nguồn</h3><p>{exercise.classificationLine}</p>{exercise.source === 'teacher_docx' && <><p>{exercise.status === 'published' ? 'Đã đối chiếu nội dung, đáp án và hình (nếu có).' : exercise.sourceMediaCount ? `${exercise.sourceMediaCount} hình/đối tượng ảnh trong file gốc chưa được dựng lại hoặc duyệt.` : 'Không phát hiện ảnh nhúng trong câu.'}</p>{exercise.sourceMedia?.map((media, index) => media.url ? <figure key={index} className="exercise-library-source-media"><img src={media.url} alt={`Ảnh gốc ${index + 1} của câu ${exercise.sourceItemNo ?? exercise.id}`} loading="lazy" /><figcaption>Ảnh gốc {index + 1} trong file Word</figcaption></figure> : <p key={index}>Đối tượng ảnh {index + 1} là WMF, cần mở file Word để đối chiếu.</p>)}</>}{exercise.manualReviewNote && <p role="alert">{exercise.manualReviewNote}</p>}{exercise.status !== 'published' && (exercise.reviewIssues?.length ? <ul>{exercise.reviewIssues.map((issue) => <li key={issue}>{REVIEW_ISSUE_LABELS[issue] || issue}</li>)}</ul> : <p>Văn bản được trích xuất đầy đủ; vẫn cần kiểm tra nội dung và đáp án trước khi phát hành.</p>)}</section>}
 
-          <div className="exercise-library-source">
-            <span>Mã: {exercise.id}</span>
-            <span>{exercise.source === 'exercise_bank' ? 'Hệ thống' : exercise.source === 'teacher_docx' ? 'Đề Word' : 'Cá nhân'}</span>
-            {exercise.status && <span>{exercise.status === 'published' ? 'Đã phát hành' : exercise.status === 'needs_review' ? 'Cần hoàn thiện' : exercise.status}</span>}
-            {exercise.sourceFile && <span>Nguồn: {exercise.sourceFile}</span>}
-            {canDelete && <button type="button" onClick={onDelete} disabled={deleting} className="exercise-library-delete" aria-label="Xoá câu hỏi">{deleting ? 'Đang xoá...' : 'Xoá câu'}</button>}
-          </div>
+          {canDelete && <div className="exercise-library-source"><button type="button" onClick={onDelete} disabled={deleting} className="exercise-library-delete" aria-label="Xoá câu hỏi">{deleting ? 'Đang xoá...' : 'Xoá câu'}</button></div>}
         </div>
       )}
     </article>
