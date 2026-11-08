@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, notInArray } from 'drizzle-orm'
+import { and, desc, eq, gte, inArray, notInArray } from 'drizzle-orm'
 import { db, isDbConfigured } from '@/db/client'
 import {
   assignments,
@@ -7,6 +7,7 @@ import {
   classrooms,
   learningUsers,
   studentProfiles,
+  studentLessonProgress,
   studentSubmissions,
   teacherProfiles,
 } from '@/db/schema'
@@ -65,7 +66,7 @@ export async function getTeacherDashboard(session: LearningSession): Promise<Lea
   const [ownedClassrooms, managedStudents] = await Promise.all([
     db.select({ id: classrooms.id, name: classrooms.name })
       .from(classrooms)
-      .where(and(eq(classrooms.teacherId, session.id), eq(classrooms.status, 'active'))),
+      .where(and(eq(classrooms.currentTeacherId, session.id), eq(classrooms.status, 'active'))),
     db.select({ id: learningUsers.id })
       .from(studentProfiles)
       .innerJoin(learningUsers, eq(learningUsers.id, studentProfiles.userId))
@@ -79,8 +80,12 @@ export async function getTeacherDashboard(session: LearningSession): Promise<Lea
   const classroomIds = ownedClassrooms.map((classroom) => classroom.id)
   const [memberships, assignmentRows] = classroomIds.length > 0
     ? await Promise.all([
-        db.select({ classroomId: classroomStudents.classroomId, studentId: classroomStudents.studentId })
-          .from(classroomStudents).where(inArray(classroomStudents.classroomId, classroomIds)),
+        db.select({ classroomId: classroomMemberships.classroomId, studentId: classroomMemberships.studentId })
+          .from(classroomMemberships).where(and(
+            inArray(classroomMemberships.classroomId, classroomIds),
+            eq(classroomMemberships.status, 'active'),
+            eq(classroomMemberships.isPrimary, 1),
+          )),
         db.select().from(assignments)
           .where(and(inArray(assignments.classroomId, classroomIds), eq(assignments.status, 'published')))
           .orderBy(desc(assignments.createdAt)),
@@ -102,7 +107,11 @@ export async function getTeacherDashboard(session: LearningSession): Promise<Lea
           createdAt: studentSubmissions.createdAt,
         }).from(studentSubmissions)
           .leftJoin(learningUsers, eq(studentSubmissions.studentId, learningUsers.id))
-          .where(inArray(studentSubmissions.studentId, studentIds))
+          .where(and(
+            inArray(studentSubmissions.studentId, studentIds),
+            notInArray(studentSubmissions.source, ['remediation', 'classroom_exam']),
+            gte(studentSubmissions.createdAt, Math.floor(Date.now() / 1000) - 7 * 24 * 60 * 60),
+          ))
           .orderBy(desc(studentSubmissions.createdAt)).limit(12)
       : Promise.resolve([]),
   ])
@@ -132,7 +141,7 @@ export async function getTeacherDashboard(session: LearningSession): Promise<Lea
     role: 'teacher',
     name: session.name,
     stats: [
-      { label: 'Học sinh đang quản lý', value: String(studentIds.length), note: 'Đăng ký bằng mã giáo viên' },
+      { label: 'Học sinh đang quản lý', value: String(studentIds.length), note: 'Tài khoản đang hoạt động' },
       { label: 'Điểm luyện tập trung bình', value: score10Label(averageScore10), note: 'Lần làm gần nhất của mỗi đề' },
     ],
     classrooms: classroomItems,
@@ -205,9 +214,9 @@ export async function getStudentDashboard(session: LearningSession): Promise<Lea
         notInArray(studentSubmissions.source, ['remediation', 'classroom_exam']),
       ))
       .orderBy(desc(studentSubmissions.createdAt)).limit(12),
-    db.selectDistinct({ assignmentId: studentSubmissions.assignmentId })
-      .from(studentSubmissions)
-      .where(eq(studentSubmissions.studentId, session.id)),
+    db.select({ assignmentId: studentLessonProgress.assignmentId })
+      .from(studentLessonProgress)
+      .where(and(eq(studentLessonProgress.studentId, session.id), eq(studentLessonProgress.status, 'completed'))),
     findLatestLessonProgress(session.id),
     currentTeacherId
       ? db.select({

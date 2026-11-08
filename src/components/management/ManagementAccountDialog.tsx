@@ -2,20 +2,23 @@
 
 import { Button, Dialog, Modal, ModalOverlay } from 'react-aria-components'
 import type { FormEvent } from 'react'
-import type { ManagedTeacher } from './managementModels'
+import type { ManagedClassroom, ManagedTeacher } from './managementModels'
 
 export type AccountDialog =
   | { kind: 'teacher'; mode: 'create' | 'edit'; teacherId?: string }
   | { kind: 'student'; mode: 'create' | 'edit'; studentId?: string }
 
 export type TeacherAccountForm = { teacherTitle: 'thay' | 'co'; name: string; username: string; phoneNumber: string }
-export type StudentAccountForm = { name: string; username: string; teacherId: string }
+export type StudentAccountForm = { name: string; username: string; teacherId: string; classroomId: string }
 
 export function ManagementAccountDialog({
   dialog,
   teacherForm,
   studentForm,
+  role,
   activeTeachers,
+  classrooms,
+  assignableAcademicYearId,
   teacherPhoneIsValid,
   formValid,
   busy,
@@ -28,7 +31,10 @@ export function ManagementAccountDialog({
   dialog: AccountDialog
   teacherForm: TeacherAccountForm
   studentForm: StudentAccountForm
+  role: 'admin' | 'teacher'
   activeTeachers: ManagedTeacher[]
+  classrooms: ManagedClassroom[]
+  assignableAcademicYearId: string | null
   teacherPhoneIsValid: boolean
   formValid: boolean
   busy: boolean
@@ -40,6 +46,7 @@ export function ManagementAccountDialog({
 }) {
   const editingTeacher = dialog.kind === 'teacher' && dialog.mode === 'edit'
   const editingStudent = dialog.kind === 'student' && dialog.mode === 'edit'
+  const availableClassrooms = classrooms.filter((classroom) => assignableAcademicYearId && classroom.status === 'active' && classroom.currentTeacherId === studentForm.teacherId && classroom.academicYearId === assignableAcademicYearId)
   const title = dialog.kind === 'teacher'
     ? editingTeacher ? 'Chỉnh sửa giáo viên' : 'Thêm giáo viên mới'
     : editingStudent ? 'Chỉnh sửa học sinh' : 'Thêm học sinh mới'
@@ -48,7 +55,7 @@ export function ManagementAccountDialog({
       ? 'Hệ thống tạo mật khẩu tạm 6 số và mã mời học sinh có thời hạn.'
       : 'Tài khoản được giữ nguyên; mã mời được tạo riêng khi cần.'
     : dialog.mode === 'create'
-      ? 'Hệ thống tạo mật khẩu tạm 6 số và gán giáo viên phụ trách.'
+      ? 'Hệ thống tạo mật khẩu tạm 6 số. Có thể xếp lớp ngay hoặc để sau.'
       : 'Thay đổi họ tên hoặc tên đăng nhập. Chuyển giáo viên dùng thao tác riêng để bảo toàn phân quyền.'
 
   return <ModalOverlay isOpen isDismissable className="learning-admin-modal-overlay" onOpenChange={(open) => { if (!open && !busy) onClose() }}>
@@ -68,7 +75,10 @@ export function ManagementAccountDialog({
             </> : <>
               <label><span>Họ và tên</span><input value={studentForm.name} onChange={(event) => onStudentFormChange({ ...studentForm, name: event.target.value })} placeholder="Ví dụ: Nguyễn Minh Anh" autoComplete="name" /></label>
               <label><span>Tên đăng nhập</span><input value={studentForm.username} onChange={(event) => onStudentFormChange({ ...studentForm, username: event.target.value.toLowerCase() })} placeholder="Ví dụ: minhanh.7a" autoCapitalize="none" autoComplete="off" /></label>
-              {!editingStudent && <label><span>Giáo viên phụ trách</span><select value={studentForm.teacherId} onChange={(event) => onStudentFormChange({ ...studentForm, teacherId: event.target.value })}><option value="">Chọn giáo viên</option>{activeTeachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}</select><small>Học sinh sẽ xuất hiện trong danh sách quản lý của giáo viên này.</small></label>}
+              {!editingStudent && <label><span>Giáo viên phụ trách</span>{role === 'teacher'
+                ? <input value={activeTeachers[0]?.name ?? ''} readOnly />
+                : <select value={studentForm.teacherId} onChange={(event) => onStudentFormChange({ ...studentForm, teacherId: event.target.value, classroomId: '' })}><option value="">Chọn giáo viên</option>{activeTeachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}</select>}<small>Học sinh sẽ xuất hiện trong danh sách quản lý của giáo viên này.</small></label>}
+              {!editingStudent && <label><span>Lớp học</span><select value={studentForm.classroomId} onChange={(event) => onStudentFormChange({ ...studentForm, classroomId: event.target.value })}><option value="">Chưa xếp lớp</option>{availableClassrooms.map((classroom) => <option key={classroom.id} value={classroom.id}>{classroom.name} · Khối {classroom.gradeLevel ?? '—'}</option>)}</select><small>{availableClassrooms.length > 0 ? 'Có thể xếp lớp sau trong trang Học sinh.' : 'Chưa có lớp đang hoạt động của giáo viên này.'}</small></label>}
             </>}
           </div>
           {error && <p className="learning-admin-modal-error" role="alert">{error}</p>}

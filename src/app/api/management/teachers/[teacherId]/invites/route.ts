@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { consumeRateLimit } from '@/core/security/rateLimit'
@@ -10,7 +10,7 @@ import {
   teacherInvites,
   teacherProfiles,
 } from '@/db/schema'
-import { requireLearningRole } from '@/lib/learningAuth'
+import { requireLearningRole, type LearningSession } from '@/lib/learningAuth'
 import { createTeacherInvite } from '@/modules/identity/infrastructure/teacherInvite'
 
 export const runtime = 'nodejs'
@@ -22,17 +22,46 @@ const schema = z.object({
   maxUses: z.number().int().min(1).max(500).default(100),
 })
 
+async function authorizedTeacher(teacherId: string): Promise<{ ok: true; session: LearningSession } | { ok: false; response: NextResponse }> {
+  const auth = await requireLearningRole()
+  if (!auth.ok) return { ok: false, response: NextResponse.json({ error: 'Bạn cần đăng nhập và đổi mật khẩu tạm trước khi quản lý mã mời.' }, { status: auth.status }) }
+  if (auth.session.role !== 'admin' && !(auth.session.role === 'teacher' && auth.session.id === teacherId)) {
+    return { ok: false, response: NextResponse.json({ error: 'Bạn không có quyền quản lý mã mời của giáo viên này.' }, { status: 403 }) }
+  }
+  return { ok: true, session: auth.session }
+}
+
+export async function GET(_request: Request, context: Context) {
+  if (!isDbConfigured()) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
+  const { teacherId } = await context.params
+  const access = await authorizedTeacher(teacherId)
+  if (!access.ok) return access.response
+  const now = Math.floor(Date.now() / 1000)
+  const invites = await db.select({
+    id: teacherInvites.id, scope: teacherInvites.scope, classroomId: teacherInvites.classroomId,
+    classroomName: classrooms.name, status: teacherInvites.status,
+    maxUses: teacherInvites.maxUses, useCount: teacherInvites.useCount,
+    expiresAt: teacherInvites.expiresAt, createdAt: teacherInvites.createdAt,
+    revokedAt: teacherInvites.revokedAt,
+  }).from(teacherInvites)
+    .leftJoin(classrooms, eq(classrooms.id, teacherInvites.classroomId))
+    .where(eq(teacherInvites.teacherId, teacherId))
+    .orderBy(desc(teacherInvites.createdAt))
+  return NextResponse.json({ invites: invites.map((invite) => ({
+    ...invite,
+    effectiveStatus: invite.status === 'active' && invite.expiresAt <= now ? 'expired' : invite.status,
+  })) }, { headers: { 'Cache-Control': 'private, no-store' } })
+}
+
 export async function POST(request: Request, context: Context) {
   if (!isDbConfigured()) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
-  const auth = await requireLearningRole()
-  if (!auth.ok) return NextResponse.json({ error: 'Bạn cần đăng nhập.' }, { status: 401 })
   const { teacherId } = await context.params
-  if (auth.session.role !== 'admin' && !(auth.session.role === 'teacher' && auth.session.id === teacherId)) {
-    return NextResponse.json({ error: 'Bạn không có quyền tạo mã mời cho giáo viên này.' }, { status: 403 })
-  }
+  const access = await authorizedTeacher(teacherId)
+  if (!access.ok) return access.response
+  const actor = access.session
 
   const rateLimit = await consumeRateLimit({
-    key: `create-teacher-invite:${auth.session.id}:${teacherId}`,
+    key: `create-teacher-invite:${actor.id}:${teacherId}`,
     limit: 20,
     windowMs: 60 * 60 * 1000,
   })
@@ -69,7 +98,7 @@ export async function POST(request: Request, context: Context) {
   const now = Math.floor(Date.now() / 1000)
   const invite = createTeacherInvite({
     teacherId,
-    createdBy: auth.session.id,
+    createdBy: actor.id,
     classroomId: parsed.data.classroomId,
     maxUses: parsed.data.maxUses,
     expiresAt: now + parsed.data.expiryDays * 24 * 60 * 60,
@@ -79,7 +108,7 @@ export async function POST(request: Request, context: Context) {
     await tx.insert(teacherInvites).values(invite.record)
     await tx.insert(adminAuditEvents).values({
       id: crypto.randomUUID(),
-      actorId: auth.session.id,
+      actorId: actor.id,
       targetUserId: teacherId,
       resourceType: 'teacher_invite',
       resourceId: invite.record.id,
@@ -95,6 +124,7 @@ export async function POST(request: Request, context: Context) {
 
   return NextResponse.json({
     invite: {
+      id: invite.record.id,
       token: invite.token,
       expiresAt: invite.record.expiresAt,
       maxUses: invite.record.maxUses,

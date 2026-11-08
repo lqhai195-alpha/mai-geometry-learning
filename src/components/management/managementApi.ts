@@ -94,12 +94,22 @@ export async function issueTeacherInvite(
 }
 
 export type LifecycleAction =
+  | { kind: 'student-discard'; id: string; name: string; body: { confirmation: string } }
   | { kind: 'student-archive'; id: string; name: string; body: { reason: string } }
   | { kind: 'student-restore'; id: string; name: string }
   | { kind: 'student-transfer'; id: string; name: string; body: { newTeacherId: string; reason: string } }
   | { kind: 'student-purge'; id: string; name: string; body: { confirmation: string } }
   | { kind: 'teacher-archive'; id: string; name: string; body: { reason: string; replacementTeacherId: string | null } }
   | { kind: 'teacher-restore'; id: string; name: string }
+  | { kind: 'teacher-discard'; id: string; name: string; body: { confirmation: string } }
+
+export type DeletionReview = { canDelete: boolean; blockers: string[] }
+
+export async function loadDeletionReview(kind: 'student' | 'teacher', id: string, fetcher: ManagementFetcher = fetch): Promise<DeletionReview> {
+  const collection = kind === 'student' ? 'students' : 'teachers'
+  const data = await readResponse(await fetcher(`/api/management/${collection}/${id}/discard`, { cache: 'no-store' }), 'Không kiểm tra được điều kiện xóa tài khoản.')
+  return data.review as DeletionReview
+}
 
 export async function executeLifecycleAction(action: LifecycleAction, fetcher: ManagementFetcher = fetch): Promise<void> {
   const isStudent = action.kind.startsWith('student-')
@@ -107,7 +117,7 @@ export async function executeLifecycleAction(action: LifecycleAction, fetcher: M
     ? action.kind === 'student-purge' ? `/api/management/students/${action.id}` : `/api/management/students/${action.id}/${action.kind.slice('student-'.length)}`
     : `/api/management/teachers/${action.id}/${action.kind.slice('teacher-'.length)}`
   await readResponse(await fetcher(endpoint, {
-    method: action.kind === 'student-purge' ? 'DELETE' : 'POST',
+    method: action.kind === 'student-purge' || action.kind.endsWith('-discard') ? 'DELETE' : 'POST',
     headers: 'body' in action ? { 'Content-Type': 'application/json' } : undefined,
     body: 'body' in action ? JSON.stringify(action.body) : undefined,
   }), 'Chưa hoàn tất được thao tác tài khoản.')

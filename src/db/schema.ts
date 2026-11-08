@@ -152,6 +152,9 @@ export const academicYears = sqliteTable('academic_years', {
   uniqueIndex('academic_years_registration_open_unique')
     .on(table.registrationOpen)
     .where(sql`${table.registrationOpen} = 1`),
+  uniqueIndex('academic_years_active_unique')
+    .on(table.status)
+    .where(sql`${table.status} = 'active'`),
   index('academic_years_status_start_idx').on(table.status, table.startAt),
 ])
 

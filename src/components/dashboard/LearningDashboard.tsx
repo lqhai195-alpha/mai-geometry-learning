@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'motion/react'
 import type { LearningDashboardData } from '@/modules/classroom/domain/models'
+import type { DashboardData } from './dashboardData'
 import type { CoreLessonSummary } from '@/modules/curriculum/domain/lesson'
 import { LEARNING_PATH_GRADES, lessonsInLearningPathGrade } from '@/modules/curriculum/domain/learningPath'
 import { LessonShapeGlyph } from './LessonShapeGlyph'
 import { loadDashboardData } from './dashboardData'
 import { displayNameForGreeting } from '@/lib/displayName'
+import { useStudentLearningRecord } from '@/components/learning/StudentLearningRecordTrigger'
 
 function todayLabel(): string {
   const value = new Intl.DateTimeFormat('vi-VN', {
@@ -123,8 +125,11 @@ function ScrollTypingHeadline({ id, text }: { id: string; text: string }) {
 }
 
 export function LearningDashboard() {
+  const learningRecord = useStudentLearningRecord()
   const [dashboard, setDashboard] = useState<LearningDashboardData | null>(null)
   const [lessons, setLessons] = useState<CoreLessonSummary[]>([])
+  const [nextExam, setNextExam] = useState<DashboardData['nextExam']>(null)
+  const [examsLoadFailed, setExamsLoadFailed] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -135,6 +140,8 @@ export function LearningDashboard() {
       const data = await loadDashboardData()
       setDashboard(data.dashboard)
       setLessons(data.lessons)
+      setNextExam(data.nextExam)
+      setExamsLoadFailed(data.examsLoadFailed)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Không tải được không gian học tập.')
     } finally {
@@ -175,7 +182,7 @@ export function LearningDashboard() {
   const openAssignments = dashboard.assignments.filter((assignment) => !assignment.completed)
   const staffView = dashboard.role === 'admin' || dashboard.role === 'teacher'
   const teacherResults = dashboard.submissions.slice(0, 4)
-  const teacherAttentionCount = dashboard.submissions.filter((submission) => scorePercent(submission.score, submission.total) < 70).length
+  const teacherAttentionCount = dashboard.submissions.filter((submission) => scorePercent(submission.score, submission.total) < 50).length
 
   const lessonTitle = (lessonKey: string) => lessons.find((lesson) => lesson.key === lessonKey)?.title ?? 'Bài hình khối'
 
@@ -241,14 +248,14 @@ export function LearningDashboard() {
           <section className="learning-home-role-focus" data-role="teacher" aria-labelledby="teacher-focus-title">
             <header>
               <span>Ưu tiên hôm nay</span>
-              <p>{teacherAttentionCount > 0 ? `${teacherAttentionCount} kết quả dưới 7 điểm` : 'Nhịp học đang ổn định'}</p>
+              <p>{teacherAttentionCount > 0 ? `${teacherAttentionCount} kết quả dưới 5 điểm trong 7 ngày` : 'Chưa có kết quả thấp trong 7 ngày'}</p>
               <h2 id="teacher-focus-title">{teacherAttentionCount > 0 ? 'Xem học sinh cần hỗ trợ trước.' : 'Theo dõi kết quả mới của lớp.'}</h2>
             </header>
             <div className="learning-home-role-list">
               {teacherResults.length > 0 ? teacherResults.map((submission) => {
                 const percent = scorePercent(submission.score, submission.total)
                 return (
-                  <article key={submission.id} data-attention={percent < 70 ? 'true' : undefined}>
+                  <article key={submission.id} data-attention={percent < 50 ? 'true' : undefined}>
                     <span aria-hidden="true">{submission.studentName?.trim().slice(0, 1).toUpperCase() || 'H'}</span>
                     <div><b>{submission.studentName ?? 'Học sinh'}</b><small>{lessonTitle(submission.shapeKey)} · {relativeActivityLabel(submission.createdAt)}</small></div>
                     <strong>{submission.score}/{submission.total}</strong>
@@ -287,7 +294,7 @@ export function LearningDashboard() {
 
       {!staffView && openAssignments.length > 0 && (
         <aside className="learning-home-reminder">
-          <span>{openAssignments.length} bài đang chờ</span>
+          <span>{openAssignments.length} bài học được giao</span>
           <p>{openAssignments[0]?.title}</p>
           <Link href={`/learn/${openAssignments[0]?.shapeKey}${openAssignments[0]?.id.startsWith('preview-') ? '' : `?assignment=${openAssignments[0]?.id}`}`}>Mở bài được giao →</Link>
         </aside>
@@ -300,9 +307,13 @@ export function LearningDashboard() {
             <Link href="/practice">Mở Luyện tập <i aria-hidden="true">→</i></Link>
           </article>
           <article>
-            <div><span>Hôm nay kiểm tra gì</span><h2>{openAssignments[0]?.title ?? 'Chưa có bài kiểm tra mới'}</h2><p>{openAssignments[0]?.instructions ?? 'Khi giáo viên giao bài, đề sẽ xuất hiện ở đây cùng thời gian và trạng thái.'}</p></div>
-            <Link href={openAssignments[0] ? `/exams?assignment=${openAssignments[0].id}` : '/exams'}>{openAssignments[0] ? 'Vào bài kiểm tra' : 'Xem mục Vào thi'} <i aria-hidden="true">→</i></Link>
+            <div><span>Hôm nay kiểm tra gì</span><h2>{examsLoadFailed ? 'Chưa tải được lịch kiểm tra' : nextExam?.title ?? 'Chưa có bài kiểm tra mới'}</h2><p>{nextExam?.status === 'scheduled' ? `Bài mở lúc ${new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(nextExam.openAt * 1000))}.${nextExam.instructions ? ` ${nextExam.instructions}` : ''}` : nextExam?.instructions ?? 'Khi giáo viên lên lịch, bài kiểm tra của lớp sẽ xuất hiện ở đây.'}</p></div>
+            <Link href={nextExam ? `/exams/${nextExam.id}` : '/exams'}>{nextExam?.status === 'open' ? 'Vào bài kiểm tra' : nextExam ? 'Xem lịch kiểm tra' : 'Xem mục Vào thi'} <i aria-hidden="true">→</i></Link>
           </article>
+          {dashboard.role === 'student' && learningRecord && <article>
+            <div><span>Tiến độ của em</span><h2>Xem mình đã học tới đâu</h2><p>{learningRecord.summary}</p></div>
+            <button type="button" onClick={learningRecord.open}>Mở hồ sơ học tập <i aria-hidden="true">→</i></button>
+          </article>}
         </section>
       )}
 

@@ -22,6 +22,7 @@ export function ManagementSettingsView({ role }: { role: 'admin' | 'teacher' }) 
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
+  const [confirmYear, setConfirmYear] = useState<{ year: AcademicYear; status: 'closed' | 'archived' } | null>(null)
   const [form, setForm] = useState({ label: '', startDate: '', endDate: '' })
 
   async function loadYears() {
@@ -86,7 +87,7 @@ export function ManagementSettingsView({ role }: { role: 'admin' | 'teacher' }) 
   return (
     <section className="management-settings-view">
       <div className="management-section-heading">
-        <div><h1>Năm học</h1><p>Chỉ một năm học được mở đăng ký tại mỗi thời điểm.</p></div>
+        <div><h1>Năm học</h1><p>Chỉ một năm được học và một năm được mở đăng ký tại mỗi thời điểm. Kết thúc năm học sau khi các lớp đã kết thúc.</p></div>
         {role === 'admin' && <button type="button" onClick={() => setCreateOpen((open) => !open)}>{createOpen ? 'Đóng biểu mẫu' : 'Tạo năm học'}</button>}
       </div>
       {createOpen && role === 'admin' && <form className="management-create-strip is-year" onSubmit={(event) => void createYear(event)}>
@@ -106,7 +107,10 @@ export function ManagementSettingsView({ role }: { role: 'admin' | 'teacher' }) 
           {role === 'admin' && <div className="management-row-actions">
             {year.status === 'planning' && <button type="button" disabled={busy} onClick={() => void updateYear(year, { status: 'active' })}>Kích hoạt</button>}
             {['planning', 'active'].includes(year.status) && <button type="button" disabled={busy} onClick={() => void updateYear(year, { registrationOpen: !year.registrationOpen })}>{year.registrationOpen ? 'Đóng đăng ký' : 'Mở đăng ký'}</button>}
+            {year.status === 'active' && <button type="button" disabled={busy} onClick={() => setConfirmYear({ year, status: 'closed' })}>Kết thúc năm học</button>}
+            {['planning', 'closed'].includes(year.status) && <button type="button" disabled={busy} onClick={() => setConfirmYear({ year, status: 'archived' })}>Lưu trữ</button>}
           </div>}
+          {confirmYear?.year.id === year.id && <div className="management-inline-confirm"><p><strong>{confirmYear.status === 'closed' ? 'Kết thúc năm học?' : 'Lưu trữ năm học?'}</strong><span>Đăng ký sẽ đóng; báo cáo lớp đã kết thúc vẫn xem được.</span></p><button type="button" onClick={() => setConfirmYear(null)}>Hủy</button><button type="button" className="is-confirm" disabled={busy} onClick={() => { void updateYear(year, { status: confirmYear.status }); setConfirmYear(null) }}>Xác nhận</button></div>}
         </article>)}
         {years.length === 0 && <div className="management-empty-state"><strong>Chưa có năm học</strong><p>Quản trị viên cần tạo năm học trước khi giáo viên tạo lớp.</p></div>}
       </div>}

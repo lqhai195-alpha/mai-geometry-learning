@@ -7,6 +7,7 @@ import {
   assessmentDefinitionVersions,
   classroomExamParticipants,
   classroomExams,
+  classrooms,
   studentSubmissions,
 } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
@@ -17,6 +18,7 @@ import { finalizeExpiredExamSessions } from '@/modules/assessment/infrastructure
 import { publishedQuestionCapacity, selectPublishedClassroomAssessment } from '@/modules/assessment/infrastructure/questionBankRepository'
 import { CORE_LESSON_KEYS, isCoreLessonKey } from '@/modules/curriculum/domain/lesson'
 import { legacyCurriculumAdapter } from '@/modules/curriculum/infrastructure/legacyCurriculumAdapter'
+import { ManagementApplicationError } from '@/modules/management/application/errors'
 
 export const runtime = 'nodejs'
 
@@ -131,58 +133,68 @@ export async function POST(request: Request, context: { params: Promise<{ classr
   const snapshot = serializeAssessmentSnapshot(questions)
   const checksum = await sha256(snapshot)
   const ownerTeacherId = access.classroom.currentTeacherId ?? access.classroom.teacherId
-  await db.transaction(async (tx) => {
-    await tx.insert(assessmentDefinitions).values({
-      id: definitionId,
-      ownerTeacherId,
-      createdBy: access.auth.session.id,
-      title: parsed.data.title,
-      instructions: parsed.data.instructions || null,
-      gradeLevel: expectedGrade,
-      status: 'published',
-      currentVersionId: versionId,
-      createdAt: now,
-      updatedAt: now,
+  try {
+    await db.transaction(async (tx) => {
+      const [currentClassroom] = await tx.select({ status: classrooms.status }).from(classrooms)
+        .where(eq(classrooms.id, classroomId)).limit(1)
+      if (currentClassroom?.status !== 'active') {
+        throw new ManagementApplicationError('CLASSROOM_UNAVAILABLE', 409, 'Lớp đã kết thúc nên không thể tạo bài kiểm tra.')
+      }
+      await tx.insert(assessmentDefinitions).values({
+        id: definitionId,
+        ownerTeacherId,
+        createdBy: access.auth.session.id,
+        title: parsed.data.title,
+        instructions: parsed.data.instructions || null,
+        gradeLevel: expectedGrade,
+        status: 'published',
+        currentVersionId: versionId,
+        createdAt: now,
+        updatedAt: now,
+      })
+      await tx.insert(assessmentDefinitionVersions).values({
+        id: versionId,
+        definitionId,
+        version: 1,
+        blueprintVersion: 'classroom-exam-configurable-v2',
+        shapeKey: shapeKeys[0]!,
+        shapeKeys: JSON.stringify(shapeKeys),
+        difficulty: parsed.data.difficulty,
+        questionSnapshot: snapshot,
+        questionCount: questions.length,
+        checksum,
+        publishedBy: access.auth.session.id,
+        publishedAt: now,
+      })
+      await tx.insert(classroomExams).values({
+        id: examId,
+        classroomId,
+        definitionVersionId: versionId,
+        createdBy: access.auth.session.id,
+        openAt: parsed.data.openAt,
+        closeAt: parsed.data.closeAt,
+        durationSeconds: parsed.data.durationMinutes * 60,
+        attemptLimit: 1,
+        resultReleaseMode: 'manual_after_close',
+        resultDetailLevel: parsed.data.resultDetailLevel,
+        deliveryMode: 'same_set',
+        status: parsed.data.openAt <= now ? 'open' : 'scheduled',
+        createdAt: now,
+        updatedAt: now,
+      })
+      await tx.insert(adminAuditEvents).values({
+        id: crypto.randomUUID(),
+        actorId: access.auth.session.id,
+        resourceType: 'classroom_exam',
+        resourceId: examId,
+        action: 'classroom_exam_published',
+        metadata: JSON.stringify({ classroomId, shapeKeys, questionCount: questions.length, difficulty: parsed.data.difficulty, openAt: parsed.data.openAt, closeAt: parsed.data.closeAt, durationMinutes: parsed.data.durationMinutes }),
+      })
     })
-    await tx.insert(assessmentDefinitionVersions).values({
-      id: versionId,
-      definitionId,
-      version: 1,
-      blueprintVersion: 'classroom-exam-configurable-v2',
-      shapeKey: shapeKeys[0]!,
-      shapeKeys: JSON.stringify(shapeKeys),
-      difficulty: parsed.data.difficulty,
-      questionSnapshot: snapshot,
-      questionCount: questions.length,
-      checksum,
-      publishedBy: access.auth.session.id,
-      publishedAt: now,
-    })
-    await tx.insert(classroomExams).values({
-      id: examId,
-      classroomId,
-      definitionVersionId: versionId,
-      createdBy: access.auth.session.id,
-      openAt: parsed.data.openAt,
-      closeAt: parsed.data.closeAt,
-      durationSeconds: parsed.data.durationMinutes * 60,
-      attemptLimit: 1,
-      resultReleaseMode: 'manual_after_close',
-      resultDetailLevel: parsed.data.resultDetailLevel,
-      deliveryMode: 'same_set',
-      status: parsed.data.openAt <= now ? 'open' : 'scheduled',
-      createdAt: now,
-      updatedAt: now,
-    })
-    await tx.insert(adminAuditEvents).values({
-      id: crypto.randomUUID(),
-      actorId: access.auth.session.id,
-      resourceType: 'classroom_exam',
-      resourceId: examId,
-      action: 'classroom_exam_published',
-      metadata: JSON.stringify({ classroomId, shapeKeys, questionCount: questions.length, difficulty: parsed.data.difficulty, openAt: parsed.data.openAt, closeAt: parsed.data.closeAt, durationMinutes: parsed.data.durationMinutes }),
-    })
-  })
+  } catch (error) {
+    if (error instanceof ManagementApplicationError) return NextResponse.json({ error: error.message }, { status: error.status })
+    throw error
+  }
   if (parsed.data.openAt <= now) await freezeExamRoster(examId, classroomId, now)
   return NextResponse.json({ exam: { id: examId, title: parsed.data.title, shapeKeys, questionCount: questions.length, difficulty: parsed.data.difficulty, status: parsed.data.openAt <= now ? 'open' : 'scheduled' } }, { status: 201 })
 }

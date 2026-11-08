@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, notInArray, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm'
 import { db, isDbConfigured } from '@/db/client'
 import {
   academicYears,
@@ -8,6 +8,8 @@ import {
   classroomMemberships,
   classrooms,
   learningUsers,
+  practicalSubmissionAttempts,
+  practicalSubmissions,
   studentLessonProgress,
   studentProfiles,
   studentSubmissions,
@@ -20,6 +22,7 @@ import { getStudentAssessmentSummaries } from '@/modules/assessment/infrastructu
 import type { StudentExamSummary, StudentPracticeSummary } from '@/modules/assessment/domain/practiceMetrics'
 import { getStudentLearningRecord } from '@/modules/learning/infrastructure/studentLearningRecordRepository'
 import { canManageStudent } from '../domain/managementAuthorization'
+import { findCurrentAcademicYear, findRegistrationYear } from '@/modules/management/infrastructure/managementV2Repository'
 
 type OverviewProgressRow = {
   studentId: string
@@ -44,7 +47,7 @@ function percentageFromScore10(value: number | null): number | null {
 export async function getManagementOverview(session: LearningSession) {
   if (!isDbConfigured()) throw new Error('Database chưa cấu hình.')
 
-  const [allStudents, allStudentProfiles, allTeachers, allTeacherProfiles] = await Promise.all([
+  const [allStudents, allStudentProfiles, allTeachers, allTeacherProfiles, currentAcademicYear, registrationAcademicYear] = await Promise.all([
     db.select({
       id: learningUsers.id,
       name: learningUsers.name,
@@ -72,6 +75,8 @@ export async function getManagementOverview(session: LearningSession) {
       .where(eq(learningUsers.role, 'teacher'))
       .orderBy(desc(learningUsers.createdAt)),
     db.select().from(teacherProfiles),
+    findCurrentAcademicYear(),
+    findRegistrationYear(),
   ])
 
   const studentProfileById = new Map(allStudentProfiles.map((profile) => [profile.userId, profile]))
@@ -82,12 +87,22 @@ export async function getManagementOverview(session: LearningSession) {
     ? allStudents
     : allStudents.filter((student) => studentProfileById.get(student.id)?.teacherId === session.id)
   const studentIds = students.map((student) => student.id)
+  const [pendingPracticalRow] = session.role === 'teacher' && studentIds.length > 0
+    ? await db.select({ count: sql<number>`count(*)` }).from(practicalSubmissions)
+      .leftJoin(practicalSubmissionAttempts, eq(practicalSubmissions.latestAttemptId, practicalSubmissionAttempts.id))
+      .where(and(
+        inArray(practicalSubmissions.studentId, studentIds),
+        eq(practicalSubmissions.status, 'submitted'),
+        isNull(practicalSubmissionAttempts.teacherViewedAt),
+      ))
+    : [{ count: 0 }]
   const managedClassrooms = await db.select({
     id: classrooms.id,
     name: classrooms.name,
     gradeLevel: classrooms.gradeLevel,
     status: classrooms.status,
     currentTeacherId: classrooms.currentTeacherId,
+    academicYearId: classrooms.academicYearId,
   }).from(classrooms)
     .where(session.role === 'teacher' ? eq(classrooms.currentTeacherId, session.id) : sql`1 = 1`)
     .orderBy(asc(classrooms.gradeLevel), asc(classrooms.name))
@@ -163,6 +178,9 @@ export async function getManagementOverview(session: LearningSession) {
 
   return {
     role: session.role,
+    currentAcademicYearId: currentAcademicYear?.id ?? null,
+    registrationAcademicYearId: registrationAcademicYear?.id ?? null,
+    pendingPracticalCount: pendingPracticalRow?.count ?? 0,
     classrooms: managedClassrooms,
     deployedExamCount: examCountRow?.count ?? 0,
     teachers: visibleTeachers.map((teacher) => {
@@ -209,11 +227,13 @@ export async function getManagementOverview(session: LearningSession) {
           percent: item.percent,
           lastActivityAt: item.lastActivityAt,
         })),
-        latestActivityAt: progress.reduce<number | null>((latest, item) => (
+        latestActivityAt: [practice?.latestSubmissionAt, exams?.latestSubmissionAt].reduce<number | null>((latest, at) => (
+          at !== null && at !== undefined && (latest === null || at > latest) ? at : latest
+        ), progress.reduce<number | null>((latest, item) => (
           item.lastActivityAt !== null && (latest === null || item.lastActivityAt > latest)
             ? item.lastActivityAt
             : latest
-        ), null),
+        ), null)),
         completedQuizCount: practice?.completedQuizCount ?? 0,
         averageScore10: practice?.averageScore10 ?? null,
         bestScore10: practice?.bestScore10 ?? null,

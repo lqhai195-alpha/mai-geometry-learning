@@ -4,6 +4,17 @@ import { useEffect, useMemo, useState } from 'react'
 import type { ManagedClassroom, ManagedStudent, ManagedTeacher } from './managementModels'
 import { formatActivity, formatScore10, progressAverage } from './managementFormatting'
 
+type SupportCategory = 'all' | 'low' | 'idle' | 'not_started'
+
+function supportCategoryFor(student: ManagedStudent, sevenDaysAgo: number): Exclude<SupportCategory, 'all'> | null {
+  if (student.averageScore10 !== null && student.averageScore10 < 5) return 'low'
+  if (student.latestActivityAt !== null && student.latestActivityAt < sevenDaysAgo) return 'idle'
+  if (student.progress.length === 0 && student.completedQuizCount === 0) return 'not_started'
+  return null
+}
+
+const SUPPORT_LABELS = { low: 'Kết quả dưới 5', idle: 'Lâu chưa hoạt động', not_started: 'Chưa bắt đầu học' } as const
+
 function OverviewClassFilter({ label, classrooms, includeUnassigned, value, onChange }: {
   label: string
   classrooms: ManagedClassroom[]
@@ -60,11 +71,12 @@ function OverviewAdminScopeFilter({
   </div>
 }
 
-export function ManagementOverviewPanel({ role, teachers, students, classrooms }: { role: 'admin' | 'teacher'; teachers: ManagedTeacher[]; students: ManagedStudent[]; classrooms: ManagedClassroom[] }) {
+export function ManagementOverviewPanel({ role, teachers, students, classrooms, pendingPracticalCount, onViewStudent }: { role: 'admin' | 'teacher'; teachers: ManagedTeacher[]; students: ManagedStudent[]; classrooms: ManagedClassroom[]; pendingPracticalCount: number; onViewStudent: (studentId: string) => void }) {
   const [supportTeacherId, setSupportTeacherId] = useState('all')
   const [supportClassroomId, setSupportClassroomId] = useState('all')
   const [activityTeacherId, setActivityTeacherId] = useState('all')
   const [activityClassroomId, setActivityClassroomId] = useState('all')
+  const [supportCategory, setSupportCategory] = useState<SupportCategory>('all')
   const activeStudents = useMemo(() => students.filter((student) => student.status === 'active'), [students])
   const activeTeachers = useMemo(() => teachers.filter((teacher) => teacher.status === 'active' && teacher.codeStatus === 'active'), [teachers])
   const visibleClassrooms = useMemo(() => classrooms.filter((classroom) => classroom.status === 'active'), [classrooms])
@@ -95,9 +107,14 @@ export function ManagementOverviewPanel({ role, teachers, students, classrooms }
   const recentlyActive = activeStudents
     .filter((student) => (student.latestActivityAt ?? 0) >= sevenDaysAgo && belongsToScope(student, activityTeacherId, activityClassroomId))
   const needsAttention = activeStudents
-    .filter((student) => (student.averageScore10 !== null && student.averageScore10 < 5) || student.progress.length === 0)
-    .filter((student) => belongsToScope(student, supportTeacherId, supportClassroomId))
-    .sort((left, right) => (left.averageScore10 ?? -1) - (right.averageScore10 ?? -1))
+    .map((student) => ({ student, category: supportCategoryFor(student, sevenDaysAgo) }))
+    .filter((row): row is { student: ManagedStudent; category: Exclude<SupportCategory, 'all'> } => row.category !== null)
+    .filter((row) => belongsToScope(row.student, supportTeacherId, supportClassroomId) && (supportCategory === 'all' || row.category === supportCategory))
+    .sort((left, right) => {
+      const priority = { low: 0, idle: 1, not_started: 2 }
+      return priority[left.category] - priority[right.category]
+        || (left.student.averageScore10 ?? 10) - (right.student.averageScore10 ?? 10)
+    })
     .slice(0, 10)
   const recentStudents = [...recentlyActive]
     .sort((left, right) => (right.latestActivityAt ?? 0) - (left.latestActivityAt ?? 0))
@@ -115,9 +132,13 @@ export function ManagementOverviewPanel({ role, teachers, students, classrooms }
 
   return (
     <div className="management-overview-layout">
+      {role === 'teacher' && pendingPracticalCount > 0 && <section className="management-overview-practical" role="status"><div><span>Sản phẩm thực hành</span><h2>{pendingPracticalCount} bài mới cần xem</h2><p>Ảnh và video học sinh vừa nộp đang chờ phản hồi của thầy cô.</p></div><a href="/management?section=students&view=practical">Xem sản phẩm →</a></section>}
       <section className="management-overview-focus">
         <header className={role === 'teacher' ? 'has-class-filter' : 'has-scope-filter'}><div><h2>Học sinh cần hỗ trợ</h2></div>{role === 'teacher' ? <OverviewClassFilter label="Lọc học sinh cần hỗ trợ theo lớp" classrooms={visibleClassrooms} includeUnassigned={supportHasUnassignedStudents} value={supportClassroomId} onChange={setSupportClassroomId} /> : <OverviewAdminScopeFilter label="Lọc học sinh cần hỗ trợ theo giáo viên và lớp" teachers={activeTeachers} classrooms={visibleClassrooms} includeUnassigned={supportHasUnassignedStudents} teacherId={supportTeacherId} classroomId={supportClassroomId} onTeacherChange={(value) => { setSupportTeacherId(value); setSupportClassroomId('all') }} onClassroomChange={setSupportClassroomId} />}</header>
-        {needsAttention.map((student) => <article key={student.id}><span aria-hidden="true">{student.name.slice(0, 1)}</span><div><strong>{student.name}</strong><small>{role === 'teacher' ? student.classroom?.name ?? 'Chưa xếp lớp' : `${student.teacherName ?? 'Chưa có giáo viên'} · ${student.classroom?.name ?? 'Chưa xếp lớp'}`} · {student.progress.length === 0 ? 'chưa bắt đầu bài học' : `${progressAverage(student)}% tiến trình`}</small></div><b>{formatScore10(student.averageScore10)}</b></article>)}
+        <nav className="management-overview-reason-filter" aria-label="Lọc lý do cần hỗ trợ">{([
+          ['all', 'Tất cả'], ['low', 'Điểm thấp'], ['idle', 'Ít hoạt động'], ['not_started', 'Chưa bắt đầu'],
+        ] as const).map(([category, label]) => <button key={category} type="button" aria-pressed={supportCategory === category} className={supportCategory === category ? 'is-active' : ''} onClick={() => setSupportCategory(category)}>{label}</button>)}</nav>
+        {needsAttention.map(({ student, category }) => <article key={student.id}><span aria-hidden="true">{student.name.slice(0, 1)}</span><div><strong>{student.name}</strong><small>{SUPPORT_LABELS[category]} · {role === 'teacher' ? student.classroom?.name ?? 'Chưa xếp lớp' : `${student.teacherName ?? 'Chưa có giáo viên'} · ${student.classroom?.name ?? 'Chưa xếp lớp'}`}</small></div><b>{formatScore10(student.averageScore10)}</b><button type="button" className="management-overview-open-student" onClick={() => onViewStudent(student.id)}>Xem hồ sơ</button></article>)}
         {needsAttention.length === 0 && <div className="management-overview-empty"><strong>Chưa có học sinh cần hỗ trợ</strong></div>}
       </section>
       <section className="management-overview-activity">

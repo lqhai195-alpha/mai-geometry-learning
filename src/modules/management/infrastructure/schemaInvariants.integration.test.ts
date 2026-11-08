@@ -43,6 +43,17 @@ describe('management schema invariant indexes', () => {
     })).rejects.toThrow()
   })
 
+  it('allows only one active academic year even when registration is closed', async () => {
+    await database.insert(schema.academicYears).values({
+      id: 'year-1', label: '2026-2027', startAt: 1, endAt: 2,
+      status: 'active', registrationOpen: 0, createdBy: 'admin',
+    })
+    await expect(database.insert(schema.academicYears).values({
+      id: 'year-2', label: '2027-2028', startAt: 3, endAt: 4,
+      status: 'active', registrationOpen: 0, createdBy: 'admin',
+    })).rejects.toThrow()
+  })
+
   it('allows only one current owner period per classroom', async () => {
     await database.insert(schema.academicYears).values({
       id: 'year-1', label: '2026-2027', startAt: 1, endAt: 2,

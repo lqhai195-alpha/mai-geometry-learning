@@ -38,13 +38,11 @@ export async function findRegistrationYear(executor: ManagementExecutor = db) {
 }
 
 export async function findCurrentAcademicYear(executor: ManagementExecutor = db) {
-  const registrationYear = await findRegistrationYear(executor)
-  if (registrationYear) return registrationYear
   const [year] = await executor.select().from(academicYears)
     .where(eq(academicYears.status, 'active'))
     .orderBy(desc(academicYears.startAt))
     .limit(1)
-  return year ?? null
+  return year ?? await findRegistrationYear(executor)
 }
 
 export async function createClassroomV2(executor: ManagementExecutor, input: {

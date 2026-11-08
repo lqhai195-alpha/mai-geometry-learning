@@ -2,15 +2,18 @@
 
 import { Button, Dialog, Modal, ModalOverlay } from 'react-aria-components'
 import { permanentDeletionAvailableAt } from '@/modules/identity/domain/accountLifecycle'
-import type { ManagedStudent, ManagedTeacher } from './managementModels'
+import type { DeletionReview } from './managementApi'
+import type { ManagedClassroom, ManagedStudent, ManagedTeacher } from './managementModels'
 
 export type LifecycleDialog =
+  | { kind: 'student-discard'; student: ManagedStudent }
   | { kind: 'student-archive'; student: ManagedStudent }
   | { kind: 'student-restore'; student: ManagedStudent }
   | { kind: 'student-transfer'; student: ManagedStudent }
   | { kind: 'student-purge'; student: ManagedStudent }
   | { kind: 'teacher-archive'; teacher: ManagedTeacher }
   | { kind: 'teacher-restore'; teacher: ManagedTeacher }
+  | { kind: 'teacher-discard'; teacher: ManagedTeacher }
 
 
 function formatDate(timestamp: number | null) {
@@ -27,9 +30,12 @@ function DeleteIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path
 export function ManagementLifecycleDialog({
   dialog,
   activeTeachers,
+  classrooms,
   reason,
   replacementTeacherId,
   purgeConfirmation,
+  deletionReview,
+  deletionReviewLoading,
   busy,
   error,
   onReasonChange,
@@ -37,12 +43,16 @@ export function ManagementLifecycleDialog({
   onPurgeConfirmationChange,
   onClose,
   onSubmit,
+  onArchiveSuggested,
 }: {
   dialog: LifecycleDialog
   activeTeachers: ManagedTeacher[]
+  classrooms: ManagedClassroom[]
   reason: string
   replacementTeacherId: string
   purgeConfirmation: string
+  deletionReview: DeletionReview | null
+  deletionReviewLoading: boolean
   busy: boolean
   error: string | null
   onReasonChange: (value: string) => void
@@ -50,6 +60,7 @@ export function ManagementLifecycleDialog({
   onPurgeConfirmationChange: (value: string) => void
   onClose: () => void
   onSubmit: () => void
+  onArchiveSuggested: () => void
 }) {
   const isStudent = 'student' in dialog
   const account = isStudent ? dialog.student : dialog.teacher
@@ -57,14 +68,20 @@ export function ManagementLifecycleDialog({
   const isRestore = dialog.kind === 'student-restore' || dialog.kind === 'teacher-restore'
   const isTransfer = dialog.kind === 'student-transfer'
   const isPurge = dialog.kind === 'student-purge'
+  const isDiscard = dialog.kind === 'student-discard' || dialog.kind === 'teacher-discard'
   const linkedStudentCount = dialog.kind === 'teacher-archive'
     ? dialog.teacher.linkedStudentCount
+    : 0
+  const ownedClassroomCount = dialog.kind === 'teacher-archive'
+    ? classrooms.filter((classroom) => classroom.currentTeacherId === dialog.teacher.id && ['planning', 'active', 'closed'].includes(classroom.status)).length
     : 0
   const replacementTeachers = activeTeachers.filter((teacher) => teacher.id !== ('teacher' in dialog ? dialog.teacher.id : dialog.student.teacherId))
   const deletionAvailableAt = isPurge ? permanentDeletionAvailableAt(dialog.student.archivedAt) : null
   const deletionReady = deletionAvailableAt !== null && deletionAvailableAt <= Math.floor(Date.now() / 1000)
   const title = isTransfer
     ? 'Chuyển giáo viên phụ trách'
+    : isDiscard
+      ? 'Xóa tài khoản tạo nhầm'
     : isPurge
       ? 'Xóa dữ liệu vĩnh viễn'
       : isRestore
@@ -74,6 +91,8 @@ export function ManagementLifecycleDialog({
     ? 'Đang xử lý...'
     : isTransfer
       ? 'Xác nhận chuyển'
+      : isDiscard
+        ? 'Xóa tài khoản'
       : isPurge
         ? 'Xóa vĩnh viễn'
         : isRestore
@@ -82,12 +101,13 @@ export function ManagementLifecycleDialog({
   const canSubmit = !busy
     && (!isArchive || reason.trim().length >= 2)
     && (!isTransfer || (replacementTeacherId.length > 0 && reason.trim().length >= 2))
-    && (dialog.kind !== 'teacher-archive' || replacementTeachers.length === 0 || replacementTeacherId.length > 0)
+    && (dialog.kind !== 'teacher-archive' || ((linkedStudentCount === 0 && ownedClassroomCount === 0) || replacementTeacherId.length > 0))
     && (!isPurge || (deletionReady && purgeConfirmation.toLowerCase() === dialog.student.username.toLowerCase()))
+    && (!isDiscard || (deletionReview?.canDelete === true && purgeConfirmation.toLowerCase() === account.username.toLowerCase()))
 
   return (
     <ModalOverlay isOpen isDismissable className="learning-admin-modal-overlay" onOpenChange={(open) => { if (!open && !busy) onClose() }}>
-      <Modal className={`learning-admin-modal is-lifecycle ${isArchive || isPurge ? 'is-danger' : ''}`}>
+      <Modal className={`learning-admin-modal is-lifecycle ${isArchive || isPurge || isDiscard ? 'is-danger' : ''}`}>
         <Dialog aria-label={title}>
           <form onSubmit={(event) => { event.preventDefault(); onSubmit() }}>
             <header>
@@ -95,19 +115,20 @@ export function ManagementLifecycleDialog({
               <Button className="learning-admin-modal-close" onPress={onClose} aria-label="Đóng"><CloseIcon /></Button>
             </header>
             <div className="learning-admin-lifecycle-body">
-              <span className="learning-admin-lifecycle-icon">{isTransfer ? <TransferIcon /> : isRestore ? <RestoreIcon /> : isPurge ? <DeleteIcon /> : <ArchiveIcon />}</span>
+              <span className="learning-admin-lifecycle-icon">{isTransfer ? <TransferIcon /> : isRestore ? <RestoreIcon /> : isPurge || isDiscard ? <DeleteIcon /> : <ArchiveIcon />}</span>
 
               {dialog.kind === 'student-archive' && <><h3>Tạm ngừng tài khoản nhưng giữ nguyên kết quả học tập</h3><ul><li>Học sinh bị đăng xuất và không thể đăng nhập.</li><li>Quan hệ với các lớp hiện tại được gỡ bỏ.</li><li>Điểm, tiến trình và lịch sử luyện tập vẫn được bảo toàn.</li></ul></>}
               {dialog.kind === 'student-restore' && <><h3>Cho phép học sinh tiếp tục sử dụng tài khoản</h3><p>Tài khoản sẽ hoạt động lại dưới giáo viên phụ trách hiện tại. Các lớp cũ không tự động được thêm lại.</p></>}
               {dialog.kind === 'student-transfer' && <><h3>Giữ nguyên toàn bộ lịch sử học tập</h3><p>Giáo viên cũ mất quyền xem sau khi chuyển. Học sinh sẽ được gỡ khỏi những lớp không thuộc giáo viên mới.</p><label><span>Giáo viên hiện tại</span><input value={dialog.student.teacherName ?? 'Chưa gán giáo viên'} disabled /></label><label><span>Giáo viên tiếp nhận</span><select value={replacementTeacherId} onChange={(event) => onReplacementChange(event.target.value)}><option value="">Chọn giáo viên</option>{replacementTeachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name} · mã {teacher.teacherCode ?? '—'}</option>)}</select></label>{replacementTeachers.length === 0 && <p className="learning-admin-lifecycle-warning">Chưa có giáo viên đang hoạt động khác để tiếp nhận học sinh.</p>}</>}
-              {dialog.kind === 'teacher-archive' && <><h3>Khóa đăng nhập và bàn giao phạm vi phụ trách</h3><p>Học sinh, lớp và bài giao được chuyển cho giáo viên tiếp nhận; lịch sử vận hành vẫn được giữ nguyên.</p><div className="learning-admin-impact-row"><span>Học sinh cần chuyển</span><strong>{linkedStudentCount}</strong></div><label><span>Giáo viên tiếp nhận</span><select value={replacementTeacherId} onChange={(event) => onReplacementChange(event.target.value)}><option value="">Chọn giáo viên</option>{replacementTeachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name} · mã {teacher.teacherCode ?? '—'}</option>)}</select></label>{replacementTeachers.length === 0 && <p className="learning-admin-lifecycle-warning">Nếu giáo viên còn học sinh hoặc lớp, cần tạo hay khôi phục một giáo viên khác trước khi lưu trữ.</p>}</>}
+              {dialog.kind === 'teacher-archive' && <><h3>Khóa đăng nhập và bàn giao phạm vi phụ trách</h3><p>Học sinh, lớp và bài giao được chuyển cho giáo viên tiếp nhận; lịch sử vận hành vẫn được giữ nguyên.</p><div className="learning-admin-impact-row"><span>Học sinh cần chuyển</span><strong>{linkedStudentCount}</strong></div><div className="learning-admin-impact-row"><span>Lớp cần bàn giao</span><strong>{ownedClassroomCount}</strong></div><label><span>Giáo viên tiếp nhận</span><select value={replacementTeacherId} onChange={(event) => onReplacementChange(event.target.value)}><option value="">Chọn giáo viên</option>{replacementTeachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name} · mã {teacher.teacherCode ?? '—'}</option>)}</select></label>{replacementTeachers.length === 0 && (linkedStudentCount > 0 || ownedClassroomCount > 0) && <p className="learning-admin-lifecycle-warning">Cần tạo hoặc khôi phục một giáo viên khác để tiếp nhận học sinh và lớp trước khi lưu trữ.</p>}</>}
               {dialog.kind === 'teacher-restore' && <><h3>Mở lại tài khoản và mã giáo viên</h3><p>Giáo viên có thể đăng nhập và nhận học sinh mới. Lớp cũ vẫn ở trạng thái lưu trữ và học sinh đã chuyển không tự động quay lại.</p></>}
               {dialog.kind === 'student-purge' && <><h3>Thao tác này không thể hoàn tác</h3><p>Toàn bộ tiến trình, điểm, đáp án và lịch sử luyện tập của học sinh sẽ bị xóa khỏi hệ thống.</p><div className="learning-admin-impact-row"><span>Được phép xóa từ</span><strong>{formatDate(deletionAvailableAt)}</strong></div>{!deletionReady && <p className="learning-admin-lifecycle-warning">Tài khoản vẫn đang trong 30 ngày có thể khôi phục.</p>}<label><span>Nhập <b>{dialog.student.username}</b> để xác nhận</span><input value={purgeConfirmation} onChange={(event) => onPurgeConfirmationChange(event.target.value)} autoComplete="off" /></label></>}
+              {isDiscard && <><h3>Chỉ xóa ngay khi tài khoản chưa có dữ liệu cần giữ</h3><p>Thao tác này xóa vĩnh viễn tài khoản tạo nhầm và không thể hoàn tác. Hệ thống sẽ kiểm tra lại điều kiện khi xác nhận.</p>{deletionReviewLoading && <p>Đang kiểm tra dữ liệu liên quan...</p>}{deletionReview && !deletionReview.canDelete && <div className="learning-admin-lifecycle-warning"><p>Chưa thể xóa ngay vì tài khoản có:</p><ul>{deletionReview.blockers.map((blocker) => <li key={blocker}>{blocker}</li>)}</ul><button type="button" className="is-secondary" onClick={onArchiveSuggested}>Chuyển sang lưu trữ</button></div>}{deletionReview?.canDelete && <><p>Tài khoản đủ điều kiện xóa ngay.</p><label><span>Nhập <b>{account.username}</b> để xác nhận</span><input value={purgeConfirmation} onChange={(event) => onPurgeConfirmationChange(event.target.value)} autoComplete="off" /></label></>}</>}
 
               {(isArchive || isTransfer) && <label><span>Lý do thao tác</span><select value={reason} onChange={(event) => onReasonChange(event.target.value)}>{isTransfer ? <><option>Điều chỉnh giáo viên phụ trách</option><option>Thay đổi lớp học</option><option>Theo yêu cầu của giáo viên</option></> : <><option>Không còn thuộc phạm vi quản lý</option><option>Tài khoản tạo trùng</option><option>Theo yêu cầu của người dùng</option><option>Ngừng tham gia hệ thống</option></>}</select></label>}
             </div>
             {error && <p className="learning-admin-modal-error" role="alert">{error}</p>}
-            <footer><button type="button" className="is-secondary" disabled={busy} onClick={onClose}>Hủy</button><button type="submit" className={isArchive || isPurge ? 'is-danger' : ''} disabled={!canSubmit}>{submitLabel}</button></footer>
+            <footer><button type="button" className="is-secondary" disabled={busy} onClick={onClose}>Hủy</button><button type="submit" className={isArchive || isPurge || isDiscard ? 'is-danger' : ''} disabled={!canSubmit}>{submitLabel}</button></footer>
           </form>
         </Dialog>
       </Modal>

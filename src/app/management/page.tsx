@@ -30,19 +30,21 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   }
 }
 
-export default async function ManagementPage({ searchParams }: { searchParams: Promise<{ section?: string | string[] }> }) {
+export default async function ManagementPage({ searchParams }: { searchParams: Promise<{ section?: string | string[]; view?: string | string[] }> }) {
   const session = await getSignedLearningSession()
   if (!session) redirect('/')
   if (session.mustChangePassword) redirect('/change-password')
   if (session.role !== 'admin' && session.role !== 'teacher') redirect('/dashboard')
-  const section = managementSectionFrom((await searchParams).section, session.role)
+  const params = await searchParams
+  const section = managementSectionFrom(params.section, session.role)
+  const initialStudentView = params.view === 'practical' ? 'practical' : 'all'
   if (!isManagementV2UiEnabled()) {
     const legacySection = session.role === 'admin' ? 'teachers' : 'students'
-    return <StudentShell user={session}><LearningAdminDashboard initialRole={session.role} section={legacySection} /></StudentShell>
+    return <StudentShell user={session}><LearningAdminDashboard initialRole={session.role} section={legacySection} initialStudentView={initialStudentView} /></StudentShell>
   }
   return (
     <ManagementShell user={session} activeSection={section}>
-      <LearningAdminDashboard initialRole={session.role} section={section} />
+      <LearningAdminDashboard initialRole={session.role} section={section} initialStudentView={initialStudentView} />
     </ManagementShell>
   )
 }

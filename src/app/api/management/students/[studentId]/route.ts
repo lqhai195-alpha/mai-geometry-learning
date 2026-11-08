@@ -18,7 +18,7 @@ import {
   studentProfiles,
   studentSubmissions,
 } from '@/db/schema'
-import { getLearningSession, requireLearningRole } from '@/lib/learningAuth'
+import { requireLearningRole } from '@/lib/learningAuth'
 import { updateManagedStudentAccount } from '@/modules/identity/application/managedStudentAccounts'
 import { ManagedAccountError } from '@/modules/identity/application/managedAccountError'
 import { loadManagedStudentForActor } from '@/modules/identity/application/managementQueries'
@@ -41,8 +41,10 @@ const updateSchema = z.object({
 const deleteSchema = z.object({ confirmation: z.string().trim().min(1).max(80) })
 
 export async function GET(_request: Request, context: Context) {
+  const auth = await requireLearningRole()
+  if (!auth.ok) return NextResponse.json({ error: auth.session?.mustChangePassword ? 'Cần đổi mật khẩu tạm trước khi xem học sinh.' : 'Bạn cần đăng nhập.' }, { status: auth.status })
   const { studentId } = await context.params
-  const result = await loadManagedStudentForActor(await getLearningSession(), studentId)
+  const result = await loadManagedStudentForActor(auth.session, studentId)
   return result.ok
     ? NextResponse.json({ details: result.value })
     : NextResponse.json({ error: result.error }, { status: result.status })

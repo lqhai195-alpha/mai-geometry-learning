@@ -12,6 +12,7 @@ export type ManagementApplicationErrorCode =
   | 'CLASSROOM_OWNER_INVALID'
   | 'CLASSROOM_CODE_UNAVAILABLE'
   | 'CLASSROOM_NAME_EXISTS'
+  | 'CLASSROOM_EXAM_PENDING'
 
 export class ManagementApplicationError extends Error {
   constructor(

@@ -182,6 +182,21 @@ describe('critical account, learning, and management flows', () => {
     expect(updatedTeacherContact.contact.phoneNumber).toBe('+84935111222')
     expect(updatedTeacherContact.contact.displayPhone).toBe('0935 111 222')
 
+    const teacherCreatesStudent = await studentRoute.POST(await jsonRequest('http://test/api/management/students', {
+      name: 'Học sinh do giáo viên tạo',
+      username: 'student.teacher.created',
+    }))
+    expect(teacherCreatesStudent.status).toBe(201)
+    const teacherCreatedStudent = await teacherCreatesStudent.json() as {
+      student: { id: string; teacherId: string }
+      temporaryPassword: string
+    }
+    expect(teacherCreatedStudent.student.teacherId).toBe(createdTeacher.teacher.id)
+    expect(teacherCreatedStudent.temporaryPassword).toMatch(/^\d{6}$/)
+    const [teacherCreatedProfile] = await database.select().from(schema.studentProfiles)
+      .where(eq(schema.studentProfiles.userId, teacherCreatedStudent.student.id)).limit(1)
+    expect(teacherCreatedProfile?.teacherId).toBe(createdTeacher.teacher.id)
+
     state.sessionCookie = undefined
     const invalidTeacherRegistration = await registerRoute.POST(await jsonRequest('http://test/api/auth/register', {
       name: 'Học sinh thử',
@@ -282,6 +297,23 @@ describe('critical account, learning, and management flows', () => {
       teacher: { id: string; name: string }
       temporaryPassword: string
     }
+
+    state.sessionCookie = undefined
+    expect((await loginRoute.POST(await jsonRequest('http://test/api/auth/login', {
+      identifier: 'teacher.updated',
+      password: 'teacher-new-safe-password',
+    }))).status).toBe(200)
+    const teacherCannotAssignAnotherTeacher = await studentRoute.POST(await jsonRequest('http://test/api/management/students', {
+      name: 'Học sinh ngoài phạm vi',
+      username: 'student.wrong.teacher',
+      teacherId: secondTeacher.teacher.id,
+    }))
+    expect(teacherCannotAssignAnotherTeacher.status).toBe(403)
+    state.sessionCookie = undefined
+    expect((await loginRoute.POST(await jsonRequest('http://test/api/auth/login', {
+      identifier: 'admin.e2e',
+      password: 'admin-safe-password',
+    }))).status).toBe(200)
 
     const createManagedStudent = await studentRoute.POST(await jsonRequest('http://test/api/management/students', {
       name: 'Học sinh do quản trị tạo',
@@ -500,7 +532,7 @@ describe('critical account, learning, and management flows', () => {
     expect(archiveTeacherWithTransfer.status).toBe(200)
     await expect(archiveTeacherWithTransfer.json()).resolves.toMatchObject({
       archived: true,
-      transferredStudentCount: 1,
+      transferredStudentCount: 2,
       archivedClassroomCount: 1,
     })
     const [archivedTeacher] = await database.select().from(schema.learningUsers)
@@ -512,6 +544,9 @@ describe('critical account, learning, and management flows', () => {
     const [studentAfterTeacherArchive] = await database.select().from(schema.studentProfiles)
       .where(eq(schema.studentProfiles.userId, registered.user.id)).limit(1)
     expect(studentAfterTeacherArchive?.teacherId).toBe(secondTeacher.teacher.id)
+    const [teacherCreatedStudentAfterArchive] = await database.select().from(schema.studentProfiles)
+      .where(eq(schema.studentProfiles.userId, teacherCreatedStudent.student.id)).limit(1)
+    expect(teacherCreatedStudentAfterArchive?.teacherId).toBe(secondTeacher.teacher.id)
     const archivedTeacherLogin = await loginRoute.POST(await jsonRequest('http://test/api/auth/login', {
       identifier: 'teacher.updated',
       password: 'teacher-new-safe-password',

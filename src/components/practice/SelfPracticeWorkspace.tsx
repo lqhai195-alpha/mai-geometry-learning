@@ -65,6 +65,7 @@ export function SelfPracticeWorkspace({
   const [practiceDifficulty, setPracticeDifficulty] = useState<QuestionDifficulty | 'balanced'>(selectedDifficulty ?? 'balanced')
   const [teacherLevel, setTeacherLevel] = useState<TeacherQuestionLevel | 'all'>(selectedLevel ?? 'all')
   const [teacherCategory, setTeacherCategory] = useState<TeacherQuestionCategory | 'all'>(selectedCategory ?? 'all')
+  const [advancedOpen, setAdvancedOpen] = useState(selectedTopic !== null || selectedDifficulty !== null || selectedLevel !== null || selectedCategory !== null)
 
   function practiceUrl(lessonKey: CoreLessonKey) {
     const params = new URLSearchParams({ lesson: lessonKey })
@@ -108,6 +109,7 @@ export function SelfPracticeWorkspace({
 
   const lessonsByKey = useMemo(() => new Map(catalog?.lessons.map((lesson) => [lesson.key, lesson]) ?? []), [catalog])
   const visibleLessons = catalog?.lessons.filter((lesson) => lesson.band === activeBand) ?? []
+  const hasCustomFilters = practiceTopic !== 'all' || practiceDifficulty !== 'balanced' || teacherLevel !== 'all' || teacherCategory !== 'all'
 
   async function startLesson(lessonKey: CoreLessonKey) {
     const baseUnitKey = `self_practice:${lessonKey}:${practiceTopic === 'all' ? 'all' : practiceTopic}:${practiceDifficulty === 'balanced' ? 'balanced' : practiceDifficulty}`
@@ -171,8 +173,10 @@ export function SelfPracticeWorkspace({
           <button type="button" onClick={() => window.location.assign(resumeUrl(catalog.activeSession!))}>Tiếp tục <span aria-hidden="true">→</span></button>
         </section>}
 
-        <section className="self-practice-focus" aria-labelledby="practice-focus-title">
-          <header><div><span>Mục tiêu lượt này</span><h2 id="practice-focus-title">Chọn đúng phần em muốn ôn</h2></div><p>Em có thể luyện cân bằng, tập trung vào một kỹ năng hoặc chọn riêng mức độ.</p></header>
+        <details className="self-practice-advanced" open={advancedOpen} onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}>
+          <summary>Tùy chỉnh đề luyện <span>Chủ đề, độ khó và dạng câu</span></summary>
+          <section className="self-practice-focus" aria-labelledby="practice-focus-title">
+          <header><div><span>Tùy chỉnh</span><h2 id="practice-focus-title">Chọn phần em muốn ôn kỹ hơn</h2></div><p>Để mặc định, mỗi hình sẽ có một lượt tối đa 10 câu cân bằng.</p></header>
           <div className="self-practice-focus-topics" role="group" aria-label="Chọn nội dung luyện tập">
             {PRACTICE_TOPICS.map((topic) => <button key={topic.value} type="button" className={practiceTopic === topic.value ? 'is-active' : ''} aria-pressed={practiceTopic === topic.value} onClick={() => setPracticeTopic(topic.value)}><b>{topic.label}</b><small>{topic.description}</small></button>)}
           </div>
@@ -187,11 +191,12 @@ export function SelfPracticeWorkspace({
           </div>
           {(teacherLevel !== 'all' || teacherCategory !== 'all') && <p className="self-practice-focus-note">Bộ lọc loại/dạng hiện áp dụng cho câu Word đã duyệt; các nhóm khác sẽ mở dần khi có thêm câu.</p>}
           {practiceTopic !== 'all' && <p className="self-practice-focus-note">Nếu nhóm này có dưới 10 câu đã duyệt, em sẽ luyện tất cả câu đang có theo thứ tự được trộn. Mức độ là ưu tiên; khi cần, đề bổ sung mức gần nhất trong cùng nhóm.</p>}
-        </section>
+          </section>
+        </details>
 
         <section className="self-practice-catalog" aria-labelledby="practice-catalog-title">
           <header>
-            <div><span>Chọn chủ đề</span><h2 id="practice-catalog-title">Một hình, một mục tiêu rõ ràng</h2></div>
+            <div><span>{hasCustomFilters ? 'Đang dùng bộ lọc tùy chỉnh' : 'Mặc định: tối đa 10 câu cân bằng'}</span><h2 id="practice-catalog-title">Chọn hình để bắt đầu</h2></div>
             <nav aria-label="Chọn khối">{catalog.grades.map((grade) => <button key={grade.band} type="button" className={activeBand === grade.band ? 'is-active' : ''} onClick={() => setActiveBand(grade.band)}>{grade.label}</button>)}</nav>
           </header>
           <div className="self-practice-grade-note"><b>{catalog.grades.find((grade) => grade.band === activeBand)?.title}</b><p>{catalog.grades.find((grade) => grade.band === activeBand)?.description}</p></div>

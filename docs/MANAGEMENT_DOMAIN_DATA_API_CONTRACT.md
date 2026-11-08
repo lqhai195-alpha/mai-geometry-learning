@@ -402,6 +402,8 @@ target_user_id tiếp tục nullable cho thao tác tài khoản. Audit query the
 
 ## 5. Chính sách xóa và lưu giữ
 
+Tài khoản active tạo nhầm được xóa ngay nếu chưa có hoạt động hoặc dữ liệu cần giữ, sau khi nhập đúng username. Admin được xóa học sinh và giáo viên; giáo viên chỉ được xóa học sinh đang phụ trách. Server kiểm tra lại quyền và dữ liệu trong transaction. Nếu có dữ liệu cần giữ, giao diện nêu lý do và mở thao tác lưu trữ riêng; không tự đổi yêu cầu xóa thành lưu trữ.
+
 ### 5.1 Archive 30 ngày
 
 - Khóa đăng nhập bằng password_version.
@@ -424,7 +426,7 @@ Không tạo anonymous stable student id và không giữ hàng submission có t
 
 ### 5.3 Teacher và classroom
 
-- Teacher chưa từng có student/classroom/assignment có thể permanent delete sau archive; audit creation được giữ với target null và metadata không có PII.
+- Teacher chưa có học sinh đang phụ trách, lớp, bài giao hoặc lịch sử nghiệp vụ có thể xóa ngay khi tài khoản còn active; audit deletion được giữ với target null và metadata không có PII.
 - Teacher đã có lịch sử nghiệp vụ chỉ archive, không permanent delete trong MVP.
 - Classroom đã có membership, assignment, session hoặc snapshot chỉ closed/archive, không hard delete.
 - Chỉ planning classroom chưa từng được dùng mới hard delete.
@@ -461,7 +463,7 @@ Không trả thông tin cho phép teacher suy ra resource của giáo viên khá
 ### 6.3 Teacher
 
 - Xem và quản lý classroom do mình đang sở hữu.
-- Xem, sửa hồ sơ cơ bản, reset mật khẩu, archive/restore student có student_profiles.teacher_id trùng mình.
+- Tạo học sinh thuộc mình quản lý; xem, sửa hồ sơ cơ bản, reset mật khẩu, archive/restore hoặc xóa ngay student chưa có dữ liệu cần giữ khi student_profiles.teacher_id trùng mình.
 - Xếp/chuyển lớp trong phạm vi các lớp mình sở hữu và học sinh mình quản lý.
 - Tạo/quản lý assignment của lớp mình sở hữu, kể cả assignment do admin tạo hỗ trợ.
 - Chỉ xem resource history của lớp/học sinh mình đang quản lý; không có global audit menu.
@@ -549,7 +551,7 @@ Bulk mutation dùng Idempotency-Key và trả succeeded/failed theo từng stude
 ### 7.5 Teacher/student lifecycle
 
 - Admin create/update/reset/archive/restore teacher; permanent delete chỉ teacher chưa từng được sử dụng.
-- Admin và owner teacher update/reset/archive/restore student.
+- Admin tạo student cho teacher active; teacher tạo student thuộc chính mình. Admin và owner teacher update/reset/archive/restore student.
 - Chỉ admin permanent delete student.
 - Restore teacher không trả lại lớp/học sinh.
 - Restore student mặc định Unassigned; classroomId tùy chọn được validate như membership mới.

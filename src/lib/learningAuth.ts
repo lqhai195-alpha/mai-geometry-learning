@@ -157,9 +157,12 @@ export async function getLearningSession(): Promise<LearningSession | null> {
   return session ? validateLearningSession(session) : null
 }
 
-export async function requireLearningRole(role?: LearningRole) {
+export async function requireLearningRole(role?: LearningRole, options?: { allowPasswordChange?: boolean }) {
   const session = await getLearningSession()
   if (!session) return { ok: false as const, status: 401 as const, session: null }
+  if (session.mustChangePassword && !options?.allowPasswordChange) {
+    return { ok: false as const, status: 403 as const, session, code: 'PASSWORD_CHANGE_REQUIRED' as const }
+  }
   if (session.role === 'admin' && role !== 'student') return { ok: true as const, status: 200 as const, session }
   if (role && session.role !== role) return { ok: false as const, status: 403 as const, session }
   return { ok: true as const, status: 200 as const, session }

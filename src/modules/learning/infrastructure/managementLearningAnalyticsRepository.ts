@@ -1,8 +1,10 @@
-import { and, desc, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq, inArray, lte } from 'drizzle-orm'
 import { db, isDbConfigured } from '@/db/client'
 import {
   academicYears,
+  assignments,
   classroomMemberships,
+  classroomReportingSnapshots,
   classrooms,
   learningUsers,
   studentLessonProgress,
@@ -92,7 +94,7 @@ async function currentMemberships(studentIds: string[]): Promise<Map<string, Cur
 }
 
 async function classroomIsInScope(session: LearningSession, classroomId: string): Promise<boolean> {
-  const conditions = [eq(classrooms.id, classroomId), eq(classrooms.status, 'active')]
+  const conditions = [eq(classrooms.id, classroomId)]
   if (session.role === 'teacher') conditions.push(eq(classrooms.currentTeacherId, session.id))
   const [classroom] = await db.select({ id: classrooms.id }).from(classrooms)
     .where(and(...conditions))
@@ -107,6 +109,57 @@ export async function getManagedStudentLearningAnalytics(
   if (!isDbConfigured()) throw new Error('Database chưa cấu hình.')
   if (input.classroomId !== 'all' && input.classroomId !== 'unassigned') {
     if (!await classroomIsInScope(session, input.classroomId)) return null
+    const [classroom] = await db.select().from(classrooms).where(eq(classrooms.id, input.classroomId)).limit(1)
+    if (classroom && ['closed', 'archived'].includes(classroom.status)) {
+      const historicalStudents = await db.selectDistinct({
+        id: learningUsers.id, name: learningUsers.name, username: learningUsers.username,
+        teacherId: studentProfiles.teacherId,
+      }).from(classroomMemberships)
+        .innerJoin(learningUsers, eq(learningUsers.id, classroomMemberships.studentId))
+        .innerJoin(studentProfiles, eq(studentProfiles.userId, learningUsers.id))
+        .where(eq(classroomMemberships.classroomId, classroom.id))
+      const [snapshot] = await db.select().from(classroomReportingSnapshots)
+        .where(eq(classroomReportingSnapshots.classroomId, classroom.id)).limit(1)
+      const attempts = await db.select({
+        id: studentSubmissions.id, studentId: studentSubmissions.studentId,
+        score: studentSubmissions.score, total: studentSubmissions.total,
+        createdAt: studentSubmissions.createdAt,
+      }).from(studentSubmissions).where(and(
+        eq(studentSubmissions.classroomIdAtSubmission, classroom.id),
+        eq(studentSubmissions.source, input.view === 'topic' ? 'lesson_practice' : 'self_practice'),
+        ...(input.lessonKey ? [eq(studentSubmissions.shapeKey, input.lessonKey)] : []),
+        ...((classroom.closedAt ?? classroom.archivedAt) ? [lte(studentSubmissions.createdAt, (classroom.closedAt ?? classroom.archivedAt)!)] : []),
+      ))
+      const attemptsByStudent = summarizeLearningAnalyticsAttempts(attempts)
+      const progressRows = input.view === 'topic' ? await db.select({
+        id: studentLessonProgress.id, studentId: studentLessonProgress.studentId,
+        percent: studentLessonProgress.percent, status: studentLessonProgress.status,
+        currentStepId: studentLessonProgress.currentStepId,
+        lastActivityAt: studentLessonProgress.lastActivityAt,
+      }).from(studentLessonProgress)
+        .innerJoin(assignments, eq(assignments.id, studentLessonProgress.assignmentId))
+        .where(and(
+          eq(assignments.classroomId, classroom.id),
+          eq(studentLessonProgress.lessonKey, input.lessonKey!),
+          ...((classroom.closedAt ?? classroom.archivedAt) ? [lte(studentLessonProgress.lastActivityAt, (classroom.closedAt ?? classroom.archivedAt)!)] : []),
+        )) : []
+      const progressByStudent = new Map<string, (typeof progressRows)[number]>()
+      for (const row of progressRows) {
+        const previous = progressByStudent.get(row.studentId)
+        if (!previous || row.percent > previous.percent) progressByStudent.set(row.studentId, row)
+      }
+      return {
+        view: input.view, historical: true, snapshot: snapshot ?? null,
+        rows: historicalStudents.map((student) => ({
+          studentId: student.id, name: student.name, username: student.username,
+          teacherId: student.teacherId,
+          classroom: { studentId: student.id, classroomId: classroom.id, classroomName: classroom.name,
+            gradeLevel: classroom.gradeLevel, academicYearLabel: null },
+          progress: progressByStudent.get(student.id) ?? null,
+          practice: attemptsByStudent.get(student.id) ?? emptyAttemptSummary(),
+        })),
+      }
+    }
   }
 
   const scopedStudents = await listScopedStudents(session)

@@ -95,6 +95,9 @@ describe('Management V2 dual-write flows', () => {
     const registerRoute = await import('@/app/api/auth/register/route')
     const enrollmentRoute = await import('@/app/api/auth/enrollment-options/route')
     const teacherRoute = await import('@/app/api/management/teachers/route')
+    const studentRoute = await import('@/app/api/management/students/route')
+    const studentDetailsRoute = await import('@/app/api/management/students/[studentId]/route')
+    const changePasswordRoute = await import('@/app/api/auth/change-password/route')
     const teacherArchiveRoute = await import('@/app/api/management/teachers/[teacherId]/archive/route')
     const academicYearRoute = await import('@/app/api/management/academic-years/route')
     const academicYearDetailsRoute = await import('@/app/api/management/academic-years/[yearId]/route')
@@ -104,6 +107,10 @@ describe('Management V2 dual-write flows', () => {
     const archiveStudentRoute = await import('@/app/api/management/students/[studentId]/archive/route')
     const restoreStudentRoute = await import('@/app/api/management/students/[studentId]/restore/route')
     const dashboardRoute = await import('@/app/api/dashboard/route')
+    const assignmentRoute = await import('@/app/api/assignments/route')
+    const assignmentDetailRoute = await import('@/app/api/assignments/[assignmentId]/route')
+    const { studentCanAccessAssignment } = await import('@/modules/classroom/infrastructure/studentAssignmentAccess')
+    const { legacyCurriculumAdapter } = await import('@/modules/curriculum/infrastructure/legacyCurriculumAdapter')
     const { assignStudentToClassroomDual } = await import('@/modules/management/infrastructure/managementV2Repository')
     const { hashPassword } = await import('@/lib/learningAuth')
 
@@ -120,7 +127,7 @@ describe('Management V2 dual-write flows', () => {
         phoneNumber: '0901 234 567',
       }))
       expect(response.status).toBe(201)
-      return response.json() as Promise<{ teacher: { id: string; teacherCode: string } }>
+      return response.json() as Promise<{ teacher: { id: string; teacherCode: string }; temporaryPassword: string }>
     }
 
     const firstTeacher = await createTeacher('Mai V2', 'teacher.mai.v2')
@@ -437,5 +444,110 @@ describe('Management V2 dual-write flows', () => {
       .where(eq(schema.classroomStudents.studentId, rollbackStudentId))).toHaveLength(0)
     expect(await database.select().from(schema.classroomMemberships)
       .where(eq(schema.classroomMemberships.studentId, rollbackStudentId))).toHaveLength(0)
+
+    state.sessionCookie = undefined
+    expect((await loginRoute.POST(jsonRequest('http://test/api/auth/login', {
+      identifier: 'teacher.lan.v2',
+      password: secondTeacher.temporaryPassword,
+    }))).status).toBe(200)
+    expect((await changePasswordRoute.POST(jsonRequest('http://test/api/auth/change-password', {
+      password: 'teacher-lan-new-password',
+    }))).status).toBe(200)
+    const teacherCreatesStudentInClass = await studentRoute.POST(jsonRequest('http://test/api/management/students', {
+      name: 'Học sinh cô Lan tạo',
+      username: 'student.created.in.class',
+      classroomId: secondClassroom.classroom.id,
+    }))
+    expect(teacherCreatesStudentInClass.status).toBe(201)
+    const createdByTeacher = await teacherCreatesStudentInClass.json() as { student: { id: string; teacherId: string; classroomId: string }; temporaryPassword: string }
+    expect(createdByTeacher.student).toMatchObject({ teacherId: secondTeacher.teacher.id, classroomId: secondClassroom.classroom.id })
+    const [teacherCreatedMembership] = await database.select().from(schema.classroomMemberships)
+      .where(eq(schema.classroomMemberships.studentId, createdByTeacher.student.id))
+    expect(teacherCreatedMembership).toMatchObject({ classroomId: secondClassroom.classroom.id, membershipSource: 'teacher_assignment' })
+    const teacherCreatesUnassignedStudent = await studentRoute.POST(jsonRequest('http://test/api/management/students', {
+      name: 'Học sinh chưa xếp lớp',
+      username: 'student.created.unassigned',
+      classroomId: null,
+    }))
+    expect(teacherCreatesUnassignedStudent.status).toBe(201)
+    const createdUnassigned = await teacherCreatesUnassignedStudent.json() as { student: { id: string; classroomId: string | null } }
+    expect(createdUnassigned.student.classroomId).toBeNull()
+    expect(await database.select().from(schema.classroomMemberships)
+      .where(eq(schema.classroomMemberships.studentId, createdUnassigned.student.id))).toHaveLength(0)
+    const foreignTeacherId = await studentRoute.POST(jsonRequest('http://test/api/management/students', {
+      name: 'Học sinh sai giáo viên', username: 'student.foreign.teacher', teacherId: firstTeacher.teacher.id,
+    }))
+    expect(foreignTeacherId.status).toBe(403)
+    const assignedLesson = legacyCurriculumAdapter.getCoreLesson('triangular_pyramid')
+    expect(assignedLesson).not.toBeNull()
+    expect((await assignmentRoute.POST(jsonRequest('http://test/api/assignments', {
+      classroomId: secondClassroom.classroom.id,
+      title: 'Sai khối lớp', shapeKey: 'cube',
+    }))).status).toBe(400)
+    const createLessonAssignment = await assignmentRoute.POST(jsonRequest('http://test/api/assignments', {
+      classroomId: secondClassroom.classroom.id,
+      title: 'Ôn hình chóp tam giác',
+      shapeKey: 'triangular_pyramid',
+      instructions: 'Học đủ các bước của bài.',
+    }))
+    expect(createLessonAssignment.status).toBe(201)
+    const { assignment } = await createLessonAssignment.json() as { assignment: { id: string } }
+    expect(await studentCanAccessAssignment({ studentId: createdByTeacher.student.id, assignmentId: assignment.id, lessonKey: 'triangular_pyramid' })).toBe(true)
+    await database.insert(schema.studentLessonProgress).values({
+      id: crypto.randomUUID(), studentId: createdByTeacher.student.id, lessonKey: 'triangular_pyramid',
+      contextKey: `assignment:${assignment.id}`, assignmentId: assignment.id,
+      lessonRevision: assignedLesson!.revision, currentStepId: assignedLesson!.steps.at(-1)!.id,
+      completedStepIds: JSON.stringify(assignedLesson!.steps.map((step) => step.id)), status: 'completed', percent: 100,
+    })
+    const listedAssignments = await assignmentRoute.GET()
+    expect(listedAssignments.status).toBe(200)
+    await expect(listedAssignments.json()).resolves.toMatchObject({ assignments: expect.arrayContaining([
+      expect.objectContaining({ id: assignment.id, completedCount: 1, students: expect.arrayContaining([
+        expect.objectContaining({ id: createdByTeacher.student.id, status: 'completed', percent: 100 }),
+      ]) }),
+    ]) })
+    const teacherDashboardResponse = await dashboardRoute.GET()
+    expect(teacherDashboardResponse.status).toBe(200)
+    await expect(teacherDashboardResponse.json()).resolves.toMatchObject({
+      dashboard: { role: 'teacher', classrooms: expect.arrayContaining([
+        expect.objectContaining({ id: firstClassroom.classroom.id }),
+        expect.objectContaining({ id: secondClassroom.classroom.id }),
+      ]) },
+    })
+    state.sessionCookie = undefined
+    expect((await loginRoute.POST(jsonRequest('http://test/api/auth/login', {
+      identifier: 'student.created.in.class', password: createdByTeacher.temporaryPassword,
+    }))).status).toBe(200)
+    expect((await changePasswordRoute.POST(jsonRequest('http://test/api/auth/change-password', {
+      password: 'student-created-new-password',
+    }))).status).toBe(200)
+    await expect((await dashboardRoute.GET()).json()).resolves.toMatchObject({ dashboard: {
+      role: 'student', assignments: expect.arrayContaining([expect.objectContaining({ id: assignment.id, completed: true })]),
+    } })
+    state.sessionCookie = undefined
+    expect((await loginRoute.POST(jsonRequest('http://test/api/auth/login', {
+      identifier: 'teacher.lan.v2', password: 'teacher-lan-new-password',
+    }))).status).toBe(200)
+    expect((await assignmentDetailRoute.PATCH(
+      jsonRequest('http://test/api/assignments/assignment-id', { status: 'archived' }, 'PATCH'),
+      { params: Promise.resolve({ assignmentId: assignment.id }) },
+    )).status).toBe(200)
+    expect(await studentCanAccessAssignment({ studentId: createdByTeacher.student.id, assignmentId: assignment.id, lessonKey: 'triangular_pyramid' })).toBe(false)
+    expect((await archiveStudentRoute.POST(
+      jsonRequest('http://test/api/management/students/student-id/archive', { reason: 'Tài khoản thử' }),
+      { params: Promise.resolve({ studentId: createdUnassigned.student.id }) },
+    )).status).toBe(200)
+    expect((await studentDetailsRoute.DELETE(
+      jsonRequest('http://test/api/management/students/student-id', { confirmation: 'student.created.unassigned' }, 'DELETE'),
+      { params: Promise.resolve({ studentId: createdUnassigned.student.id }) },
+    )).status).toBe(403)
+    state.sessionCookie = undefined
+    expect((await loginRoute.POST(jsonRequest('http://test/api/auth/login', {
+      identifier: 'admin.v2', password: 'admin-v2-safe-password',
+    }))).status).toBe(200)
+    expect((await studentDetailsRoute.DELETE(
+      jsonRequest('http://test/api/management/students/student-id', { confirmation: 'student.created.unassigned' }, 'DELETE'),
+      { params: Promise.resolve({ studentId: createdUnassigned.student.id }) },
+    )).status).toBe(409)
   })
 })

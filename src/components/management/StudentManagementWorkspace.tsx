@@ -35,6 +35,7 @@ type StudentActionProps = {
   onTransferTeacher?: (studentId: string) => void
   onResetPassword: (studentId: string) => void
   onArchive: (studentId: string) => void
+  onDiscard: (studentId: string) => void
   onRestore: (studentId: string) => void
   onPurge?: (studentId: string) => void
 }
@@ -46,6 +47,7 @@ function StudentActions({ student, ...actions }: StudentActionProps & { student:
         ...(actions.onTransferTeacher ? [{ id: 'transfer', label: 'Chuyển giáo viên phụ trách', onAction: () => actions.onTransferTeacher?.(student.id) }] : []),
         { id: 'reset', label: 'Reset mật khẩu', onAction: () => actions.onResetPassword(student.id) },
         { id: 'archive', label: 'Lưu trữ tài khoản', tone: 'danger', onAction: () => actions.onArchive(student.id) },
+        { id: 'discard', label: 'Xóa tài khoản tạo nhầm', tone: 'danger', onAction: () => actions.onDiscard(student.id) },
       ]
     : actions.onPurge
       ? [{ id: 'purge', label: 'Xóa dữ liệu vĩnh viễn', tone: 'danger', onAction: () => actions.onPurge?.(student.id) }]
@@ -89,6 +91,7 @@ function StudentDataTable({ students, showRank = false, actions }: {
 
 export function StudentManagementWorkspace({
   role,
+  initialView = 'all',
   students,
   classrooms,
   onViewResults,
@@ -96,11 +99,13 @@ export function StudentManagementWorkspace({
   onTransferTeacher,
   onResetPassword,
   onArchive,
+  onDiscard,
   onRestore,
   onPurge,
   onDataChanged,
 }: {
   role: 'admin' | 'teacher'
+  initialView?: 'all' | 'practical'
   students: ManagedStudentRow[]
   classrooms: ManagedClassroomOption[]
   onViewResults: (studentId: string) => void
@@ -108,11 +113,12 @@ export function StudentManagementWorkspace({
   onTransferTeacher?: (studentId: string) => void
   onResetPassword: (studentId: string) => void
   onArchive: (studentId: string) => void
+  onDiscard: (studentId: string) => void
   onRestore: (studentId: string) => void
   onPurge?: (studentId: string) => void
   onDataChanged: () => Promise<void>
 }) {
-  const [view, setView] = useState<'all' | 'classroom' | 'practical'>('all')
+  const [view, setView] = useState<'all' | 'classroom' | 'practical'>(initialView)
   const [query, setQuery] = useState('')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [accountStatus, setAccountStatus] = useState<'active' | 'archived' | 'all'>('active')
@@ -192,6 +198,7 @@ export function StudentManagementWorkspace({
     onTransferTeacher,
     onResetPassword,
     onArchive,
+    onDiscard,
     onRestore,
     onPurge,
   }

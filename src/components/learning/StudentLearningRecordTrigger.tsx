@@ -20,6 +20,10 @@ type StudentLearningRecordContextValue = {
 
 const StudentLearningRecordContext = createContext<StudentLearningRecordContextValue | null>(null)
 
+export function useStudentLearningRecord() {
+  return useContext(StudentLearningRecordContext)
+}
+
 export function StudentLearningRecordProvider({
   children,
   studentName,
@@ -67,9 +71,9 @@ export function StudentLearningRecordProvider({
     : loading ? 'Đang tổng hợp tiến trình và điểm số' : 'Bấm để xem lại kết quả'
 
   const contextValue = useMemo<StudentLearningRecordContextValue>(() => ({
-    open: () => setIsOpen(true),
+    open: () => { setIsOpen(true); void loadRecord() },
     summary,
-  }), [summary])
+  }), [loadRecord, summary])
 
   return (
     <StudentLearningRecordContext.Provider value={contextValue}>

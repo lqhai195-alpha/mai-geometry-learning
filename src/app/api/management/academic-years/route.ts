@@ -1,10 +1,11 @@
-import { desc } from 'drizzle-orm'
+import { desc, eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { db, isDbConfigured } from '@/db/client'
 import { academicYears, adminAuditEvents } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { canAccessManagement } from '@/modules/identity/domain/managementAuthorization'
+import { ManagementInvariantError } from '@/modules/management/domain/invariants'
 
 export const runtime = 'nodejs'
 
@@ -46,6 +47,11 @@ export async function POST(request: Request) {
   }
   try {
     await db.transaction(async (tx) => {
+      if (year.status === 'active') {
+        const [activeYear] = await tx.select({ id: academicYears.id }).from(academicYears)
+          .where(eq(academicYears.status, 'active')).limit(1)
+        if (activeYear) throw new ManagementInvariantError('REGISTRATION_YEAR_CONFLICT', 'Hãy kết thúc năm học đang hoạt động trước khi tạo năm mới ở trạng thái hoạt động.')
+      }
       await tx.insert(academicYears).values(year)
       await tx.insert(adminAuditEvents).values({
         id: crypto.randomUUID(),
@@ -56,7 +62,8 @@ export async function POST(request: Request) {
         metadata: JSON.stringify({ label: year.label, status: year.status }),
       })
     })
-  } catch {
+  } catch (error) {
+    if (error instanceof ManagementInvariantError) return NextResponse.json({ error: error.message }, { status: 409 })
     return NextResponse.json({ error: 'Năm học này đã tồn tại.' }, { status: 409 })
   }
   return NextResponse.json({ academicYear: { ...year, registrationOpen: false } }, { status: 201 })

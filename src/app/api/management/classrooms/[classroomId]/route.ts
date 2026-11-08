@@ -1,9 +1,11 @@
-import { and, eq, isNull, sql } from 'drizzle-orm'
+import { and, eq, isNull, lte, sql } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { db, isDbConfigured } from '@/db/client'
-import { adminAuditEvents, classroomMemberships, classrooms, classroomTeacherAssignments, learningUsers, studentSubmissions } from '@/db/schema'
+import { academicYears, adminAuditEvents, classroomMemberships, classroomReportingSnapshots, classrooms, classroomTeacherAssignments, learningUsers, studentSubmissions } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
+import { ManagementApplicationError } from '@/modules/management/application/errors'
+import { assertClassroomCanClose, snapshotClassroomAtClose } from '@/modules/management/infrastructure/classroomClosure'
 import { endClassroomMembershipsDual, normalizeClassroomName } from '@/modules/management/infrastructure/managementV2Repository'
 
 export const runtime = 'nodejs'
@@ -44,16 +46,20 @@ export async function GET(_request: Request, context: Context) {
     .leftJoin(studentSubmissions, and(
       eq(studentSubmissions.studentId, classroomMemberships.studentId),
       eq(studentSubmissions.classroomIdAtSubmission, classroomId),
+      ...((classroom.closedAt ?? classroom.archivedAt) ? [lte(studentSubmissions.createdAt, (classroom.closedAt ?? classroom.archivedAt)!)] : []),
     ))
     .where(and(
       eq(classroomMemberships.classroomId, classroomId),
-      eq(classroomMemberships.status, 'active'),
+      ...(classroom.status === 'active' ? [eq(classroomMemberships.status, 'active')] : []),
       eq(classroomMemberships.isPrimary, 1),
     ))
-    .groupBy(learningUsers.id, classroomMemberships.joinedAt)
+    .groupBy(learningUsers.id)
     .orderBy(learningUsers.name)
+  const [snapshot] = await db.select().from(classroomReportingSnapshots)
+    .where(eq(classroomReportingSnapshots.classroomId, classroomId)).limit(1)
   return NextResponse.json({
     classroom: { ...classroom, enrollmentOpen: Boolean(classroom.enrollmentOpen) },
+    snapshot: snapshot ?? null,
     students: students.map((student) => ({
       ...student,
       averageScore10: student.averageScore10 === null ? null : Math.round(student.averageScore10 * 10) / 10,
@@ -76,9 +82,27 @@ export async function PATCH(request: Request, context: Context) {
     return NextResponse.json({ error: 'Không thể mở lại lớp đã đóng bằng thao tác này.' }, { status: 409 })
   }
   const nextStatus = parsed.data.status ?? classroom.status
+  const transitions: Record<string, string[]> = {
+    planning: ['planning', 'active', 'closed', 'archived'],
+    active: ['active', 'closed', 'archived'], closed: ['closed', 'archived'], archived: ['archived'],
+  }
+  if (!transitions[classroom.status]?.includes(nextStatus)) {
+    return NextResponse.json({ error: 'Không thể chuyển lớp về trạng thái trước đó.' }, { status: 409 })
+  }
   const now = Math.floor(Date.now() / 1000)
   try {
     await db.transaction(async (tx) => {
+      if (nextStatus === 'active' && classroom.status !== 'active') {
+        const [year] = await tx.select({ status: academicYears.status }).from(academicYears)
+          .where(eq(academicYears.id, classroom.academicYearId!)).limit(1)
+        if (!year || !['planning', 'active'].includes(year.status)) {
+          throw new ManagementApplicationError('CLASSROOM_YEAR_INVALID', 409, 'Năm học đã kết thúc nên không thể kích hoạt lớp.')
+        }
+      }
+      if (['closed', 'archived'].includes(nextStatus) && ['planning', 'active'].includes(classroom.status)) {
+        await assertClassroomCanClose(tx, classroomId, now)
+        await snapshotClassroomAtClose(tx, classroomId, now)
+      }
       if (nextStatus === 'closed' && classroom.status !== 'closed') {
         await endClassroomMembershipsDual(tx, { classroomId, reason: 'classroom_closed', endedAt: now })
       }
@@ -101,8 +125,8 @@ export async function PATCH(request: Request, context: Context) {
           : 0,
         previousStatus: nextStatus === 'archived' ? classroom.status : classroom.previousStatus,
         updatedAt: now,
-        closedAt: nextStatus === 'closed' ? now : classroom.closedAt,
-        archivedAt: nextStatus === 'archived' ? now : classroom.archivedAt,
+        closedAt: nextStatus === 'closed' && classroom.status !== 'closed' ? now : classroom.closedAt,
+        archivedAt: nextStatus === 'archived' && classroom.status !== 'archived' ? now : classroom.archivedAt,
       }).where(eq(classrooms.id, classroomId))
       await tx.insert(adminAuditEvents).values({
         id: crypto.randomUUID(),
@@ -113,8 +137,12 @@ export async function PATCH(request: Request, context: Context) {
         metadata: JSON.stringify({ status: nextStatus, gradeLevel: parsed.data.gradeLevel, enrollmentOpen: parsed.data.enrollmentOpen }),
       })
     })
-  } catch {
-    return NextResponse.json({ error: 'Tên lớp bị trùng hoặc trạng thái không hợp lệ.' }, { status: 409 })
+  } catch (error) {
+    if (error instanceof ManagementApplicationError) return NextResponse.json({ error: error.message }, { status: error.status })
+    if (error instanceof Error && /UNIQUE constraint failed|SQLITE_CONSTRAINT_UNIQUE/.test(error.message)) {
+      return NextResponse.json({ error: 'Tên lớp đã tồn tại trong năm học này.' }, { status: 409 })
+    }
+    throw error
   }
   return NextResponse.json({ updated: true, classroomId, status: nextStatus })
 }

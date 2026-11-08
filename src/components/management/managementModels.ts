@@ -48,10 +48,14 @@ export type ManagedClassroom = {
   gradeLevel: number | null
   status: string
   currentTeacherId: string | null
+  academicYearId: string | null
 }
 
 export type ManagementOverview = {
   role: 'admin' | 'teacher'
+  currentAcademicYearId: string | null
+  registrationAcademicYearId: string | null
+  pendingPracticalCount: number
   classrooms: ManagedClassroom[]
   deployedExamCount: number
   teachers: ManagedTeacher[]
