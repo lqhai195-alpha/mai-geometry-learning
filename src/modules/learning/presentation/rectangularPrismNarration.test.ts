@@ -33,5 +33,7 @@ describe('rectangular prism narration', () => {
   it('keeps formula narration explicit about the c dimension', () => {
     expect(getRectangularPrismFormulaNarration('lateral-area').speechText).toContain('nhân với c')
     expect(getRectangularPrismFormulaNarration('volume').speechText).toContain('nhân c')
+    expect(getRectangularPrismFormulaNarration('volume').speechText).toContain('vê bằng')
+    expect(getRectangularPrismFormulaNarration('volume').speechText).not.toContain('V bằng')
   })
 })

@@ -20,6 +20,6 @@ describe('cone presentation registries', () => {
     expect(isInteractiveLessonKey('cone')).toBe(true)
     expect(getInteractiveLessonProfile('cone')?.volumeVisualization).toBe('one-third-comparison')
     expect(getLessonFormulaNarration('cone', 'volume')?.audioSrc)
-      .toBe('/audio/cone/v3/formulas/volume.mp3')
+      .toBe('/audio/cone/v4/formulas/volume.mp3')
   })
 })

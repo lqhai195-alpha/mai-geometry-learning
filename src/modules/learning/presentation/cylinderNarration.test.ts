@@ -20,6 +20,6 @@ describe('cylinder presentation registries', () => {
     expect(isInteractiveLessonKey('cylinder')).toBe(true)
     expect(getInteractiveLessonProfile('cylinder')?.volumeVisualization).toBe('continuous-fill')
     expect(getLessonFormulaNarration('cylinder', 'volume')?.audioSrc)
-      .toBe('/audio/cylinder/v3/formulas/volume.mp3')
+      .toBe('/audio/cylinder/v4/formulas/volume.mp3')
   })
 })

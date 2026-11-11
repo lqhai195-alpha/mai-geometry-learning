@@ -29,13 +29,23 @@ describe('formula narration across lessons', () => {
     for (const entry of narrations) {
       expect(entry.speechText).toMatch(/^.+\. Công thức là .+; với .+\.$/)
       expect(entry.speechText).not.toMatch(/xiệt|xiẹt|Sxq|Stp|[=×π²³]/i)
-      expect(entry.audioSrc).toMatch(/^\/audio\/[a-z_]+\/v3\/formulas\/[a-z-]+\.mp3$/)
+      expect(entry.speechText).not.toMatch(/\bV\b/)
+      expect(entry.audioSrc).toMatch(/^\/audio\/[a-z_]+\/v4\/formulas\/[a-z-]+\.mp3$/)
     }
   })
 
   it('reads both rectangular prism formulas with all three dimensions explained', () => {
     for (const entry of RECTANGULAR_PRISM_FORMULA_NARRATIONS) {
       expect(entry.speechText).toContain('a là chiều dài, b là chiều rộng và c là chiều cao')
+    }
+  })
+
+  it('pronounces the volume symbol as vê in every lesson', () => {
+    const volumeNarrations = narrations.filter((entry) => entry.id === 'volume')
+    expect(volumeNarrations).toHaveLength(9)
+    for (const entry of volumeNarrations) {
+      expect(entry.speechText).toContain('Công thức là vê bằng')
+      expect(entry.speechText).not.toContain('Công thức là V bằng')
     }
   })
 

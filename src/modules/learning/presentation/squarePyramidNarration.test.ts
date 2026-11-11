@@ -19,6 +19,6 @@ describe('square pyramid presentation registries', () => {
     expect(isPolyhedronLessonKey('square_pyramid')).toBe(true)
     expect(getPolyhedronLessonProfile('square_pyramid')?.volumeVisualization).toBe('one-third-comparison')
     expect(getLessonFormulaNarration('square_pyramid', 'volume')?.audioSrc)
-      .toBe('/audio/square_pyramid/v3/formulas/volume.mp3')
+      .toBe('/audio/square_pyramid/v4/formulas/volume.mp3')
   })
 })
