@@ -46,15 +46,16 @@ type ClassroomSnapshot = {
 }
 
 function classroomStatusLabel(status: ClassroomRow['status']) {
-  if (status === 'planning') return 'Đang chuẩn bị'
+  if (status === 'planning') return 'Chưa mở'
   if (status === 'active') return 'Đang hoạt động'
-  if (status === 'closed') return 'Đã kết thúc'
-  return 'Đã lưu trữ'
+  return 'Đã kết thúc'
 }
 
 function OpenClassroomIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5V4Zm4 4h6M9 12h6M9 16h4" /></svg> }
 function CloseClassroomIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="m9 9 6 6M15 9l-6 6" /></svg> }
-function ArchiveClassroomIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v13H4V7ZM3 4h18v3H3V4Zm6 7h6" /></svg> }
+function DeleteClassroomIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5" /></svg> }
+
+type DeletionReview = { mode: 'delete' | 'hide'; studentCount: number; studentNames: string[] }
 
 function ClassroomActionButton({ label, tone = 'default', onClick, children }: {
   label: string
@@ -65,7 +66,7 @@ function ClassroomActionButton({ label, tone = 'default', onClick, children }: {
   return <button type="button" className={`management-classroom-icon-action is-${tone}`} aria-label={label} data-tooltip={label} onClick={onClick}>{children}</button>
 }
 
-export function ClassroomManagementView({ role, teachers, onViewStudent }: { role: 'admin' | 'teacher'; teachers: TeacherOption[]; onViewStudent?: (studentId: string) => void }) {
+export function ClassroomManagementView({ role, teachers, onViewStudent, onDataChanged }: { role: 'admin' | 'teacher'; teachers: TeacherOption[]; onViewStudent?: (studentId: string) => void; onDataChanged?: () => Promise<void> }) {
   const activeTeachers = teachers.filter((teacher) => teacher.status === 'active' && teacher.codeStatus === 'active')
   const [academicYears, setAcademicYears] = useState<AcademicYear[]>([])
   const [classrooms, setClassrooms] = useState<ClassroomRow[]>([])
@@ -76,11 +77,16 @@ export function ClassroomManagementView({ role, teachers, onViewStudent }: { rol
   const [detailLoadFailed, setDetailLoadFailed] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
-  const [confirmAction, setConfirmAction] = useState<{ classroom: ClassroomRow; status: 'closed' | 'archived' } | null>(null)
+  const [confirmAction, setConfirmAction] = useState<ClassroomRow | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<ClassroomRow | null>(null)
+  const [deleteReview, setDeleteReview] = useState<DeletionReview | null>(null)
+  const [deleteConfirmation, setDeleteConfirmation] = useState('')
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [deleteLoading, setDeleteLoading] = useState(false)
   const [query, setQuery] = useState('')
   const [yearFilter, setYearFilter] = useState('all')
   const [gradeFilter, setGradeFilter] = useState('all')
-  const [statusFilter, setStatusFilter] = useState('current')
+  const [statusFilter, setStatusFilter] = useState<'active' | 'closed'>('active')
   const [selectedClassroomId, setSelectedClassroomId] = useState<string | null>(null)
   const [classroomStudents, setClassroomStudents] = useState<ClassroomStudent[]>([])
   const [classroomSnapshot, setClassroomSnapshot] = useState<ClassroomSnapshot | null>(null)
@@ -128,8 +134,8 @@ export function ClassroomManagementView({ role, teachers, onViewStudent }: { rol
       if (normalizedQuery && !`${classroom.name} ${classroom.teacherName ?? ''}`.toLocaleLowerCase('vi-VN').includes(normalizedQuery)) return false
       if (yearFilter !== 'all' && classroom.academicYearId !== yearFilter) return false
       if (gradeFilter !== 'all' && classroom.gradeLevel !== Number(gradeFilter)) return false
-      if (statusFilter === 'current' && !['planning', 'active'].includes(classroom.status)) return false
-      if (statusFilter !== 'all' && statusFilter !== 'current' && classroom.status !== statusFilter) return false
+      if (statusFilter === 'active' && !['planning', 'active'].includes(classroom.status)) return false
+      if (statusFilter === 'closed' && !['closed', 'archived'].includes(classroom.status)) return false
       return true
     })
   }, [classrooms, gradeFilter, query, statusFilter, yearFilter])
@@ -158,6 +164,7 @@ export function ClassroomManagementView({ role, teachers, onViewStudent }: { rol
       setCreateOpen(false)
       setNotice(`Đã tạo lớp ${data.classroom?.name ?? form.name}.`)
       await loadData()
+      await onDataChanged?.()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Chưa tạo được lớp.')
     } finally {
@@ -180,6 +187,7 @@ export function ClassroomManagementView({ role, teachers, onViewStudent }: { rol
       setConfirmAction(null)
       setNotice(`Đã cập nhật lớp ${classroom.name}.`)
       await loadData()
+      await onDataChanged?.()
       if (selectedClassroomId === classroom.id) await loadClassroomDetail(classroom.id)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Chưa cập nhật được lớp.')
@@ -187,6 +195,68 @@ export function ClassroomManagementView({ role, teachers, onViewStudent }: { rol
       setBusy(false)
     }
   }
+
+  async function openDelete(classroom: ClassroomRow) {
+    setDeleteTarget(classroom)
+    setDeleteReview(null)
+    setDeleteConfirmation('')
+    setDeleteError(null)
+    setDeleteLoading(true)
+    try {
+      const response = await fetch(`/api/management/classrooms/${classroom.id}/discard`, { cache: 'no-store' })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.error ?? 'Chưa kiểm tra được lớp.')
+      setDeleteReview(data.review)
+    } catch (reason) {
+      setDeleteError(reason instanceof Error ? reason.message : 'Chưa kiểm tra được lớp.')
+    } finally {
+      setDeleteLoading(false)
+    }
+  }
+
+  async function deleteClassroom() {
+    if (!deleteTarget || !deleteReview || deleteConfirmation !== deleteTarget.name) return
+    setDeleteLoading(true)
+    setDeleteError(null)
+    try {
+      const response = await fetch(`/api/management/classrooms/${deleteTarget.id}/discard`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirmation: deleteConfirmation, expectedMode: deleteReview.mode }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        if (response.status === 409) setDeleteReview(null)
+        throw new Error(data.error ?? 'Chưa xóa được lớp.')
+      }
+      setNotice(`Đã xóa lớp ${deleteTarget.name} khỏi danh sách.`)
+      setSelectedClassroomId(null)
+      setDeleteTarget(null)
+      await loadData()
+      await onDataChanged?.()
+    } catch (reason) {
+      setDeleteError(reason instanceof Error ? reason.message : 'Chưa xóa được lớp.')
+    } finally {
+      setDeleteLoading(false)
+    }
+  }
+
+  const deleteDialog = deleteTarget && <div className="management-practical-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !deleteLoading) setDeleteTarget(null) }}>
+    <section role="dialog" aria-modal="true" aria-label="Xóa lớp tạo nhầm" className="management-practical-detail management-classroom-delete-dialog">
+      <header><div><span>Kiểm tra trước khi xóa</span><h2>{deleteTarget.name}</h2><p>{deleteTarget.academicYearLabel} · Khối {deleteTarget.gradeLevel} · {deleteTarget.teacherName ?? 'Chưa gán giáo viên'}</p></div><button type="button" onClick={() => setDeleteTarget(null)} disabled={deleteLoading} aria-label="Đóng">×</button></header>
+      <div className="management-practical-detail-body">
+        {deleteLoading && !deleteReview && <p>Đang kiểm tra dữ liệu lớp...</p>}
+        {deleteError && <p className="management-inline-error" role="alert">{deleteError}{!deleteReview && <button type="button" onClick={() => void openDelete(deleteTarget)}>Kiểm tra lại</button>}</p>}
+        {deleteReview && <>
+          <p><strong>{deleteReview.studentCount} học sinh đang trong lớp.</strong> {deleteReview.studentNames.join(', ')}{deleteReview.studentCount > deleteReview.studentNames.length ? '…' : ''}</p>
+          <p>Học sinh sẽ chuyển sang “Chưa xếp lớp”; tài khoản và hồ sơ học tập của các em vẫn được giữ.</p>
+          <p>{deleteReview.mode === 'delete' ? 'Lớp chưa có dữ liệu học tập: lớp sẽ được xóa hẳn.' : 'Lớp đã có dữ liệu học tập: lớp sẽ ẩn khỏi danh sách, còn bài làm và lịch sử vẫn được giữ để tra cứu.'}</p>
+          <label><span>Nhập đúng tên lớp để xác nhận</span><input value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.target.value)} autoComplete="off" /></label>
+          <footer><button type="button" onClick={() => setDeleteTarget(null)} disabled={deleteLoading}>Hủy</button><button type="button" className="is-danger" disabled={deleteLoading || deleteConfirmation !== deleteTarget.name} onClick={() => void deleteClassroom()}>{deleteLoading ? 'Đang xóa...' : 'Xóa lớp'}</button></footer>
+        </>}
+      </div>
+    </section>
+  </div>
 
   async function openClassroom(classroom: ClassroomRow) {
     setSelectedClassroomId(classroom.id)
@@ -254,8 +324,9 @@ export function ClassroomManagementView({ role, teachers, onViewStudent }: { rol
           {detailTab === 'learning' && <ClassroomLearningProgress key={`${selectedClassroom.id}:${selectedClassroom.status}`} classroomId={selectedClassroom.id} gradeLevel={selectedClassroom.gradeLevel} historical={isHistorical} onViewStudent={onViewStudent} />}
           {detailTab === 'assignments' && role === 'teacher' && <ClassroomLessonAssignments key={`${selectedClassroom.id}:${selectedClassroom.status}`} classroom={selectedClassroom} />}
           {detailTab === 'exams' && <ClassroomExamManagement classroom={selectedClassroom} />}
-          {detailTab === 'settings' && <section className="management-classroom-settings"><header><div><span>Thiết lập lớp</span><h2>Vận hành {selectedClassroom.name}</h2><p>Điều chỉnh trạng thái nhận học sinh và vòng đời của lớp. Kết quả học tập hiện có luôn được giữ lại.</p></div></header><dl><div><dt>Năm học</dt><dd>{selectedClassroom.academicYearLabel ?? 'Chưa xác định'}</dd></div><div><dt>Khối</dt><dd>Khối {selectedClassroom.gradeLevel}</dd></div><div><dt>Giáo viên phụ trách</dt><dd>{selectedClassroom.teacherName ?? 'Chưa gán giáo viên'}</dd></div><div><dt>Trạng thái</dt><dd>{classroomStatusLabel(selectedClassroom.status)}</dd></div></dl><section><div><strong>Cho học sinh chọn lớp khi đăng ký</strong><p>Chỉ áp dụng khi lớp đang hoạt động.</p></div><button type="button" className={`management-enrollment-toggle ${selectedClassroom.enrollmentOpen ? 'is-open' : ''}`} disabled={busy || selectedClassroom.status !== 'active'} onClick={() => void updateClassroom(selectedClassroom, { enrollmentOpen: !selectedClassroom.enrollmentOpen })}><i />{selectedClassroom.enrollmentOpen ? 'Đang mở' : 'Đang đóng'}</button></section><footer>{selectedClassroom.status === 'planning' && <button type="button" disabled={busy} onClick={() => void updateClassroom(selectedClassroom, { status: 'active' })}>Kích hoạt lớp</button>}{selectedClassroom.status === 'active' && <button type="button" disabled={busy} onClick={() => setConfirmAction({ classroom: selectedClassroom, status: 'closed' })}>Kết thúc lớp</button>}{selectedClassroom.status === 'closed' && <button type="button" disabled={busy} onClick={() => setConfirmAction({ classroom: selectedClassroom, status: 'archived' })}>Lưu trữ lớp</button>}</footer>{confirmAction?.classroom.id === selectedClassroom.id && <div className="management-inline-confirm is-detail"><p><strong>{confirmAction.status === 'closed' ? 'Kết thúc lớp?' : 'Lưu trữ lớp?'}</strong><span>Học sinh được gỡ khỏi lớp nhưng lịch sử học tập vẫn được giữ.</span></p><button type="button" onClick={() => setConfirmAction(null)}>Hủy</button><button type="button" className="is-confirm" disabled={busy} onClick={() => void updateClassroom(selectedClassroom, { status: confirmAction.status })}>Xác nhận</button></div>}</section>}
+          {detailTab === 'settings' && <section className="management-classroom-settings"><header><div><span>Thiết lập lớp</span><h2>Vận hành {selectedClassroom.name}</h2><p>Điều chỉnh đăng ký và kết thúc lớp. Kết quả học tập hiện có luôn được giữ lại.</p></div></header><dl><div><dt>Năm học</dt><dd>{selectedClassroom.academicYearLabel ?? 'Chưa xác định'}</dd></div><div><dt>Khối</dt><dd>Khối {selectedClassroom.gradeLevel}</dd></div><div><dt>Giáo viên phụ trách</dt><dd>{selectedClassroom.teacherName ?? 'Chưa gán giáo viên'}</dd></div><div><dt>Trạng thái</dt><dd>{classroomStatusLabel(selectedClassroom.status)}</dd></div></dl><section><div><strong>Cho học sinh chọn lớp khi đăng ký</strong><p>Chỉ áp dụng khi lớp đang hoạt động.</p></div><button type="button" className={`management-enrollment-toggle ${selectedClassroom.enrollmentOpen ? 'is-open' : ''}`} disabled={busy || selectedClassroom.status !== 'active'} onClick={() => void updateClassroom(selectedClassroom, { enrollmentOpen: !selectedClassroom.enrollmentOpen })}><i />{selectedClassroom.enrollmentOpen ? 'Đang mở' : 'Đang đóng'}</button></section><footer>{selectedClassroom.status === 'planning' && <button type="button" disabled={busy} onClick={() => void updateClassroom(selectedClassroom, { status: 'active' })}>Kích hoạt lớp</button>}{selectedClassroom.status === 'active' && <button type="button" disabled={busy} onClick={() => setConfirmAction(selectedClassroom)}>Kết thúc lớp</button>}<button type="button" disabled={busy} onClick={() => void openDelete(selectedClassroom)}>Xóa lớp tạo nhầm</button></footer>{confirmAction?.id === selectedClassroom.id && <div className="management-inline-confirm is-detail"><p><strong>Kết thúc lớp?</strong><span>Học sinh được gỡ khỏi lớp nhưng lịch sử học tập vẫn được giữ.</span></p><button type="button" onClick={() => setConfirmAction(null)}>Hủy</button><button type="button" className="is-confirm" disabled={busy} onClick={() => void updateClassroom(selectedClassroom, { status: 'closed' })}>Xác nhận</button></div>}</section>}
         </>}
+        {deleteDialog}
       </section>
     )
   }
@@ -289,7 +360,7 @@ export function ClassroomManagementView({ role, teachers, onViewStudent }: { rol
         <label className="is-search"><span>Tìm lớp</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={role === 'admin' ? 'Tên lớp hoặc giáo viên' : 'Nhập tên lớp'} /></label>
         <label><span>Năm học</span><select value={yearFilter} onChange={(event) => setYearFilter(event.target.value)}><option value="all">Tất cả</option>{academicYears.map((year) => <option key={year.id} value={year.id}>{year.label}</option>)}</select></label>
         <label><span>Khối</span><select value={gradeFilter} onChange={(event) => setGradeFilter(event.target.value)}><option value="all">Tất cả</option><option value="7">Khối 7</option><option value="8">Khối 8</option><option value="9">Khối 9</option></select></label>
-        <label><span>Trạng thái</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="current">Đang vận hành</option><option value="all">Tất cả</option><option value="planning">Đang chuẩn bị</option><option value="active">Đang hoạt động</option><option value="closed">Đã kết thúc</option><option value="archived">Đã lưu trữ</option></select></label>
+        <label><span>Trạng thái</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)}><option value="active">Đang hoạt động</option><option value="closed">Đã kết thúc</option></select></label>
       </div>
 
       {loading ? <div className="management-list-skeleton" aria-label="Đang tải lớp học"><i /><i /><i /></div> : !listLoadFailed && <div className={`management-classroom-table ${role === 'teacher' ? 'is-teacher-scope' : ''}`}>
@@ -301,13 +372,14 @@ export function ClassroomManagementView({ role, teachers, onViewStudent }: { rol
           <div data-label="Đăng ký"><button type="button" className={`management-enrollment-toggle ${classroom.enrollmentOpen ? 'is-open' : ''}`} disabled={busy || classroom.status !== 'active'} onClick={() => void updateClassroom(classroom, { enrollmentOpen: !classroom.enrollmentOpen })}><i />{classroom.enrollmentOpen ? 'Đang mở' : 'Đang đóng'}</button></div>
           <div className="management-row-actions" data-label="Thao tác">
             <ClassroomActionButton label="Mở không gian lớp" tone="primary" onClick={() => void openClassroom(classroom)}><OpenClassroomIcon /></ClassroomActionButton>
-            {classroom.status === 'active' && <ClassroomActionButton label="Kết thúc lớp" onClick={() => setConfirmAction({ classroom, status: 'closed' })}><CloseClassroomIcon /></ClassroomActionButton>}
-            {!['archived'].includes(classroom.status) && <ClassroomActionButton label="Lưu trữ lớp" tone="muted" onClick={() => setConfirmAction({ classroom, status: 'archived' })}><ArchiveClassroomIcon /></ClassroomActionButton>}
+            {classroom.status === 'active' && <ClassroomActionButton label="Kết thúc lớp" onClick={() => setConfirmAction(classroom)}><CloseClassroomIcon /></ClassroomActionButton>}
+            <ClassroomActionButton label="Xóa lớp tạo nhầm" tone="muted" onClick={() => void openDelete(classroom)}><DeleteClassroomIcon /></ClassroomActionButton>
           </div>
-          {confirmAction?.classroom.id === classroom.id && <div className="management-inline-confirm"><p><strong>{confirmAction.status === 'closed' ? 'Kết thúc lớp?' : 'Lưu trữ lớp?'}</strong><span>Học sinh được gỡ khỏi lớp nhưng lịch sử học tập vẫn được giữ.</span></p><button type="button" onClick={() => setConfirmAction(null)}>Hủy</button><button type="button" className="is-confirm" disabled={busy} onClick={() => void updateClassroom(classroom, { status: confirmAction.status })}>Xác nhận</button></div>}
+          {confirmAction?.id === classroom.id && <div className="management-inline-confirm"><p><strong>Kết thúc lớp?</strong><span>Học sinh được gỡ khỏi lớp nhưng lịch sử học tập vẫn được giữ.</span></p><button type="button" onClick={() => setConfirmAction(null)}>Hủy</button><button type="button" className="is-confirm" disabled={busy} onClick={() => void updateClassroom(classroom, { status: 'closed' })}>Xác nhận</button></div>}
         </article>)}
         {filteredClassrooms.length === 0 && <div className="management-empty-state"><strong>{classrooms.length === 0 ? 'Chưa có lớp học nào' : 'Không có lớp phù hợp'}</strong><p>{classrooms.length === 0 ? 'Chọn Tạo lớp mới để bắt đầu.' : 'Thử thay đổi từ khóa hoặc bộ lọc.'}</p></div>}
       </div>}
+      {deleteDialog}
     </section>
   )
 }

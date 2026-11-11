@@ -20,7 +20,7 @@ const updateSchema = z.object({
 
 async function scopedClassroom(classroomId: string, actor: { id: string; role: string }) {
   const [classroom] = await db.select().from(classrooms).where(eq(classrooms.id, classroomId)).limit(1)
-  if (!classroom || (actor.role === 'teacher' && classroom.currentTeacherId !== actor.id)) return null
+  if (!classroom || classroom.previousStatus === 'discarded' || (actor.role === 'teacher' && classroom.currentTeacherId !== actor.id)) return null
   return classroom
 }
 

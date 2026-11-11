@@ -149,4 +149,74 @@ describe('discard unused managed accounts', () => {
     expect(await exists(teacher)).toBe(false)
     expect(await database.select().from(schema.teacherInvites).where(eq(schema.teacherInvites.id, inviteId))).toHaveLength(0)
   })
+
+  it('reuses an archived student username without merging the old learning record', async () => {
+    const teacher = await addUser('teacher', 'reuse.teacher')
+    const oldStudent = await addUser('student', 'reuse.student', teacher)
+    await login('discard.admin')
+    const archiveRoute = await import('@/app/api/management/students/[studentId]/archive/route')
+    const restoreRoute = await import('@/app/api/management/students/[studentId]/restore/route')
+    const studentRoute = await import('@/app/api/management/students/route')
+    const overviewRoute = await import('@/app/api/management/overview/route')
+    const context = { params: Promise.resolve({ studentId: oldStudent }) }
+    expect((await archiveRoute.POST(request('http://test/archive', { reason: 'Tài khoản cũ' }), context)).status).toBe(200)
+    const created = await studentRoute.POST(request('http://test/students', { name: 'Học sinh mới', username: 'reuse.student', teacherId: teacher }))
+    expect(created.status).toBe(201)
+    const newStudent = (await created.json() as { student: { id: string } }).student.id
+    expect(newStudent).not.toBe(oldStudent)
+    const [oldAccount] = await database.select().from(schema.learningUsers).where(eq(schema.learningUsers.id, oldStudent))
+    expect(oldAccount).toMatchObject({ status: 'archived', archivedUsername: 'reuse.student' })
+    expect(oldAccount?.username).not.toBe('reuse.student')
+    const overview = await (await overviewRoute.GET()).json() as { overview: { students: Array<{ id: string; username: string }> } }
+    expect(overview.overview.students.find((student) => student.id === oldStudent)?.username).toBe('reuse.student')
+    const conflict = await restoreRoute.POST(request('http://test/restore', { username: 'reuse.student' }), context)
+    expect(conflict.status).toBe(409)
+    expect((await conflict.json() as { code: string }).code).toBe('USERNAME_TAKEN')
+    expect((await restoreRoute.POST(request('http://test/restore', { username: 'reuse.student.old' }), context)).status).toBe(200)
+    const [restored] = await database.select().from(schema.learningUsers).where(eq(schema.learningUsers.id, oldStudent))
+    expect(restored).toMatchObject({ status: 'active', username: 'reuse.student.old', archivedUsername: null })
+  })
+
+  it('deletes a mistaken class with students and hides a class with learning history', async () => {
+    const teacher = await addUser('teacher', 'classdelete.teacher')
+    const student = await addUser('student', 'classdelete.student', teacher)
+    const admin = 'discard.admin'
+    const [adminUser] = await database.select({ id: schema.learningUsers.id }).from(schema.learningUsers).where(eq(schema.learningUsers.username, admin))
+    if (!adminUser) throw new Error('Missing admin fixture')
+    const year = crypto.randomUUID()
+    const now = Math.floor(Date.now() / 1000)
+    await database.insert(schema.academicYears).values({ id: year, label: '2045-2046', startAt: now, endAt: now + 31_536_000, status: 'active', createdBy: adminUser.id })
+    await login(admin)
+    const collection = await import('@/app/api/management/classrooms/route')
+    const discard = await import('@/app/api/management/classrooms/[classroomId]/discard/route')
+    const create = async (name: string) => {
+      const response = await collection.POST(request('http://test/classrooms', { name, academicYearId: year, gradeLevel: 7, teacherId: teacher }))
+      expect(response.status).toBe(201)
+      return (await response.json() as { classroom: { id: string } }).classroom.id
+    }
+    const first = await create('Lớp tạo nhầm')
+    await database.insert(schema.classroomMemberships).values({ id: crypto.randomUUID(), classroomId: first, studentId: student, academicYearId: year, isPrimary: 1, status: 'active', joinedAt: now, membershipSource: 'admin_assignment', addedBy: adminUser.id })
+    const firstContext = { params: Promise.resolve({ classroomId: first }) }
+    const firstReview = await (await discard.GET(request('http://test/discard', undefined, 'GET'), firstContext)).json() as { review: { mode: string; studentCount: number } }
+    expect(firstReview.review).toMatchObject({ mode: 'delete', studentCount: 1 })
+    expect((await discard.DELETE(request('http://test/discard', { confirmation: 'Sai tên', expectedMode: 'delete' }, 'DELETE'), firstContext)).status).toBe(400)
+    expect((await discard.DELETE(request('http://test/discard', { confirmation: 'Lớp tạo nhầm', expectedMode: 'delete' }, 'DELETE'), firstContext)).status).toBe(200)
+    expect(await database.select().from(schema.classrooms).where(eq(schema.classrooms.id, first))).toHaveLength(0)
+    expect(await exists(student)).toBe(true)
+
+    const second = await create('Lớp tạo nhầm')
+    await database.insert(schema.classroomMemberships).values({ id: crypto.randomUUID(), classroomId: second, studentId: student, academicYearId: year, isPrimary: 1, status: 'active', joinedAt: now, membershipSource: 'admin_assignment', addedBy: adminUser.id })
+    await database.insert(schema.assignments).values({ id: crypto.randomUUID(), classroomId: second, teacherId: teacher, title: 'Bài đã giao', shapeKey: 'cube' })
+    const secondContext = { params: Promise.resolve({ classroomId: second }) }
+    expect((await (await discard.GET(request('http://test/discard', undefined, 'GET'), secondContext)).json() as { review: { mode: string } }).review.mode).toBe('hide')
+    expect((await discard.DELETE(request('http://test/discard', { confirmation: 'Lớp tạo nhầm', expectedMode: 'delete' }, 'DELETE'), secondContext)).status).toBe(409)
+    expect((await discard.DELETE(request('http://test/discard', { confirmation: 'Lớp tạo nhầm', expectedMode: 'hide' }, 'DELETE'), secondContext)).status).toBe(200)
+    const [hidden] = await database.select().from(schema.classrooms).where(eq(schema.classrooms.id, second))
+    expect(hidden).toMatchObject({ status: 'archived', previousStatus: 'discarded' })
+    expect((await collection.GET(request('http://test/classrooms', undefined, 'GET'))).status).toBe(200)
+    const list = await (await collection.GET(request('http://test/classrooms', undefined, 'GET'))).json() as { classrooms: Array<{ id: string }> }
+    expect(list.classrooms.some((classroom) => classroom.id === second)).toBe(false)
+    await create('Lớp tạo nhầm')
+    expect(await exists(student)).toBe(true)
+  })
 })

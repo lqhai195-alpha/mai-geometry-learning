@@ -33,6 +33,7 @@ export function ManagementLifecycleDialog({
   classrooms,
   reason,
   replacementTeacherId,
+  restoreUsername,
   purgeConfirmation,
   deletionReview,
   deletionReviewLoading,
@@ -40,6 +41,7 @@ export function ManagementLifecycleDialog({
   error,
   onReasonChange,
   onReplacementChange,
+  onRestoreUsernameChange,
   onPurgeConfirmationChange,
   onClose,
   onSubmit,
@@ -50,6 +52,7 @@ export function ManagementLifecycleDialog({
   classrooms: ManagedClassroom[]
   reason: string
   replacementTeacherId: string
+  restoreUsername: string
   purgeConfirmation: string
   deletionReview: DeletionReview | null
   deletionReviewLoading: boolean
@@ -57,6 +60,7 @@ export function ManagementLifecycleDialog({
   error: string | null
   onReasonChange: (value: string) => void
   onReplacementChange: (value: string) => void
+  onRestoreUsernameChange: (value: string) => void
   onPurgeConfirmationChange: (value: string) => void
   onClose: () => void
   onSubmit: () => void
@@ -86,7 +90,7 @@ export function ManagementLifecycleDialog({
       ? 'Xóa dữ liệu vĩnh viễn'
       : isRestore
         ? `Khôi phục ${isStudent ? 'học sinh' : 'giáo viên'}`
-        : `Lưu trữ ${isStudent ? 'học sinh' : 'giáo viên'}`
+        : isStudent ? 'Ngừng sử dụng tài khoản học sinh' : 'Lưu trữ giáo viên'
   const submitLabel = busy
     ? 'Đang xử lý...'
     : isTransfer
@@ -97,13 +101,14 @@ export function ManagementLifecycleDialog({
         ? 'Xóa vĩnh viễn'
         : isRestore
           ? 'Khôi phục tài khoản'
-          : 'Lưu trữ tài khoản'
+          : isStudent ? 'Ngừng sử dụng' : 'Lưu trữ tài khoản'
   const canSubmit = !busy
     && (!isArchive || reason.trim().length >= 2)
     && (!isTransfer || (replacementTeacherId.length > 0 && reason.trim().length >= 2))
     && (dialog.kind !== 'teacher-archive' || ((linkedStudentCount === 0 && ownedClassroomCount === 0) || replacementTeacherId.length > 0))
     && (!isPurge || (deletionReady && purgeConfirmation.toLowerCase() === dialog.student.username.toLowerCase()))
     && (!isDiscard || (deletionReview?.canDelete === true && purgeConfirmation.toLowerCase() === account.username.toLowerCase()))
+    && (dialog.kind !== 'student-restore' || /^[a-z0-9._-]{3,32}$/.test(restoreUsername.trim().toLowerCase()))
 
   return (
     <ModalOverlay isOpen isDismissable className="learning-admin-modal-overlay" onOpenChange={(open) => { if (!open && !busy) onClose() }}>
@@ -117,8 +122,8 @@ export function ManagementLifecycleDialog({
             <div className="learning-admin-lifecycle-body">
               <span className="learning-admin-lifecycle-icon">{isTransfer ? <TransferIcon /> : isRestore ? <RestoreIcon /> : isPurge || isDiscard ? <DeleteIcon /> : <ArchiveIcon />}</span>
 
-              {dialog.kind === 'student-archive' && <><h3>Tạm ngừng tài khoản nhưng giữ nguyên kết quả học tập</h3><ul><li>Học sinh bị đăng xuất và không thể đăng nhập.</li><li>Quan hệ với các lớp hiện tại được gỡ bỏ.</li><li>Điểm, tiến trình và lịch sử luyện tập vẫn được bảo toàn.</li></ul></>}
-              {dialog.kind === 'student-restore' && <><h3>Cho phép học sinh tiếp tục sử dụng tài khoản</h3><p>Tài khoản sẽ hoạt động lại dưới giáo viên phụ trách hiện tại. Các lớp cũ không tự động được thêm lại.</p></>}
+              {dialog.kind === 'student-archive' && <><h3>Ngừng sử dụng tài khoản, giữ nguyên hồ sơ học tập</h3><ul><li>Học sinh bị đăng xuất và không thể đăng nhập.</li><li>Quan hệ với các lớp hiện tại được gỡ bỏ.</li><li>Điểm, tiến trình và lịch sử luyện tập vẫn được bảo toàn.</li><li>Tên đăng nhập được giải phóng để có thể tạo học sinh mới.</li></ul></>}
+              {dialog.kind === 'student-restore' && <><h3>Cho phép học sinh tiếp tục sử dụng tài khoản</h3><p>Nếu tên đăng nhập cũ đã được dùng lại, hãy chọn tên mới. Hồ sơ và kết quả cũ vẫn thuộc học sinh này; các lớp cũ không tự động được thêm lại.</p><label><span>Tên đăng nhập khi khôi phục</span><input value={restoreUsername} onChange={(event) => onRestoreUsernameChange(event.target.value)} maxLength={32} autoComplete="off" /></label></>}
               {dialog.kind === 'student-transfer' && <><h3>Giữ nguyên toàn bộ lịch sử học tập</h3><p>Giáo viên cũ mất quyền xem sau khi chuyển. Học sinh sẽ được gỡ khỏi những lớp không thuộc giáo viên mới.</p><label><span>Giáo viên hiện tại</span><input value={dialog.student.teacherName ?? 'Chưa gán giáo viên'} disabled /></label><label><span>Giáo viên tiếp nhận</span><select value={replacementTeacherId} onChange={(event) => onReplacementChange(event.target.value)}><option value="">Chọn giáo viên</option>{replacementTeachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name} · mã {teacher.teacherCode ?? '—'}</option>)}</select></label>{replacementTeachers.length === 0 && <p className="learning-admin-lifecycle-warning">Chưa có giáo viên đang hoạt động khác để tiếp nhận học sinh.</p>}</>}
               {dialog.kind === 'teacher-archive' && <><h3>Khóa đăng nhập và bàn giao phạm vi phụ trách</h3><p>Học sinh, lớp và bài giao được chuyển cho giáo viên tiếp nhận; lịch sử vận hành vẫn được giữ nguyên.</p><div className="learning-admin-impact-row"><span>Học sinh cần chuyển</span><strong>{linkedStudentCount}</strong></div><div className="learning-admin-impact-row"><span>Lớp cần bàn giao</span><strong>{ownedClassroomCount}</strong></div><label><span>Giáo viên tiếp nhận</span><select value={replacementTeacherId} onChange={(event) => onReplacementChange(event.target.value)}><option value="">Chọn giáo viên</option>{replacementTeachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name} · mã {teacher.teacherCode ?? '—'}</option>)}</select></label>{replacementTeachers.length === 0 && (linkedStudentCount > 0 || ownedClassroomCount > 0) && <p className="learning-admin-lifecycle-warning">Cần tạo hoặc khôi phục một giáo viên khác để tiếp nhận học sinh và lớp trước khi lưu trữ.</p>}</>}
               {dialog.kind === 'teacher-restore' && <><h3>Mở lại tài khoản và mã giáo viên</h3><p>Giáo viên có thể đăng nhập và nhận học sinh mới. Lớp cũ vẫn ở trạng thái lưu trữ và học sinh đã chuyển không tự động quay lại.</p></>}

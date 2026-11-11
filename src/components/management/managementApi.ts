@@ -96,7 +96,7 @@ export async function issueTeacherInvite(
 export type LifecycleAction =
   | { kind: 'student-discard'; id: string; name: string; body: { confirmation: string } }
   | { kind: 'student-archive'; id: string; name: string; body: { reason: string } }
-  | { kind: 'student-restore'; id: string; name: string }
+  | { kind: 'student-restore'; id: string; name: string; body: { username: string } }
   | { kind: 'student-transfer'; id: string; name: string; body: { newTeacherId: string; reason: string } }
   | { kind: 'student-purge'; id: string; name: string; body: { confirmation: string } }
   | { kind: 'teacher-archive'; id: string; name: string; body: { reason: string; replacementTeacherId: string | null } }

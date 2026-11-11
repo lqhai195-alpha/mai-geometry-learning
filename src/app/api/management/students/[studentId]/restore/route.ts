@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, ne } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { isManagementV2WriteEnabled } from '@/core/config/managementV2'
@@ -11,7 +11,10 @@ import { assignStudentToClassroomDual } from '@/modules/management/infrastructur
 
 export const runtime = 'nodejs'
 type Context = { params: Promise<{ studentId: string }> }
-const schema = z.object({ classroomId: z.string().uuid().nullable().optional() })
+const schema = z.object({
+  classroomId: z.string().uuid().nullable().optional(),
+  username: z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{3,32}$/).optional(),
+})
 
 export async function POST(request: Request, context: Context) {
   if (!isDbConfigured()) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
@@ -38,6 +41,8 @@ export async function POST(request: Request, context: Context) {
   const { studentId } = await context.params
   const [target] = await db.select({
     id: learningUsers.id,
+    username: learningUsers.username,
+    archivedUsername: learningUsers.archivedUsername,
     status: learningUsers.status,
     teacherId: studentProfiles.teacherId,
   }).from(learningUsers)
@@ -52,6 +57,10 @@ export async function POST(request: Request, context: Context) {
   if (target.status !== 'archived') {
     return NextResponse.json({ error: 'Trạng thái tài khoản hiện tại không thể khôi phục.' }, { status: 409 })
   }
+  const username = parsed.data.username ?? target.archivedUsername ?? target.username
+  const [duplicate] = await db.select({ id: learningUsers.id }).from(learningUsers)
+    .where(and(eq(learningUsers.username, username), ne(learningUsers.id, studentId))).limit(1)
+  if (duplicate) return NextResponse.json({ error: 'Tên đăng nhập đã được dùng lại. Hãy chọn tên khác để khôi phục hồ sơ cũ.', code: 'USERNAME_TAKEN' }, { status: 409 })
 
   const [teacher] = await db.select({ id: learningUsers.id }).from(learningUsers)
     .innerJoin(teacherProfiles, eq(teacherProfiles.userId, learningUsers.id))
@@ -65,30 +74,40 @@ export async function POST(request: Request, context: Context) {
     return NextResponse.json({ error: 'Cần chuyển học sinh sang một giáo viên đang hoạt động trước khi khôi phục.' }, { status: 409 })
   }
 
-  await db.transaction(async (tx) => {
-    await tx.update(learningUsers).set({
-      status: 'active',
-      archivedAt: null,
-      archivedBy: null,
-      archiveReason: null,
-    }).where(eq(learningUsers.id, studentId))
-    if (isManagementV2WriteEnabled() && parsed.data.classroomId) {
-      await assignStudentToClassroomDual(tx, {
-        classroomId: parsed.data.classroomId,
-        studentId,
+  try {
+    await db.transaction(async (tx) => {
+      await tx.update(learningUsers).set({
+        status: 'active',
+        username,
+        email: `${username}@student.local.invalid`,
+        archivedUsername: null,
+        archivedAt: null,
+        archivedBy: null,
+        archiveReason: null,
+      }).where(eq(learningUsers.id, studentId))
+      if (isManagementV2WriteEnabled() && parsed.data.classroomId) {
+        await assignStudentToClassroomDual(tx, {
+          classroomId: parsed.data.classroomId,
+          studentId,
+          actorId: auth.session.id,
+          source: 'restore_assignment',
+          now: Math.floor(Date.now() / 1000),
+        })
+      }
+      await tx.insert(adminAuditEvents).values({
+        id: crypto.randomUUID(),
         actorId: auth.session.id,
-        source: 'restore_assignment',
-        now: Math.floor(Date.now() / 1000),
+        targetUserId: studentId,
+        action: 'student_account_restored',
+        metadata: JSON.stringify({ actorRole: auth.session.role, teacherId: target.teacherId, username }),
       })
-    }
-    await tx.insert(adminAuditEvents).values({
-      id: crypto.randomUUID(),
-      actorId: auth.session.id,
-      targetUserId: studentId,
-      action: 'student_account_restored',
-      metadata: JSON.stringify({ actorRole: auth.session.role, teacherId: target.teacherId }),
     })
-  })
+  } catch (error) {
+    if (error instanceof Error && /UNIQUE constraint failed|SQLITE_CONSTRAINT_UNIQUE/.test(error.message)) {
+      return NextResponse.json({ error: 'Tên đăng nhập đã được dùng lại. Hãy chọn tên khác để khôi phục hồ sơ cũ.', code: 'USERNAME_TAKEN' }, { status: 409 })
+    }
+    throw error
+  }
 
-  return NextResponse.json({ restored: true })
+  return NextResponse.json({ restored: true, username })
 }

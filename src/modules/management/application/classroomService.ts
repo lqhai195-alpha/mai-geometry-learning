@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from 'drizzle-orm'
+import { and, desc, eq, isNull, ne, or, sql } from 'drizzle-orm'
 import { db } from '@/db/client'
 import { academicYears, adminAuditEvents, classroomMemberships, classrooms, learningUsers, teacherProfiles } from '@/db/schema'
 import { generateClassJoinCode } from '@/lib/studentAccount'
@@ -9,6 +9,7 @@ import { createClassroomV2 } from '../infrastructure/managementV2Repository'
 
 export async function listClassroomsForActor(actor: LearningSession, academicYearId: string | null) {
   const conditions = [actor.role === 'teacher' ? eq(classrooms.currentTeacherId, actor.id) : undefined]
+  conditions.push(or(isNull(classrooms.previousStatus), ne(classrooms.previousStatus, 'discarded'))!)
   if (academicYearId) conditions.push(eq(classrooms.academicYearId, academicYearId))
   const rows = await db.select({
     id: classrooms.id,
@@ -99,7 +100,10 @@ export async function createClassroomForActor(actor: LearningSession, data: Crea
     })
   } catch (error) {
     if (error instanceof ManagementApplicationError) throw error
-    throw new ManagementApplicationError('CLASSROOM_NAME_EXISTS', 409, 'Tên lớp đã tồn tại trong năm học này.')
+    if (error instanceof Error && /classrooms_teacher_year_name_unique|classrooms\.current_teacher_id, classrooms\.academic_year_id, classrooms\.normalized_name/.test(error.message)) {
+      throw new ManagementApplicationError('CLASSROOM_NAME_EXISTS', 409, 'Tên lớp đã tồn tại trong năm học này.')
+    }
+    throw error
   }
   return {
     id,

@@ -111,6 +111,7 @@ export async function DELETE(request: Request, context: Context) {
   const [target] = await db.select({
     id: learningUsers.id,
     username: learningUsers.username,
+    archivedUsername: learningUsers.archivedUsername,
     status: learningUsers.status,
     archivedAt: learningUsers.archivedAt,
   }).from(learningUsers)
@@ -120,7 +121,7 @@ export async function DELETE(request: Request, context: Context) {
   if (target.status !== 'archived') {
     return NextResponse.json({ error: 'Cần lưu trữ tài khoản trước khi xóa vĩnh viễn.' }, { status: 409 })
   }
-  if (parsed.data.confirmation.toLowerCase() !== target.username.toLowerCase()) {
+  if (parsed.data.confirmation.toLowerCase() !== (target.archivedUsername ?? target.username).toLowerCase()) {
     return NextResponse.json({ error: 'Tên đăng nhập xác nhận chưa chính xác.' }, { status: 400 })
   }
 
@@ -165,7 +166,7 @@ export async function DELETE(request: Request, context: Context) {
       actorId: auth.session.id,
       targetUserId: studentId,
       action: 'student_account_permanently_deleted',
-      metadata: JSON.stringify({ studentId, username: target.username }),
+      metadata: JSON.stringify({ studentId, username: target.archivedUsername ?? target.username }),
     })
     await tx.delete(studentSubmissions).where(eq(studentSubmissions.studentId, studentId))
     await tx.delete(assessmentSessions).where(eq(assessmentSessions.studentId, studentId))

@@ -13,11 +13,14 @@ export type ManagementApplicationErrorCode =
   | 'CLASSROOM_CODE_UNAVAILABLE'
   | 'CLASSROOM_NAME_EXISTS'
   | 'CLASSROOM_EXAM_PENDING'
+  | 'CLASSROOM_NOT_FOUND'
+  | 'CONFIRMATION_MISMATCH'
+  | 'CLASSROOM_CHANGED'
 
 export class ManagementApplicationError extends Error {
   constructor(
     readonly code: ManagementApplicationErrorCode,
-    readonly status: 409 | 422 | 503,
+    readonly status: 400 | 404 | 409 | 422 | 503,
     message: string,
   ) {
     super(message)

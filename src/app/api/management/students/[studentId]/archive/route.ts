@@ -39,6 +39,7 @@ export async function POST(request: Request, context: Context) {
   const { studentId } = await context.params
   const [target] = await db.select({
     id: learningUsers.id,
+    username: learningUsers.username,
     status: learningUsers.status,
     passwordVersion: learningUsers.passwordVersion,
     teacherId: studentProfiles.teacherId,
@@ -68,6 +69,9 @@ export async function POST(request: Request, context: Context) {
     }
     await tx.update(learningUsers).set({
       status: 'archived',
+      archivedUsername: target.username,
+      username: `archived-${studentId}`,
+      email: `archived-${studentId}@student.local.invalid`,
       passwordVersion: target.passwordVersion + 1,
       archivedAt,
       archivedBy: auth.session.id,

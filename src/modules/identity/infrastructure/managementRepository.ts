@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, ne, notInArray, or, sql } from 'drizzle-orm'
 import { db, isDbConfigured } from '@/db/client'
 import {
   academicYears,
@@ -53,6 +53,7 @@ export async function getManagementOverview(session: LearningSession) {
       id: learningUsers.id,
       name: learningUsers.name,
       username: learningUsers.username,
+      archivedUsername: learningUsers.archivedUsername,
       status: learningUsers.status,
       archivedAt: learningUsers.archivedAt,
       archiveReason: learningUsers.archiveReason,
@@ -105,7 +106,10 @@ export async function getManagementOverview(session: LearningSession) {
     currentTeacherId: classrooms.currentTeacherId,
     academicYearId: classrooms.academicYearId,
   }).from(classrooms)
-    .where(session.role === 'teacher' ? eq(classrooms.currentTeacherId, session.id) : sql`1 = 1`)
+    .where(and(
+      session.role === 'teacher' ? eq(classrooms.currentTeacherId, session.id) : undefined,
+      or(isNull(classrooms.previousStatus), ne(classrooms.previousStatus, 'discarded')),
+    ))
     .orderBy(asc(classrooms.gradeLevel), asc(classrooms.name))
   const managedClassroomIds = managedClassrooms.map((classroom) => classroom.id)
   const [examCountRow] = managedClassroomIds.length > 0
@@ -213,6 +217,7 @@ export async function getManagementOverview(session: LearningSession) {
       const membership = membershipByStudent.get(student.id)
       return {
         ...student,
+        username: student.status === 'archived' ? student.archivedUsername ?? student.username : student.username,
         mustChangePassword: Boolean(student.mustChangePassword),
         teacherId: profile?.teacherId ?? null,
         teacherName: teacher ? formatTeacherName(teacher.name, teacherTitle) : null,
@@ -258,6 +263,7 @@ export async function getManagedStudentDetails(session: LearningSession, student
     id: learningUsers.id,
     name: learningUsers.name,
     username: learningUsers.username,
+    archivedUsername: learningUsers.archivedUsername,
     status: learningUsers.status,
   }).from(learningUsers)
     .where(and(eq(learningUsers.id, studentId), eq(learningUsers.role, 'student')))
@@ -305,6 +311,7 @@ export async function getManagedStudentDetails(session: LearningSession, student
   return {
     student: {
       ...student,
+      username: student.status === 'archived' ? student.archivedUsername ?? student.username : student.username,
       teacherId: profile?.teacherId ?? null,
       teacherName: teacher[0]
         ? formatTeacherName(

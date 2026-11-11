@@ -31,6 +31,7 @@ export const learningUsers = sqliteTable('learning_users', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   username: text('username').notNull().unique(),
+  archivedUsername: text('archived_username'),
   // Retained as an internal legacy-compatible identifier. Student UI and
   // authentication use username and never require an email address.
   email: text('email').notNull().unique(),
