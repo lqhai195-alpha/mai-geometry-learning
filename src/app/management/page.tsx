@@ -39,7 +39,7 @@ export default async function ManagementPage({ searchParams }: { searchParams: P
   const params = await searchParams
   const section = managementSectionFrom(params.section, session.role)
   const initialStudentView = params.view === 'practical' ? 'practical' : 'all'
-  const initialWorkTab = params.tab === 'creative_build' || params.tab === 'real_world' ? params.tab : 'basic_build'
+  const initialWorkTab = params.tab === 'real_world' ? 'real_world' : 'creative_build'
   if (!isManagementV2UiEnabled()) {
     const legacySection = session.role === 'admin' ? 'teachers' : 'students'
     return <StudentShell user={session}><LearningAdminDashboard initialRole={session.role} section={legacySection} initialStudentView={initialStudentView} /></StudentShell>
