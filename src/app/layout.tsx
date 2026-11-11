@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   title: 'Hình khối trong thực tiễn',
   description: 'Học hình học Khối 7-9 bằng quan sát, thao tác, dự đoán và kiểm chứng trên mô hình tương tác.',
   applicationName: 'Hình khối trong thực tiễn',
+  manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',

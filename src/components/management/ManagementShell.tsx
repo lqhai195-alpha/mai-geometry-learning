@@ -101,6 +101,7 @@ export async function ManagementShell({
                   <Link
                     key={item.id}
                     href={`/management?section=${item.id}`}
+                    prefetch={false}
                     className={activeSection === item.id ? 'is-active' : ''}
                     aria-current={activeSection === item.id ? 'page' : undefined}
                   >
@@ -127,7 +128,7 @@ export async function ManagementShell({
                     <section key={group.label}>
                       <h2>{group.label}</h2>
                       {group.items.map((item) => (
-                        <Link key={item.id} href={`/management?section=${item.id}`} className={activeSection === item.id ? 'is-active' : ''} aria-current={activeSection === item.id ? 'page' : undefined}>
+                        <Link key={item.id} href={`/management?section=${item.id}`} prefetch={false} className={activeSection === item.id ? 'is-active' : ''} aria-current={activeSection === item.id ? 'page' : undefined}>
                           <span>{item.icon}</span><div><b>{item.label}</b></div>
                         </Link>
                       ))}
@@ -140,7 +141,7 @@ export async function ManagementShell({
           <div className="management-content">{children}</div>
           <nav className="management-mobile-bottom-nav" aria-label="Truy cập nhanh quản lý">
             {primaryItems.map((item) => (
-              <Link key={item.id} href={`/management?section=${item.id}`} className={activeSection === item.id ? 'is-active' : ''} aria-current={activeSection === item.id ? 'page' : undefined}>
+              <Link key={item.id} href={`/management?section=${item.id}`} prefetch={false} className={activeSection === item.id ? 'is-active' : ''} aria-current={activeSection === item.id ? 'page' : undefined}>
                 {item.icon}<span>{item.mobileLabel ?? item.label}</span>
               </Link>
             ))}

@@ -1,0 +1,19 @@
+{
+  "name": "Hình khối trong thực tiễn",
+  "short_name": "Hình khối thực tiễn",
+  "description": "Học hình học Khối 7-9 bằng mô hình tương tác và luyện tập theo tiến trình.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3f7fb",
+  "theme_color": "#f3f7fb",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
