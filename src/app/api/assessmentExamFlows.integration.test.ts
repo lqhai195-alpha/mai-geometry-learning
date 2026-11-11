@@ -99,6 +99,8 @@ describe('self-practice and classroom exam flows', () => {
   it('runs an exam, hides the score, then releases the full review', async () => {
     const loginRoute = await import('@/app/api/auth/login/route')
     const managementExamsRoute = await import('@/app/api/management/classrooms/[classroomId]/exams/route')
+    const previewRoute = await import('@/app/api/management/classrooms/[classroomId]/exams/preview/route')
+    const detailRoute = await import('@/app/api/management/classrooms/[classroomId]/exams/[examId]/route')
     const managementExamSummariesRoute = await import('@/app/api/management/exams/route')
     const managementOverviewRoute = await import('@/app/api/management/overview/route')
     const publishRoute = await import('@/app/api/management/classrooms/[classroomId]/exams/[examId]/publish-results/route')
@@ -111,21 +113,31 @@ describe('self-practice and classroom exam flows', () => {
 
     state.sessionCookie = undefined
     expect((await loginRoute.POST(jsonRequest('http://test/api/auth/login', { identifier: 'teacher.exam', password: 'teacher-exam-password' }))).status).toBe(200)
-    const created = await managementExamsRoute.POST(jsonRequest('http://test/api/management/classrooms/classroom/exams', {
+    const examConfig = {
       title: 'Kiểm tra hình lập phương',
       instructions: 'Đọc kỹ từng câu.',
       shapeKeys: ['cube', 'rectangular_prism'],
       questionCount: 15,
-      difficulty: 'hard',
       openAt: now - 5,
       closeAt: now + 600,
       durationMinutes: 10,
       resultDetailLevel: 'full_review',
-    }), { params: Promise.resolve({ classroomId }) })
+    }
+    const context = { params: Promise.resolve({ classroomId }) }
+    const preview = await previewRoute.POST(jsonRequest('http://test/api/management/classrooms/classroom/exams/preview', examConfig), context)
+    expect(preview.status).toBe(200)
+    const previewPayload = await preview.json() as { questions: Array<{ id: string; options?: string[]; answer: string }>; previewToken: string }
+    expect(previewPayload.questions).toHaveLength(15)
+    expect((await managementExamsRoute.POST(jsonRequest('http://test/api/management/classrooms/classroom/exams', examConfig), context))?.status).toBe(409)
+    expect((await managementExamsRoute.POST(jsonRequest('http://test/api/management/classrooms/classroom/exams', { ...examConfig, questionCount: 14, previewToken: previewPayload.previewToken }), context))?.status).toBe(409)
+    const created = await managementExamsRoute.POST(jsonRequest('http://test/api/management/classrooms/classroom/exams', { ...examConfig, previewToken: previewPayload.previewToken }), context)
     if (!created) throw new Error('Exam creation route did not return a response.')
     expect(created.status).toBe(201)
-    const { exam } = await created.json() as { exam: { id: string; shapeKeys: string[]; questionCount: number; difficulty: string } }
-    expect(exam).toMatchObject({ shapeKeys: ['cube', 'rectangular_prism'], questionCount: 15, difficulty: 'hard' })
+    const { exam } = await created.json() as { exam: { id: string; shapeKeys: string[]; questionCount: number } }
+    expect(exam).toMatchObject({ shapeKeys: ['cube', 'rectangular_prism'], questionCount: 15 })
+    const detail = await detailRoute.GET(jsonRequest('http://test/detail', undefined, 'GET'), { params: Promise.resolve({ classroomId, examId: exam.id }) })
+    const detailPayload = await detail.json() as { questions: Array<{ id: string; options?: string[]; answer: string }> }
+    expect(detailPayload.questions).toEqual(previewPayload.questions)
     const teacherExamSummaries = await managementExamSummariesRoute.GET()
     expect(teacherExamSummaries.status).toBe(200)
     expect((await teacherExamSummaries.json() as { exams: Array<{ id: string; classroomId: string; classroomName: string }> }).exams)
@@ -133,6 +145,8 @@ describe('self-practice and classroom exam flows', () => {
 
     state.sessionCookie = undefined
     expect((await loginRoute.POST(jsonRequest('http://test/api/auth/login', { identifier: 'student.exam', password: 'student-exam-password' }))).status).toBe(200)
+    expect((await previewRoute.POST(jsonRequest('http://test/api/management/classrooms/classroom/exams/preview', examConfig), context)).status).toBe(403)
+    expect((await detailRoute.GET(jsonRequest('http://test/detail', undefined, 'GET'), { params: Promise.resolve({ classroomId, examId: exam.id }) })).status).toBe(403)
     const listing = await studentExamsRoute.GET()
     expect(listing.status).toBe(200)
     expect((await managementExamSummariesRoute.GET()).status).toBe(403)
@@ -141,6 +155,8 @@ describe('self-practice and classroom exam flows', () => {
     expect(started.status).toBe(201)
     const startedPayload = await started.json() as { session: { id: string; questions: Array<{ id: string; options?: string[] }> } }
     expect(startedPayload.session.questions).toHaveLength(15)
+    expect(startedPayload.session.questions.map((question) => ({ id: question.id, options: question.options }))).toEqual(previewPayload.questions.map((question) => ({ id: question.id, options: question.options })))
+    expect(startedPayload.session.questions[0]).not.toHaveProperty('answer')
     const answers = Object.fromEntries(startedPayload.session.questions.map((question) => [question.id, question.options?.[0] ?? '']))
     expect((await sessionRoute.PUT(jsonRequest('http://test/api/student/assessment-sessions/session', { answers, currentQuestionId: startedPayload.session.questions.at(-1)!.id, revision: 0 }, 'PUT'), { params: Promise.resolve({ sessionId: startedPayload.session.id }) })).status).toBe(200)
     const submitted = await submissionsRoute.POST(jsonRequest('http://test/api/student/submissions', { sessionId: startedPayload.session.id, answers, selfAssessment: null }))

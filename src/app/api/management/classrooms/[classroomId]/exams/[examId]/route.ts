@@ -12,6 +12,7 @@ import {
 } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { parseClassroomExamShapeKeys } from '@/modules/assessment/domain/exam'
+import { parseAssessmentSnapshot } from '@/modules/assessment/domain/session'
 import { findManagedClassroom, reconcileClassroomExam } from '@/modules/assessment/infrastructure/examRepository'
 import { finalizeExpiredExamSessions } from '@/modules/assessment/infrastructure/examSubmission'
 
@@ -36,6 +37,7 @@ export async function GET(_request: Request, context: { params: Promise<{ classr
     shapeKey: assessmentDefinitionVersions.shapeKey,
     shapeKeys: assessmentDefinitionVersions.shapeKeys,
     difficulty: assessmentDefinitionVersions.difficulty,
+    questionSnapshot: assessmentDefinitionVersions.questionSnapshot,
     questionCount: assessmentDefinitionVersions.questionCount,
     openAt: classroomExams.openAt,
     closeAt: classroomExams.closeAt,
@@ -98,9 +100,11 @@ export async function GET(_request: Request, context: { params: Promise<{ classr
     session: sessionByStudent.get(participant.studentId) ?? null,
     submission: submissionByStudent.get(participant.studentId) ?? null,
   }))
+  const { questionSnapshot, ...examMetadata } = exam
   return NextResponse.json({
     classroom: { id: classroom.id, name: classroom.name, gradeLevel: classroom.gradeLevel },
-    exam: { ...exam, shapeKeys: parseClassroomExamShapeKeys(exam.shapeKeys, exam.shapeKey), status },
+    exam: { ...examMetadata, shapeKeys: parseClassroomExamShapeKeys(exam.shapeKeys, exam.shapeKey), status },
+    questions: parseAssessmentSnapshot(questionSnapshot)?.questions ?? [],
     roster,
     serverNow: now,
   })

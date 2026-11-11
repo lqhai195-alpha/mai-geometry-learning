@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CORE_LESSON_KEYS } from '@/modules/curriculum/domain/lesson'
 import {
+  publishedQuestionCapacity,
   selectPublishedClassroomAssessment,
   selectPublishedStandardAssessment,
 } from './questionBankRepository'
@@ -72,12 +73,23 @@ describe('published question selection', () => {
     const questions = await selectPublishedClassroomAssessment({
       shapeKeys: ['cube', 'cylinder', 'sphere'],
       questionCount: 20,
-      difficulty: 'medium',
       random: () => 0.31,
     })
 
     expect(questions).toHaveLength(20)
     expect(questions?.some((question) => Boolean(question.assetSpec))).toBe(true)
+  })
+
+  it('selects classroom questions only from the requested type and form', async () => {
+    const capacity = await publishedQuestionCapacity(['sphere'], { teacherLevel: 'nhận biết', teacherCategory: 'elements' })
+    expect(capacity.total).toBeGreaterThanOrEqual(5)
+    const questions = await selectPublishedClassroomAssessment({
+      shapeKeys: ['sphere'], questionCount: 5,
+      teacherLevel: 'nhận biết', teacherCategory: 'elements', random: () => 0.37,
+    })
+    expect(questions).toHaveLength(5)
+    expect(questions?.every((question) => question.answerSpec?.teacherLevel === 'nhận biết'
+      && question.answerSpec?.teacherCategory === 'elements')).toBe(true)
   })
 
   it('returns every approved question in a small focused self-practice pool', async () => {

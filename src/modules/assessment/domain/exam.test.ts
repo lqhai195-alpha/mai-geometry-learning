@@ -13,12 +13,13 @@ describe('classroom exam timing', () => {
     expect(examAttemptDeadline({ startedAt: 110, durationSeconds: 50, closeAt: 200 })).toBe(160)
   })
 
-  it('validates configurable question count, duration, difficulty and contents', () => {
+  it('validates configurable question count, duration, type, form and contents', () => {
     expect(createClassroomExamSchema.safeParse({
       title: 'Kiểm tra tổng hợp',
       shapeKeys: ['cube', 'rectangular_prism'],
       questionCount: 15,
-      difficulty: 'hard',
+      teacherLevel: 'thông hiểu',
+      teacherCategory: 'surface_area',
       openAt: 100,
       closeAt: 500,
       durationMinutes: 30,
@@ -28,10 +29,14 @@ describe('classroom exam timing', () => {
       title: 'Kiểm tra tổng hợp',
       shapeKeys: [],
       questionCount: 4,
-      difficulty: 'hard',
+      teacherLevel: 'hard',
       openAt: 100,
       closeAt: 500,
       durationMinutes: 30,
+    }).success).toBe(false)
+    expect(createClassroomExamSchema.safeParse({
+      title: 'Kiểm tra tổng hợp', shapeKeys: ['cube'], questionCount: 10,
+      teacherLevel: 'hard', openAt: 100, closeAt: 500, durationMinutes: 30,
     }).success).toBe(false)
   })
 

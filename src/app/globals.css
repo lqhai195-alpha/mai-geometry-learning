@@ -4906,3 +4906,28 @@ body:has(.management-app-shell) .site-footer { display:none; }
   .student-layer-modes > div { grid-template-columns:1fr; }
   .rectangular-prism-area-conclusion .cube-formula-audio { width:100%; }
 }
+
+.management-exam-preview,
+.management-exam-review { grid-column:1/-1; margin:1rem 0; border:1px solid var(--student-line); border-radius:.8rem; background:var(--student-paper); padding:1rem; }
+.management-exam-preview > header { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:.8rem; }
+.management-exam-preview > header strong { color:var(--student-cobalt-strong); font-size:var(--management-body); }
+.management-exam-preview > header p,
+.management-exam-review > p { margin:.3rem 0 .8rem; color:var(--student-muted); font-size:var(--management-meta); }
+.management-exam-preview > header button { flex:none; border:1px solid var(--student-cobalt); border-radius:.5rem; background:transparent; padding:.6rem .8rem; color:var(--student-cobalt); cursor:pointer; font:inherit; font-size:var(--management-control); font-weight:800; }
+.management-exam-review > summary { color:var(--student-cobalt-strong); cursor:pointer; font-size:var(--management-body); font-weight:850; }
+.management-exam-questions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; max-height:45rem; overflow:auto; }
+.management-exam-questions > article { min-width:0; border:1px solid var(--student-line); border-radius:.65rem; background:rgb(var(--theme-surface-rgb) / .7); padding:.85rem; }
+.management-exam-questions article > header { display:flex; flex-wrap:wrap; align-items:baseline; gap:.4rem .8rem; margin-bottom:.5rem; }
+.management-exam-questions article > header strong { color:var(--student-cobalt-strong); font-size:var(--management-meta); }
+.management-exam-questions article > header span { color:var(--student-muted); font-size:var(--management-caption); }
+.management-exam-questions article p,
+.management-exam-questions article li { font-size:var(--management-meta); line-height:1.6; }
+.management-exam-questions ol { display:grid; gap:.3rem; margin:.7rem 0; padding:0; list-style:none; }
+.management-exam-questions ol li { padding:.25rem .4rem; }
+.management-exam-questions ol li.is-answer { border-radius:.35rem; background:#e7f5ed; color:#176749; font-weight:800; }
+.management-exam-questions ol li > span:first-child { font-weight:800; }
+.management-exam-solution { margin-top:.7rem; border-top:1px solid var(--student-line); padding-top:.6rem; color:var(--student-ink); font-size:var(--management-meta); }
+.management-exam-solution > div { margin-top:.4rem; }
+.management-exam-solution > div > p { display:inline; }
+.management-exam-matching { margin:.5rem 0; }
+@media (max-width:800px) { .management-exam-questions { grid-template-columns:1fr; max-height:none; } .management-exam-preview > header { align-items:flex-start; flex-direction:column; } }

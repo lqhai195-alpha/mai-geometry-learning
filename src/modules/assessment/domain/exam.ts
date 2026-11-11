@@ -1,14 +1,17 @@
 import { z } from 'zod'
 
-export const classroomExamDifficultySchema = z.enum(['easy', 'medium', 'hard'])
-export type ClassroomExamDifficulty = z.infer<typeof classroomExamDifficultySchema>
+export type ClassroomExamDifficulty = 'easy' | 'medium' | 'hard'
+
+export const classroomExamLevelSchema = z.enum(['nhận biết', 'thông hiểu', 'vận dụng'])
+export const classroomExamCategorySchema = z.enum(['elements', 'surface_area', 'volume'])
 
 export const createClassroomExamSchema = z.object({
   title: z.string().trim().min(3).max(160),
   instructions: z.string().trim().max(1000).optional().nullable(),
   shapeKeys: z.array(z.string().trim().min(1).max(80)).min(1).max(9),
   questionCount: z.number().int().min(5).max(40),
-  difficulty: classroomExamDifficultySchema.default('medium'),
+  teacherLevel: classroomExamLevelSchema.optional(),
+  teacherCategory: classroomExamCategorySchema.optional(),
   openAt: z.number().int().positive(),
   closeAt: z.number().int().positive(),
   durationMinutes: z.number().int().min(5).max(180),
@@ -16,6 +19,8 @@ export const createClassroomExamSchema = z.object({
 }).superRefine((value, context) => {
   if (value.closeAt <= value.openAt) context.addIssue({ code: 'custom', path: ['closeAt'], message: 'Thời gian đóng phải sau thời gian mở.' })
 })
+
+export type CreateClassroomExam = z.infer<typeof createClassroomExamSchema>
 
 export function parseClassroomExamShapeKeys(value: string | null | undefined, fallbackShapeKey: string) {
   if (!value) return [fallbackShapeKey]

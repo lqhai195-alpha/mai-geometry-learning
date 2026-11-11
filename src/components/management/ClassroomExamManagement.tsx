@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { LessonShapeGlyph } from '@/components/dashboard/LessonShapeGlyph'
-import type { ClassroomExamDifficulty } from '@/modules/assessment/domain/exam'
+import type { AssessmentQuestion, TeacherQuestionCategory, TeacherQuestionLevel } from '@/modules/assessment/domain/question'
 import type { CoreLessonKey } from '@/modules/curriculum/domain/lesson'
+import { ExamQuestionReview } from './ExamQuestionReview'
 
 type ClassroomSummary = { id: string; name: string; gradeLevel: number; status: string; activeStudentCount: number }
 type ExamStatus = 'scheduled' | 'open' | 'closed' | 'results_published' | 'cancelled' | 'archived'
@@ -13,7 +14,6 @@ type ExamRow = {
   instructions: string | null
   shapeKey: CoreLessonKey
   shapeKeys: CoreLessonKey[]
-  difficulty: ClassroomExamDifficulty
   questionCount: number
   openAt: number
   closeAt: number
@@ -32,8 +32,9 @@ type ExamRosterRow = {
   session: { status: string; startedAt: number | null; deadlineAt: number | null } | null
   submission: { id: string; score: number; total: number; submissionReason: string; createdAt: number } | null
 }
-type ExamDetail = { exam: ExamRow; roster: ExamRosterRow[]; serverNow: number }
-type QuestionCatalogRow = { shapeKey: CoreLessonKey; total: number; byDifficulty: Record<'easy' | 'medium' | 'hard', number> }
+type ExamDetail = { exam: ExamRow; roster: ExamRosterRow[]; questions: AssessmentQuestion[]; serverNow: number }
+type QuestionCatalogRow = { shapeKey: CoreLessonKey; total: number; byTaxonomy: Record<string, number> }
+type ExamPreview = { questions: AssessmentQuestion[]; previewToken: string; configKey: string }
 
 const LESSONS: Array<{ key: CoreLessonKey; title: string; grade: number }> = [
   { key: 'rectangular_prism', title: 'Hình hộp chữ nhật', grade: 7 },
@@ -72,12 +73,6 @@ function statusLabel(status: ExamStatus) {
   return 'Đã lưu trữ'
 }
 
-function difficultyLabel(difficulty: ClassroomExamDifficulty) {
-  if (difficulty === 'easy') return 'Dễ'
-  if (difficulty === 'hard') return 'Khó'
-  return 'Trung bình'
-}
-
 function studentExamState(row: ExamRosterRow) {
   if (row.submission) return row.submission.submissionReason === 'timeout' ? 'Tự nộp khi hết giờ' : 'Đã nộp'
   if (row.session?.status === 'active') return 'Đang làm'
@@ -98,12 +93,14 @@ export function ClassroomExamManagement({ classroom, initialCreateOpen = false }
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null)
   const [detail, setDetail] = useState<ExamDetail | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
+  const [preview, setPreview] = useState<ExamPreview | null>(null)
   const [form, setForm] = useState({
     title: '',
     instructions: '',
     shapeKeys: [availableLessons[0]?.key ?? 'cube'] as CoreLessonKey[],
     questionCount: '10',
-    difficulty: 'medium' as ClassroomExamDifficulty,
+    teacherLevel: 'all' as TeacherQuestionLevel | 'all',
+    teacherCategory: 'all' as TeacherQuestionCategory | 'all',
     openAt: schedule.openAt,
     closeAt: schedule.closeAt,
     durationMinutes: '20',
@@ -145,9 +142,16 @@ export function ClassroomExamManagement({ classroom, initialCreateOpen = false }
 
   useEffect(() => { void loadExams() }, [classroom.id])
 
-  const selectedCapacity = form.shapeKeys.reduce((total, shapeKey) => (
-    total + (questionCatalog.find((item) => item.shapeKey === shapeKey)?.total ?? 0)
-  ), 0)
+  const selectedCapacity = form.shapeKeys.reduce((total, shapeKey) => {
+    const catalog = questionCatalog.find((item) => item.shapeKey === shapeKey)
+    if (!catalog) return total
+    if (form.teacherLevel === 'all' && form.teacherCategory === 'all') return total + catalog.total
+    return total + Object.entries(catalog.byTaxonomy ?? {}).reduce((sum, [key, count]) => {
+      const [level, category] = key.split(':')
+      return sum + ((form.teacherLevel === 'all' || level === form.teacherLevel)
+        && (form.teacherCategory === 'all' || category === form.teacherCategory) ? count : 0)
+    }, 0)
+  }, 0)
   const selectedShapeTitles = form.shapeKeys.map((shapeKey) => (
     availableLessons.find((lesson) => lesson.key === shapeKey)?.title ?? shapeKey
   ))
@@ -165,39 +169,55 @@ export function ClassroomExamManagement({ classroom, initialCreateOpen = false }
     })
   }
 
-  async function createExam(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  function examPayload() {
+    return {
+      title: form.title,
+      instructions: form.instructions || null,
+      shapeKeys: form.shapeKeys,
+      questionCount: Number(form.questionCount),
+      teacherLevel: form.teacherLevel === 'all' ? undefined : form.teacherLevel,
+      teacherCategory: form.teacherCategory === 'all' ? undefined : form.teacherCategory,
+      openAt: Math.floor(new Date(form.openAt).getTime() / 1000),
+      closeAt: Math.floor(new Date(form.closeAt).getTime() / 1000),
+      durationMinutes: Number(form.durationMinutes),
+      resultDetailLevel: form.resultDetailLevel,
+    }
+  }
+
+  const configKey = JSON.stringify(examPayload())
+  const validPreview = preview?.configKey === configKey ? preview : null
+
+  async function createExam(event?: FormEvent<HTMLFormElement>, forcePreview = false) {
+    event?.preventDefault()
+    const currentPreview = forcePreview ? null : validPreview
     setBusy(true)
     setError(null)
     setNotice(null)
     try {
-      const openAt = Math.floor(new Date(form.openAt).getTime() / 1000)
-      const closeAt = Math.floor(new Date(form.closeAt).getTime() / 1000)
+      const payload = examPayload()
+      const { openAt, closeAt } = payload
       if (!Number.isFinite(openAt) || !Number.isFinite(closeAt) || closeAt <= openAt) throw new Error('Thời gian kết thúc phải sau thời gian mở bài.')
-      const questionCount = Number(form.questionCount)
-      const durationMinutes = Number(form.durationMinutes)
+      const { questionCount, durationMinutes } = payload
       if (!Number.isInteger(questionCount) || questionCount < 5 || questionCount > 40) throw new Error('Số câu hỏi phải là số nguyên từ 5 đến 40.')
-      if (selectedCapacity > 0 && questionCount > selectedCapacity) throw new Error(`Nội dung đã chọn hiện có tối đa ${selectedCapacity} câu không trùng nhau.`)
+      if (questionCatalog.length > 0 && questionCount > selectedCapacity) throw new Error(`Loại và dạng đã chọn hiện có tối đa ${selectedCapacity} câu.`)
       if (!Number.isInteger(durationMinutes) || durationMinutes < 5 || durationMinutes > 180) throw new Error('Thời gian làm bài phải từ 5 đến 180 phút.')
-      const response = await fetch(`/api/management/classrooms/${classroom.id}/exams`, {
+      const response = await fetch(`/api/management/classrooms/${classroom.id}/exams${currentPreview ? '' : '/preview'}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: form.title,
-          instructions: form.instructions || null,
-          shapeKeys: form.shapeKeys,
-          questionCount,
-          difficulty: form.difficulty,
-          openAt,
-          closeAt,
-          durationMinutes,
-          resultDetailLevel: form.resultDetailLevel,
-        }),
+        body: JSON.stringify({ ...payload, ...(currentPreview ? { previewToken: currentPreview.previewToken } : {}) }),
       })
       const data = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(data.error ?? 'Chưa tạo được bài kiểm tra.')
+      if (!response.ok) {
+        if (currentPreview && response.status === 409) setPreview(null)
+        throw new Error(data.error ?? (currentPreview ? 'Chưa tạo được bài kiểm tra.' : 'Chưa xem trước được đề.'))
+      }
+      if (!currentPreview) {
+        setPreview({ questions: data.questions, previewToken: data.previewToken, configKey })
+        return
+      }
       setNotice(`Đã lên lịch “${form.title}” cho lớp ${classroom.name}.`)
       setCreateOpen(false)
+      setPreview(null)
       setForm((current) => ({ ...current, title: '', instructions: '' }))
       await loadExams()
     } catch (reason) {
@@ -226,9 +246,10 @@ export function ClassroomExamManagement({ classroom, initialCreateOpen = false }
   if (selectedExamId) {
     const selected = detail?.exam ?? exams.find((exam) => exam.id === selectedExamId) ?? null
     return <section className="management-exam-detail">
-      <header><button type="button" onClick={() => { setSelectedExamId(null); setDetail(null) }}>← Danh sách bài kiểm tra</button>{selected && <div><span>{statusLabel(selected.status)}</span><h2>{selected.title}</h2><p>{selected.questionCount} câu · {difficultyLabel(selected.difficulty)} · {Math.round(selected.durationSeconds / 60)} phút</p><p>{formatMoment(selected.openAt)} → {formatMoment(selected.closeAt)}</p></div>}{selected?.status === 'closed' && <button type="button" className="is-publish" disabled={busy} onClick={() => void publishResults(selected.id)}>{busy ? 'Đang công bố...' : 'Công bố kết quả'}</button>}</header>
+      <header><button type="button" onClick={() => { setSelectedExamId(null); setDetail(null) }}>← Danh sách bài kiểm tra</button>{selected && <div><span>{statusLabel(selected.status)}</span><h2>{selected.title}</h2><p>{selected.questionCount} câu · {Math.round(selected.durationSeconds / 60)} phút</p><p>{formatMoment(selected.openAt)} → {formatMoment(selected.closeAt)}</p></div>}{selected?.status === 'closed' && <button type="button" className="is-publish" disabled={busy} onClick={() => void publishResults(selected.id)}>{busy ? 'Đang công bố...' : 'Công bố kết quả'}</button>}</header>
       {error && <p className="management-inline-error" role="alert">{error}</p>}
       {detailLoading ? <div className="management-list-skeleton"><i /><i /><i /></div> : detail && <>
+        <details className="management-exam-review"><summary>Xem đề đã giao ({detail.questions.length} câu)</summary><p>Đề này được giữ nguyên cho cả lớp. Đáp án và lời giải chỉ hiển thị trong trang quản lý.</p><ExamQuestionReview questions={detail.questions} /></details>
         <div className="management-exam-metrics"><div><span>Danh sách thi</span><strong>{detail.roster.length}</strong><small>học sinh khi chốt danh sách</small></div><div><span>Đã nộp</span><strong>{detail.roster.filter((row) => row.submission).length}</strong><small>{detail.roster.length > 0 ? `${Math.round(detail.roster.filter((row) => row.submission).length / detail.roster.length * 100)}% hoàn thành` : 'chưa có học sinh'}</small></div><div><span>Điểm trung bình</span><strong>{detail.roster.some((row) => row.submission) ? `${(detail.roster.filter((row) => row.submission).reduce((sum, row) => sum + (row.submission!.score * 10 / row.submission!.total), 0) / detail.roster.filter((row) => row.submission).length).toFixed(1)}/10` : '—'}</strong><small>trước khi công bố</small></div></div>
         <div className="management-exam-roster"><header><span>Học sinh</span><span>Trạng thái</span><span>Thời điểm</span><span>Kết quả</span></header>{detail.roster.map((row) => <article key={row.studentId}><div data-label="Học sinh"><strong>{row.name}</strong><small>@{row.username}</small></div><div data-label="Trạng thái"><b>{studentExamState(row)}</b></div><div data-label="Thời điểm"><span>{row.submission ? formatMoment(row.submission.createdAt) : row.session?.startedAt ? `Bắt đầu ${formatMoment(row.session.startedAt)}` : '—'}</span></div><div data-label="Kết quả"><strong>{row.submission ? `${row.submission.score}/${row.submission.total}` : '—'}</strong></div></article>)}{detail.roster.length === 0 && <p>Danh sách thi sẽ được chốt khi bài kiểm tra mở.</p>}</div>
       </>}
@@ -237,7 +258,7 @@ export function ClassroomExamManagement({ classroom, initialCreateOpen = false }
 
   return <section className="management-exams-panel">
     <header>
-      <div><span>Kiểm tra theo lớp</span><h2>Bài kiểm tra</h2><p>Thầy cô chủ động chọn số câu, thời lượng, độ khó và nội dung phù hợp với lớp.</p></div>
+      <div><span>Kiểm tra theo lớp</span><h2>Bài kiểm tra</h2><p>Thầy cô chọn nội dung, loại và dạng câu hỏi phù hợp với lớp.</p></div>
       <button type="button" disabled={classroom.status !== 'active'} onClick={() => setCreateOpen((open) => !open)}>{createOpen ? 'Đóng biểu mẫu' : 'Tạo bài kiểm tra'}</button>
     </header>
     {createOpen && <form className="management-exam-create" onSubmit={(event) => void createExam(event)}>
@@ -245,7 +266,8 @@ export function ClassroomExamManagement({ classroom, initialCreateOpen = false }
       <label className="is-wide"><span>Tên bài kiểm tra</span><input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} placeholder={`Ví dụ: Kiểm tra ${availableLessons[0]?.title ?? 'hình học'}`} minLength={3} maxLength={160} required /></label>
       <label><span>Số câu hỏi</span><input type="number" inputMode="numeric" min={5} max={Math.min(40, selectedCapacity || 40)} step={1} value={form.questionCount} onChange={(event) => setForm((current) => ({ ...current, questionCount: event.target.value }))} required /><small>{selectedCapacity > 0 ? `Kho đang chọn có ${selectedCapacity} câu` : 'Đang tải sức chứa kho câu hỏi'}</small></label>
       <label><span>Thời gian làm bài</span><input type="number" inputMode="numeric" min={5} max={180} step={1} value={form.durationMinutes} onChange={(event) => setForm((current) => ({ ...current, durationMinutes: event.target.value }))} required /><small>Đơn vị: phút</small></label>
-      <label><span>Độ khó</span><select value={form.difficulty} onChange={(event) => setForm((current) => ({ ...current, difficulty: event.target.value as ClassroomExamDifficulty }))}><option value="easy">Dễ</option><option value="medium">Trung bình</option><option value="hard">Khó</option></select><small>Áp dụng cho ma trận toàn đề</small></label>
+      <label><span>Loại câu</span><select value={form.teacherLevel} onChange={(event) => setForm((current) => ({ ...current, teacherLevel: event.target.value as TeacherQuestionLevel | 'all' }))}><option value="all">Tất cả loại</option><option value="nhận biết">Nhận biết</option><option value="thông hiểu">Thông hiểu</option><option value="vận dụng">Vận dụng</option></select></label>
+      <label><span>Dạng câu</span><select value={form.teacherCategory} onChange={(event) => setForm((current) => ({ ...current, teacherCategory: event.target.value as TeacherQuestionCategory | 'all' }))}><option value="all">Tất cả dạng</option><option value="elements">Yếu tố cơ bản</option><option value="surface_area">Diện tích</option><option value="volume">Thể tích</option></select></label>
       <div className="management-exam-content-picker">
         <span>Nội dung</span>
         <details>
@@ -260,7 +282,8 @@ export function ClassroomExamManagement({ classroom, initialCreateOpen = false }
       <label><span>Kết thúc</span><input type="datetime-local" value={form.closeAt} onChange={(event) => setForm((current) => ({ ...current, closeAt: event.target.value }))} required /></label>
       <label><span>Kết quả học sinh được xem</span><select value={form.resultDetailLevel} onChange={(event) => setForm((current) => ({ ...current, resultDetailLevel: event.target.value as 'score_only' | 'full_review' }))}><option value="full_review">Điểm, đáp án và lời giải</option><option value="score_only">Chỉ điểm số</option></select></label>
       <label className="is-wide"><span>Hướng dẫn cho học sinh</span><textarea value={form.instructions} onChange={(event) => setForm((current) => ({ ...current, instructions: event.target.value }))} placeholder="Ví dụ: Đọc kỹ câu hỏi, có thể chuyển qua lại giữa các câu." maxLength={1000} /></label>
-      <footer><button type="button" onClick={() => setCreateOpen(false)} disabled={busy}>Hủy</button><button type="submit" disabled={busy || form.title.trim().length < 3 || form.shapeKeys.length === 0}>{busy ? 'Đang tạo...' : 'Tạo và lên lịch'}</button></footer>
+      {validPreview && <div className="management-exam-preview"><header><div><strong>Đề xem trước · {validPreview.questions.length} câu</strong><p>Đây chính là bộ đề sẽ giao cho cả lớp khi anh/chị xác nhận.</p></div><button type="button" disabled={busy} onClick={() => void createExam(undefined, true)}>Đổi bộ câu hỏi</button></header><ExamQuestionReview questions={validPreview.questions} /></div>}
+      <footer><button type="button" onClick={() => { setCreateOpen(false); setPreview(null) }} disabled={busy}>Hủy</button><button type="submit" disabled={busy || form.title.trim().length < 3 || form.shapeKeys.length === 0 || (questionCatalog.length > 0 && selectedCapacity < Number(form.questionCount))}>{busy ? (validPreview ? 'Đang lên lịch...' : 'Đang chọn đề...') : validPreview ? 'Xác nhận và lên lịch' : 'Xem trước đề'}</button></footer>
     </form>}
     {notice && <p className="management-inline-notice" role="status">{notice}</p>}
     {error && <p className="management-inline-error" role="alert">{error}</p>}
@@ -269,7 +292,7 @@ export function ClassroomExamManagement({ classroom, initialCreateOpen = false }
       {exams.map((exam) => {
         const shapeKeys = exam.shapeKeys?.length ? exam.shapeKeys : [exam.shapeKey]
         const contentLabel = shapeKeys.map((shapeKey) => LESSONS.find((lesson) => lesson.key === shapeKey)?.title ?? shapeKey).join(', ')
-        return <article key={exam.id}><div data-label="Bài kiểm tra"><div className="management-exam-glyph"><LessonShapeGlyph lessonKey={exam.shapeKey} /></div><span><strong>{exam.title}</strong><small>{contentLabel}</small><small>{exam.questionCount} câu · {difficultyLabel(exam.difficulty)}</small><em data-status={exam.status}>{statusLabel(exam.status)}</em></span></div><div data-label="Thời gian"><strong>{Math.round(exam.durationSeconds / 60)} phút</strong><small>{formatMoment(exam.openAt)}</small><small>đến {formatMoment(exam.closeAt)}</small></div><div data-label="Tiến độ"><strong>{exam.submissionCount}/{exam.participantCount || classroom.activeStudentCount}</strong><small>học sinh đã nộp</small></div><div data-label="Kết quả"><strong>{exam.averageScore10 === null ? '—' : `${exam.averageScore10}/10`}</strong><small>điểm trung bình</small></div><button type="button" onClick={() => void loadDetail(exam.id)}>Xem chi tiết →</button></article>
+        return <article key={exam.id}><div data-label="Bài kiểm tra"><div className="management-exam-glyph"><LessonShapeGlyph lessonKey={exam.shapeKey} /></div><span><strong>{exam.title}</strong><small>{contentLabel}</small><small>{exam.questionCount} câu</small><em data-status={exam.status}>{statusLabel(exam.status)}</em></span></div><div data-label="Thời gian"><strong>{Math.round(exam.durationSeconds / 60)} phút</strong><small>{formatMoment(exam.openAt)}</small><small>đến {formatMoment(exam.closeAt)}</small></div><div data-label="Tiến độ"><strong>{exam.submissionCount}/{exam.participantCount || classroom.activeStudentCount}</strong><small>học sinh đã nộp</small></div><div data-label="Kết quả"><strong>{exam.averageScore10 === null ? '—' : `${exam.averageScore10}/10`}</strong><small>điểm trung bình</small></div><button type="button" onClick={() => void loadDetail(exam.id)}>Xem chi tiết →</button></article>
       })}
       {exams.length === 0 && <div className="management-empty-state"><strong>Chưa có bài kiểm tra nào</strong><p>Tạo bài đầu tiên từ ngân hàng câu hỏi đã duyệt của Khối {classroom.gradeLevel}.</p></div>}
     </div>}

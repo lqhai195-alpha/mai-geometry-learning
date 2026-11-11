@@ -1,7 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { db, isDbConfigured } from '@/db/client'
 import { exerciseBank } from '@/db/schema'
-import type { ClassroomExamDifficulty } from '../domain/exam'
 import {
   CANONICAL_QUESTION_BANKS,
   type CanonicalQuestion,
@@ -11,11 +10,6 @@ import type { AssessmentQuestion, GradedTopic, PracticeTopicCode, QuestionDiffic
 import type { CoreLessonKey } from '@/modules/curriculum/domain/lesson'
 
 const DIFFICULTIES: QuestionDifficulty[] = ['easy', 'medium', 'hard']
-const EXAM_WEIGHTS: Record<ClassroomExamDifficulty, Record<QuestionDifficulty, number>> = {
-  easy: { easy: 0.6, medium: 0.3, hard: 0.1 },
-  medium: { easy: 0.3, medium: 0.5, hard: 0.2 },
-  hard: { easy: 0.2, medium: 0.4, hard: 0.4 },
-}
 
 function parseJson<T>(value: string | null): T | undefined {
   if (!value) return undefined
@@ -94,20 +88,6 @@ async function publishedQuestions(shapeKeys: string[]): Promise<AssessmentQuesti
     .map(rowToQuestion)
 }
 
-function targetCounts(total: number, weights: Record<QuestionDifficulty, number>) {
-  const entries = DIFFICULTIES.map((difficulty) => {
-    const exact = total * weights[difficulty]
-    return { difficulty, count: Math.floor(exact), remainder: exact - Math.floor(exact) }
-  })
-  let remaining = total - entries.reduce((sum, entry) => sum + entry.count, 0)
-  for (const entry of [...entries].sort((left, right) => right.remainder - left.remainder)) {
-    if (remaining <= 0) break
-    entry.count += 1
-    remaining -= 1
-  }
-  return Object.fromEntries(entries.map((entry) => [entry.difficulty, entry.count])) as Record<QuestionDifficulty, number>
-}
-
 function selectByTargets(input: {
   questions: AssessmentQuestion[]
   count: number
@@ -142,13 +122,13 @@ function selectByTargets(input: {
   if (input.requireVisual) {
     const visualCandidates = shuffled(input.questions.filter((question) => (
       Boolean(question.assetSpec)
-      && question.difficulty
-      && remainingTargets[question.difficulty] > 0
+      && (Object.values(input.targets).every((count) => count === 0)
+        || (question.difficulty && remainingTargets[question.difficulty] > 0))
     )), input.random)
     const visual = visualCandidates.find((question) => !excludedIds.has(question.id)) ?? visualCandidates[0]
     if (visual?.difficulty) {
       add(visual)
-      remainingTargets[visual.difficulty] -= 1
+      if (remainingTargets[visual.difficulty] > 0) remainingTargets[visual.difficulty] -= 1
     }
   }
 
@@ -201,14 +181,25 @@ function selectByTargets(input: {
   })
 }
 
-export async function publishedQuestionCapacity(shapeKeys: string[]) {
-  const questions = await publishedQuestions(shapeKeys)
+function matchesTeacherTaxonomy(question: AssessmentQuestion, teacherLevel?: TeacherQuestionLevel, teacherCategory?: TeacherQuestionCategory) {
+  return (!teacherLevel || question.answerSpec?.teacherLevel === teacherLevel)
+    && (!teacherCategory || question.answerSpec?.teacherCategory === teacherCategory)
+}
+
+export async function publishedQuestionCapacity(shapeKeys: string[], filters: { teacherLevel?: TeacherQuestionLevel; teacherCategory?: TeacherQuestionCategory } = {}) {
+  const questions = (await publishedQuestions(shapeKeys)).filter((question) => matchesTeacherTaxonomy(question, filters.teacherLevel, filters.teacherCategory))
+  const byTaxonomy: Record<string, number> = {}
+  for (const question of questions) {
+    const key = `${String(question.answerSpec?.teacherLevel ?? '')}:${String(question.answerSpec?.teacherCategory ?? '')}`
+    byTaxonomy[key] = (byTaxonomy[key] ?? 0) + 1
+  }
   return {
     total: questions.length,
     byDifficulty: Object.fromEntries(DIFFICULTIES.map((difficulty) => [
       difficulty,
       questions.filter((question) => question.difficulty === difficulty).length,
     ])) as Record<QuestionDifficulty, number>,
+    byTaxonomy,
   }
 }
 
@@ -265,15 +256,16 @@ export async function selectPublishedStandardAssessment(input: {
 export async function selectPublishedClassroomAssessment(input: {
   shapeKeys: string[]
   questionCount: number
-  difficulty: ClassroomExamDifficulty
+  teacherLevel?: TeacherQuestionLevel
+  teacherCategory?: TeacherQuestionCategory
   random?: () => number
 }) {
   const random = input.random ?? Math.random
-  const questions = await publishedQuestions(input.shapeKeys)
+  const questions = (await publishedQuestions(input.shapeKeys)).filter((question) => matchesTeacherTaxonomy(question, input.teacherLevel, input.teacherCategory))
   return selectByTargets({
     questions,
     count: input.questionCount,
-    targets: targetCounts(input.questionCount, EXAM_WEIGHTS[input.difficulty]),
+    targets: { easy: 0, medium: 0, hard: 0 },
     random,
     requireVisual: input.questionCount >= 5,
   })

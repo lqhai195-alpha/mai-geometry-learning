@@ -12,11 +12,13 @@ import {
 } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { createClassroomExamSchema, parseClassroomExamShapeKeys } from '@/modules/assessment/domain/exam'
-import { serializeAssessmentSnapshot } from '@/modules/assessment/domain/session'
+import { validateClassroomExamContents } from '@/modules/assessment/domain/examSelection'
+import { parseAssessmentSnapshot } from '@/modules/assessment/domain/session'
 import { findManagedClassroom, freezeExamRoster, reconcileClassroomExam, sha256 } from '@/modules/assessment/infrastructure/examRepository'
 import { finalizeExpiredExamSessions } from '@/modules/assessment/infrastructure/examSubmission'
-import { publishedQuestionCapacity, selectPublishedClassroomAssessment } from '@/modules/assessment/infrastructure/questionBankRepository'
-import { CORE_LESSON_KEYS, isCoreLessonKey } from '@/modules/curriculum/domain/lesson'
+import { verifyExamPreviewToken } from '@/modules/assessment/infrastructure/examPreview'
+import { publishedQuestionCapacity } from '@/modules/assessment/infrastructure/questionBankRepository'
+import { CORE_LESSON_KEYS } from '@/modules/curriculum/domain/lesson'
 import { legacyCurriculumAdapter } from '@/modules/curriculum/infrastructure/legacyCurriculumAdapter'
 import { ManagementApplicationError } from '@/modules/management/application/errors'
 
@@ -102,35 +104,21 @@ export async function POST(request: Request, context: { params: Promise<{ classr
   const access = await authorize(classroomId)
   if ('error' in access) return access.error
   if (access.classroom.status !== 'active') return NextResponse.json({ error: 'Chỉ lớp đang hoạt động mới tạo được bài kiểm tra.' }, { status: 409 })
-  const parsed = createClassroomExamSchema.safeParse(await request.json().catch(() => null))
+  const body = await request.json().catch(() => null)
+  const parsed = createClassroomExamSchema.safeParse(body)
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Thông tin bài kiểm tra không hợp lệ.' }, { status: 400 })
-  const shapeKeys = [...new Set(parsed.data.shapeKeys)]
-  if (shapeKeys.some((shapeKey) => !isCoreLessonKey(shapeKey))) return NextResponse.json({ error: 'Có nội dung không thuộc chương trình Khối 7-9.' }, { status: 400 })
-  const selectedGrades = new Set(shapeKeys.map((shapeKey) => {
-    const lesson = legacyCurriculumAdapter.getCoreLesson(shapeKey)
-    return lesson?.band === 'grade-7' ? 7 : lesson?.band === 'grade-8' ? 8 : 9
-  }))
-  if (selectedGrades.size !== 1) return NextResponse.json({ error: 'Các nội dung trong một đề phải thuộc cùng một khối.' }, { status: 422 })
-  const expectedGrade = [...selectedGrades][0]!
-  if (access.classroom.gradeLevel && access.classroom.gradeLevel !== expectedGrade) {
-    return NextResponse.json({ error: `Nội dung đã chọn thuộc Khối ${expectedGrade}, không phù hợp lớp này.` }, { status: 422 })
-  }
-  const capacity = await publishedQuestionCapacity(shapeKeys)
-  if (parsed.data.questionCount > capacity.total) {
-    return NextResponse.json({ error: `Các nội dung đã chọn hiện có tối đa ${capacity.total} câu không trùng nhau.` }, { status: 422 })
-  }
-  const questions = await selectPublishedClassroomAssessment({
-    shapeKeys,
-    questionCount: parsed.data.questionCount,
-    difficulty: parsed.data.difficulty,
-  })
-  if (!questions) return NextResponse.json({ error: 'Chưa thể tạo đủ câu hỏi theo cấu hình đã chọn.' }, { status: 422 })
+  const contents = validateClassroomExamContents(parsed.data, access.classroom.gradeLevel)
+  if ('error' in contents) return NextResponse.json({ error: contents.error }, { status: contents.status })
+  const { shapeKeys, expectedGrade } = contents
+  const token = typeof body?.previewToken === 'string' ? body.previewToken : ''
+  const snapshot = verifyExamPreviewToken(token, { creatorId: access.auth.session.id, classroomId, config: parsed.data })
+  const questions = snapshot ? parseAssessmentSnapshot(snapshot)?.questions : null
+  if (!snapshot || !questions) return NextResponse.json({ error: 'Bản xem trước đã hết hạn hoặc cấu hình đã đổi. Vui lòng xem trước đề lại.' }, { status: 409 })
 
   const now = Math.floor(Date.now() / 1000)
   const definitionId = crypto.randomUUID()
   const versionId = crypto.randomUUID()
   const examId = crypto.randomUUID()
-  const snapshot = serializeAssessmentSnapshot(questions)
   const checksum = await sha256(snapshot)
   const ownerTeacherId = access.classroom.currentTeacherId ?? access.classroom.teacherId
   try {
@@ -156,10 +144,10 @@ export async function POST(request: Request, context: { params: Promise<{ classr
         id: versionId,
         definitionId,
         version: 1,
-        blueprintVersion: 'classroom-exam-configurable-v2',
+        blueprintVersion: 'classroom-exam-taxonomy-preview-v3',
         shapeKey: shapeKeys[0]!,
         shapeKeys: JSON.stringify(shapeKeys),
-        difficulty: parsed.data.difficulty,
+        difficulty: 'medium', // Required legacy column; selection now follows type and form.
         questionSnapshot: snapshot,
         questionCount: questions.length,
         checksum,
@@ -188,7 +176,7 @@ export async function POST(request: Request, context: { params: Promise<{ classr
         resourceType: 'classroom_exam',
         resourceId: examId,
         action: 'classroom_exam_published',
-        metadata: JSON.stringify({ classroomId, shapeKeys, questionCount: questions.length, difficulty: parsed.data.difficulty, openAt: parsed.data.openAt, closeAt: parsed.data.closeAt, durationMinutes: parsed.data.durationMinutes }),
+        metadata: JSON.stringify({ classroomId, shapeKeys, questionCount: questions.length, teacherLevel: parsed.data.teacherLevel ?? null, teacherCategory: parsed.data.teacherCategory ?? null, openAt: parsed.data.openAt, closeAt: parsed.data.closeAt, durationMinutes: parsed.data.durationMinutes }),
       })
     })
   } catch (error) {
@@ -196,5 +184,5 @@ export async function POST(request: Request, context: { params: Promise<{ classr
     throw error
   }
   if (parsed.data.openAt <= now) await freezeExamRoster(examId, classroomId, now)
-  return NextResponse.json({ exam: { id: examId, title: parsed.data.title, shapeKeys, questionCount: questions.length, difficulty: parsed.data.difficulty, status: parsed.data.openAt <= now ? 'open' : 'scheduled' } }, { status: 201 })
+  return NextResponse.json({ exam: { id: examId, title: parsed.data.title, shapeKeys, questionCount: questions.length, status: parsed.data.openAt <= now ? 'open' : 'scheduled' } }, { status: 201 })
 }

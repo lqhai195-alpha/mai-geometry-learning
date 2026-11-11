@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { ClassroomExamManagement } from './ClassroomExamManagement'
+import { ExamQuestionReview } from './ExamQuestionReview'
+import type { AssessmentQuestion } from '@/modules/assessment/domain/question'
 import {
   compareVietnamese,
   formatManagementMoment,
@@ -35,7 +37,7 @@ type ExamRosterRow = {
   session: { status: string; startedAt: number | null; deadlineAt: number | null } | null
   submission: { id: string; score: number; total: number; submissionReason: string; createdAt: number } | null
 }
-type ExamDetail = { exam: ExamSummary; roster: ExamRosterRow[]; serverNow: number }
+type ExamDetail = { exam: ExamSummary; roster: ExamRosterRow[]; questions: AssessmentQuestion[]; serverNow: number }
 type StatusFilter = 'all' | 'scheduled' | 'open' | 'closed' | 'completed'
 
 function SearchIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="m16 16 4 4" /></svg> }
@@ -179,6 +181,7 @@ export function ExamManagementWorkspace({ role, classrooms, teachers, onViewResu
       {selected && <header className="management-selected-exam-heading"><div><span>{selected.classroomName} · {examStatusLabel(selected.status)}</span><h2>{selected.title}</h2><p>{selected.questionCount} câu · {Math.round(selected.durationSeconds / 60)} phút · {formatManagementMoment(selected.openAt)} → {formatManagementMoment(selected.closeAt)}</p></div></header>}
       {detailError && <p className="management-inline-error" role="alert">{detailError}<button type="button" onClick={() => void openExam(selectedExamId)}>Thử lại</button></p>}
       {detailLoading ? <div className="management-list-skeleton"><i /><i /><i /></div> : detail && <>
+        <details className="management-exam-review"><summary>Xem đề đã giao ({detail.questions.length} câu)</summary><p>Đề này được giữ nguyên cho cả lớp. Đáp án và lời giải chỉ hiển thị trong trang quản lý.</p><ExamQuestionReview questions={detail.questions} /></details>
         <section className="management-selected-exam-metrics"><div><span>Danh sách thi</span><strong>{roster.length}</strong></div><div><span>Đã nộp</span><strong>{submitted.length}</strong><small>{roster.length > 0 ? `${Math.round(submitted.length / roster.length * 100)}% hoàn thành` : 'Chưa chốt danh sách'}</small></div><div><span>Đang làm</span><strong>{active.length}</strong></div><div><span>Điểm trung bình</span><strong>{formatManagementScore(average)}</strong></div></section>
         <div className="management-exam-student-table"><header><span>Học sinh</span><span>Tên đăng nhập</span><span>Trạng thái</span><span>Thời điểm</span><span>Kết quả</span><span>Hồ sơ</span></header>{roster.map((row) => <article key={row.studentId}><div data-label="Học sinh"><strong>{row.name}</strong></div><div data-label="Tên đăng nhập"><strong>@{row.username}</strong></div><div data-label="Trạng thái"><b>{studentExamState(row)}</b></div><div data-label="Thời điểm"><span>{row.submission ? formatManagementMoment(row.submission.createdAt) : row.session?.startedAt ? `Bắt đầu ${formatManagementMoment(row.session.startedAt)}` : '—'}</span></div><div data-label="Kết quả"><strong className="is-score">{row.submission ? `${row.submission.score}/${row.submission.total}` : '—'}</strong></div><div className="management-student-actions" data-label="Hồ sơ"><button type="button" className="management-student-icon-action" aria-label={`Mở hồ sơ học tập của ${row.name}`} data-tooltip="Mở hồ sơ học tập" onClick={() => onViewResults(row.studentId)}><DetailsIcon /></button></div></article>)}{roster.length === 0 && <p>Danh sách thi sẽ được chốt khi bài kiểm tra mở.</p>}</div>
       </>}
