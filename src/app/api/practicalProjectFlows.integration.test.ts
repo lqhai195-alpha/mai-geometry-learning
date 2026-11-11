@@ -203,8 +203,14 @@ describe('practical project submission flows', () => {
     state.sessionCookie = session(ids.admin, 'Quản trị viên', 'admin.practical', 'admin')
     const adminList = await managementListRoute.GET()
     expect(adminList.status).toBe(200)
-    const adminSubmissions = (await adminList.json() as { submissions: Array<{ lessonKey: string; activityKey: string }> }).submissions
+    const adminSubmissions = (await adminList.json() as { submissions: Array<{ id: string; lessonKey: string; activityKey: string; commentCount: number; teacherCommentCount: number }> }).submissions
     expect(adminSubmissions).toHaveLength(3)
+    expect(adminSubmissions.find((item) => item.id === first.submissionId)).toMatchObject({ commentCount: 3, teacherCommentCount: 0 })
+    const managedStudentRoute = await import('@/app/api/management/students/[studentId]/route')
+    const studentProfile = await managedStudentRoute.GET(request(`http://test/api/management/students/${ids.student}`, undefined, 'GET'), { params: Promise.resolve({ studentId: ids.student }) })
+    const studentWork = (await studentProfile.json() as { details: { work: { practical: Array<{ id: string; activityKey: string }> } } }).details.work
+    expect(studentWork.practical.map((item) => item.id)).toEqual(expect.arrayContaining([first.submissionId, secondPost.submissionId]))
+    expect(studentWork.practical.every((item) => item.activityKey === 'creative_build')).toBe(true)
     expect(adminSubmissions).toEqual(expect.arrayContaining([
       expect.objectContaining({ lessonKey: 'cube', activityKey: 'creative_build' }),
     ]))
@@ -221,6 +227,9 @@ describe('practical project submission flows', () => {
     expect((await database.select({ viewedAt: schema.practicalSubmissionAttempts.teacherViewedAt }).from(schema.practicalSubmissionAttempts).where(eq(schema.practicalSubmissionAttempts.id, first.attemptId)))[0]?.viewedAt).not.toBeNull()
     expect((await redoRoute.POST(request(`http://test/api/management/practical-submissions/${first.submissionId}/request-redo`, { expectedAttemptId: first.attemptId, reason: '' }), { params: Promise.resolve({ submissionId: first.submissionId }) })).status).toBe(400)
     expect((await redoRoute.POST(request(`http://test/api/management/practical-submissions/${first.submissionId}/request-redo`, { expectedAttemptId: first.attemptId, reason: 'Em dán lại mặt bên cho kín nhé.' }), { params: Promise.resolve({ submissionId: first.submissionId }) })).status).toBe(200)
+    const afterFeedback = await managedStudentRoute.GET(request(`http://test/api/management/students/${ids.student}`, undefined, 'GET'), { params: Promise.resolve({ studentId: ids.student }) })
+    const feedbackWork = (await afterFeedback.json() as { details: { work: { practical: Array<{ id: string; latestFeedback: { body: string } | null }> } } }).details.work
+    expect(feedbackWork.practical.find((item) => item.id === first.submissionId)?.latestFeedback?.body).toBe('Em dán lại mặt bên cho kín nhé.')
 
     const second = await uploadAndFinalize('retry', first.submissionId)
     state.sessionCookie = session(ids.teacher, 'Cô Mai', 'teacher.mai.practical', 'teacher')

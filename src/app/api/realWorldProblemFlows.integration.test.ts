@@ -24,6 +24,7 @@ let client: Client
 let database: ReturnType<typeof drizzle<typeof schema>>
 let directory: string
 const teacherId = crypto.randomUUID()
+const adminId = crypto.randomUUID()
 const otherTeacherId = crypto.randomUUID()
 const studentId = crypto.randomUUID()
 const otherStudentId = crypto.randomUUID()
@@ -42,6 +43,7 @@ describe('real-world problem step', () => {
     const { hashPassword } = await import('@/lib/learningAuth')
     const passwordHash = hashPassword('safe-password')
     await database.insert(schema.learningUsers).values([
+      { id: adminId, name: 'Quản trị viên', username: 'admin.realworld', email: 'admin.realworld@example.invalid', passwordHash, role: 'admin', status: 'active', passwordVersion: 1, mustChangePassword: 0 },
       { id: teacherId, name: 'Cô Mai', username: 'teacher.realworld', email: 'teacher.realworld@example.invalid', passwordHash, role: 'teacher', status: 'active', passwordVersion: 1, mustChangePassword: 0 },
       { id: otherTeacherId, name: 'Thầy Nam', username: 'other.teacher.realworld', email: 'other.teacher.realworld@example.invalid', passwordHash, role: 'teacher', status: 'active', passwordVersion: 1, mustChangePassword: 0 },
       { id: studentId, name: 'Học sinh An', username: 'student.realworld', email: 'student.realworld@example.invalid', passwordHash, role: 'student', status: 'active', passwordVersion: 1, mustChangePassword: 0 },
@@ -69,7 +71,7 @@ describe('real-world problem step', () => {
     const route = await import('@/app/api/real-world-problems/[lessonKey]/route')
     const context = { params: Promise.resolve({ lessonKey: 'cube' }) }
     const url = 'http://localhost/api/real-world-problems/cube'
-    const signIn = (id: string, username: string, role: 'student' | 'teacher') => {
+    const signIn = (id: string, username: string, role: 'student' | 'teacher' | 'admin') => {
       state.sessionCookie = createSessionToken({ id, name: username, username, role, teacherTitle: role === 'teacher' ? 'co' : null, passwordVersion: 1, mustChangePassword: false })
     }
 
@@ -182,7 +184,7 @@ describe('real-world problem step', () => {
     const commentsRoute = await import('@/app/api/real-world-problems/[lessonKey]/comments/route')
     const context = { params: Promise.resolve({ lessonKey: 'rectangular_prism' }) }
     const url = 'http://localhost/api/real-world-problems/rectangular_prism'
-    const signIn = (id: string, username: string, role: 'student' | 'teacher') => {
+    const signIn = (id: string, username: string, role: 'student' | 'teacher' | 'admin') => {
       state.sessionCookie = createSessionToken({ id, name: username, username, role, teacherTitle: role === 'teacher' ? 'co' : null, passwordVersion: 1, mustChangePassword: false })
     }
 
@@ -230,7 +232,35 @@ describe('real-world problem step', () => {
     expect(commentedGift.responses[0].comments).toHaveLength(2)
     expect(untouchedAquarium.responses[0].comments).toHaveLength(0)
 
+    const managedListRoute = await import('@/app/api/management/real-world-submissions/route')
+    const managedDetailRoute = await import('@/app/api/management/real-world-submissions/[submissionId]/route')
+    const managedUrl = 'http://localhost/api/management/real-world-submissions'
+    const detailContext = { params: Promise.resolve({ submissionId: giftView.responses[0].id }) }
+    const teacherList = await (await managedListRoute.GET()).json()
+    const managedGift = teacherList.submissions.find((item: { id: string }) => item.id === giftView.responses[0].id)
+    expect(managedGift).toMatchObject({ commentCount: 2, teacherCommentCount: 1, teacherId })
+    const managedDetail = await (await managedDetailRoute.GET(new Request(`${managedUrl}/${giftView.responses[0].id}`), detailContext)).json()
+    expect(managedDetail.submission.answerText).toContain('4.345')
+    expect(managedDetail.comments.map((item: { body: string }) => item.body)).toEqual(expect.arrayContaining([
+      'Em đã kiểm tra lại phép tính.',
+      'Em trình bày thêm bước cộng 10% nhé.',
+    ]))
+    expect(managedDetail.comments).toHaveLength(2)
+    const managedStudentRoute = await import('@/app/api/management/students/[studentId]/route')
+    const profileResponse = await managedStudentRoute.GET(new Request(`http://localhost/api/management/students/${studentId}`), { params: Promise.resolve({ studentId }) })
+    expect(profileResponse.status).toBe(200)
+    const profile = await profileResponse.json() as { details: { work: { realWorld: Array<{ id: string; latestFeedback: { body: string } | null }> } } }
+    expect(profile.details.work.realWorld.find((item) => item.id === giftView.responses[0].id)?.latestFeedback?.body).toBe('Em trình bày thêm bước cộng 10% nhé.')
+    signIn(otherTeacherId, 'other.teacher.realworld', 'teacher')
+    expect((await (await managedListRoute.GET()).json()).submissions).toHaveLength(0)
+    expect((await managedDetailRoute.GET(new Request(`${managedUrl}/${giftView.responses[0].id}`), detailContext)).status).toBe(404)
+    signIn(adminId, 'admin.realworld', 'admin')
+    expect((await (await managedListRoute.GET()).json()).submissions.length).toBeGreaterThan(0)
+    expect((await managedDetailRoute.GET(new Request(`${managedUrl}/${giftView.responses[0].id}`), detailContext)).status).toBe(200)
+
     signIn(studentId, 'student.realworld', 'student')
+    expect((await managedListRoute.GET()).status).toBe(403)
+    expect((await managedDetailRoute.GET(new Request(`${managedUrl}/${giftView.responses[0].id}`), detailContext)).status).toBe(403)
     const secondGiftAnswer = new FormData()
     secondGiftAnswer.set('problemId', gift.id)
     secondGiftAnswer.set('answerText', 'Em kiểm tra lại và có thêm một cách giải khác.')

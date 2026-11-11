@@ -1,10 +1,11 @@
-export type ManagementSection = 'overview' | 'classrooms' | 'teachers' | 'students' | 'exams' | 'practice' | 'question-bank' | 'settings'
+export type ManagementSection = 'overview' | 'classrooms' | 'teachers' | 'students' | 'student-work' | 'exams' | 'practice' | 'question-bank' | 'settings'
 
 export const MANAGEMENT_SECTIONS: ManagementSection[] = [
   'overview',
   'classrooms',
   'teachers',
   'students',
+  'student-work',
   'exams',
   'practice',
   'question-bank',
