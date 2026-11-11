@@ -2,6 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createClient, type Client } from '@libsql/client'
+import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/libsql'
 import { migrate } from 'drizzle-orm/libsql/migrator'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -92,5 +93,16 @@ describe('secure teacher invites', () => {
       database,
       now: 110,
     })).resolves.toBeNull()
+  })
+
+  it('resolves the permanent four-digit code only while the teacher is active', async () => {
+    await expect(resolveTeacherEnrollmentCredential({ credential: '4567', database })).resolves.toMatchObject({
+      kind: 'teacher_code',
+      teacherId: 'invite-teacher',
+      inviteId: null,
+    })
+    await database.update(schema.teacherProfiles).set({ codeStatus: 'inactive' })
+      .where(eq(schema.teacherProfiles.userId, 'invite-teacher'))
+    await expect(resolveTeacherEnrollmentCredential({ credential: '4567', database })).resolves.toBeNull()
   })
 })

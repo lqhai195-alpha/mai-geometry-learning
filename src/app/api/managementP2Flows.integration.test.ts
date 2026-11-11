@@ -47,8 +47,8 @@ describe('Management P2 account and invite flows', () => {
       { id: ids.student, name: 'Student P2', username: 'student.p2', email: 'student.p2@example.invalid', passwordHash: hashPassword('student-p2-password'), role: 'student', status: 'active' },
     ])
     await database.insert(schema.teacherProfiles).values([
-      { userId: ids.teacher, teacherCode: 'P2TEACHER', codeStatus: 'active' },
-      { userId: ids.other, teacherCode: 'P2OTHER', codeStatus: 'active' },
+      { userId: ids.teacher, teacherCode: '4567', codeStatus: 'active' },
+      { userId: ids.other, teacherCode: '4568', codeStatus: 'active' },
     ])
     await database.insert(schema.studentProfiles).values({ userId: ids.student, teacherId: ids.teacher })
   })
@@ -63,7 +63,7 @@ describe('Management P2 account and invite flows', () => {
     else process.env.NEXT_PUBLIC_APP_MODE = originalMode
   })
 
-  it('requires password change at the API and permits only scoped invite management', async () => {
+  it('requires password change and stops issuing new invites while old invites can be revoked', async () => {
     const login = await import('@/app/api/auth/login/route')
     const changePassword = await import('@/app/api/auth/change-password/route')
     const classrooms = await import('@/app/api/management/classrooms/route')
@@ -85,19 +85,21 @@ describe('Management P2 account and invite flows', () => {
     expect((await changePassword.POST(request({ password: 'teacher-p2-new-password' }))).status).toBe(200)
     expect((await classrooms.GET(new Request('http://test/api/management/classrooms'))).status).toBe(200)
     expect((await invites.GET(new Request('http://test/api'), otherContext)).status).toBe(403)
+    expect((await invites.POST(request({}), teacherContext)).status).toBe(410)
+    expect((await resolveTeacherEnrollmentCredential({ credential: '4567' }))?.teacherId).toBe(ids.teacher)
 
-    const issued = await invites.POST(request({ expiryDays: 30, maxUses: 3 }), teacherContext)
-    expect(issued.status).toBe(201)
-    const payload = await issued.json() as { invite: { id: string; token: string } }
-    expect((await resolveTeacherEnrollmentCredential({ credential: payload.invite.token }))?.teacherId).toBe(ids.teacher)
+    const { createTeacherInvite } = await import('@/modules/identity/infrastructure/teacherInvite')
+    const historicalInvite = createTeacherInvite({ teacherId: ids.teacher, createdBy: ids.admin, maxUses: 3 })
+    await database.insert(schema.teacherInvites).values(historicalInvite.record)
+    expect((await resolveTeacherEnrollmentCredential({ credential: historicalInvite.token }))?.teacherId).toBe(ids.teacher)
     const listed = await (await invites.GET(new Request('http://test/api'), teacherContext)).json() as { invites: Array<{ id: string; useCount: number; maxUses: number; effectiveStatus: string }> }
-    expect(listed.invites).toContainEqual(expect.objectContaining({ id: payload.invite.id, useCount: 0, maxUses: 3, effectiveStatus: 'active' }))
-    expect(JSON.stringify(listed)).not.toContain(payload.invite.token)
-    expect((await revoke.POST(request({}), { params: Promise.resolve({ teacherId: ids.other, inviteId: payload.invite.id }) })).status).toBe(403)
-    expect((await revoke.POST(request({}), { params: Promise.resolve({ teacherId: ids.teacher, inviteId: payload.invite.id }) })).status).toBe(200)
-    expect(await resolveTeacherEnrollmentCredential({ credential: payload.invite.token })).toBeNull()
-    expect((await revoke.POST(request({}), { params: Promise.resolve({ teacherId: ids.teacher, inviteId: payload.invite.id }) })).status).toBe(409)
-    const [stored] = await database.select().from(schema.teacherInvites).where(eq(schema.teacherInvites.id, payload.invite.id))
+    expect(listed.invites).toContainEqual(expect.objectContaining({ id: historicalInvite.record.id, useCount: 0, maxUses: 3, effectiveStatus: 'active' }))
+    expect(JSON.stringify(listed)).not.toContain(historicalInvite.token)
+    expect((await revoke.POST(request({}), { params: Promise.resolve({ teacherId: ids.other, inviteId: historicalInvite.record.id }) })).status).toBe(403)
+    expect((await revoke.POST(request({}), { params: Promise.resolve({ teacherId: ids.teacher, inviteId: historicalInvite.record.id }) })).status).toBe(200)
+    expect(await resolveTeacherEnrollmentCredential({ credential: historicalInvite.token })).toBeNull()
+    expect((await revoke.POST(request({}), { params: Promise.resolve({ teacherId: ids.teacher, inviteId: historicalInvite.record.id }) })).status).toBe(409)
+    const [stored] = await database.select().from(schema.teacherInvites).where(eq(schema.teacherInvites.id, historicalInvite.record.id))
     expect(stored?.status).toBe('revoked')
     expect(stored?.revokedAt).toBeTypeOf('number')
 
@@ -105,7 +107,7 @@ describe('Management P2 account and invite flows', () => {
     expect((await login.POST(request({ identifier: 'admin.p2', password: 'admin-p2-password' }))).status).toBe(200)
     const adminList = await invites.GET(new Request('http://test/api'), teacherContext)
     expect(adminList.status).toBe(200)
-    await expect(adminList.json()).resolves.toMatchObject({ invites: [{ id: payload.invite.id, effectiveStatus: 'revoked' }] })
+    await expect(adminList.json()).resolves.toMatchObject({ invites: [{ id: historicalInvite.record.id, effectiveStatus: 'revoked' }] })
   })
 
   it('includes self-practice submissions in recent activity', async () => {

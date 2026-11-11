@@ -152,10 +152,6 @@ export function ClassroomExamManagement({ classroom, initialCreateOpen = false }
         && (form.teacherCategory === 'all' || category === form.teacherCategory) ? count : 0)
     }, 0)
   }, 0)
-  const selectedShapeTitles = form.shapeKeys.map((shapeKey) => (
-    availableLessons.find((lesson) => lesson.key === shapeKey)?.title ?? shapeKey
-  ))
-
   function toggleShape(shapeKey: CoreLessonKey) {
     setForm((current) => {
       const selected = current.shapeKeys.includes(shapeKey)
@@ -256,38 +252,44 @@ export function ClassroomExamManagement({ classroom, initialCreateOpen = false }
     </section>
   }
 
-  return <section className="management-exams-panel">
+  return <section className={`management-exams-panel${createOpen ? ' is-composing' : ''}`}>
     <header>
-      <div><span>Kiểm tra theo lớp</span><h2>Bài kiểm tra</h2><p>Thầy cô chọn nội dung, loại và dạng câu hỏi phù hợp với lớp.</p></div>
-      <button type="button" disabled={classroom.status !== 'active'} onClick={() => setCreateOpen((open) => !open)}>{createOpen ? 'Đóng biểu mẫu' : 'Tạo bài kiểm tra'}</button>
+      <div><span>{classroom.name} · Khối {classroom.gradeLevel}</span><h2>{createOpen ? 'Tạo bài kiểm tra' : 'Bài kiểm tra'}</h2><p>{createOpen ? 'Chọn câu hỏi, đặt lịch rồi xem lại đề trước khi giao.' : 'Theo dõi bài đã giao và tạo đề mới cho lớp.'}</p></div>
+      <button type="button" className={createOpen ? 'is-close' : undefined} disabled={classroom.status !== 'active'} onClick={() => { setCreateOpen((open) => !open); setPreview(null) }}>{createOpen ? 'Đóng' : 'Tạo bài kiểm tra'}</button>
     </header>
-    {createOpen && <form className="management-exam-create" onSubmit={(event) => void createExam(event)}>
-      <div><span>Lên lịch bài mới</span><h3>Thiết lập đề theo mục tiêu của lớp</h3><p>Hệ thống tạo một đề bất biến cho cả lớp, tự lưu bài làm và tự nộp khi hết giờ.</p></div>
-      <label className="is-wide"><span>Tên bài kiểm tra</span><input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} placeholder={`Ví dụ: Kiểm tra ${availableLessons[0]?.title ?? 'hình học'}`} minLength={3} maxLength={160} required /></label>
-      <label><span>Số câu hỏi</span><input type="number" inputMode="numeric" min={5} max={Math.min(40, selectedCapacity || 40)} step={1} value={form.questionCount} onChange={(event) => setForm((current) => ({ ...current, questionCount: event.target.value }))} required /><small>{selectedCapacity > 0 ? `Kho đang chọn có ${selectedCapacity} câu` : 'Đang tải sức chứa kho câu hỏi'}</small></label>
-      <label><span>Thời gian làm bài</span><input type="number" inputMode="numeric" min={5} max={180} step={1} value={form.durationMinutes} onChange={(event) => setForm((current) => ({ ...current, durationMinutes: event.target.value }))} required /><small>Đơn vị: phút</small></label>
-      <label><span>Loại câu</span><select value={form.teacherLevel} onChange={(event) => setForm((current) => ({ ...current, teacherLevel: event.target.value as TeacherQuestionLevel | 'all' }))}><option value="all">Tất cả loại</option><option value="nhận biết">Nhận biết</option><option value="thông hiểu">Thông hiểu</option><option value="vận dụng">Vận dụng</option></select></label>
-      <label><span>Dạng câu</span><select value={form.teacherCategory} onChange={(event) => setForm((current) => ({ ...current, teacherCategory: event.target.value as TeacherQuestionCategory | 'all' }))}><option value="all">Tất cả dạng</option><option value="elements">Yếu tố cơ bản</option><option value="surface_area">Diện tích</option><option value="volume">Thể tích</option></select></label>
-      <div className="management-exam-content-picker">
-        <span>Nội dung</span>
-        <details>
-          <summary><b>{selectedShapeTitles.length === 1 ? selectedShapeTitles[0] : `${selectedShapeTitles.length} hình khối`}</b><small>Tick để chọn một hoặc nhiều nội dung</small></summary>
-          <div>{availableLessons.map((lesson) => {
+    {createOpen && <form className="exam-composer" onSubmit={(event) => void createExam(event)}>
+      <div className="exam-composer-layout">
+        <section className="exam-composer-main" aria-labelledby="exam-content-heading">
+          <div className="exam-composer-section-heading"><span>01</span><div><h3 id="exam-content-heading">Nội dung đề</h3><p>Chọn phần kiến thức và nhóm câu hỏi muốn kiểm tra.</p></div></div>
+          <label className="exam-composer-field"><span>Tên bài kiểm tra</span><input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} placeholder={`Ví dụ: Kiểm tra ${availableLessons[0]?.title ?? 'hình học'}`} minLength={3} maxLength={160} required /></label>
+          <fieldset className="exam-composer-topics"><legend>Nội dung</legend><div>{availableLessons.map((lesson) => {
             const capacity = questionCatalog.find((item) => item.shapeKey === lesson.key)?.total
-            return <label key={lesson.key}><input type="checkbox" checked={form.shapeKeys.includes(lesson.key)} onChange={() => toggleShape(lesson.key)} /><span><b>{lesson.title}</b><small>{capacity ? `${capacity} câu đã duyệt` : 'Đang tải kho câu hỏi'}</small></span></label>
-          })}</div>
-        </details>
+            return <label key={lesson.key}><input type="checkbox" checked={form.shapeKeys.includes(lesson.key)} onChange={() => toggleShape(lesson.key)} /><span><b>{lesson.title}</b><small>{capacity === undefined ? 'Đang tải' : `${capacity} câu`}</small></span></label>
+          })}</div></fieldset>
+          <div className="exam-composer-row">
+            <label className="exam-composer-field"><span>Loại câu</span><select value={form.teacherLevel} onChange={(event) => setForm((current) => ({ ...current, teacherLevel: event.target.value as TeacherQuestionLevel | 'all' }))}><option value="all">Tất cả loại</option><option value="nhận biết">Nhận biết</option><option value="thông hiểu">Thông hiểu</option><option value="vận dụng">Vận dụng</option></select></label>
+            <label className="exam-composer-field"><span>Dạng câu</span><select value={form.teacherCategory} onChange={(event) => setForm((current) => ({ ...current, teacherCategory: event.target.value as TeacherQuestionCategory | 'all' }))}><option value="all">Tất cả dạng</option><option value="elements">Yếu tố cơ bản</option><option value="surface_area">Diện tích</option><option value="volume">Thể tích</option></select></label>
+          </div>
+          <div className="exam-composer-count"><label className="exam-composer-field"><span>Số câu hỏi</span><input type="number" inputMode="numeric" min={5} max={Math.min(40, selectedCapacity || 40)} step={1} value={form.questionCount} onChange={(event) => setForm((current) => ({ ...current, questionCount: event.target.value }))} required /></label><p>{questionCatalog.length === 0 ? 'Đang tải kho câu hỏi' : `${selectedCapacity} câu phù hợp với lựa chọn`}</p></div>
+        </section>
+        <aside className="exam-composer-side" aria-labelledby="exam-schedule-heading">
+          <div className="exam-composer-section-heading"><span>02</span><div><h3 id="exam-schedule-heading">Lịch làm bài</h3><p>Giờ mở, giờ đóng và thời lượng mỗi lượt.</p></div></div>
+          <div className="exam-composer-dates">
+            <label className="exam-composer-field"><span>Mở bài</span><input type="datetime-local" value={form.openAt} onChange={(event) => setForm((current) => ({ ...current, openAt: event.target.value }))} required /></label>
+            <label className="exam-composer-field"><span>Kết thúc</span><input type="datetime-local" value={form.closeAt} onChange={(event) => setForm((current) => ({ ...current, closeAt: event.target.value }))} required /></label>
+          </div>
+          <label className="exam-composer-field exam-composer-duration"><span>Thời gian làm bài</span><div><input type="number" inputMode="numeric" min={5} max={180} step={1} value={form.durationMinutes} onChange={(event) => setForm((current) => ({ ...current, durationMinutes: event.target.value }))} required /><span>phút</span></div></label>
+          <div className="exam-composer-side-divider" />
+          <label className="exam-composer-field"><span>Kết quả học sinh được xem</span><select value={form.resultDetailLevel} onChange={(event) => setForm((current) => ({ ...current, resultDetailLevel: event.target.value as 'score_only' | 'full_review' }))}><option value="full_review">Điểm, đáp án và lời giải</option><option value="score_only">Chỉ điểm số</option></select></label>
+          <details className="exam-composer-optional"><summary>Hướng dẫn cho học sinh <span>Không bắt buộc</span></summary><textarea aria-label="Hướng dẫn cho học sinh" value={form.instructions} onChange={(event) => setForm((current) => ({ ...current, instructions: event.target.value }))} placeholder="Ví dụ: Đọc kỹ câu hỏi trước khi trả lời." maxLength={1000} /></details>
+        </aside>
       </div>
-      <label><span>Mở bài</span><input type="datetime-local" value={form.openAt} onChange={(event) => setForm((current) => ({ ...current, openAt: event.target.value }))} required /></label>
-      <label><span>Kết thúc</span><input type="datetime-local" value={form.closeAt} onChange={(event) => setForm((current) => ({ ...current, closeAt: event.target.value }))} required /></label>
-      <label><span>Kết quả học sinh được xem</span><select value={form.resultDetailLevel} onChange={(event) => setForm((current) => ({ ...current, resultDetailLevel: event.target.value as 'score_only' | 'full_review' }))}><option value="full_review">Điểm, đáp án và lời giải</option><option value="score_only">Chỉ điểm số</option></select></label>
-      <label className="is-wide"><span>Hướng dẫn cho học sinh</span><textarea value={form.instructions} onChange={(event) => setForm((current) => ({ ...current, instructions: event.target.value }))} placeholder="Ví dụ: Đọc kỹ câu hỏi, có thể chuyển qua lại giữa các câu." maxLength={1000} /></label>
       {validPreview && <div className="management-exam-preview"><header><div><strong>Đề xem trước · {validPreview.questions.length} câu</strong><p>Đây chính là bộ đề sẽ giao cho cả lớp khi anh/chị xác nhận.</p></div><button type="button" disabled={busy} onClick={() => void createExam(undefined, true)}>Đổi bộ câu hỏi</button></header><ExamQuestionReview questions={validPreview.questions} /></div>}
-      <footer><button type="button" onClick={() => { setCreateOpen(false); setPreview(null) }} disabled={busy}>Hủy</button><button type="submit" disabled={busy || form.title.trim().length < 3 || form.shapeKeys.length === 0 || (questionCatalog.length > 0 && selectedCapacity < Number(form.questionCount))}>{busy ? (validPreview ? 'Đang lên lịch...' : 'Đang chọn đề...') : validPreview ? 'Xác nhận và lên lịch' : 'Xem trước đề'}</button></footer>
+      <footer><p>{validPreview ? 'Đề sẽ được giữ nguyên khi lên lịch.' : 'Xem đề trước khi giao cho học sinh.'}</p><div><button type="button" onClick={() => { setCreateOpen(false); setPreview(null) }} disabled={busy}>Hủy</button><button type="submit" disabled={busy || form.title.trim().length < 3 || form.shapeKeys.length === 0 || (questionCatalog.length > 0 && selectedCapacity < Number(form.questionCount))}>{busy ? (validPreview ? 'Đang lên lịch...' : 'Đang chọn đề...') : validPreview ? 'Xác nhận và lên lịch' : 'Xem trước đề'}</button></div></footer>
     </form>}
     {notice && <p className="management-inline-notice" role="status">{notice}</p>}
     {error && <p className="management-inline-error" role="alert">{error}</p>}
-    {loading ? <div className="management-list-skeleton"><i /><i /><i /></div> : <div className="management-exam-list">
+    {!createOpen && (loading ? <div className="management-list-skeleton"><i /><i /><i /></div> : <div className="management-exam-list">
       <header><span>Bài kiểm tra</span><span>Thời gian</span><span>Tiến độ</span><span>Kết quả</span><span /></header>
       {exams.map((exam) => {
         const shapeKeys = exam.shapeKeys?.length ? exam.shapeKeys : [exam.shapeKey]
@@ -295,6 +297,6 @@ export function ClassroomExamManagement({ classroom, initialCreateOpen = false }
         return <article key={exam.id}><div data-label="Bài kiểm tra"><div className="management-exam-glyph"><LessonShapeGlyph lessonKey={exam.shapeKey} /></div><span><strong>{exam.title}</strong><small>{contentLabel}</small><small>{exam.questionCount} câu</small><em data-status={exam.status}>{statusLabel(exam.status)}</em></span></div><div data-label="Thời gian"><strong>{Math.round(exam.durationSeconds / 60)} phút</strong><small>{formatMoment(exam.openAt)}</small><small>đến {formatMoment(exam.closeAt)}</small></div><div data-label="Tiến độ"><strong>{exam.submissionCount}/{exam.participantCount || classroom.activeStudentCount}</strong><small>học sinh đã nộp</small></div><div data-label="Kết quả"><strong>{exam.averageScore10 === null ? '—' : `${exam.averageScore10}/10`}</strong><small>điểm trung bình</small></div><button type="button" onClick={() => void loadDetail(exam.id)}>Xem chi tiết →</button></article>
       })}
       {exams.length === 0 && <div className="management-empty-state"><strong>Chưa có bài kiểm tra nào</strong><p>Tạo bài đầu tiên từ ngân hàng câu hỏi đã duyệt của Khối {classroom.gradeLevel}.</p></div>}
-    </div>}
+    </div>)}
   </section>
 }

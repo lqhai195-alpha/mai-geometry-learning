@@ -15,7 +15,7 @@ const schema = z.object({ code: z.string().trim().min(4).max(96) })
 export async function POST(request: Request) {
   if (!isDbConfigured()) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
   const parsed = schema.safeParse(await request.json().catch(() => null))
-  const genericError = { error: 'Mã mời không hợp lệ, đã hết hạn hoặc đã hết lượt sử dụng.' }
+  const genericError = { error: 'Mã giáo viên không hợp lệ hoặc không còn hoạt động.' }
   if (!parsed.success) return NextResponse.json(genericError, { status: 404 })
   const rateLimit = await consumeRateLimit({
     key: `teacher-code:${requestClientKey(request)}`,

@@ -34,7 +34,7 @@ export function normalizeEnrollmentCredential(value: string): string {
 }
 
 export function isEnrollmentCredential(value: string): boolean {
-  return /^\d{4}$/.test(value) || /^mai_inv_[A-Za-z0-9_-]{43}$/.test(value)
+  return /^[1-9]\d{3}$/.test(value)
 }
 
 async function readJson(response: Response): Promise<Record<string, unknown>> {
@@ -50,10 +50,10 @@ export async function lookupTeacherEnrollment(
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...options.headers },
-    body: JSON.stringify({ teacherInvite: credential }),
+    body: JSON.stringify({ teacherCode: credential }),
   })
   const data = await readJson(response)
-  if (!response.ok) throw new AuthApiError('Không tra cứu được mã mời.', typeof data.code === 'string' ? data.code : undefined)
+  if (!response.ok) throw new AuthApiError('Không tra cứu được mã giáo viên.', typeof data.code === 'string' ? data.code : undefined)
   return {
     name: typeof data.teacher === 'object' && data.teacher && 'displayName' in data.teacher
       ? String((data.teacher as { displayName?: unknown }).displayName ?? '')

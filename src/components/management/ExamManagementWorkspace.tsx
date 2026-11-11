@@ -162,7 +162,6 @@ export function ExamManagementWorkspace({ role, classrooms, teachers, onViewResu
   if (creationClassroom && creationClassroom.gradeLevel !== null) {
     return <section className="management-exam-creation-workspace">
       <button type="button" className="management-workspace-back" onClick={() => { setCreationClassroomId(null); setCreateMode(false); setRetry((value) => value + 1) }}>← Trở lại danh sách bài kiểm tra</button>
-      <div className="management-workspace-context"><span>Lớp đã chọn</span><strong>{creationClassroom.name}</strong><small>Khối {creationClassroom.gradeLevel} · {creationClassroom.activeStudentCount ?? 0} học sinh</small></div>
       <ClassroomExamManagement
         classroom={{ id: creationClassroom.id, name: creationClassroom.name, gradeLevel: creationClassroom.gradeLevel, status: creationClassroom.status, activeStudentCount: creationClassroom.activeStudentCount ?? 0 }}
         initialCreateOpen

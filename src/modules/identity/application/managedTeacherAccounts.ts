@@ -1,10 +1,9 @@
 import { and, eq } from 'drizzle-orm'
 import { db } from '@/db/client'
-import { adminAuditEvents, learningUsers, teacherInvites, teacherProfiles } from '@/db/schema'
+import { adminAuditEvents, learningUsers, teacherProfiles } from '@/db/schema'
 import { generateTeacherCode, generateTemporaryPassword } from '@/lib/studentAccount'
 import { formatTeacherName, normalizeTeacherName, type TeacherTitle } from '@/lib/teacherIdentity'
 import { formatVietnamMobileNumber, normalizeVietnamMobileNumber } from '@/lib/vietnamPhone'
-import { createTeacherInvite, isLegacyTeacherCodeEnabled } from '../infrastructure/teacherInvite'
 import { findLearningUserByUsername } from '../infrastructure/learningUserRepository'
 import { hashPassword } from '../infrastructure/password'
 import { ManagedAccountError } from './managedAccountError'
@@ -55,12 +54,9 @@ export async function createManagedTeacherAccount(actorId: string, data: Managed
     temporaryPasswordExpiresAt: expiresAt,
     phoneNumber,
   }
-  const teacherInvite = createTeacherInvite({ teacherId: teacher.id, createdBy: actorId, maxUses: 100, now })
-
   await db.transaction(async (tx) => {
     await tx.insert(learningUsers).values(teacher)
     await tx.insert(teacherProfiles).values({ userId: teacher.id, teacherCode, teacherTitle: data.teacherTitle })
-    await tx.insert(teacherInvites).values(teacherInvite.record)
     await tx.insert(adminAuditEvents).values({
       id: crypto.randomUUID(),
       actorId,
@@ -69,9 +65,6 @@ export async function createManagedTeacherAccount(actorId: string, data: Managed
       metadata: JSON.stringify({
         teacherTitle: data.teacherTitle,
         temporaryPasswordExpiresAt: expiresAt,
-        inviteId: teacherInvite.record.id,
-        inviteExpiresAt: teacherInvite.record.expiresAt,
-        inviteMaxUses: teacherInvite.record.maxUses,
       }),
     })
   })
@@ -81,14 +74,13 @@ export async function createManagedTeacherAccount(actorId: string, data: Managed
       id: teacher.id,
       name: formatTeacherName(teacher.name, data.teacherTitle),
       username: teacher.username,
-      teacherCode: isLegacyTeacherCodeEnabled() ? teacherCode : null,
+      teacherCode,
       teacherTitle: data.teacherTitle,
       phoneNumber,
       displayPhone: formatVietnamMobileNumber(phoneNumber),
     },
     temporaryPassword,
     expiresAt,
-    teacherInvite: { token: teacherInvite.token, expiresAt: teacherInvite.record.expiresAt, maxUses: teacherInvite.record.maxUses },
   }
 }
 

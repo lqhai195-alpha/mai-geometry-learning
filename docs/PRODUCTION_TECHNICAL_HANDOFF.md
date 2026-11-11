@@ -53,7 +53,7 @@ Bản nghiệm thu kỹ thuật đã được triển khai thành công. Đây c
 - Xóa credential bootstrap cũ khỏi `.env.local`.
 - Build Cloudflare khi `.env.local` được tách khỏi thư mục và quét gói `.open-next` trước khi deploy.
 - Vbee chỉ dùng để tạo audio offline; Worker không có credential Vbee.
-- Trong giai đoạn chuyển tiếp, `ALLOW_LEGACY_TEACHER_CODES=true` để mã giáo viên 4 số hiện hữu tiếp tục hoạt động song song với invite token.
+- Mỗi giáo viên dùng mã 4 số cố định để học sinh đăng ký; mã mời dài cũ chỉ còn được chấp nhận đến khi hết hạn và không thể tạo thêm.
 - Số điện thoại giáo viên được chuẩn hóa dạng `+84`, chỉ học sinh được gán đúng giáo viên mới lấy được qua API liên hệ.
 - Nhật ký cập nhật liên hệ chỉ ghi nhận thao tác, không lưu số điện thoại trong metadata audit.
 

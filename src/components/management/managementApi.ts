@@ -53,12 +53,6 @@ export async function saveManagementAccount(input: AccountPayload, fetcher: Mana
       username: created.username,
       password: typeof data.temporaryPassword === 'string' ? data.temporaryPassword : undefined,
       teacherCode: input.kind === 'teacher' ? created.teacherCode : undefined,
-      teacherInvite: input.kind === 'teacher' && typeof data.teacherInvite === 'object' && data.teacherInvite
-        ? String((data.teacherInvite as { token?: unknown }).token ?? '') || undefined
-        : undefined,
-      inviteExpiresAt: input.kind === 'teacher' && typeof data.teacherInvite === 'object' && data.teacherInvite
-        ? Number((data.teacherInvite as { expiresAt?: unknown }).expiresAt ?? 0) || undefined
-        : undefined,
     },
   }
 }
@@ -72,24 +66,6 @@ export async function resetManagedPassword(
     name: target.name,
     username: target.username,
     password: typeof data.temporaryPassword === 'string' ? data.temporaryPassword : undefined,
-  }
-}
-
-export async function issueTeacherInvite(
-  teacher: { name: string; username: string; id: string },
-  fetcher: ManagementFetcher = fetch,
-): Promise<TemporaryCredential> {
-  const data = await readResponse(await fetcher(`/api/management/teachers/${teacher.id}/invites`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ expiryDays: 30, maxUses: 100 }),
-  }), 'Chưa tạo được mã mời.')
-  const invite = data.invite as { token?: unknown; expiresAt?: unknown } | undefined
-  return {
-    name: teacher.name,
-    username: teacher.username,
-    teacherInvite: typeof invite?.token === 'string' ? invite.token : undefined,
-    inviteExpiresAt: typeof invite?.expiresAt === 'number' ? invite.expiresAt : undefined,
   }
 }
 

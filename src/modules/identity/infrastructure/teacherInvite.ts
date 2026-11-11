@@ -22,12 +22,6 @@ export function hashTeacherInviteToken(value: string): string {
   return createHash('sha256').update(normalizeTeacherInviteToken(value), 'utf8').digest('hex')
 }
 
-export function isLegacyTeacherCodeEnabled(): boolean {
-  const configured = process.env.ALLOW_LEGACY_TEACHER_CODES
-  if (configured !== undefined) return configured === 'true'
-  return process.env.NODE_ENV !== 'production'
-}
-
 export function createTeacherInvite(input: {
   teacherId: string
   createdBy: string
@@ -64,7 +58,7 @@ export function createTeacherInvite(input: {
 }
 
 export type TeacherEnrollmentCredential = {
-  kind: 'invite' | 'legacy_code'
+  kind: 'invite' | 'teacher_code'
   inviteId: string | null
   teacherId: string
   teacherName: string
@@ -98,14 +92,14 @@ export async function resolveTeacherEnrollmentCredential(input: {
         lt(teacherInvites.useCount, teacherInvites.maxUses),
         eq(learningUsers.role, 'teacher'),
         eq(learningUsers.status, 'active'),
+        eq(teacherProfiles.codeStatus, 'active'),
       ))
       .limit(1)
     return result ? { kind: 'invite', ...result } : null
   }
 
-  if (!isLegacyTeacherCodeEnabled()) return null
-  const legacyCode = normalizeTeacherCode(credential)
-  if (!isTeacherCode(legacyCode)) return null
+  const teacherCode = normalizeTeacherCode(credential)
+  if (!isTeacherCode(teacherCode)) return null
   const [result] = await database.select({
     teacherId: learningUsers.id,
     teacherName: learningUsers.name,
@@ -113,14 +107,14 @@ export async function resolveTeacherEnrollmentCredential(input: {
   }).from(teacherProfiles)
     .innerJoin(learningUsers, eq(learningUsers.id, teacherProfiles.userId))
     .where(and(
-      eq(teacherProfiles.teacherCode, legacyCode),
+      eq(teacherProfiles.teacherCode, teacherCode),
       eq(teacherProfiles.codeStatus, 'active'),
       eq(learningUsers.role, 'teacher'),
       eq(learningUsers.status, 'active'),
     ))
     .limit(1)
   return result ? {
-    kind: 'legacy_code',
+    kind: 'teacher_code',
     inviteId: null,
     classroomId: null,
     ...result,

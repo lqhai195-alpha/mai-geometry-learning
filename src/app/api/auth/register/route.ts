@@ -45,7 +45,7 @@ const schema = z.object({
   teacherCode: z.string().trim().min(4).max(96).optional(),
   classroomId: z.string().uuid().nullable().optional(),
 }).refine((value) => Boolean(value.teacherInvite || value.teacherCode), {
-  message: 'Mã mời giáo viên là bắt buộc.',
+  message: 'Mã giáo viên là bắt buộc.',
   path: ['teacherInvite'],
 }).refine((value) => value.password === value.passwordConfirmation, {
   message: 'Mật khẩu nhập lại chưa trùng khớp.',
@@ -87,12 +87,12 @@ export async function POST(request: Request) {
   })
   if (!credentialLimit.allowed) {
     return NextResponse.json(
-      { error: 'Đã thử mã mời quá nhiều lần. Vui lòng thử lại sau.' },
+      { error: 'Đã thử mã giáo viên quá nhiều lần. Vui lòng thử lại sau.' },
       { status: 429, headers: { 'Retry-After': String(credentialLimit.retryAfterSeconds) } },
     )
   }
   const enrollmentCredential = await resolveTeacherEnrollmentCredential({ credential: credentialValue })
-  const invalidInviteMessage = 'Mã mời không hợp lệ, đã hết hạn hoặc đã hết lượt sử dụng.'
+  const invalidInviteMessage = 'Mã giáo viên không hợp lệ hoặc không còn hoạt động.'
   if (!enrollmentCredential) return NextResponse.json({ error: invalidInviteMessage }, { status: 404 })
   const teacher = {
     id: enrollmentCredential.teacherId,

@@ -128,7 +128,7 @@ export function AuthRolePanel({
     try {
       const nextUser = await submitAuth(mode, mode === 'login'
         ? { identifier: username, password }
-        : { name, username, password, passwordConfirmation, teacherInvite: normalizeEnrollmentCredential(teacherCode), classroomId: classroomId || null })
+        : { name, username, password, passwordConfirmation, teacherCode: normalizeEnrollmentCredential(teacherCode), classroomId: classroomId || null })
       notifyLearningAuthChange(nextUser)
       const destination = nextUser.mustChangePassword
         ? '/change-password'
@@ -234,13 +234,13 @@ export function AuthRolePanel({
                 <input id={`${formId}-name`} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ví dụ: Nguyễn Minh Anh" autoComplete="name" required />
               </label>
               <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-teacher-code`}>
-                <span>Mã mời giáo viên</span>
-                <input id={`${formId}-teacher-code`} value={teacherCode} onChange={(e) => setTeacherCode(e.target.value.slice(0, 96))} placeholder="Dán mã mời do giáo viên cung cấp" maxLength={96} autoComplete="one-time-code" spellCheck={false} required />
-                {teacherLookup.status === 'loading' && <small>Đang kiểm tra mã mời...</small>}
+                <span>Mã giáo viên (4 số)</span>
+                <input id={`${formId}-teacher-code`} value={teacherCode} onChange={(e) => setTeacherCode(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="Nhập mã 4 số của giáo viên" inputMode="numeric" pattern="[1-9][0-9]{3}" maxLength={4} autoComplete="off" required />
+                {teacherLookup.status === 'loading' && <small>Đang kiểm tra mã giáo viên...</small>}
                 {teacherLookup.status === 'found' && <small className="auth-teacher-confirmed">Giáo viên: {teacherLookup.name}</small>}
-                {teacherLookup.status === 'missing' && <small className="auth-teacher-missing">Mã mời không hợp lệ hoặc đã hết hạn.</small>}
+                {teacherLookup.status === 'missing' && <small className="auth-teacher-missing">Mã giáo viên không hợp lệ. Em hãy hỏi lại thầy cô.</small>}
                 {teacherLookup.status === 'unavailable' && <small className="auth-teacher-missing">Năm học chưa mở đăng ký. Em vui lòng liên hệ giáo viên.</small>}
-                {teacherLookup.status === 'idle' && <small>Mã mời mới có thời hạn và không chứa thông tin tài khoản.</small>}
+                {teacherLookup.status === 'idle' && <small>Nhập mã do giáo viên phụ trách cung cấp.</small>}
               </label>
               {teacherLookup.status === 'found' && teacherLookup.classSelectionEnabled && teacherLookup.classrooms.length > 0 && (
                 <label className={variant === 'dialog' ? 'landing-auth-field' : 'account-auth-field'} htmlFor={`${formId}-classroom`}>

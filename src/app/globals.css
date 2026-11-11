@@ -3686,20 +3686,6 @@ body:has(.management-app-shell) .site-footer { display:none; }
 .management-section-heading.is-overview { align-items:start; border-bottom:0; padding-bottom:.15rem; }
 .management-section-heading.is-overview h1 { margin-top:.24rem; font-size:clamp(1.75rem,3vw,2.65rem); line-height:1; letter-spacing:-.045em; }
 .management-overview-teacher-code { display:flex; flex:none; align-items:center; gap:.65rem; margin-top:.15rem; }
-.management-invite-manager { display:grid; gap:1rem; margin:1rem 0; padding:1.25rem; border:1px solid var(--student-line); background:var(--theme-surface, #fff); }
-.management-invite-manager > header { display:flex; justify-content:space-between; align-items:start; gap:1rem; }
-.management-invite-manager > header h2 { margin:.15rem 0; font-size:1.2rem; }
-.management-invite-manager > header p { margin:.25rem 0 0; color:var(--student-muted); }
-.management-invite-list { display:grid; gap:.5rem; }
-.management-invite-list > article { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.6rem 1rem; padding:.8rem; border:1px solid var(--student-line); }
-.management-invite-list > article > div:first-child { display:grid; gap:.2rem; }
-.management-invite-list small { color:var(--student-muted); }
-.management-invite-list [data-status='active'] { color:var(--theme-action); font-weight:700; }
-.management-invite-list [data-status='revoked'], .management-invite-list [data-status='expired'] { color:var(--student-muted); }
-.management-invite-manager button { min-height:2.2rem; padding:.45rem .7rem; border:1px solid var(--student-line); background:transparent; color:inherit; font:inherit; font-size:.75rem; cursor:pointer; }
-.management-invite-manager button:hover { border-color:var(--theme-action); }
-.management-invite-manager button:disabled { cursor:wait; opacity:.6; }
-@media (max-width: 640px) { .management-invite-manager { padding:.8rem; }.management-invite-manager > header { flex-direction:column; }.management-invite-list > article { align-items:flex-start; flex-direction:column; } }
 .management-overview-teacher-code > button { min-height:2.25rem; border:0; background:var(--theme-action); padding:.5rem .72rem; color:var(--theme-action-ink); font:inherit; font-size:.55rem; font-weight:850; cursor:pointer; }
 .management-overview-teacher-code > button:hover { background:var(--theme-action-hover); color:var(--theme-action-hover-ink); }
 .management-overview-teacher-code > span { color:var(--student-muted); font-size:.5rem; letter-spacing:.055em; }
@@ -4931,3 +4917,72 @@ body:has(.management-app-shell) .site-footer { display:none; }
 .management-exam-solution > div > p { display:inline; }
 .management-exam-matching { margin:.5rem 0; }
 @media (max-width:800px) { .management-exam-questions { grid-template-columns:1fr; max-height:none; } .management-exam-preview > header { align-items:flex-start; flex-direction:column; } }
+
+.management-exams-panel.is-composing { padding-top:0; }
+.management-exams-panel.is-composing > header { max-width:74rem; margin-inline:auto; align-items:center; }
+.management-exams-panel.is-composing > header > div { display:block; }
+.management-exams-panel.is-composing > header h2 { font-size:clamp(1.7rem,2.4vw,2.2rem); letter-spacing:-.045em; }
+.management-exams-panel.is-composing > header > button.is-close { min-height:2.2rem; border:1px solid var(--student-line); background:transparent; color:var(--student-cobalt); padding:.35rem .7rem; }
+.management-exams-panel.is-composing > header > button.is-close:hover { border-color:var(--student-cobalt); background:var(--student-cobalt-soft); }
+.exam-composer { width:min(100%,74rem); margin:1.35rem auto 0; overflow:hidden; border:1px solid var(--student-line); border-radius:.9rem; background:var(--theme-surface); box-shadow:0 1.1rem 2.6rem rgb(var(--theme-accent-rgb) / .07); }
+.exam-composer-layout { display:grid; grid-template-columns:minmax(0,1.28fr) minmax(19rem,.85fr); }
+.exam-composer-main { min-width:0; padding:1.5rem clamp(1.2rem,2.5vw,2rem) 1.8rem; }
+.exam-composer-side { min-width:0; border-left:1px solid var(--student-line); background:rgb(var(--theme-accent-rgb) / .035); padding:1.5rem clamp(1.2rem,2.3vw,1.8rem) 1.8rem; }
+.exam-composer-section-heading { display:flex; align-items:flex-start; gap:.7rem; margin-bottom:1.25rem; }
+.exam-composer-section-heading > span { display:grid; width:1.9rem; height:1.9rem; flex:none; place-items:center; border-radius:.45rem; background:var(--student-cobalt-soft); color:var(--student-cobalt-strong); font-size:var(--management-caption); font-weight:850; font-variant-numeric:tabular-nums; }
+.exam-composer-section-heading h3 { margin:0; color:var(--student-ink); font-size:1.16rem; line-height:1.2; letter-spacing:-.035em; }
+.exam-composer-section-heading p { margin:.28rem 0 0; color:var(--student-muted); font-size:var(--management-caption); line-height:1.45; }
+.exam-composer-field { display:grid; min-width:0; gap:.4rem; color:var(--student-ink); }
+.exam-composer-field > span,
+.exam-composer-topics legend { color:var(--student-ink); font-size:var(--management-label); font-weight:750; }
+.exam-composer-field input,
+.exam-composer-field select,
+.exam-composer-optional textarea { width:100%; min-width:0; min-height:2.8rem; border:1px solid var(--student-line); border-radius:.5rem; background:var(--theme-surface); padding:.62rem .75rem; color:var(--student-ink); font:inherit; font-size:var(--management-control); outline:none; transition:border-color .18s ease,box-shadow .18s ease; }
+.exam-composer-field input::placeholder,
+.exam-composer-optional textarea::placeholder { color:var(--student-muted); opacity:.8; }
+.exam-composer-field input:focus-visible,
+.exam-composer-field select:focus-visible,
+.exam-composer-optional textarea:focus-visible { border-color:var(--student-cobalt); box-shadow:0 0 0 3px var(--student-cobalt-soft); }
+.exam-composer-topics { min-width:0; margin:1.25rem 0 1.15rem; border:0; padding:0; }
+.exam-composer-topics legend { margin-bottom:.5rem; padding:0; }
+.exam-composer-topics > div { display:grid; grid-template-columns:repeat(auto-fit,minmax(10.7rem,1fr)); gap:.5rem; }
+.exam-composer-topics label { display:flex; min-width:0; align-items:center; gap:.65rem; border:1px solid var(--student-line); border-radius:.55rem; padding:.6rem .7rem; cursor:pointer; transition:border-color .18s ease,background-color .18s ease; }
+.exam-composer-topics label:hover { border-color:var(--student-cobalt); }
+.exam-composer-topics label:has(input:checked) { border-color:rgb(var(--theme-accent-rgb) / .45); background:var(--student-cobalt-soft); }
+.exam-composer-topics label:has(input:focus-visible) { outline:2px solid var(--student-cobalt); outline-offset:2px; }
+.exam-composer-topics input { width:1rem; height:1rem; flex:none; margin:0; accent-color:var(--student-cobalt); }
+.exam-composer-topics label > span { display:grid; min-width:0; gap:.05rem; }
+.exam-composer-topics b { overflow:hidden; color:var(--student-ink); font-size:var(--management-label); font-weight:750; text-overflow:ellipsis; white-space:nowrap; }
+.exam-composer-topics small { color:var(--student-muted); font-size:var(--management-caption); }
+.exam-composer-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; }
+.exam-composer-count { display:flex; align-items:end; gap:.8rem; margin-top:1.05rem; }
+.exam-composer-count .exam-composer-field { width:9rem; flex:none; }
+.exam-composer-count input { font-variant-numeric:tabular-nums; }
+.exam-composer-count p { margin:0 0 .65rem; color:var(--student-muted); font-size:var(--management-caption); line-height:1.4; }
+.exam-composer-dates { display:grid; gap:.75rem; }
+.exam-composer-duration { margin-top:.75rem; }
+.exam-composer-duration > div { position:relative; }
+.exam-composer-duration > div input { padding-right:3.7rem; font-variant-numeric:tabular-nums; }
+.exam-composer-duration > div > span { position:absolute; top:50%; right:.8rem; color:var(--student-muted); font-size:var(--management-caption); transform:translateY(-50%); pointer-events:none; }
+.exam-composer-side-divider { height:1px; margin:1.3rem 0; background:var(--student-line); }
+.exam-composer-optional { margin-top:.9rem; }
+.exam-composer-optional summary { display:flex; align-items:center; justify-content:space-between; gap:.5rem; color:var(--student-cobalt); cursor:pointer; font-size:var(--management-label); font-weight:750; list-style:none; }
+.exam-composer-optional summary::-webkit-details-marker { display:none; }
+.exam-composer-optional summary::before { margin-right:.25rem; content:'+'; font-size:1.1rem; font-weight:500; }
+.exam-composer-optional[open] summary::before { content:'−'; }
+.exam-composer-optional summary span { margin-left:auto; color:var(--student-muted); font-size:var(--management-caption); font-weight:500; }
+.exam-composer-optional textarea { min-height:5.5rem; margin-top:.7rem; resize:vertical; }
+.exam-composer > .management-exam-preview { margin:0 1.4rem 1.4rem; }
+.exam-composer > footer { display:flex; align-items:center; justify-content:space-between; gap:1rem; border-top:1px solid var(--student-line); background:rgb(var(--theme-accent-rgb) / .025); padding:.85rem 1.4rem; }
+.exam-composer > footer p { margin:0; color:var(--student-muted); font-size:var(--management-caption); line-height:1.45; }
+.exam-composer > footer > div { display:flex; flex:none; align-items:center; gap:.55rem; }
+.exam-composer > footer button { min-height:2.65rem; border:1px solid var(--student-line); border-radius:.5rem; background:transparent; padding:.55rem .85rem; color:var(--student-muted); cursor:pointer; font:inherit; font-size:var(--management-control); font-weight:800; transition:transform .18s ease,background-color .18s ease; }
+.exam-composer > footer button[type='submit'] { border-color:var(--theme-action); background:var(--theme-action); color:var(--theme-action-ink); }
+.exam-composer > footer button:not(:disabled):hover { transform:translateY(-1px); }
+.exam-composer > footer button:disabled { cursor:not-allowed; opacity:.55; }
+.exam-composer > footer button:focus-visible,
+.exam-composer-optional summary:focus-visible,
+.management-exams-panel.is-composing > header > button:focus-visible { outline:2px solid var(--student-cobalt); outline-offset:2px; }
+@media (max-width:950px) { .exam-composer-layout { grid-template-columns:1fr; } .exam-composer-side { border-top:1px solid var(--student-line); border-left:0; } }
+@media (max-width:600px) { .management-exams-panel.is-composing > header { align-items:flex-start; flex-direction:row; } .management-exams-panel.is-composing > header p { display:none; } .management-exams-panel.is-composing > header > button { flex:none; } .exam-composer { margin-top:1rem; border-radius:.7rem; } .exam-composer-main,.exam-composer-side { padding:1.15rem; } .exam-composer-topics > div { grid-template-columns:1fr; } .exam-composer-row { grid-template-columns:1fr; } .exam-composer > footer { align-items:stretch; flex-direction:column; padding:1rem 1.15rem; } .exam-composer > footer > div { display:grid; grid-template-columns:1fr 1fr; } .exam-composer > footer button { padding-inline:.45rem; } .exam-composer > .management-exam-preview { margin:0 1rem 1rem; } }
+@media (prefers-reduced-motion:reduce) { .exam-composer-field input,.exam-composer-field select,.exam-composer-optional textarea,.exam-composer-topics label,.exam-composer > footer button { transition:none; } }

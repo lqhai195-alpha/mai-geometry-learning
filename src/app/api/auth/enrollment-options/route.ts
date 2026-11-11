@@ -21,7 +21,7 @@ const schema = z.object({
 export async function POST(request: Request) {
   if (!isDbConfigured()) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
   const parsed = schema.safeParse(await request.json().catch(() => null))
-  const genericError = { error: 'Mã mời không hợp lệ, đã hết hạn hoặc đã hết lượt sử dụng.' }
+  const genericError = { error: 'Mã giáo viên không hợp lệ hoặc không còn hoạt động.' }
   if (!parsed.success) return NextResponse.json(genericError, { status: 404 })
   const credentialValue = parsed.data.teacherInvite ?? parsed.data.teacherCode ?? ''
   const clientKey = requestClientKey(request)
