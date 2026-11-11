@@ -530,7 +530,7 @@ export async function requestPracticalRedo(input: { submissionId: string; expect
 
 export async function listManagedPracticalSubmissions(actor: LearningSession) {
   const where = actor.role === 'teacher' ? eq(studentProfiles.teacherId, actor.id) : undefined
-  return db.select({
+  const submissions = await db.select({
     id: practicalSubmissions.id,
     studentId: practicalSubmissions.studentId,
     studentName: learningUsers.name,
@@ -549,7 +549,25 @@ export async function listManagedPracticalSubmissions(actor: LearningSession) {
     .innerJoin(practicalActivityVersions, eq(practicalSubmissions.activityVersionId, practicalActivityVersions.id))
     .leftJoin(practicalSubmissionAttempts, eq(practicalSubmissions.latestAttemptId, practicalSubmissionAttempts.id))
     .where(and(where, ne(practicalSubmissions.status, 'deleted')))
-    .orderBy(asc(practicalSubmissions.createdAt))
+    .orderBy(desc(practicalSubmissions.updatedAt))
+  const attemptIds = submissions.flatMap((item) => item.latestAttemptId ? [item.latestAttemptId] : [])
+  if (attemptIds.length === 0) return submissions.map((item) => ({ ...item, commentCount: 0, teacherCommentCount: 0 }))
+  const comments = await db.select({ attemptId: practicalComments.attemptId, authorRole: learningUsers.role })
+    .from(practicalComments)
+    .innerJoin(learningUsers, eq(practicalComments.authorId, learningUsers.id))
+    .where(inArray(practicalComments.attemptId, attemptIds))
+  const counts = new Map<string, { total: number; teacher: number }>()
+  for (const comment of comments) {
+    const count = counts.get(comment.attemptId) ?? { total: 0, teacher: 0 }
+    count.total += 1
+    if (comment.authorRole === 'teacher' || comment.authorRole === 'admin') count.teacher += 1
+    counts.set(comment.attemptId, count)
+  }
+  return submissions.map((item) => ({
+    ...item,
+    commentCount: item.latestAttemptId ? counts.get(item.latestAttemptId)?.total ?? 0 : 0,
+    teacherCommentCount: item.latestAttemptId ? counts.get(item.latestAttemptId)?.teacher ?? 0 : 0,
+  }))
 }
 
 export async function markPracticalAttemptViewed(attemptId: string) {
