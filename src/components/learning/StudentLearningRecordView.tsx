@@ -165,52 +165,31 @@ type ManagementExamAttempt = {
   examStatus: string
 }
 
-type ManagementWork = {
-  practical: Array<{ id: string; activityKey: string; activityTitle: string; lessonKey: string; status: string; latestAttemptNumber: number; updatedAt: number; latestFeedback: { body: string; authorName: string; createdAt: number } | null }>
-  realWorld: Array<{ id: string; lessonKey: string; prompt: string; updatedAt: number; latestFeedback: { body: string; authorName: string; createdAt: number } | null }>
-}
-
-function ManagementRecordOverview({ record, examAttempts, work }: { record: StudentLearningRecord; examAttempts: ManagementExamAttempt[]; work: ManagementWork | null }) {
-  const creativeCount = work?.practical.filter((item) => item.activityKey === 'creative_build').length ?? 0
-  const latestActivityAt = Math.max(record.summary.latestActivityAt ?? 0, ...examAttempts.map((item) => item.createdAt), ...(work?.practical.map((item) => item.updatedAt) ?? []), ...(work?.realWorld.map((item) => item.updatedAt) ?? [])) || null
+function ManagementRecordOverview({ record }: { record: StudentLearningRecord }) {
   return <div className="learning-record-management-overview">
-    <div className="learning-record-overview-metrics">
-      <div><strong>{record.summary.completedLessons}/{record.summary.totalLessons}</strong><span>Bài học hoàn thành</span></div>
-      <div><strong>{record.summary.mainAttemptCount}</strong><span>Lượt luyện tập</span></div>
-      <div><strong>{examAttempts.length}</strong><span>Bài kiểm tra đã nộp</span></div>
-      <div><strong>{creativeCount + (work?.realWorld.length ?? 0)}</strong><span>Sản phẩm & bài toán</span></div>
-    </div>
-    <p>Hoạt động gần nhất <b>{formatActivity(latestActivityAt)}</b></p>
+    <LearningRecordSummary record={record} />
+    <section><header><span>Tiến độ theo khối</span><small>Tổng hợp các bài hình học</small></header>{LEARNING_PATH_GRADES.map((grade) => {
+      const lessons = record.lessons.filter((lesson) => lesson.band === grade.band)
+      if (lessons.length === 0) return null
+      const completed = lessons.filter((lesson) => lesson.status === 'completed').length
+      const averageProgress = Math.round(lessons.reduce((sum, lesson) => sum + lesson.percent, 0) / lessons.length)
+      return <article key={grade.band}><div><strong>{grade.label}</strong><small>{completed}/{lessons.length} bài hoàn thành</small></div><progress value={averageProgress} max={100} /><b>{averageProgress}%</b></article>
+    })}</section>
   </div>
 }
 
 function ManagementPracticeHistory({ record }: { record: StudentLearningRecord }) {
   const attempts = useMemo(() => record.lessons.flatMap((lesson) => lesson.practice.attempts.map((attempt) => ({ ...attempt, lessonTitle: lesson.title })))
     .sort((left, right) => right.createdAt - left.createdAt || right.id.localeCompare(left.id)), [record])
-  return <section className="learning-record-management-history"><header><div><h2>Luyện tập <small>{attempts.length} lượt</small></h2></div></header>{attempts.map((attempt) => <article key={attempt.id}><div><strong>{attempt.lessonTitle}</strong><small>{sourceText(attempt.source)} · {formatActivity(attempt.createdAt)}</small>{attempt.weakTopics.length > 0 && <p>Cần xem lại: {attempt.weakTopics.map(topicText).join(', ')}</p>}</div><b>{attempt.score}/{attempt.total}</b></article>)}{attempts.length === 0 && <p className="learning-record-inline-empty">Chưa có lượt luyện tập.</p>}</section>
+  return <section className="learning-record-management-history"><header><div><span>Lịch sử luyện tập</span><h2>{attempts.length} lượt đã hoàn thành</h2></div><p>Tách rõ luyện trong bài học và tự luyện.</p></header>{attempts.map((attempt) => <article key={attempt.id}><div><strong>{attempt.lessonTitle}</strong><small>{sourceText(attempt.source)} · {formatActivity(attempt.createdAt)}</small>{attempt.weakTopics.length > 0 && <p>Cần xem lại: {attempt.weakTopics.map(topicText).join(', ')}</p>}</div><b>{attempt.score}/{attempt.total}</b></article>)}{attempts.length === 0 && <div className="learning-record-error"><strong>Chưa có lượt luyện tập</strong><p>Kết quả sẽ xuất hiện sau khi học sinh nộp bài.</p></div>}</section>
 }
 
 function ManagementExamHistory({ attempts }: { attempts: ManagementExamAttempt[] }) {
-  return <section className="learning-record-management-history"><header><div><h2>Bài kiểm tra <small>{attempts.length} bài</small></h2></div></header>{attempts.map((attempt) => <article key={attempt.id}><div><strong>{attempt.title}</strong><small>{attempt.classroomName} · {formatActivity(attempt.createdAt)}</small></div><b>{attempt.score}/{attempt.total}</b></article>)}{attempts.length === 0 && <p className="learning-record-inline-empty">Chưa có bài kiểm tra đã nộp.</p>}</section>
+  return <section className="learning-record-management-history"><header><div><span>Kết quả kiểm tra</span><h2>{attempts.length} bài đã nộp</h2></div><p>Mỗi dòng là kết quả chính thức của một bài kiểm tra theo lớp.</p></header>{attempts.map((attempt) => <article key={attempt.id}><div><strong>{attempt.title}</strong><small>{attempt.classroomName} · {formatActivity(attempt.createdAt)}</small></div><b>{attempt.score}/{attempt.total}</b></article>)}{attempts.length === 0 && <div className="learning-record-error"><strong>Chưa có kết quả kiểm tra</strong><p>Học sinh chưa nộp bài kiểm tra nào.</p></div>}</section>
 }
 
-function ManagementWorkHistory({ work, record }: { work: ManagementWork; record: StudentLearningRecord }) {
-  const lessonNames = new Map(record.lessons.map((lesson) => [lesson.key, lesson.title]))
-  const creative = work.practical.filter((item) => item.activityKey === 'creative_build')
-  return <div className="learning-record-work">
-    <section>
-      <header><h2>Sản phẩm sáng tạo</h2><span>{creative.length} bài</span></header>
-      {creative.length ? creative.map((item) => <a key={item.id} href={`/management?section=student-work&tab=creative_build&student=${encodeURIComponent(record.studentId)}&submission=${encodeURIComponent(item.id)}`}>
-        <span><strong>{lessonNames.get(item.lessonKey) ?? item.activityTitle}</strong><small>{item.activityTitle} · Lần {item.latestAttemptNumber} · {formatActivity(item.updatedAt)}</small>{item.latestFeedback && <em>{item.latestFeedback.authorName}: {item.latestFeedback.body}</em>}</span><b>{item.status === 'redo_requested' ? 'Cần làm lại' : 'Xem bài →'}</b>
-      </a>) : <p className="learning-record-inline-empty">Chưa có sản phẩm được đăng.</p>}
-    </section>
-    <section>
-      <header><h2>Giải quyết vấn đề thực tiễn</h2><span>{work.realWorld.length} bài</span></header>
-      {work.realWorld.length ? work.realWorld.map((item) => <a key={item.id} href={`/management?section=student-work&tab=real_world&student=${encodeURIComponent(record.studentId)}&submission=${encodeURIComponent(item.id)}`}>
-        <span><strong>{lessonNames.get(item.lessonKey) ?? 'Bài học hình khối'}</strong><small>{formatActivity(item.updatedAt)}</small><span className="learning-record-work-prompt">{item.prompt}</span>{item.latestFeedback && <em>{item.latestFeedback.authorName}: {item.latestFeedback.body}</em>}</span><b>Xem bài →</b>
-      </a>) : <p className="learning-record-inline-empty">Chưa có bài làm được nộp.</p>}
-    </section>
-  </div>
+function ManagementAccountOverview({ profile }: { profile: ManagementProfile }) {
+  return <section className="learning-record-management-account"><header><span>Tài khoản học sinh</span><h2>Thông tin quản lý</h2></header><dl><div><dt>Họ và tên</dt><dd>{profile.name}</dd></div><div><dt>Tên đăng nhập</dt><dd>@{profile.username}</dd></div><div><dt>Giáo viên phụ trách</dt><dd>{profile.teacherName ?? 'Chưa có giáo viên phụ trách'}</dd></div><div><dt>Trạng thái</dt><dd>{profile.status === 'active' ? 'Đang hoạt động' : 'Đã lưu trữ'}</dd></div></dl><p>Các thao tác chuyển lớp, reset mật khẩu và lưu trữ được thực hiện tại danh sách học sinh để tránh thay đổi nhầm trong lúc xem kết quả.</p></section>
 }
 
 function LearningRecordLoading() {
@@ -224,7 +203,6 @@ export function LearningRecordModal({
   record,
   managementProfile = null,
   examAttempts = [],
-  work = null,
   loading,
   error,
   onClose,
@@ -236,13 +214,12 @@ export function LearningRecordModal({
   record: StudentLearningRecord | null
   managementProfile?: ManagementProfile | null
   examAttempts?: ManagementExamAttempt[]
-  work?: ManagementWork | null
   loading: boolean
   error: string | null
   onClose: () => void
   onRetry: () => void
 }) {
-  const [managementTab, setManagementTab] = useState<'overview' | 'learning' | 'results' | 'work'>('overview')
+  const [managementTab, setManagementTab] = useState<'overview' | 'learning' | 'practice' | 'exams' | 'account'>('overview')
   const [expandedLessonKey, setExpandedLessonKey] = useState<string | null>(null)
   useEffect(() => {
     if (isOpen) {
@@ -256,23 +233,25 @@ export function LearningRecordModal({
       <Modal className="learning-record-modal">
         <Dialog aria-label={title} className="learning-record-dialog">
           <header className="learning-record-heading">
-            <div><span>Hồ sơ học tập</span><h1>{title}</h1><p>{managementProfile ? `@${managementProfile.username} · ${managementProfile.teacherName ?? 'Chưa có giáo viên phụ trách'}${managementProfile.status === 'archived' ? ' · Đã lưu trữ' : ''}` : description}</p></div>
+            <div><span>Hồ sơ học tập</span><h1>{title}</h1><p>{description}</p></div>
             <Button onPress={onClose} aria-label="Đóng kết quả học tập"><CloseIcon /></Button>
           </header>
           {managementProfile && <nav className="learning-record-management-tabs" aria-label="Khu vực hồ sơ học sinh">
             <button type="button" className={managementTab === 'overview' ? 'is-active' : ''} onClick={() => setManagementTab('overview')}>Tổng quan</button>
-            <button type="button" className={managementTab === 'learning' ? 'is-active' : ''} onClick={() => setManagementTab('learning')}>Bài học</button>
-            <button type="button" className={managementTab === 'results' ? 'is-active' : ''} onClick={() => setManagementTab('results')}>Kết quả</button>
-            <button type="button" className={managementTab === 'work' ? 'is-active' : ''} onClick={() => setManagementTab('work')}>Bài làm</button>
+            <button type="button" className={managementTab === 'learning' ? 'is-active' : ''} onClick={() => setManagementTab('learning')}>Tiến độ bài học</button>
+            <button type="button" className={managementTab === 'practice' ? 'is-active' : ''} onClick={() => setManagementTab('practice')}>Luyện tập</button>
+            <button type="button" className={managementTab === 'exams' ? 'is-active' : ''} onClick={() => setManagementTab('exams')}>Bài kiểm tra</button>
+            <button type="button" className={managementTab === 'account' ? 'is-active' : ''} onClick={() => setManagementTab('account')}>Tài khoản</button>
           </nav>}
           <main>
             {loading && <LearningRecordLoading />}
             {!loading && error && <div className="learning-record-error"><strong>Chưa tải được kết quả học tập</strong><p>{error}</p><button type="button" onClick={onRetry}>Thử lại</button></div>}
             {!loading && !error && record && !managementProfile && <StudentLearningRecordView record={record} />}
-            {!loading && !error && record && managementProfile && managementTab === 'overview' && <ManagementRecordOverview record={record} examAttempts={examAttempts} work={work} />}
+            {!loading && !error && record && managementProfile && managementTab === 'overview' && <ManagementRecordOverview record={record} />}
             {!loading && !error && record && managementProfile && managementTab === 'learning' && <div className="learning-record-view"><LearningRecordLessons record={record} expandedLessonKey={expandedLessonKey} onToggle={setExpandedLessonKey} /></div>}
-            {!loading && !error && record && managementProfile && managementTab === 'results' && <div className="learning-record-results"><ManagementPracticeHistory record={record} /><ManagementExamHistory attempts={examAttempts} /></div>}
-            {!loading && !error && record && managementProfile && managementTab === 'work' && <ManagementWorkHistory work={work ?? { practical: [], realWorld: [] }} record={record} />}
+            {!loading && !error && record && managementProfile && managementTab === 'practice' && <ManagementPracticeHistory record={record} />}
+            {!loading && !error && record && managementProfile && managementTab === 'exams' && <ManagementExamHistory attempts={examAttempts} />}
+            {!loading && !error && managementProfile && managementTab === 'account' && <ManagementAccountOverview profile={managementProfile} />}
           </main>
         </Dialog>
       </Modal>

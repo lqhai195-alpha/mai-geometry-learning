@@ -26,7 +26,6 @@ function TeacherIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><pat
 function StudentIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" /><path d="M3.5 19c.4-4 2.2-6 5.5-6s5.1 2 5.5 6M16 7h5M18.5 4.5v5" /></svg> }
 function ExamIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v3H7V4ZM5 6h14v14H5V6Zm3 5h8M8 15h5" /></svg> }
 function PracticeIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V6l7-3 7 3v13l-7 2-7-2Zm4-9 2 2 4-4M9 16h6" /></svg> }
-function StudentWorkIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h11l5 5v9H4V5Zm11 0v5h5M7 14h10M7 17h7" /></svg> }
 function QuestionBankIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm3 0v13a3 3 0 0 0 3 3M9 8h6M9 12h6" /></svg> }
 function SettingsIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.4 1A8 8 0 0 0 14.8 6L14.5 3h-5L9.2 6a8 8 0 0 0-1.7 1.1l-2.4-1-2 3.4L5.1 11a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.4-1A8 8 0 0 0 9.2 18l.3 3h5l.3-3a8 8 0 0 0 1.7-1.1l2.4 1 2-3.4-2-1.5c.1-.3.1-.7.1-1Z" /></svg> }
 function ArrowIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg> }
@@ -49,7 +48,6 @@ const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Hoạt động học',
     items: [
-      { id: 'student-work', label: 'Bài làm học sinh', mobileLabel: 'Bài làm', icon: <StudentWorkIcon /> },
       { id: 'exams', label: 'Bài kiểm tra', mobileLabel: 'Kiểm tra', icon: <ExamIcon /> },
       { id: 'practice', label: 'Tự luyện', icon: <PracticeIcon /> },
       { id: 'question-bank', label: 'Kho đề', icon: <QuestionBankIcon /> },

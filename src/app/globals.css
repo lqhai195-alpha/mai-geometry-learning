@@ -1624,33 +1624,6 @@ body:has(.geo-workbench) .site-footer { display: none; }
 .learning-record-management-overview { padding:0 1.5rem 1.5rem; }.learning-record-management-overview > section:last-child { border-bottom:1px solid var(--student-line); padding:.9rem 0; }.learning-record-management-overview > section:last-child > header { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding-bottom:.4rem; }.learning-record-management-overview > section:last-child > header span { color:var(--student-cobalt); font-size:.52rem; font-weight:850; letter-spacing:.07em; text-transform:uppercase; }.learning-record-management-overview > section:last-child > header small { color:var(--student-muted); font-size:.5rem; }.learning-record-management-overview article { display:grid; grid-template-columns:minmax(8rem,.65fr) minmax(10rem,1fr) 3rem; align-items:center; gap:.8rem; border-top:1px solid rgb(var(--theme-accent-rgb) / .1); padding:.72rem 0; }.learning-record-management-overview article > div { display:grid; gap:.14rem; }.learning-record-management-overview article strong { font-size:.63rem; }.learning-record-management-overview article small { color:var(--student-muted); font-size:.5rem; }.learning-record-management-overview progress { width:100%; height:.45rem; border:0; border-radius:1rem; accent-color:var(--student-cobalt); }.learning-record-management-overview article b { color:var(--student-cobalt); font-size:.65rem; text-align:right; }
 .learning-record-management-history { padding:1rem 1.5rem 1.5rem; }.learning-record-management-history > header { display:flex; align-items:end; justify-content:space-between; gap:1rem; border-bottom:1px solid var(--student-line); padding-bottom:.7rem; }.learning-record-management-history > header div { display:grid; gap:.18rem; }.learning-record-management-history > header span,.learning-record-management-account > header span { color:var(--student-cobalt); font-size:.52rem; font-weight:850; letter-spacing:.07em; text-transform:uppercase; }.learning-record-management-history > header h2,.learning-record-management-account > header h2 { margin:0; font-size:1.08rem; }.learning-record-management-history > header > p { max-width:30rem; margin:0; color:var(--student-muted); font-size:.53rem; text-align:right; }.learning-record-management-history > article { display:flex; min-height:4.2rem; align-items:center; justify-content:space-between; gap:1rem; border-bottom:1px solid var(--student-line); padding:.7rem .05rem; }.learning-record-management-history article > div { display:grid; gap:.14rem; }.learning-record-management-history article strong { font-size:.64rem; }.learning-record-management-history article small { color:var(--student-muted); font-size:.5rem; }.learning-record-management-history article p { margin:.1rem 0 0; color:#7b5a2b; font-size:.49rem; }.learning-record-management-history article > b { color:var(--student-cobalt); font-size:.8rem; font-variant-numeric:tabular-nums; }
 .learning-record-management-account { padding:1rem 1.5rem 1.5rem; }.learning-record-management-account > header { display:grid; gap:.18rem; border-bottom:1px solid var(--student-line); padding-bottom:.7rem; }.learning-record-management-account dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:0; }.learning-record-management-account dl > div { border-bottom:1px solid var(--student-line); padding:.8rem 0; }.learning-record-management-account dl > div:nth-child(odd) { border-right:1px solid var(--student-line); padding-right:1rem; }.learning-record-management-account dl > div:nth-child(even) { padding-left:1rem; }.learning-record-management-account dt { color:var(--student-muted); font-size:.5rem; }.learning-record-management-account dd { margin:.2rem 0 0; font-size:.65rem; font-weight:800; }.learning-record-management-account > p { margin:.85rem 0 0; color:var(--student-muted); font-size:.53rem; line-height:1.5; }
-.learning-record-management-tabs { gap:1.6rem; }
-.learning-record-management-tabs button { min-height:3.1rem; font-size:.76rem; font-weight:750; }
-.learning-record-management-tabs button:focus-visible { outline:2px solid var(--student-cobalt); outline-offset:-2px; }
-.learning-record-management-overview { padding:1.15rem 1.5rem 1.5rem; }
-.learning-record-overview-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1px; overflow:hidden; border:1px solid var(--student-line); border-radius:.8rem; background:var(--student-line); }
-.learning-record-overview-metrics > div { display:grid; align-content:center; gap:.32rem; min-height:6.1rem; background:var(--theme-surface); padding:.8rem 1rem; }
-.learning-record-overview-metrics strong { color:var(--student-cobalt-strong); font-size:1.5rem; font-variant-numeric:tabular-nums; letter-spacing:-.04em; }
-.learning-record-overview-metrics span { color:var(--student-muted); font-size:.68rem; line-height:1.35; }
-.learning-record-management-overview > p { margin:.8rem 0 0; color:var(--student-muted); font-size:.7rem; }
-.learning-record-management-overview > p b { color:var(--student-ink); font-weight:700; }
-.learning-record-results { padding:.25rem 0 1rem; }
-.learning-record-results .learning-record-management-history { padding-block:.9rem .25rem; }
-.learning-record-results .learning-record-management-history + .learning-record-management-history { border-top:1px solid var(--student-line); }
-.learning-record-management-history > header h2 small { margin-left:.45rem; color:var(--student-muted); font-size:.7rem; font-weight:600; }
-.learning-record-inline-empty { margin:.85rem 0 1rem; color:var(--student-muted); font-size:.72rem; }
-.learning-record-work { display:grid; gap:1.35rem; padding:1rem 1.5rem 1.5rem; }
-.learning-record-work > section > header { display:flex; align-items:baseline; justify-content:space-between; gap:1rem; border-bottom:1px solid var(--student-line); padding-bottom:.55rem; }
-.learning-record-work > section h2 { margin:0; color:var(--student-ink); font-size:1rem; letter-spacing:-.025em; }
-.learning-record-work > section > header span { flex:none; color:var(--student-muted); font-size:.72rem; }
-.learning-record-work > section > a { display:flex; align-items:center; justify-content:space-between; gap:1rem; border-bottom:1px solid var(--student-line); padding:.75rem .05rem; color:inherit; text-decoration:none; transition:background 180ms ease; }
-.learning-record-work > section > a:hover { background:var(--student-cobalt-soft); }
-.learning-record-work > section > a:focus-visible { outline:2px solid var(--student-cobalt); outline-offset:-2px; }
-.learning-record-work > section > a > span { display:grid; min-width:0; gap:.22rem; }
-.learning-record-work > section > a strong { color:var(--student-ink); font-size:.78rem; }
-.learning-record-work > section > a small,.learning-record-work-prompt { overflow:hidden; color:var(--student-muted); font-size:.68rem; text-overflow:ellipsis; white-space:nowrap; }
-.learning-record-work > section > a em { overflow:hidden; max-width:65ch; color:var(--student-muted); font-size:.69rem; font-style:normal; text-overflow:ellipsis; white-space:nowrap; }
-.learning-record-work > section > a > b { flex:none; color:var(--student-cobalt); font-size:.7rem; }
 @keyframes learning-record-overlay-in { from { opacity:0; } }
 @keyframes learning-record-modal-in { from { opacity:0; transform:translateY(.8rem) scale(.985); } }
 @keyframes learning-record-attempts-in { from { opacity:0; transform:translateY(-.35rem); } }
@@ -2454,12 +2427,6 @@ body:has(.geo-workbench) .site-footer { display: none; }
   .learning-record-management-tabs { gap:1rem; padding-inline:1rem; }.learning-record-management-tabs button { min-height:2.75rem; font-size:.54rem; }
   .learning-record-management-overview { padding:0 1rem calc(1rem + env(safe-area-inset-bottom)); }.learning-record-management-overview article { grid-template-columns:minmax(7rem,.7fr) minmax(7rem,1fr) 2.6rem; gap:.55rem; }
   .learning-record-management-history,.learning-record-management-account { padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom)); }.learning-record-management-history > header { align-items:start; flex-direction:column; gap:.3rem; }.learning-record-management-history > header > p { text-align:left; }.learning-record-management-account dl { grid-template-columns:1fr; }.learning-record-management-account dl > div:nth-child(odd),.learning-record-management-account dl > div:nth-child(even) { border-right:0; padding-inline:0; }
-  .learning-record-management-tabs { justify-content:space-between; gap:.45rem; }.learning-record-management-tabs button { font-size:.72rem; }
-  .learning-record-management-overview { padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
-  .learning-record-overview-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .learning-record-work { padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
-  .learning-record-work > section > a { align-items:flex-start; }
-  .learning-record-work > section > a > b { margin-top:.15rem; }
 
   .student-chrome.is-immersive,
   .student-chrome.is-immersive .student-screen-content { height: 100dvh; overflow: hidden; }
@@ -4556,13 +4523,6 @@ body:has(.management-app-shell) .site-footer { display:none; }
 .management-practical-comments p > span { display:grid; gap:.15rem; }
 .management-practical-comments p small { color:var(--management-muted); font-size:.72rem; opacity:.82; }
 .management-practical-comments p.is-redo { border-left-color:#d86f3d; background:#fff5ed; }
-.management-practical-comments img,.management-practical-comments video { display:block; width:auto; max-width:100%; max-height:18rem; margin-top:.35rem; border-radius:.55rem; object-fit:contain; }
-.management-student-work { display:grid; gap:1.2rem; }
-.management-student-work > .management-practical-tabs { padding-top:.2rem; }
-.management-real-world-workspace .management-practical-table > header,.management-real-world-workspace .management-practical-table > article { grid-template-columns:1.05fr 1.6fr 1fr .9fr .8fr auto; }
-.management-real-world-problem > img,.management-real-world-answer > img,.management-real-world-answer > video { display:block; width:auto; max-width:100%; max-height:22rem; border-radius:.7rem; object-fit:contain; }
-.management-real-world-answer > a,.management-real-world-lesson-link { color:var(--management-accent); font-size:var(--management-meta); font-weight:800; }
-.management-real-world-lesson-link { justify-self:start; }
 .management-practical-response { display:grid; gap:.65rem; border-radius:.85rem; background:var(--theme-canvas-strong); padding:.85rem; }
 .management-practical-response label { display:grid; gap:.35rem; }
 .management-practical-response label > span { color:var(--management-ink); font-size:var(--management-label); font-weight:800; }
@@ -4584,7 +4544,6 @@ body:has(.management-app-shell) .site-footer { display:none; }
   .management-practical-summary > span { min-width:0; flex:1; padding-left:.7rem; }
   .management-practical-table > header { display:none; }
   .management-practical-table > article { grid-template-columns:repeat(2,minmax(0,1fr)); border:1px solid var(--management-line); border-radius:.8rem; margin-bottom:.55rem; padding:.8rem; }
-  .management-real-world-workspace .management-practical-table > article { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .management-practical-table > article > div::before { content:attr(data-label); color:var(--management-muted); font-size:var(--management-caption); font-weight:750; }
   .management-practical-table article > button { align-self:end; }
 }
@@ -4597,7 +4556,6 @@ body:has(.management-app-shell) .site-footer { display:none; }
   .management-practical-toolbar .is-search { grid-column:auto; }
   .management-practical-toolbar footer { align-items:flex-start; flex-direction:column; gap:.25rem; }
   .management-practical-table > article { grid-template-columns:1fr; }
-  .management-real-world-workspace .management-practical-table > article { grid-template-columns:1fr; }
   .management-practical-table article > button { width:100%; }
   .management-practical-detail { width:100vw; }
   .management-practical-detail > header,.management-practical-detail-body { padding-right:1rem; padding-left:1rem; }

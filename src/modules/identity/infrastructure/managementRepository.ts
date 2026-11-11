@@ -21,7 +21,6 @@ import { formatVietnamMobileNumber } from '@/lib/vietnamPhone'
 import { getStudentAssessmentSummaries } from '@/modules/assessment/infrastructure/practiceMetricsRepository'
 import type { StudentExamSummary, StudentPracticeSummary } from '@/modules/assessment/domain/practiceMetrics'
 import { getStudentLearningRecord } from '@/modules/learning/infrastructure/studentLearningRecordRepository'
-import { getStudentWork } from '@/modules/learning/infrastructure/studentWorkRepository'
 import { canManageStudent } from '../domain/managementAuthorization'
 import { findCurrentAcademicYear, findRegistrationYear } from '@/modules/management/infrastructure/managementV2Repository'
 
@@ -269,7 +268,7 @@ export async function getManagedStudentDetails(session: LearningSession, student
     .limit(1)
   if (!canManageStudent(session, profile?.teacherId ?? null)) return 'forbidden' as const
 
-  const [teacher, learningRecord, examAttempts, work] = await Promise.all([
+  const [teacher, learningRecord, examAttempts] = await Promise.all([
     profile
       ? db.select({
           id: learningUsers.id,
@@ -299,7 +298,6 @@ export async function getManagedStudentDetails(session: LearningSession, student
         eq(studentSubmissions.source, 'classroom_exam'),
       ))
       .orderBy(desc(studentSubmissions.createdAt)),
-    getStudentWork(studentId, session.role === 'teacher' ? session.id : undefined),
   ])
 
   return {
@@ -315,6 +313,5 @@ export async function getManagedStudentDetails(session: LearningSession, student
     },
     learningRecord,
     examAttempts: examAttempts.filter((attempt) => attempt.total > 0),
-    work,
   }
 }

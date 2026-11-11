@@ -9,7 +9,6 @@ import { ManagementSettingsView } from '@/components/management/ManagementSettin
 import { TeacherInviteManager } from '@/components/management/TeacherInviteManager'
 import { PracticeManagementWorkspace } from '@/components/management/PracticeManagementWorkspace'
 import { StudentManagementWorkspace } from '@/components/management/StudentManagementWorkspace'
-import { StudentWorkManagement } from '@/components/management/StudentWorkManagement'
 import { ExercisesViewerPage } from '@/components/geo-ai/educational/ExercisesViewerPage'
 import type { ManagementSection } from '@/components/management/types'
 import { normalizeVietnamMobileNumber } from '@/lib/vietnamPhone'
@@ -219,7 +218,7 @@ function StudentTable({ students, canEdit, canTransfer, onViewResults, onEdit, o
   )
 }
 
-export function LearningAdminDashboard({ initialRole, section, initialStudentView = 'all', initialWorkTab = 'basic_build', initialWorkStudentId, initialWorkSubmissionId }: { initialRole: 'admin' | 'teacher'; section: ManagementSection; initialStudentView?: 'all' | 'practical'; initialWorkTab?: 'basic_build' | 'creative_build' | 'real_world'; initialWorkStudentId?: string; initialWorkSubmissionId?: string }) {
+export function LearningAdminDashboard({ initialRole, section, initialStudentView = 'all' }: { initialRole: 'admin' | 'teacher'; section: ManagementSection; initialStudentView?: 'all' | 'practical' }) {
   const activeTab: AdminTab = section === 'teachers' ? 'teachers' : 'students'
   const [overview, setOverview] = useState<ManagementOverview | null>(null)
   const [loading, setLoading] = useState(true)
@@ -509,7 +508,6 @@ export function LearningAdminDashboard({ initialRole, section, initialStudentVie
     classrooms: 'Lớp học',
     teachers: 'Giáo viên',
     students: activeRole === 'teacher' ? 'Học sinh của tôi' : 'Học sinh',
-    'student-work': 'Bài làm học sinh',
     exams: 'Bài kiểm tra',
     practice: 'Tự luyện',
     'question-bank': 'Kho đề',
@@ -544,7 +542,6 @@ export function LearningAdminDashboard({ initialRole, section, initialStudentVie
 
         {section === 'classrooms' && <ClassroomManagementView role={activeRole} teachers={teachers} onViewStudent={(studentId) => void openStudentResults(studentId)} />}
         {section === 'settings' && <ManagementSettingsView role={activeRole} />}
-        {section === 'student-work' && <StudentWorkManagement role={activeRole} students={students} classrooms={workspaceClassrooms} initialTab={initialWorkTab} initialStudentId={initialWorkStudentId} initialSubmissionId={initialWorkSubmissionId} />}
 
         {section === 'teachers' && activeRole === 'admin' && !selectedTeacher && <>
           <ManagementFilterBar
@@ -640,7 +637,6 @@ export function LearningAdminDashboard({ initialRole, section, initialStudentVie
         record={details?.learningRecord ?? null}
         managementProfile={details?.student ?? null}
         examAttempts={details?.examAttempts ?? []}
-        work={details?.work ?? null}
         loading={detailsLoading}
         error={detailsError}
         onClose={closeStudentResults}

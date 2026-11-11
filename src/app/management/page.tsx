@@ -12,7 +12,6 @@ const SECTION_TITLES: Record<ManagementSection, string> = {
   classrooms: 'Lớp học',
   teachers: 'Giáo viên',
   students: 'Học sinh',
-  'student-work': 'Bài làm học sinh',
   exams: 'Bài kiểm tra',
   practice: 'Tự luyện',
   'question-bank': 'Kho đề',
@@ -31,7 +30,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   }
 }
 
-export default async function ManagementPage({ searchParams }: { searchParams: Promise<{ section?: string | string[]; view?: string | string[]; tab?: string; student?: string; submission?: string }> }) {
+export default async function ManagementPage({ searchParams }: { searchParams: Promise<{ section?: string | string[]; view?: string | string[] }> }) {
   const session = await getSignedLearningSession()
   if (!session) redirect('/')
   if (session.mustChangePassword) redirect('/change-password')
@@ -39,14 +38,13 @@ export default async function ManagementPage({ searchParams }: { searchParams: P
   const params = await searchParams
   const section = managementSectionFrom(params.section, session.role)
   const initialStudentView = params.view === 'practical' ? 'practical' : 'all'
-  const initialWorkTab = params.tab === 'creative_build' || params.tab === 'real_world' ? params.tab : 'basic_build'
   if (!isManagementV2UiEnabled()) {
     const legacySection = session.role === 'admin' ? 'teachers' : 'students'
     return <StudentShell user={session}><LearningAdminDashboard initialRole={session.role} section={legacySection} initialStudentView={initialStudentView} /></StudentShell>
   }
   return (
     <ManagementShell user={session} activeSection={section}>
-      <LearningAdminDashboard initialRole={session.role} section={section} initialStudentView={initialStudentView} initialWorkTab={initialWorkTab} initialWorkStudentId={params.student} initialWorkSubmissionId={params.submission} />
+      <LearningAdminDashboard initialRole={session.role} section={section} initialStudentView={initialStudentView} />
     </ManagementShell>
   )
 }

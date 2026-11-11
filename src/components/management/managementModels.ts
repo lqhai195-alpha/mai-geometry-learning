@@ -66,10 +66,6 @@ export type StudentDetails = {
   student: { id: string; name: string; username: string; status: string; teacherName: string | null }
   learningRecord: StudentLearningRecord
   examAttempts: Array<{ id: string; examId: string; title: string; classroomName: string; score: number; total: number; createdAt: number; examStatus: string }>
-  work: {
-    practical: Array<{ id: string; activityKey: string; activityTitle: string; lessonKey: string; status: string; latestAttemptNumber: number; updatedAt: number; latestFeedback: { body: string; authorName: string; createdAt: number } | null }>
-    realWorld: Array<{ id: string; lessonKey: string; prompt: string; updatedAt: number; latestFeedback: { body: string; authorName: string; createdAt: number } | null }>
-  }
 }
 
 export type TemporaryCredential = {
