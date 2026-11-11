@@ -8,6 +8,7 @@ import {
   classroomMemberships,
   classrooms,
   learningUsers,
+  practicalActivityVersions,
   practicalSubmissionAttempts,
   practicalSubmissions,
   studentLessonProgress,
@@ -91,9 +92,11 @@ export async function getManagementOverview(session: LearningSession) {
   const studentIds = students.map((student) => student.id)
   const [pendingPracticalRow] = session.role === 'teacher' && studentIds.length > 0
     ? await db.select({ count: sql<number>`count(*)` }).from(practicalSubmissions)
+      .innerJoin(practicalActivityVersions, eq(practicalSubmissions.activityVersionId, practicalActivityVersions.id))
       .leftJoin(practicalSubmissionAttempts, eq(practicalSubmissions.latestAttemptId, practicalSubmissionAttempts.id))
       .where(and(
         inArray(practicalSubmissions.studentId, studentIds),
+        eq(practicalActivityVersions.activityKey, 'creative_build'),
         eq(practicalSubmissions.status, 'submitted'),
         isNull(practicalSubmissionAttempts.teacherViewedAt),
       ))

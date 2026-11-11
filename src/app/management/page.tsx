@@ -38,15 +38,15 @@ export default async function ManagementPage({ searchParams }: { searchParams: P
   if (session.role !== 'admin' && session.role !== 'teacher') redirect('/dashboard')
   const params = await searchParams
   const section = managementSectionFrom(params.section, session.role)
-  const initialStudentView = params.view === 'practical' ? 'practical' : 'all'
+  if (section === 'students' && params.view === 'practical' && isManagementV2UiEnabled()) redirect('/management?section=student-work&tab=creative_build')
   const initialWorkTab = params.tab === 'real_world' ? 'real_world' : 'creative_build'
   if (!isManagementV2UiEnabled()) {
     const legacySection = session.role === 'admin' ? 'teachers' : 'students'
-    return <StudentShell user={session}><LearningAdminDashboard initialRole={session.role} section={legacySection} initialStudentView={initialStudentView} /></StudentShell>
+    return <StudentShell user={session}><LearningAdminDashboard initialRole={session.role} section={legacySection} /></StudentShell>
   }
   return (
     <ManagementShell user={session} activeSection={section}>
-      <LearningAdminDashboard initialRole={session.role} section={section} initialStudentView={initialStudentView} initialWorkTab={initialWorkTab} initialWorkStudentId={params.student} initialWorkSubmissionId={params.submission} />
+      <LearningAdminDashboard initialRole={session.role} section={section} initialWorkTab={initialWorkTab} initialWorkStudentId={params.student} initialWorkSubmissionId={params.submission} />
     </ManagementShell>
   )
 }

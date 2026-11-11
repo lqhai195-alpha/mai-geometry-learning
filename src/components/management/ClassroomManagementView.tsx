@@ -83,6 +83,7 @@ export function ClassroomManagementView({ role, teachers, onViewStudent, onDataC
   const [deleteConfirmation, setDeleteConfirmation] = useState('')
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [deleteLoading, setDeleteLoading] = useState(false)
+  const deleteRequiresNameConfirmation = deleteTarget?.status === 'planning' || deleteTarget?.status === 'active'
   const [query, setQuery] = useState('')
   const [yearFilter, setYearFilter] = useState('all')
   const [gradeFilter, setGradeFilter] = useState('all')
@@ -215,14 +216,14 @@ export function ClassroomManagementView({ role, teachers, onViewStudent, onDataC
   }
 
   async function deleteClassroom() {
-    if (!deleteTarget || !deleteReview || deleteConfirmation !== deleteTarget.name) return
+    if (!deleteTarget || !deleteReview || (deleteRequiresNameConfirmation && deleteConfirmation !== deleteTarget.name)) return
     setDeleteLoading(true)
     setDeleteError(null)
     try {
       const response = await fetch(`/api/management/classrooms/${deleteTarget.id}/discard`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ confirmation: deleteConfirmation, expectedMode: deleteReview.mode }),
+        body: JSON.stringify({ confirmation: deleteRequiresNameConfirmation ? deleteConfirmation : undefined, expectedMode: deleteReview.mode }),
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) {
@@ -251,8 +252,8 @@ export function ClassroomManagementView({ role, teachers, onViewStudent, onDataC
           <p><strong>{deleteReview.studentCount} học sinh đang trong lớp.</strong> {deleteReview.studentNames.join(', ')}{deleteReview.studentCount > deleteReview.studentNames.length ? '…' : ''}</p>
           <p>Học sinh sẽ chuyển sang “Chưa xếp lớp”; tài khoản và hồ sơ học tập của các em vẫn được giữ.</p>
           <p>{deleteReview.mode === 'delete' ? 'Lớp chưa có dữ liệu học tập: lớp sẽ được xóa hẳn.' : 'Lớp đã có dữ liệu học tập: lớp sẽ ẩn khỏi danh sách, còn bài làm và lịch sử vẫn được giữ để tra cứu.'}</p>
-          <label><span>Nhập đúng tên lớp để xác nhận</span><input value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.target.value)} autoComplete="off" /></label>
-          <footer><button type="button" onClick={() => setDeleteTarget(null)} disabled={deleteLoading}>Hủy</button><button type="button" className="is-danger" disabled={deleteLoading || deleteConfirmation !== deleteTarget.name} onClick={() => void deleteClassroom()}>{deleteLoading ? 'Đang xóa...' : 'Xóa lớp'}</button></footer>
+          {deleteRequiresNameConfirmation && <label><span>Nhập đúng tên lớp để xác nhận</span><input value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.target.value)} autoComplete="off" /></label>}
+          <footer><button type="button" onClick={() => setDeleteTarget(null)} disabled={deleteLoading}>Hủy</button><button type="button" className="is-danger" disabled={deleteLoading || (deleteRequiresNameConfirmation && deleteConfirmation !== deleteTarget.name)} onClick={() => void deleteClassroom()}>{deleteLoading ? 'Đang xóa...' : 'Xóa lớp'}</button></footer>
         </>}
       </div>
     </section>

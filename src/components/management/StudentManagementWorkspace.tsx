@@ -8,7 +8,6 @@ import {
   type ManagedClassroomOption,
   type ManagedStudentRow,
 } from './managementWorkspaceModels'
-import { PracticalSubmissionManagement } from './PracticalSubmissionManagement'
 
 type StudentSort = 'practice' | 'name'
 
@@ -91,7 +90,6 @@ function StudentDataTable({ students, showRank = false, actions }: {
 
 export function StudentManagementWorkspace({
   role,
-  initialView = 'all',
   students,
   classrooms,
   onViewResults,
@@ -105,7 +103,6 @@ export function StudentManagementWorkspace({
   onDataChanged,
 }: {
   role: 'admin' | 'teacher'
-  initialView?: 'all' | 'practical'
   students: ManagedStudentRow[]
   classrooms: ManagedClassroomOption[]
   onViewResults: (studentId: string) => void
@@ -118,7 +115,7 @@ export function StudentManagementWorkspace({
   onPurge?: (studentId: string) => void
   onDataChanged: () => Promise<void>
 }) {
-  const [view, setView] = useState<'all' | 'classroom' | 'practical'>(initialView)
+  const [view, setView] = useState<'all' | 'classroom'>('all')
   const [query, setQuery] = useState('')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [accountStatus, setAccountStatus] = useState<'active' | 'archived' | 'all'>('active')
@@ -223,10 +220,9 @@ export function StudentManagementWorkspace({
     <nav className="management-student-tabs" aria-label="Cách xem danh sách học sinh">
       <button type="button" role="tab" aria-selected={view === 'all'} className={view === 'all' ? 'is-active' : ''} onClick={() => { setView('all'); setQuery('') }}>Danh sách <span>{students.filter((student) => student.status === 'active').length}</span></button>
       <button type="button" role="tab" aria-selected={view === 'classroom'} className={view === 'classroom' ? 'is-active' : ''} onClick={() => { setView('classroom'); setQuery('') }}>Theo lớp</button>
-      <button type="button" role="tab" aria-selected={view === 'practical'} className={view === 'practical' ? 'is-active' : ''} onClick={() => { setView('practical'); setQuery('') }}>Thực hành</button>
     </nav>
 
-    {view !== 'practical' && <div className={`management-student-toolbar ${view === 'classroom' || role === 'admin' ? 'is-filtered' : ''}`} data-filters-open={filtersOpen}>
+    <div className={`management-student-toolbar ${view === 'classroom' || role === 'admin' ? 'is-filtered' : ''}`} data-filters-open={filtersOpen}>
       <label className="management-student-search"><span>Tìm học sinh</span><div><SearchIcon /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tên hoặc tên đăng nhập" /></div></label>
       <button className="management-student-filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="management-student-filters" onClick={() => setFiltersOpen((open) => !open)}>Bộ lọc{[accountStatus !== 'active', selectedTeacherId !== 'all', resultLevel !== 'all', selectedClassroomId !== 'all'].filter(Boolean).length > 0 && <span aria-label="Đang áp dụng bộ lọc">{[accountStatus !== 'active', selectedTeacherId !== 'all', resultLevel !== 'all', selectedClassroomId !== 'all'].filter(Boolean).length}</span>}</button>
       <div id="management-student-filters" className="management-student-filter-fields">
@@ -237,13 +233,11 @@ export function StudentManagementWorkspace({
         {view === 'classroom' && <label><span>Sắp xếp trong lớp</span><select value={sort} onChange={(event) => setSort(event.target.value as StudentSort)}><option value="practice">Theo điểm luyện tập</option><option value="name">Theo họ tên</option></select></label>}
       </div>
       <p>{view === 'classroom' ? classroomStudents.length : filteredStudents.length} học sinh phù hợp</p>
-    </div>}
+    </div>
 
     {view === 'all' && (allStudents.length > 0 ? <StudentDataTable students={allStudents} actions={studentActions} /> : <div className="management-empty-state"><strong>Không có học sinh phù hợp</strong><p>Thử thay đổi từ khóa hoặc điều kiện lọc.</p></div>)}
 
     {view === 'classroom' && <div className="management-student-class-groups">{classGroups.map((group) => <section key={group.id}><header><div><span>{group.id === 'unassigned' ? 'Cần sắp xếp' : `Khối ${group.gradeLevel ?? '—'}`}</span><h2>{group.name}</h2></div><strong>{group.students.length} học sinh</strong></header><StudentDataTable students={group.students} showRank={sort === 'practice'} actions={studentActions} /></section>)}{classGroups.length === 0 && <div className="management-empty-state"><strong>Không có học sinh phù hợp</strong><p>Thử chọn lớp khác hoặc thay đổi điều kiện lọc.</p></div>}</div>}
-
-    {view === 'practical' && <PracticalSubmissionManagement role={role} students={students} classrooms={classrooms} />}
 
     {moveTarget && <ModalOverlay isOpen isDismissable className="learning-admin-modal-overlay" onOpenChange={(open) => { if (!open && !moveBusy) setMoveTarget(null) }}><Modal className="learning-admin-modal is-confirm"><Dialog aria-label="Chuyển lớp cho học sinh"><section className="management-compact-dialog"><header><div><span>Sắp xếp lớp học</span><h2>Chuyển lớp cho {moveTarget.name}</h2><p>Lớp hiện tại: <b>{moveTarget.classroom?.name ?? 'Chưa xếp lớp'}</b>. Kết quả và lịch sử học tập được giữ nguyên.</p></div><Button className="learning-admin-modal-close" onPress={() => setMoveTarget(null)} aria-label="Đóng"><CloseIcon /></Button></header><label><span>Lớp mới</span><select value={moveClassroomId} onChange={(event) => setMoveClassroomId(event.target.value)} disabled={moveBusy || moveClassOptions.length === 0}><option value="">Chọn lớp đích</option>{moveClassOptions.map((classroom) => <option key={classroom.id} value={classroom.id}>{classroom.name} · Khối {classroom.gradeLevel ?? '—'}</option>)}</select></label>{moveClassOptions.length === 0 && <p className="management-dialog-note">Giáo viên phụ trách chưa có lớp đang hoạt động khác để chuyển.</p>}{moveError && <p className="learning-admin-modal-error" role="alert">{moveError}</p>}<footer><button type="button" className="is-secondary" disabled={moveBusy} onClick={() => setMoveTarget(null)}>Hủy</button><button type="button" disabled={moveBusy || !moveClassroomId} onClick={() => void submitMoveClass()}>{moveBusy ? 'Đang chuyển...' : 'Xác nhận chuyển lớp'}</button></footer></section></Dialog></Modal></ModalOverlay>}
   </section>

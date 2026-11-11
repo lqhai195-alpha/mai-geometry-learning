@@ -199,6 +199,7 @@ describe('discard unused managed accounts', () => {
     const firstContext = { params: Promise.resolve({ classroomId: first }) }
     const firstReview = await (await discard.GET(request('http://test/discard', undefined, 'GET'), firstContext)).json() as { review: { mode: string; studentCount: number } }
     expect(firstReview.review).toMatchObject({ mode: 'delete', studentCount: 1 })
+    expect((await discard.DELETE(request('http://test/discard', { expectedMode: 'delete' }, 'DELETE'), firstContext)).status).toBe(400)
     expect((await discard.DELETE(request('http://test/discard', { confirmation: 'Sai tên', expectedMode: 'delete' }, 'DELETE'), firstContext)).status).toBe(400)
     expect((await discard.DELETE(request('http://test/discard', { confirmation: 'Lớp tạo nhầm', expectedMode: 'delete' }, 'DELETE'), firstContext)).status).toBe(200)
     expect(await database.select().from(schema.classrooms).where(eq(schema.classrooms.id, first))).toHaveLength(0)
@@ -218,5 +219,26 @@ describe('discard unused managed accounts', () => {
     expect(list.classrooms.some((classroom) => classroom.id === second)).toBe(false)
     await create('Lớp tạo nhầm')
     expect(await exists(student)).toBe(true)
+  })
+
+  it('deletes a closed class after the review without requiring its name', async () => {
+    const teacher = await addUser('teacher', 'closeddelete.teacher')
+    const [admin] = await database.select({ id: schema.learningUsers.id }).from(schema.learningUsers).where(eq(schema.learningUsers.username, 'discard.admin'))
+    if (!admin) throw new Error('Missing admin fixture')
+    const now = Math.floor(Date.now() / 1000)
+    const year = crypto.randomUUID()
+    const classroomId = crypto.randomUUID()
+    await database.insert(schema.academicYears).values({ id: year, label: '2046-2047', startAt: now, endAt: now + 31_536_000, status: 'closed', createdBy: admin.id })
+    await database.insert(schema.classrooms).values({ id: classroomId, teacherId: teacher, name: 'Lớp đã kết thúc', academicYearId: year, gradeLevel: 7, currentTeacherId: teacher, status: 'closed' })
+    await database.insert(schema.assignments).values({ id: crypto.randomUUID(), classroomId, teacherId: teacher, title: 'Bài đã giao', shapeKey: 'cube' })
+    await login('discard.admin')
+    const discard = await import('@/app/api/management/classrooms/[classroomId]/discard/route')
+    const context = { params: Promise.resolve({ classroomId }) }
+    const review = await discard.GET(request('http://test/discard', undefined, 'GET'), context)
+    expect((await review.json() as { review: { mode: string } }).review.mode).toBe('hide')
+    const response = await discard.DELETE(request('http://test/discard', { expectedMode: 'hide' }, 'DELETE'), context)
+    expect(response.status).toBe(200)
+    const [discarded] = await database.select().from(schema.classrooms).where(eq(schema.classrooms.id, classroomId))
+    expect(discarded).toMatchObject({ status: 'archived', previousStatus: 'discarded' })
   })
 })

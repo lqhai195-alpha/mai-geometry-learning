@@ -32,13 +32,13 @@ export async function reviewClassroomDeletion(executor: ManagementExecutor, clas
   }
 }
 
-export async function discardClassroom(input: { classroomId: string; actorId: string; actorRole: string; confirmation: string; expectedMode: 'hide' | 'delete' }) {
+export async function discardClassroom(input: { classroomId: string; actorId: string; actorRole: string; confirmation?: string; expectedMode: 'hide' | 'delete' }) {
   return db.transaction(async (tx) => {
     const [classroom] = await tx.select().from(classrooms).where(eq(classrooms.id, input.classroomId)).limit(1)
     if (!classroom || classroom.previousStatus === 'discarded' || (input.actorRole === 'teacher' && classroom.currentTeacherId !== input.actorId)) {
       throw new ManagementApplicationError('CLASSROOM_NOT_FOUND', 404, 'Không tìm thấy lớp trong phạm vi quản lý.')
     }
-    if (input.confirmation !== classroom.name) {
+    if (['planning', 'active'].includes(classroom.status) && input.confirmation !== classroom.name) {
       throw new ManagementApplicationError('CONFIRMATION_MISMATCH', 400, 'Tên lớp xác nhận chưa chính xác.')
     }
     const review = await reviewClassroomDeletion(tx, input.classroomId)

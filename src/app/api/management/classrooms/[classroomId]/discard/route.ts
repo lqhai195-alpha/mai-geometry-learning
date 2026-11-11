@@ -32,7 +32,7 @@ export async function DELETE(request: Request, context: Context) {
   if (!auth.ok || !['admin', 'teacher'].includes(auth.session.role)) return NextResponse.json({ error: 'Bạn không có quyền xóa lớp.' }, { status: auth.ok ? 403 : auth.status })
   const limit = await consumeRateLimit({ key: `discard-classroom:${auth.session.id}`, limit: 10, windowMs: 60 * 60 * 1000 })
   if (!limit.allowed) return NextResponse.json({ error: 'Đã thao tác quá nhiều. Vui lòng thử lại sau.' }, { status: 429 })
-  const parsed = z.object({ confirmation: z.string().trim().min(1), expectedMode: z.enum(['hide', 'delete']) }).safeParse(await request.json().catch(() => null))
+  const parsed = z.object({ confirmation: z.string().trim().min(1).optional(), expectedMode: z.enum(['hide', 'delete']) }).safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: 'Thông tin xác nhận chưa hợp lệ.' }, { status: 400 })
   const { classroomId } = await context.params
   try {

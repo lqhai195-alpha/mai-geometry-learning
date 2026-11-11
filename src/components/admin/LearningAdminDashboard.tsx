@@ -217,7 +217,7 @@ function StudentTable({ students, canEdit, canTransfer, onViewResults, onEdit, o
   )
 }
 
-export function LearningAdminDashboard({ initialRole, section, initialStudentView = 'all', initialWorkTab = 'creative_build', initialWorkStudentId, initialWorkSubmissionId }: { initialRole: 'admin' | 'teacher'; section: ManagementSection; initialStudentView?: 'all' | 'practical'; initialWorkTab?: 'creative_build' | 'real_world'; initialWorkStudentId?: string; initialWorkSubmissionId?: string }) {
+export function LearningAdminDashboard({ initialRole, section, initialWorkTab = 'creative_build', initialWorkStudentId, initialWorkSubmissionId }: { initialRole: 'admin' | 'teacher'; section: ManagementSection; initialWorkTab?: 'creative_build' | 'real_world'; initialWorkStudentId?: string; initialWorkSubmissionId?: string }) {
   const activeTab: AdminTab = section === 'teachers' ? 'teachers' : 'students'
   const [overview, setOverview] = useState<ManagementOverview | null>(null)
   const [loading, setLoading] = useState(true)
@@ -566,7 +566,6 @@ export function LearningAdminDashboard({ initialRole, section, initialStudentVie
 
         {section === 'students' && <StudentManagementWorkspace
           role={activeRole}
-          initialView={initialStudentView}
           students={students}
           classrooms={workspaceClassrooms}
           onViewResults={(studentId) => void openStudentResults(studentId)}
