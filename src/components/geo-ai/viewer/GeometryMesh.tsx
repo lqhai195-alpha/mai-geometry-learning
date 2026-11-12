@@ -1821,9 +1821,20 @@ export function GeometryMesh({
           const midPos = new THREE.Vector3().addVectors(fromPos, toPos).multiplyScalar(0.5)
           const dimensionOffsetY = spec.shape === 'sphere' ? 0.34 : 0.1
           const isRadius = edge.type === 'radius'
+          const isCylinderHeight = spec.shape === 'cylinder' && edge.type === 'axis'
           return (
             <group key={edge.id} onClick={(event) => { event.stopPropagation(); onObjectSelect(edge.id, 'edge') }} onPointerOver={(event) => { event.stopPropagation(); onObjectHover?.(edge.id) }} onPointerOut={(event) => { event.stopPropagation(); onObjectHover?.(null) }}>
-              {isRadius ? (
+              {isCylinderHeight ? (
+                <Line
+                  points={[fromPos, toPos]}
+                  color={isSelected ? SELECTED_COLOR : isHovered ? HOVER_COLOR : isEdgeStepHighlight ? '#fb923c' : accentColor ?? '#22d3ee'}
+                  lineWidth={isSelected ? edgeWidth * 2 : isHovered ? edgeWidth * 1.5 : isEdgeStepHighlight ? edgeWidth * 2 : edgeWidth}
+                  dashed
+                  dashSize={0.1}
+                  gapSize={0.07}
+                  depthTest={false}
+                />
+              ) : isRadius ? (
                 // Radius reference line: subtle dashed — hidden in 2D (replaced by explicit top-circle radius line)
                 !is2D && <Line
                   points={[fromPos, toPos]}
