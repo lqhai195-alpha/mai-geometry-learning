@@ -8,6 +8,7 @@ import { legacyCurriculumAdapter } from '@/modules/curriculum/infrastructure/leg
 import { getSignedLearningSession } from '@/lib/learningAuth'
 import { isPublicPreview } from '@/core/config/appMode'
 import { isInteractiveLessonKey } from '@/modules/learning/presentation/interactiveLessonProfile'
+import { runtimeEnvValue } from '@/core/config/runtimeEnv'
 
 type PageProps = {
   params: Promise<{ lessonKey: string }>
@@ -20,6 +21,7 @@ export default async function CoreLessonPage({ params, searchParams }: PageProps
   const lesson = getCoreLesson(legacyCurriculumAdapter, lessonKey)
   if (!lesson) notFound()
   const user = await getSignedLearningSession()
+  const aiTutorEnabled = !isPublicPreview() && runtimeEnvValue('AI_TUTOR_ENABLED') === 'true' && Boolean(runtimeEnvValue('DEEPSEEK_API_KEY'))
   if (!isPublicPreview() && !user) {
     const next = `/learn/${lessonKey}${query.step || query.section || query.tab || query.assignment
       ? `?${new URLSearchParams({
@@ -43,6 +45,7 @@ export default async function CoreLessonPage({ params, searchParams }: PageProps
           requestedTabId={query.tab}
           assignmentId={query.assignment}
           user={user}
+          aiTutorEnabled={aiTutorEnabled}
         />
       </StudentShell>
     )
@@ -58,6 +61,7 @@ export default async function CoreLessonPage({ params, searchParams }: PageProps
           requestedTabId={query.tab}
           assignmentId={query.assignment}
           user={user}
+          aiTutorEnabled={aiTutorEnabled}
         />
       </StudentShell>
     )

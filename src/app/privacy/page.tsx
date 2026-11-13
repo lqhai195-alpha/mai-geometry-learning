@@ -47,7 +47,7 @@ export default function PrivacyPage() {
 
       <section>
         <h2>7. Nhà cung cấp hạ tầng</h2>
-        <p>Hệ thống sử dụng Cloudflare để vận hành ứng dụng và Turso để lưu trữ cơ sở dữ liệu. Các nhà cung cấp này chỉ xử lý dữ liệu kỹ thuật cần thiết để cung cấp dịch vụ. Dữ liệu học sinh không được bán, cho thuê hoặc chia sẻ cho mục đích quảng cáo.</p>
+        <p>Hệ thống sử dụng Cloudflare để vận hành ứng dụng và Turso để lưu trữ cơ sở dữ liệu. Khi tính năng gia sư AI được bật và học sinh gửi câu hỏi, nội dung câu hỏi, một phần hội thoại gần đây và ngữ cảnh bài học sẽ được gửi tới DeepSeek để tạo câu trả lời. Học sinh không nên nhập họ tên, số điện thoại hay thông tin riêng tư vào khung chat. Dữ liệu học sinh không được bán, cho thuê hoặc chia sẻ cho mục đích quảng cáo.</p>
       </section>
 
       <section>

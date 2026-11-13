@@ -42,6 +42,7 @@ import { RealWorldProblemPanel } from './RealWorldProblemPanel'
 import { lessonBandLabel, lessonSectionInstruction, lessonSectionPrompt } from './lessonPresentation'
 import { LessonExample3D } from './LessonExample3D'
 import { useActiveLessonNavScroll } from './useActiveLessonNavScroll'
+import { AiTutorChat } from './AiTutorChat'
 
 const PREVIEW_MODE = process.env.NEXT_PUBLIC_APP_MODE === 'preview'
 
@@ -62,6 +63,7 @@ export function PolyhedronLessonPlayer({
   requestedTabId,
   assignmentId,
   user,
+  aiTutorEnabled = false,
 }: {
   lesson: CoreLesson
   requestedStepId?: string | null
@@ -69,6 +71,7 @@ export function PolyhedronLessonPlayer({
   requestedTabId?: string | null
   assignmentId?: string | null
   user?: LearningUser | null
+  aiTutorEnabled?: boolean
 }) {
   const profile = getInteractiveLessonProfile(lesson.key)
   if (!profile) throw new Error(`Missing interactive presentation profile for ${lesson.key}.`)
@@ -398,6 +401,7 @@ export function PolyhedronLessonPlayer({
           )}
         </motion.article>
       </div>
+      {aiTutorEnabled && user?.role === 'admin' && <AiTutorChat lessonKey={lesson.key} lessonTitle={lesson.shortTitle} sectionId={activeSection.id} sectionTitle={activeSection.title} />}
     </main>
   )
 }

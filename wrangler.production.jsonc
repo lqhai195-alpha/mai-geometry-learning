@@ -21,6 +21,7 @@
   ],
   "vars": {
     "NEXT_PUBLIC_APP_MODE": "production",
+    "AI_TUTOR_ENABLED": "true",
     "ENABLE_LEGACY_TOOLS": "false",
     "MANAGEMENT_V2_WRITE": "true",
     "MANAGEMENT_V2_READ": "true",

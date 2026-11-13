@@ -61,4 +61,20 @@ describe('production release gate', () => {
       'Worker production thiếu secret TURSO_AUTH_TOKEN.',
     )
   })
+
+  it('requires a DeepSeek secret only when the tutor is enabled', () => {
+    const vars = {
+      NEXT_PUBLIC_APP_MODE: 'production',
+      R2_ACCOUNT_ID: 'account-id',
+      PRACTICAL_MEDIA_BUCKET_NAME: 'mai-practical-private',
+      ENABLE_LEGACY_TOOLS: 'false',
+      AI_TUTOR_ENABLED: 'true',
+    }
+    const secrets = new Set(['AUTH_SECRET', 'TURSO_URL', 'TURSO_AUTH_TOKEN', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'])
+    expect(productionReadinessErrorsForWorker(vars, secrets, approvedStatus())).toContain(
+      'Worker production thiếu secret DEEPSEEK_API_KEY khi bật gia sư AI.',
+    )
+    secrets.add('DEEPSEEK_API_KEY')
+    expect(productionReadinessErrorsForWorker(vars, secrets, approvedStatus())).toEqual([])
+  })
 })

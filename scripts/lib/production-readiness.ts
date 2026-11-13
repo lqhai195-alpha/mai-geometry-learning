@@ -33,6 +33,9 @@ export function productionReadinessErrors(
   if (!env.R2_ACCESS_KEY_ID?.trim() || !env.R2_SECRET_ACCESS_KEY?.trim()) {
     errors.push('Thiếu thông tin ký URL riêng tư cho kho R2 bài thực hành.')
   }
+  if (env.AI_TUTOR_ENABLED === 'true' && !env.DEEPSEEK_API_KEY?.trim()) {
+    errors.push('Thiếu DEEPSEEK_API_KEY khi bật gia sư AI.')
+  }
   return errors
 }
 
@@ -44,6 +47,9 @@ export function productionReadinessErrorsForWorker(
   const errors = releaseConfigErrors(vars, status)
   for (const name of ['AUTH_SECRET', 'TURSO_URL', 'TURSO_AUTH_TOKEN', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY']) {
     if (!secretNames.has(name)) errors.push(`Worker production thiếu secret ${name}.`)
+  }
+  if (vars.AI_TUTOR_ENABLED === 'true' && !secretNames.has('DEEPSEEK_API_KEY')) {
+    errors.push('Worker production thiếu secret DEEPSEEK_API_KEY khi bật gia sư AI.')
   }
   return errors
 }

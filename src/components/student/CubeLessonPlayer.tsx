@@ -49,6 +49,7 @@ import { RealWorldProblemPanel } from './RealWorldProblemPanel'
 import { lessonBandLabel, lessonSectionInstruction, lessonSectionPrompt } from './lessonPresentation'
 import { LessonExample3D } from './LessonExample3D'
 import { useActiveLessonNavScroll } from './useActiveLessonNavScroll'
+import { AiTutorChat } from './AiTutorChat'
 
 const PREVIEW_MODE = process.env.NEXT_PUBLIC_APP_MODE === 'preview'
 
@@ -69,6 +70,7 @@ export function CubeLessonPlayer({
   requestedTabId,
   assignmentId,
   user,
+  aiTutorEnabled = false,
 }: {
   lesson: CoreLesson
   requestedStepId?: string | null
@@ -76,6 +78,7 @@ export function CubeLessonPlayer({
   requestedTabId?: string | null
   assignmentId?: string | null
   user?: LearningUser | null
+  aiTutorEnabled?: boolean
 }) {
   const staffPreview = isStaffLessonViewer(user?.role)
   const canPreviewAllSections = PREVIEW_MODE || staffPreview
@@ -534,6 +537,7 @@ export function CubeLessonPlayer({
           )}
         </motion.article>
       </div>
+      {aiTutorEnabled && user?.role === 'admin' && <AiTutorChat lessonKey={lesson.key} lessonTitle={lesson.shortTitle} sectionId={activeSection.id} sectionTitle={activeSection.title} />}
     </main>
   )
 }

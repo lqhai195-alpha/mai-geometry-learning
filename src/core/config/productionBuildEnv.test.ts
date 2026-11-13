@@ -10,6 +10,8 @@ describe('sanitizedProductionBuildEnv', () => {
         AUTH_SECRET: 'auth-secret',
         TURSO_AUTH_TOKEN: 'database-token',
         R2_SECRET_ACCESS_KEY: 'r2-secret',
+        DEEPSEEK_API_KEY: 'deepseek-secret',
+        AI_TUTOR_ENABLED: 'true',
         NEXT_PUBLIC_APP_MODE: 'preview',
       },
       {
@@ -28,5 +30,7 @@ describe('sanitizedProductionBuildEnv', () => {
     expect(env.TURSO_AUTH_TOKEN).toBeUndefined()
     expect(env.R2_SECRET_ACCESS_KEY).toBeUndefined()
     expect(env.TURSO_URL).toBeUndefined()
+    expect(env.DEEPSEEK_API_KEY).toBeUndefined()
+    expect(env.AI_TUTOR_ENABLED).toBeUndefined()
   })
 })
