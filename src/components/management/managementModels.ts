@@ -76,5 +76,6 @@ export type TemporaryCredential = {
   name: string
   username: string
   password?: string
+  expiresAt?: number
   teacherCode?: string
 }

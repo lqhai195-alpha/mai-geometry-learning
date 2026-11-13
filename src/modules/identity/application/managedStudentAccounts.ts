@@ -37,7 +37,7 @@ export async function createManagedStudentAccount(actorId: string, data: CreateM
   }
 
   const temporaryPassword = generateTemporaryPassword()
-  const expiresAt = Math.floor(Date.now() / 1000) + 24 * 60 * 60
+  const expiresAt = Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60
   const student = {
     id: crypto.randomUUID(),
     name: data.name.replace(/\s+/g, ' '),

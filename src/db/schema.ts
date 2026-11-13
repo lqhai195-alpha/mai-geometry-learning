@@ -608,6 +608,7 @@ export const teacherExercises = sqliteTable('teacher_exercises', {
 export const realWorldProblems = sqliteTable('real_world_problems', {
   id: text('id').primaryKey(),
   teacherId: text('teacher_id').notNull().references(() => learningUsers.id, { onDelete: 'cascade' }),
+  targetClassroomIds: text('target_classroom_ids'),
   lessonKey: text('lesson_key').notNull(),
   templateKey: text('template_key'),
   sortOrder: integer('sort_order').notNull().default(100),

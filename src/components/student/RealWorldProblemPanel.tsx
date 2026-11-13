@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-type Problem = { id: string; prompt: string; imageUrl: string; imageFileName: string; updatedAt: number }
+type Problem = { id: string; prompt: string; imageUrl: string; imageFileName: string; updatedAt: number; targetClassroomIds?: string[] }
 type Comment = { id: string; authorName: string; authorRole: string; body: string; createdAt: number }
 type Submission = { id: string; answerText: string; fileName: string | null; fileMimeType: string | null; fileUrl: string | null; submittedAt: number; updatedAt: number }
 type Response = Submission & { studentId: string; studentName: string; comments: Comment[] }
@@ -17,6 +17,7 @@ type ProblemResponse = {
   problemLocked: boolean
   canSubmit: boolean
   viewerId: string | null
+  availableClassrooms: Array<{ id: string; name: string; academicYearId: string }>
 }
 
 const MATH_SYMBOLS = [
@@ -58,6 +59,7 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [prompt, setPrompt] = useState('')
+  const [targetClassroomIds, setTargetClassroomIds] = useState<string[]>([])
   const [answer, setAnswer] = useState('')
   const [questionImage, setQuestionImage] = useState<File | null>(null)
   const [answerFile, setAnswerFile] = useState<File | null>(null)
@@ -87,6 +89,7 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
     setSelectedProblemId(next.problem?.id ?? null)
     setCreatingProblem(false)
     setPrompt(next.problem?.prompt ?? '')
+    setTargetClassroomIds(next.problem?.targetClassroomIds ?? [])
     setAnswer(next.problem ? answerDrafts.current[next.problem.id] ?? '' : '')
     setAnswerFile(null)
     if (answerFileRef.current) answerFileRef.current.value = ''
@@ -106,6 +109,7 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
     setAnswerOpen(false)
     setSelectedProblemId(null)
     setCreatingProblem(false)
+    setTargetClassroomIds([])
     answerDrafts.current = {}
     setAnswerFile(null)
     load(controller.signal, null).catch((reason) => {
@@ -245,6 +249,7 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
     event.preventDefault()
     const form = new FormData()
     form.set('prompt', prompt)
+    form.set('targetClassroomIds', JSON.stringify(targetClassroomIds))
     if (creatingProblem) form.set('action', 'create')
     else if (data?.problem) form.set('problemId', data.problem.id)
     if (questionImage) form.set('questionImage', questionImage)
@@ -252,6 +257,13 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
   }}>
     <label htmlFor="real-world-prompt">Nội dung câu hỏi</label>
     <textarea id="real-world-prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} rows={5} maxLength={4000} disabled={busy || (!creatingProblem && data?.problemLocked)} placeholder="Nhập bài toán thực tiễn cho hình khối này..." />
+    <fieldset className="real-world-classroom-picker" disabled={busy || (!creatingProblem && data?.problemLocked)}>
+      <legend>Giao cho lớp</legend>
+      {data?.availableClassrooms.length ? data.availableClassrooms.map((classroom) => <label key={classroom.id}>
+        <input type="checkbox" checked={targetClassroomIds.includes(classroom.id)} onChange={(event) => setTargetClassroomIds((current) => event.target.checked ? [...current, classroom.id] : current.filter((id) => id !== classroom.id))} />
+        <span>{classroom.name}</span>
+      </label>) : <p>Chưa có lớp đang hoạt động. Hãy tạo lớp trước khi giao đề.</p>}
+    </fieldset>
     {!creatingProblem && data?.problem?.imageUrl && <img className="real-world-question-image" src={data.problem.imageUrl} alt={'Hình đề bài: ' + data.problem.imageFileName} />}
     <label className="real-world-file-picker">Chọn hình minh họa <input type="file" accept="image/*" disabled={busy || (!creatingProblem && data?.problemLocked)} onChange={(event) => {
       const file = event.target.files?.[0] ?? null
@@ -265,9 +277,9 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
       setQuestionImage(file)
     }} /></label>
     {questionImage && <small>Hình mới: {questionImage.name}</small>}
-    <p className="real-world-file-note">JPG, PNG, WebP, GIF, AVIF hoặc BMP · tối đa 5 MB. Đề và hình sẽ hiển thị cho học sinh của cô trong bài học này.</p>
+    <p className="real-world-file-note">JPG, PNG, WebP, GIF, AVIF hoặc BMP · tối đa 5 MB. Đề sẽ hiển thị cho học sinh của lớp được chọn.</p>
     {!creatingProblem && data?.problemLocked && <p className="real-world-file-note">Đề đã có bài nộp nên được giữ nguyên để bài làm của học sinh luôn khớp với câu hỏi.</p>}
-    <button className="real-world-primary" type="submit" disabled={busy || (!creatingProblem && data?.problemLocked) || prompt.trim().length < 10 || (!questionImage && (creatingProblem || !data?.problem))}>{busy ? 'Đang lưu...' : creatingProblem || !data?.problem ? 'Đăng đề bài' : 'Cập nhật đề bài'}</button>
+    <button className="real-world-primary" type="submit" disabled={busy || (!creatingProblem && data?.problemLocked) || !targetClassroomIds.length || prompt.trim().length < 10 || (!questionImage && (creatingProblem || !data?.problem))}>{busy ? 'Đang lưu...' : creatingProblem || !data?.problem ? 'Đăng đề bài' : 'Cập nhật đề bài'}</button>
   </form> : null
 
   return <div className="real-world-workspace">
@@ -285,6 +297,7 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
           {isTeacher && <button id="real-world-problem-tab-new" type="button" role="tab" aria-controls="real-world-problem-panel" aria-selected={creatingProblem} className={creatingProblem ? 'is-active' : ''} disabled={busy} onClick={() => {
             setCreatingProblem(true)
             setPrompt('')
+            setTargetClassroomIds([])
             setQuestionImage(null)
             setError(null)
             setNotice(null)

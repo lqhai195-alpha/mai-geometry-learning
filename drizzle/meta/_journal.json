@@ -232,6 +232,13 @@
       "when": 1794561600000,
       "tag": "0032_ai_tutor_conversations",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1794648000000,
+      "tag": "0033_real_world_class_targets",
+      "breakpoints": true
     }
   ]
 }

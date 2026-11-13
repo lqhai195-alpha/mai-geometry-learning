@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { authenticateLearningUser } from './loginUser'
+import { authenticateLearningUser, hasExpiredTemporaryPassword } from './loginUser'
 import { hashPassword } from '../infrastructure/password'
 import type { LearningSession } from '../domain/session'
 
@@ -57,5 +57,11 @@ describe('authenticateLearningUser', () => {
       },
     )).resolves.toBeNull()
     expect(projected).toBe(false)
+  })
+
+  it('reveals an expired temporary password only after the password matches', async () => {
+    const dependencies = { findUser: async () => ({ ...baseUser, temporaryPasswordExpiresAt: 100 }), now: () => 100 }
+    await expect(hasExpiredTemporaryPassword({ identifier: 'mai7a', password: 'mat-khau-an-toan' }, dependencies)).resolves.toBe(true)
+    await expect(hasExpiredTemporaryPassword({ identifier: 'mai7a', password: 'sai' }, dependencies)).resolves.toBe(false)
   })
 })

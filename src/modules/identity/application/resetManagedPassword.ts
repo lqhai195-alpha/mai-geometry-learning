@@ -33,7 +33,7 @@ export async function resetManagedPasswordForActor(
   if (!allowed) return { ok: false, status: 403, error: 'Tài khoản này không thuộc phạm vi quản lý.' }
 
   const temporaryPassword = generateTemporaryPassword()
-  const expiresAt = Math.floor(Date.now() / 1000) + 24 * 60 * 60
+  const expiresAt = Math.floor(Date.now() / 1000) + (target.role === 'student' ? 30 : 1) * 24 * 60 * 60
   await db.transaction(async (tx) => {
     await tx.update(learningUsers).set({
       passwordHash: hashPassword(temporaryPassword),

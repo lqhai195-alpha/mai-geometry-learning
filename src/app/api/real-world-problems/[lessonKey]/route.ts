@@ -5,7 +5,7 @@ import { db, isDbConfigured } from '@/db/client'
 import { learningUsers, realWorldProblemComments, realWorldProblems, realWorldProblemSubmissions } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { isCoreLessonKey } from '@/modules/curriculum/domain/lesson'
-import { listTeacherProblems, studentProblemTeacher } from '@/modules/real-world-problem/infrastructure/problemAccess'
+import { listStudentProblems, listTeacherProblems, parseTargetClassroomIds, teacherClassrooms } from '@/modules/real-world-problem/infrastructure/problemAccess'
 import { getPracticalMediaStorage } from '@/modules/practical-project/infrastructure/mediaStorageFactory'
 import { drainObjectStorageDeletionOutbox } from '@/modules/practical-project/infrastructure/objectDeletionOutbox'
 
@@ -71,15 +71,15 @@ export async function GET(request: Request, context: RouteContext) {
   if (!isDbConfigured()) return error('Database chưa cấu hình.', 503)
   const assignmentId = new URL(request.url).searchParams.get('assignmentId') || null
   try {
-    let teacherId: string | null = null
+    let problems: Problem[] = []
     if (auth.session.role === 'student') {
-      const found = await studentProblemTeacher(auth.session.id, lessonKey, assignmentId)
+      const found = await listStudentProblems(auth.session.id, lessonKey, assignmentId)
       if (found.forbidden) return error('Bài giao không thuộc tài khoản học sinh này.', 403)
-      teacherId = found.teacherId
+      problems = found.problems
     } else if (auth.session.role === 'teacher') {
-      teacherId = auth.session.id
+      problems = await listTeacherProblems(auth.session.id, lessonKey)
     }
-    const problems = teacherId ? await listTeacherProblems(teacherId, lessonKey) : []
+    const availableClassrooms = auth.session.role === 'teacher' ? await teacherClassrooms(auth.session.id) : []
     const requestedId = new URL(request.url).searchParams.get('problemId')
     const problem = problems.find((item) => item.id === requestedId) ?? problems[0] ?? null
     const storage = getPracticalMediaStorage()
@@ -126,6 +126,7 @@ export async function GET(request: Request, context: RouteContext) {
       problems: await Promise.all(problems.map(async (item) => ({
         id: item.id, prompt: item.prompt, imageUrl: await imageUrl(item, storage),
         imageFileName: item.imageFileName, updatedAt: item.updatedAt,
+        targetClassroomIds: auth.session.role === 'teacher' ? parseTargetClassroomIds(item.targetClassroomIds) : undefined,
       }))),
       problem: problem ? {
         id: problem.id,
@@ -133,6 +134,7 @@ export async function GET(request: Request, context: RouteContext) {
         imageUrl: await imageUrl(problem, storage),
         imageFileName: problem.imageFileName,
         updatedAt: problem.updatedAt,
+        targetClassroomIds: auth.session.role === 'teacher' ? parseTargetClassroomIds(problem.targetClassroomIds) : undefined,
       } : null,
       submission: ownSubmissions.at(-1) ?? null,
       submissions: ownSubmissions,
@@ -140,6 +142,7 @@ export async function GET(request: Request, context: RouteContext) {
       canEditProblem: auth.session.role === 'teacher',
       problemLocked: Boolean(submittedWork),
       canSubmit: auth.session.role === 'student',
+      availableClassrooms,
       viewerId: auth.session.id,
     })
   } catch {
@@ -163,10 +166,9 @@ export async function POST(request: Request, context: RouteContext) {
   if (!problemId || !fileName || fileName.length > 255 || !validAnswerMetadata(mimeType, byteSize)) {
     return error('Ảnh JPG, PNG, WebP, GIF, AVIF, BMP hoặc PDF tối đa 10 MB; video MP4 tối đa 50 MB.', 400)
   }
-  const access = await studentProblemTeacher(auth.session.id, lessonKey, assignmentId)
+  const access = await listStudentProblems(auth.session.id, lessonKey, assignmentId)
   if (access.forbidden) return error('Bài giao không thuộc tài khoản học sinh này.', 403)
-  const problems = access.teacherId ? await listTeacherProblems(access.teacherId, lessonKey) : []
-  if (!problems.some((item) => item.id === problemId)) return error('Không tìm thấy đề bài.', 404)
+  if (!access.problems.some((item) => item.id === problemId)) return error('Không tìm thấy đề bài.', 404)
   try {
     const objectKey = `real-world/${auth.session.id}/${lessonKey}/answer/${crypto.randomUUID()}-${validFileName(fileName)}`
     const uploadIntent = await getPracticalMediaStorage().createUploadIntent({ objectKey, mimeType, byteSize })
@@ -191,6 +193,18 @@ export async function PUT(request: Request, context: RouteContext) {
   if (auth.session.role === 'teacher') {
     const prompt = String(form.get('prompt') ?? '').trim()
     const image = uploadedFile(form.get('questionImage'))
+    let targetClassroomIds: string[]
+    try {
+      const parsed: unknown = JSON.parse(String(form.get('targetClassroomIds') ?? '[]'))
+      if (!Array.isArray(parsed) || !parsed.every((id) => typeof id === 'string')) throw new Error()
+      targetClassroomIds = [...new Set(parsed)]
+    } catch {
+      return error('Danh sách lớp chưa hợp lệ.', 400)
+    }
+    const availableClassrooms = await teacherClassrooms(auth.session.id)
+    if (!targetClassroomIds.length || targetClassroomIds.some((id) => !availableClassrooms.some((classroom) => classroom.id === id))) {
+      return error('Hãy chọn ít nhất một lớp đang hoạt động của cô.', 400)
+    }
     if (prompt.length < 10 || prompt.length > 4000) return error('Đề bài cần từ 10 đến 4.000 ký tự.', 400)
     const problems = await listTeacherProblems(auth.session.id, lessonKey)
     const requestedId = String(form.get('problemId') ?? '')
@@ -216,6 +230,7 @@ export async function PUT(request: Request, context: RouteContext) {
       if (existing) {
         await db.update(realWorldProblems).set({
           prompt,
+          targetClassroomIds: JSON.stringify(targetClassroomIds),
           imageObjectKey: newKey ?? existing.imageObjectKey,
           imageMimeType: image?.type ?? existing.imageMimeType,
           imageFileName: image?.name ?? existing.imageFileName,
@@ -224,6 +239,7 @@ export async function PUT(request: Request, context: RouteContext) {
       } else {
         await db.insert(realWorldProblems).values({
           id: savedProblemId, teacherId: auth.session.id, lessonKey, prompt,
+          targetClassroomIds: JSON.stringify(targetClassroomIds),
           imageObjectKey: newKey!, imageMimeType: image!.type, imageFileName: image!.name,
           sortOrder: Math.max(0, ...problems.map((item) => item.sortOrder)) + 1,
           createdAt: now, updatedAt: now,
@@ -241,9 +257,9 @@ export async function PUT(request: Request, context: RouteContext) {
 
   if (auth.session.role !== 'student') return error('Tài khoản này không thể nộp bài.', 403)
   const assignmentId = String(form.get('assignmentId') ?? '') || null
-  const found = await studentProblemTeacher(auth.session.id, lessonKey, assignmentId)
+  const found = await listStudentProblems(auth.session.id, lessonKey, assignmentId)
   if (found.forbidden) return error('Bài giao không thuộc tài khoản học sinh này.', 403)
-  const problems = found.teacherId ? await listTeacherProblems(found.teacherId, lessonKey) : []
+  const problems = found.problems
   const requestedId = String(form.get('problemId') ?? '')
   const problem = requestedId ? problems.find((item) => item.id === requestedId) : problems[0]
   if (!problem) return error('Giáo viên chưa cung cấp đề bài.', 404)
@@ -331,7 +347,7 @@ export async function DELETE(request: Request, context: RouteContext) {
     return NextResponse.json({ deleted: true })
   }
   if (!submissionId) return error('Chưa chọn bài làm cần xoá.', 400)
-  const access = await studentProblemTeacher(auth.session.id, lessonKey, assignmentId)
+  const access = await listStudentProblems(auth.session.id, lessonKey, assignmentId)
   if (access.forbidden) return error('Bài giao không thuộc tài khoản học sinh này.', 403)
   const [target] = await db.select({
     id: realWorldProblemSubmissions.id,
@@ -342,7 +358,7 @@ export async function DELETE(request: Request, context: RouteContext) {
       eq(realWorldProblemSubmissions.id, submissionId),
       eq(realWorldProblemSubmissions.studentId, auth.session.id),
       eq(realWorldProblems.lessonKey, lessonKey),
-      eq(realWorldProblems.teacherId, access.teacherId ?? ''),
+      inArray(realWorldProblems.id, access.problems.map((item) => item.id)),
     )).limit(1)
   if (!target) return error('Không tìm thấy bài làm của em.', 404)
   await db.delete(realWorldProblemSubmissions).where(eq(realWorldProblemSubmissions.id, target.id))

@@ -52,6 +52,7 @@ export async function saveManagementAccount(input: AccountPayload, fetcher: Mana
       name: created.name,
       username: created.username,
       password: typeof data.temporaryPassword === 'string' ? data.temporaryPassword : undefined,
+      expiresAt: typeof data.expiresAt === 'number' ? data.expiresAt : undefined,
       teacherCode: input.kind === 'teacher' ? created.teacherCode : undefined,
     },
   }
@@ -66,6 +67,7 @@ export async function resetManagedPassword(
     name: target.name,
     username: target.username,
     password: typeof data.temporaryPassword === 'string' ? data.temporaryPassword : undefined,
+    expiresAt: typeof data.expiresAt === 'number' ? data.expiresAt : undefined,
   }
 }
 

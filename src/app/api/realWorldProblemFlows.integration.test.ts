@@ -28,6 +28,10 @@ const adminId = crypto.randomUUID()
 const otherTeacherId = crypto.randomUUID()
 const studentId = crypto.randomUUID()
 const otherStudentId = crypto.randomUUID()
+const classmateId = crypto.randomUUID()
+const classroomId = crypto.randomUUID()
+const secondClassroomId = crypto.randomUUID()
+const academicYearId = crypto.randomUUID()
 const originalSecret = process.env.AUTH_SECRET
 const originalMediaDirectory = process.env.LOCAL_MEDIA_DIR
 
@@ -48,10 +52,21 @@ describe('real-world problem step', () => {
       { id: otherTeacherId, name: 'Thầy Nam', username: 'other.teacher.realworld', email: 'other.teacher.realworld@example.invalid', passwordHash, role: 'teacher', status: 'active', passwordVersion: 1, mustChangePassword: 0 },
       { id: studentId, name: 'Học sinh An', username: 'student.realworld', email: 'student.realworld@example.invalid', passwordHash, role: 'student', status: 'active', passwordVersion: 1, mustChangePassword: 0 },
       { id: otherStudentId, name: 'Học sinh Bình', username: 'other.student.realworld', email: 'other.student.realworld@example.invalid', passwordHash, role: 'student', status: 'active', passwordVersion: 1, mustChangePassword: 0 },
+      { id: classmateId, name: 'Học sinh Chi', username: 'classmate.realworld', email: 'classmate.realworld@example.invalid', passwordHash, role: 'student', status: 'active', passwordVersion: 1, mustChangePassword: 0 },
     ])
     await database.insert(schema.studentProfiles).values([
       { userId: studentId, teacherId },
       { userId: otherStudentId, teacherId: otherTeacherId },
+      { userId: classmateId, teacherId },
+    ])
+    await database.insert(schema.academicYears).values({ id: academicYearId, label: '2026-2027', startAt: 1, endAt: 9999999999, status: 'active', createdBy: adminId })
+    await database.insert(schema.classrooms).values([
+      { id: classroomId, teacherId, currentTeacherId: teacherId, academicYearId, name: '7A', status: 'active' },
+      { id: secondClassroomId, teacherId, currentTeacherId: teacherId, academicYearId, name: '7B', status: 'active' },
+    ])
+    await database.insert(schema.classroomMemberships).values([
+      { id: crypto.randomUUID(), classroomId, studentId, academicYearId, status: 'active', joinedAt: 1, membershipSource: 'teacher_assignment' },
+      { id: crypto.randomUUID(), classroomId: secondClassroomId, studentId: classmateId, academicYearId, status: 'active', joinedAt: 1, membershipSource: 'teacher_assignment' },
     ])
   })
 
@@ -84,8 +99,21 @@ describe('real-world problem step', () => {
     signIn(teacherId, 'teacher.realworld', 'teacher')
     const question = new FormData()
     question.set('prompt', 'Một hộp hình lập phương cạnh 4 cm. Tính diện tích toàn phần.')
+    question.set('targetClassroomIds', JSON.stringify([classroomId]))
     question.set('questionImage', new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0])], { type: 'image/png' }), 'cube.png')
     expect((await route.PUT(new Request(url, { method: 'PUT', body: question }), context)).status).toBe(200)
+
+    signIn(classmateId, 'classmate.realworld', 'student')
+    expect((await (await route.GET(new Request(url), context)).json()).problem).toBeNull()
+
+    signIn(teacherId, 'teacher.realworld', 'teacher')
+    const includeSecondClass = new FormData()
+    includeSecondClass.set('prompt', 'Một hộp hình lập phương cạnh 4 cm. Tính diện tích toàn phần.')
+    includeSecondClass.set('targetClassroomIds', JSON.stringify([classroomId, secondClassroomId]))
+    expect((await route.PUT(new Request(url, { method: 'PUT', body: includeSecondClass }), context)).status).toBe(200)
+
+    signIn(classmateId, 'classmate.realworld', 'student')
+    expect((await (await route.GET(new Request(url), context)).json()).problem).not.toBeNull()
 
     signIn(otherTeacherId, 'other.teacher.realworld', 'teacher')
     expect((await (await route.GET(new Request(url), context)).json()).problem).toBeNull()
@@ -148,6 +176,7 @@ describe('real-world problem step', () => {
     expect((await (await route.GET(new Request(url), context)).json()).problemLocked).toBe(true)
     const changedQuestion = new FormData()
     changedQuestion.set('prompt', 'Một câu hỏi khác sau khi học sinh đã nộp bài.')
+    changedQuestion.set('targetClassroomIds', JSON.stringify([classroomId, secondClassroomId]))
     expect((await route.PUT(new Request(url, { method: 'PUT', body: changedQuestion }), context)).status).toBe(409)
 
     signIn(studentId, 'student.realworld', 'student')
@@ -198,6 +227,7 @@ describe('real-world problem step', () => {
     const extraQuestion = new FormData()
     extraQuestion.set('action', 'create')
     extraQuestion.set('prompt', 'Một hộp đựng sách có kích thước 30 cm, 20 cm, 10 cm. Tính thể tích.')
+    extraQuestion.set('targetClassroomIds', JSON.stringify([classroomId, secondClassroomId]))
     extraQuestion.set('questionImage', new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0])], { type: 'image/png' }), 'book-box.png')
     expect((await route.PUT(new Request(url, { method: 'PUT', body: extraQuestion }), context)).status).toBe(200)
     const expanded = await (await route.GET(new Request(url), context)).json()

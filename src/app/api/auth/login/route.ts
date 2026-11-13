@@ -4,7 +4,7 @@ import { isDbConfigured } from '@/db/client'
 import { setLearningCookie } from '@/lib/learningAuth'
 import { isSessionSecurityConfigured } from '@/core/security/sessionConfig'
 import { consumeRateLimit, requestClientKey } from '@/core/security/rateLimit'
-import { authenticateLearningUser } from '@/modules/identity/application/loginUser'
+import { authenticateLearningUser, hasExpiredTemporaryPassword } from '@/modules/identity/application/loginUser'
 
 export const runtime = 'nodejs'
 
@@ -39,7 +39,8 @@ export async function POST(request: Request) {
     password: parsed.data.password,
   })
   if (!session) {
-    return NextResponse.json({ error: 'Sai tên đăng nhập hoặc mật khẩu.' }, { status: 401 })
+    const expired = await hasExpiredTemporaryPassword({ identifier, password: parsed.data.password })
+    return NextResponse.json({ error: expired ? 'Mật khẩu tạm đã hết hạn. Em hãy nhờ giáo viên đặt lại mật khẩu rồi đăng nhập bằng mật khẩu mới.' : 'Sai tên đăng nhập hoặc mật khẩu.' }, { status: 401 })
   }
 
   await setLearningCookie(session)

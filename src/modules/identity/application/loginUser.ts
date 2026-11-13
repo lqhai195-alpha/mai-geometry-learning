@@ -31,3 +31,15 @@ export async function authenticateLearningUser(
 
   return toSession(user)
 }
+
+export async function hasExpiredTemporaryPassword(
+  input: { identifier: string; password: string },
+  dependencies: Pick<LoginDependencies, 'findUser' | 'now'> = {},
+): Promise<boolean> {
+  const user = await (dependencies.findUser ?? findLearningUserByUsername)(input.identifier.trim().toLowerCase())
+  const now = dependencies.now?.() ?? Math.floor(Date.now() / 1000)
+  return Boolean(user && user.status === 'active'
+    && user.temporaryPasswordExpiresAt !== null
+    && user.temporaryPasswordExpiresAt <= now
+    && verifyPassword(input.password, user.passwordHash))
+}

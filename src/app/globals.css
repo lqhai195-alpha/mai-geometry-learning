@@ -7,16 +7,16 @@
   bottom: max(22px, env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
-  height: 48px;
-  padding: 6px 13px 6px 7px;
+  height: 40px;
+  padding: 5px 11px 5px 5px;
   border: 1px solid rgb(var(--theme-accent-rgb) / 0.2);
   border-radius: 999px;
   background: var(--student-cobalt-strong);
   box-shadow: 0 10px 26px rgb(var(--theme-shadow-rgb) / 0.24);
   color: #fff;
-  font: 700 0.8rem var(--font-ui);
+  font: 700 0.74rem var(--font-ui);
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -28,11 +28,11 @@
 .ai-tutor-launcher-icon {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 29px;
+  height: 29px;
   border-radius: 50%;
   background: rgb(255 255 255 / 0.16);
-  font-size: 1.15rem;
+  font-size: 1rem;
 }
 .ai-tutor-dialog {
   position: fixed;
@@ -4957,6 +4957,12 @@ body:has(.management-app-shell) .site-footer { display:none; }
 .real-world-empty { border:1px dashed #bdd1db; border-radius:.65rem; background:#f7fafb; padding:1.2rem; }
 .real-world-empty strong { font-size:.85rem; }.real-world-empty p { margin:.35rem 0 0; color:var(--real-world-muted); font-size:.75rem; }
 .real-world-teacher-form,.real-world-answer-form { display:grid; gap:.75rem; }
+.real-world-classroom-picker { display:flex; flex-wrap:wrap; gap:.5rem; margin:0; border:0; padding:0; }
+.real-world-classroom-picker legend { margin-bottom:.55rem; padding:0; color:var(--real-world-ink); font-size:.72rem; font-weight:800; }
+.real-world-classroom-picker label { display:inline-flex; align-items:center; gap:.45rem; min-height:2rem; border:1px solid #c8d9e1; border-radius:999px; background:#f6fafb; padding:.3rem .75rem; color:#31576a; font-size:.74rem; font-weight:700; cursor:pointer; }
+.real-world-classroom-picker label:has(input:checked) { border-color:#236782; background:#e5f3f8; color:#174c65; }
+.real-world-classroom-picker input { accent-color:#236782; }
+.real-world-classroom-picker p { margin:0; color:var(--real-world-muted); font-size:.74rem; }
 .real-world-teacher-form > label:not(.real-world-file-picker) { font-size:.72rem; font-weight:800; }
 .real-world-teacher-form textarea,.real-world-answer-form textarea { display:block; width:100%; resize:vertical; border:1px solid #c8d9e1; border-radius:.55rem; background:#fff; padding:.9rem 1rem; color:var(--real-world-ink); font:inherit; font-size:.88rem; line-height:1.65; }
 .real-world-teacher-form textarea:focus,.real-world-answer-form textarea:focus { outline:2px solid #72b3cb; outline-offset:1px; }

@@ -1,6 +1,6 @@
 import { and, asc, eq } from 'drizzle-orm'
 import { db } from '@/db/client'
-import { realWorldProblems } from '@/db/schema'
+import { classroomMemberships, classrooms, realWorldProblems } from '@/db/schema'
 import { resolveAssessmentAttribution } from '@/modules/assessment/infrastructure/assessmentAttribution'
 import { studentCanAccessAssignment } from '@/modules/classroom/infrastructure/studentAssignmentAccess'
 
@@ -28,11 +28,13 @@ export async function listTeacherProblems(teacherId: string, lessonKey: string) 
   const existing = await orderedProblems()
   if (lessonKey === 'rectangular_prism') {
     const now = Math.floor(Date.now() / 1000)
+    const activeClassrooms = await teacherClassrooms(teacherId)
     let added = false
     for (const starter of RECTANGULAR_PRISM_STARTERS) {
       if (existing.some((problem) => problem.templateKey === starter.templateKey)) continue
       await db.insert(realWorldProblems).values({
         id: crypto.randomUUID(), teacherId, lessonKey, ...starter,
+        targetClassroomIds: activeClassrooms.length ? JSON.stringify(activeClassrooms.map((classroom) => classroom.id)) : null,
         imageMimeType: 'image/webp', createdAt: now, updatedAt: now,
       }).onConflictDoNothing()
       added = true
@@ -48,4 +50,39 @@ export async function studentProblemTeacher(studentId: string, lessonKey: string
   }
   const attribution = await resolveAssessmentAttribution({ studentId, assignmentId })
   return { forbidden: false as const, teacherId: attribution.teacherId }
+}
+
+export function parseTargetClassroomIds(value: string | null): string[] {
+  if (!value) return []
+  try {
+    const parsed: unknown = JSON.parse(value)
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+export async function listStudentProblems(studentId: string, lessonKey: string, assignmentId: string | null) {
+  const access = await studentProblemTeacher(studentId, lessonKey, assignmentId)
+  if (access.forbidden) return { forbidden: true as const, problems: [] }
+  if (access.teacherId) await listTeacherProblems(access.teacherId, lessonKey)
+  const memberships = await db.select({ classroomId: classroomMemberships.classroomId, teacherId: classrooms.currentTeacherId })
+    .from(classroomMemberships)
+    .innerJoin(classrooms, eq(classroomMemberships.classroomId, classrooms.id))
+    .where(and(eq(classroomMemberships.studentId, studentId), eq(classroomMemberships.status, 'active'), eq(classrooms.status, 'active')))
+  const candidates = await db.select().from(realWorldProblems)
+    .where(eq(realWorldProblems.lessonKey, lessonKey))
+    .orderBy(asc(realWorldProblems.sortOrder), asc(realWorldProblems.createdAt), asc(realWorldProblems.id))
+  const problems = candidates.filter((problem) => {
+    if (problem.targetClassroomIds === null) return problem.teacherId === access.teacherId
+    const targets = parseTargetClassroomIds(problem.targetClassroomIds)
+    return memberships.some((membership) => membership.teacherId === problem.teacherId && targets.includes(membership.classroomId))
+  })
+  return { forbidden: false as const, problems }
+}
+
+export async function teacherClassrooms(teacherId: string) {
+  return db.select({ id: classrooms.id, name: classrooms.name, academicYearId: classrooms.academicYearId })
+    .from(classrooms)
+    .where(and(eq(classrooms.currentTeacherId, teacherId), eq(classrooms.status, 'active')))
 }

@@ -71,8 +71,8 @@ export function LessonShapeGlyph({ lessonKey }: { lessonKey: CoreLessonKey }) {
       {lessonKey === 'cone' && (
         <>
           <path className="shape-fill" d="m80 24 45 91c-6 16-24 24-45 24s-39-8-45-24Z" />
-          <path className="shape-line" d="M80 24 35 115M80 24l45 91M35 115c6 16 24 24 45 24s39-8 45-24M80 24v91" />
-          <path className="shape-dash" d="M35 115c6-13 24-21 45-21s39 8 45 21" />
+          <path className="shape-line" d="M80 24 35 115M80 24l45 91M35 115c6 16 24 24 45 24s39-8 45-24" />
+          <path className="shape-dash" d="M80 24v91M35 115c6-13 24-21 45-21s39 8 45 21" />
           <circle className="shape-node" cx="80" cy="24" r="3.2" />
         </>
       )}

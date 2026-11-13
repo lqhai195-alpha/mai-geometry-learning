@@ -1795,6 +1795,9 @@ export function GeometryMesh({
           )
         })}
 
+        {spec.shape === 'cylinder' && !hideCurvedReferences && (!stepVisibility || stepVisibility.faces.includes('top')) && vertices[spec.vertices[1] ?? 'O1'] && vertices.D && (
+          <Line points={[toV3(vertices[spec.vertices[1] ?? 'O1']!.position), toV3(vertices.D.position)]} color={accentColor ?? '#22d3ee'} lineWidth={edgeWidth} depthTest={false} />
+        )}
         {/* Edges */}
         {!hideCurvedReferences && edges.map((edge) => {
           if (stepVisibility && !stepVisibility.edges.includes(edge.id)) return null
@@ -1821,10 +1824,12 @@ export function GeometryMesh({
           const midPos = new THREE.Vector3().addVectors(fromPos, toPos).multiplyScalar(0.5)
           const dimensionOffsetY = spec.shape === 'sphere' ? 0.34 : 0.1
           const isRadius = edge.type === 'radius'
-          const isCylinderHeight = spec.shape === 'cylinder' && edge.type === 'axis'
+          const isHiddenReference = (spec.shape === 'cylinder' || spec.shape === 'cone') && edge.type === 'axis'
+            || spec.shape === 'sphere' && edge.type === 'special' && edge.from === 'A' && edge.to === 'B'
+          const isCylinderTopRadius = spec.shape === 'cylinder' && isRadius && edge.from === (spec.vertices[1] ?? 'O1')
           return (
             <group key={edge.id} onClick={(event) => { event.stopPropagation(); onObjectSelect(edge.id, 'edge') }} onPointerOver={(event) => { event.stopPropagation(); onObjectHover?.(edge.id) }} onPointerOut={(event) => { event.stopPropagation(); onObjectHover?.(null) }}>
-              {isCylinderHeight ? (
+              {isHiddenReference ? (
                 <Line
                   points={[fromPos, toPos]}
                   color={isSelected ? SELECTED_COLOR : isHovered ? HOVER_COLOR : isEdgeStepHighlight ? '#fb923c' : accentColor ?? '#22d3ee'}
@@ -1836,11 +1841,11 @@ export function GeometryMesh({
                 />
               ) : isRadius ? (
                 // Radius reference line: subtle dashed — hidden in 2D (replaced by explicit top-circle radius line)
-                !is2D && <Line
+                (!is2D || isCylinderTopRadius) && <Line
                   points={[fromPos, toPos]}
-                  color={isSelected ? SELECTED_COLOR : isHovered ? HOVER_COLOR : '#fbbf24'}
-                  lineWidth={isSelected ? 3 : isHovered ? 2 : 1}
-                  dashed
+                  color={isSelected ? SELECTED_COLOR : isHovered ? HOVER_COLOR : isCylinderTopRadius ? accentColor ?? '#22d3ee' : '#fbbf24'}
+                  lineWidth={isSelected ? 3 : isHovered ? 2 : isCylinderTopRadius ? edgeWidth : 1}
+                  dashed={!isCylinderTopRadius}
                   dashSize={0.12}
                   gapSize={0.08}
                 />

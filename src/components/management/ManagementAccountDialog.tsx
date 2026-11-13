@@ -55,7 +55,7 @@ export function ManagementAccountDialog({
       ? 'Hệ thống tạo mật khẩu tạm 6 số và mã giáo viên 4 số cố định.'
       : 'Tài khoản và mã giáo viên 4 số được giữ nguyên.'
     : dialog.mode === 'create'
-      ? 'Hệ thống tạo mật khẩu tạm 6 số. Có thể xếp lớp ngay hoặc để sau.'
+      ? 'Mật khẩu tạm 6 số có hiệu lực 30 ngày; học sinh đổi mật khẩu khi đăng nhập. Có thể xếp lớp ngay hoặc để sau.'
       : 'Thay đổi họ tên hoặc tên đăng nhập. Chuyển giáo viên dùng thao tác riêng để bảo toàn phân quyền.'
 
   return <ModalOverlay isOpen isDismissable className="learning-admin-modal-overlay" onOpenChange={(open) => { if (!open && !busy) onClose() }}>
