@@ -101,6 +101,17 @@ export const securityRateLimits = sqliteTable('security_rate_limits', {
   updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
 }, (table) => [index('security_rate_limits_reset_idx').on(table.resetAt)])
 
+export const aiTutorConversations = sqliteTable('ai_tutor_conversations', {
+  id: text('id').primaryKey(),
+  ownerId: text('owner_id').notNull().references(() => learningUsers.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  lessonKey: text('lesson_key').notNull(),
+  sectionId: text('section_id').notNull(),
+  messagesJson: text('messages_json').notNull().default('[]'),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+}, (table) => [index('ai_tutor_conversations_owner_updated_idx').on(table.ownerId, table.updatedAt)])
+
 export const exerciseBank = sqliteTable('exercise_bank', {
   id: text('id').primaryKey(),
   shapeKey: text('shape_key').notNull(), // 'cube', 'rectangular_prism', etc.
