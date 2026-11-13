@@ -324,8 +324,8 @@ export function AiTutorChat({ lessonKey, lessonTitle, sectionId, sectionTitle }:
 }
 
 function clampPosition(position: Position): Position {
-  const width = 190
-  const height = 56
+  const width = 180
+  const height = 48
   return {
     x: Math.min(Math.max(8, position.x), Math.max(8, window.innerWidth - width - 8)),
     y: Math.min(Math.max(8, position.y), Math.max(8, window.innerHeight - height - 8)),

@@ -7,16 +7,16 @@
   bottom: max(22px, env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-width: 150px;
-  height: 56px;
-  padding: 7px 16px 7px 8px;
+  gap: 8px;
+  min-width: 0;
+  height: 48px;
+  padding: 6px 13px 6px 7px;
   border: 1px solid rgb(var(--theme-accent-rgb) / 0.2);
   border-radius: 999px;
   background: var(--student-cobalt-strong);
-  box-shadow: 0 14px 35px rgb(var(--theme-shadow-rgb) / 0.28);
+  box-shadow: 0 10px 26px rgb(var(--theme-shadow-rgb) / 0.24);
   color: #fff;
-  font: 700 0.86rem var(--font-ui);
+  font: 700 0.8rem var(--font-ui);
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -28,11 +28,11 @@
 .ai-tutor-launcher-icon {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   background: rgb(255 255 255 / 0.16);
-  font-size: 1.35rem;
+  font-size: 1.15rem;
 }
 .ai-tutor-dialog {
   position: fixed;
