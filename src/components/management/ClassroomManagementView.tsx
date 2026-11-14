@@ -346,7 +346,7 @@ export function ClassroomManagementView({ role, teachers, onViewStudent, onDataC
 
       {createOpen && <form className="management-create-strip" onSubmit={(event) => void createClassroom(event)}>
         <header><strong>Tạo lớp mới</strong></header>
-        <label><span>Tên lớp</span><input value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder="Ví dụ: 8A" required minLength={2} maxLength={80} /></label>
+        <label><span>Tên lớp</span><input value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder="Ví dụ: 8A" required minLength={2} maxLength={80} /><small>Tên lớp cần khác các lớp đã có trong cùng năm học, kể cả lớp đã kết thúc.</small></label>
         <label><span>Năm học</span><select value={form.academicYearId} onChange={(event) => setForm((current) => ({ ...current, academicYearId: event.target.value }))} required>{availableYears.map((year) => <option key={year.id} value={year.id}>{year.label}</option>)}</select></label>
         <label><span>Khối</span><select value={form.gradeLevel} onChange={(event) => setForm((current) => ({ ...current, gradeLevel: event.target.value }))}><option value="7">Khối 7</option><option value="8">Khối 8</option><option value="9">Khối 9</option></select></label>
         {role === 'admin' && <label><span>Giáo viên phụ trách</span><select value={form.teacherId} onChange={(event) => setForm((current) => ({ ...current, teacherId: event.target.value }))} required>{activeTeachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}</select></label>}

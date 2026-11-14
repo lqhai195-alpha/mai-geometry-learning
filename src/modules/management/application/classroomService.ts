@@ -5,7 +5,16 @@ import { generateClassJoinCode } from '@/lib/studentAccount'
 import { formatTeacherName, isTeacherTitle } from '@/lib/teacherIdentity'
 import type { LearningSession } from '@/modules/identity/domain/session'
 import { ManagementApplicationError } from './errors'
-import { createClassroomV2 } from '../infrastructure/managementV2Repository'
+import { createClassroomV2, normalizeClassroomName } from '../infrastructure/managementV2Repository'
+
+function isClassroomNameConflict(error: unknown): boolean {
+  let current = error
+  while (current instanceof Error) {
+    if (/classrooms_teacher_year_name_unique|UNIQUE constraint failed: classrooms\.current_teacher_id, classrooms\.academic_year_id, classrooms\.normalized_name/.test(current.message)) return true
+    current = current.cause
+  }
+  return false
+}
 
 export async function listClassroomsForActor(actor: LearningSession, academicYearId: string | null) {
   const conditions = [actor.role === 'teacher' ? eq(classrooms.currentTeacherId, actor.id) : undefined]
@@ -64,6 +73,20 @@ export async function createClassroomForActor(actor: LearningSession, data: Crea
     )).limit(1)
   if (!teacher) throw new ManagementApplicationError('CLASSROOM_OWNER_INVALID', 409, 'Giáo viên sở hữu không hợp lệ.')
 
+  const [sameName] = await db.select({ status: classrooms.status }).from(classrooms)
+    .where(and(
+      eq(classrooms.currentTeacherId, ownerTeacherId),
+      eq(classrooms.academicYearId, data.academicYearId),
+      eq(classrooms.normalizedName, normalizeClassroomName(data.name)),
+      ne(classrooms.status, 'archived'),
+    )).limit(1)
+  if (sameName) {
+    throw new ManagementApplicationError('CLASSROOM_NAME_EXISTS', 409,
+      sameName.status === 'closed'
+        ? 'Lớp cùng tên đã kết thúc trong năm học này. Hãy dùng tên khác hoặc nhờ quản trị viên kiểm tra lớp cũ.'
+        : 'Tên lớp đã tồn tại trong năm học này.')
+  }
+
   let legacyJoinCode = ''
   for (let attempt = 0; attempt < 8; attempt += 1) {
     const candidate = generateClassJoinCode()
@@ -100,7 +123,7 @@ export async function createClassroomForActor(actor: LearningSession, data: Crea
     })
   } catch (error) {
     if (error instanceof ManagementApplicationError) throw error
-    if (error instanceof Error && /classrooms_teacher_year_name_unique|classrooms\.current_teacher_id, classrooms\.academic_year_id, classrooms\.normalized_name/.test(error.message)) {
+    if (isClassroomNameConflict(error)) {
       throw new ManagementApplicationError('CLASSROOM_NAME_EXISTS', 409, 'Tên lớp đã tồn tại trong năm học này.')
     }
     throw error

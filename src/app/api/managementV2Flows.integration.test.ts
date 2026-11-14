@@ -541,6 +541,22 @@ describe('Management V2 dual-write flows', () => {
       jsonRequest('http://test/api/management/students/student-id', { confirmation: 'student.created.unassigned' }, 'DELETE'),
       { params: Promise.resolve({ studentId: createdUnassigned.student.id }) },
     )).status).toBe(403)
+    const newClassPayload = {
+      name: '9B', academicYearId: year.academicYear.id, gradeLevel: 9,
+      status: 'active', enrollmentOpen: true,
+    }
+    const newClassResponse = await classroomRoute.POST(jsonRequest('http://test/api/management/classrooms', newClassPayload))
+    expect(newClassResponse.status).toBe(201)
+    const newClass = await newClassResponse.json() as { classroom: { id: string } }
+    const duplicateClassResponse = await classroomRoute.POST(jsonRequest('http://test/api/management/classrooms', newClassPayload))
+    expect(duplicateClassResponse.status).toBe(409)
+    await expect(duplicateClassResponse.json()).resolves.toMatchObject({ error: 'Tên lớp đã tồn tại trong năm học này.' })
+    await database.update(schema.classrooms).set({ status: 'closed' }).where(eq(schema.classrooms.id, newClass.classroom.id))
+    const closedClassResponse = await classroomRoute.POST(jsonRequest('http://test/api/management/classrooms', newClassPayload))
+    expect(closedClassResponse.status).toBe(409)
+    const closedClassError = await closedClassResponse.json() as { error: string }
+    expect(closedClassError.error).toContain('đã kết thúc')
+    expect(closedClassError.error).not.toContain('Failed query')
     state.sessionCookie = undefined
     expect((await loginRoute.POST(jsonRequest('http://test/api/auth/login', {
       identifier: 'admin.v2', password: 'admin-v2-safe-password',
