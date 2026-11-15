@@ -37,6 +37,7 @@ import type { CubeNetId } from '@/modules/learning/presentation/cubeNetTemplate'
 import type { LearningUser } from '@/components/geo-ai/auth/AuthRolePanel'
 import { useStaticNarration } from '@/components/student/audio/useStaticNarration'
 import { getCubeFormulaNarration } from '@/modules/learning/presentation/cubeFormulaNarration'
+import { FORMULA_UNIT_NOTE } from '@/modules/learning/presentation/formulaUnitNote'
 import { LessonExploreOverview } from './LessonExploreOverview'
 import { LessonExamplesPracticeTabs, LessonPracticePanel } from './LessonExamplesPracticeTabs'
 import { LessonExampleReader } from './LessonExampleReader'
@@ -778,10 +779,7 @@ function CubeFormulaMemory({ lesson }: { lesson: CoreLesson }) {
         ))}
       </div>
       <div className="cube-unit-note">
-        <p><b>a</b> là độ dài một cạnh của hình lập phương.</p>
-        <p><b>Diện tích</b> dùng đơn vị vuông: cm², dm², m².</p>
-        <p><b>Thể tích</b> dùng đơn vị khối: cm³, dm³, m³.</p>
-        <p>Trước khi tính, mọi kích thước phải đổi về <b>cùng một đơn vị dài</b>.</p>
+        <p>{FORMULA_UNIT_NOTE}</p>
       </div>
     </div>
   )

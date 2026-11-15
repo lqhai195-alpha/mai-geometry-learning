@@ -1,4 +1,5 @@
 import type { CoreLessonKey } from '@/modules/curriculum/domain/lesson'
+import { FORMULA_UNIT_NOTE } from './formulaUnitNote'
 
 export const PRISM_LESSON_KEYS = ['rectangular_prism', 'triangular_prism', 'quadrilateral_prism'] as const
 export type PrismLessonKey = (typeof PRISM_LESSON_KEYS)[number]
@@ -39,7 +40,7 @@ const profiles: Record<PrismLessonKey, PrismLessonProfile> = {
     volumeDescription: 'Người ta xếp các hộp đồ chơi dạng hình hộp chữ nhật nhỏ, có cạnh 1 dm vào một chiếc hộp carton có dạng hình hộp chữ nhật. Ta thấy có 4 lớp hình lập phương, mỗi lớp có 2 × 5 hình lập phương. Mỗi hình lập phương nhỏ cạnh 1 dm có thể tích là 1 dm³ (đề-xi-mét khối), nên thể tích hình hộp chữ nhật là 2 × 5 × 4 = 40 dm³.',
     volumeReasoning: ['Mỗi lớp: a × b = ab', 'Số lớp: c'],
     volumeFormula: 'V = abc',
-    memoryNotes: ['Chú ý: a là chiều dài, b là chiều rộng, c là chiều cao.', 'Khi tính thể tích, diện tích của một hình, các kích thước của nó phải cùng đơn vị độ dài'],
+    memoryNotes: [FORMULA_UNIT_NOTE],
     workshopText: 'Dùng thước và bìa để dựng một chiếc hộp có ba kích thước khác nhau. Đo lại chiều dài, chiều rộng, chiều cao rồi tính thể tích của hộp.',
     supportsAreaUnfolding: true,
     areaStageLabels: ['Bước 1: Hình hộp 3D', 'Bước 2: Trải sáu mặt', 'Bước 3: Tách hai đáy'],
@@ -60,7 +61,7 @@ const profiles: Record<PrismLessonKey, PrismLessonProfile> = {
     volumeDescription: 'Mỗi lớp có diện tích Sđáy. Xếp các lớp theo chiều cao h thì được thể tích lăng trụ.',
     volumeReasoning: ['Mỗi lớp: Sđáy', 'Chiều cao xếp lớp: h'],
     volumeFormula: 'V = Sđáy × h',
-    memoryNotes: ['Sđáy là diện tích một tam giác đáy; Cđáy là chu vi tam giác đáy.', 'h là chiều cao lăng trụ, tức độ dài cạnh bên.', 'Diện tích dùng đơn vị vuông; thể tích dùng đơn vị khối.'],
+    memoryNotes: [FORMULA_UNIT_NOTE],
     workshopText: 'Dùng bìa để dựng một lăng trụ tam giác. Đo hai mặt đáy, cạnh bên và kiểm tra các mặt bên có vuông góc với đáy hay không.',
     supportsAreaUnfolding: true,
     areaStageLabels: ['1. Lăng trụ 3D', '2. Trải 5 mặt', '3. Ghép 3 mặt bên'],
@@ -81,7 +82,7 @@ const profiles: Record<PrismLessonKey, PrismLessonProfile> = {
     volumeDescription: 'Mỗi lớp cắt song song với đáy có diện tích Sđáy. Xếp các lớp theo chiều cao h thì được thể tích lăng trụ.',
     volumeReasoning: ['Mỗi lớp: Sđáy', 'Chiều cao xếp lớp: h'],
     volumeFormula: 'V = Sđáy × h',
-    memoryNotes: ['Sđáy là diện tích một tứ giác đáy; Cđáy là chu vi tứ giác đáy.', 'h là chiều cao lăng trụ, bằng độ dài mỗi cạnh bên.', 'Hình hộp chữ nhật là trường hợp riêng khi đáy là hình chữ nhật.'],
+    memoryNotes: [FORMULA_UNIT_NOTE],
     workshopText: 'Dùng bìa dựng một lăng trụ đứng có đáy là hình thang. Đo bốn cạnh đáy, tính chu vi rồi kiểm tra diện tích bốn mặt bên có bằng Cđáy × h hay không.',
     supportsAreaUnfolding: true,
     areaStageLabels: ['1. Lăng trụ 3D', '2. Trải 6 mặt', '3. Ghép 4 mặt bên'],

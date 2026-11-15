@@ -1,4 +1,5 @@
 import type { CoreLessonKey } from '@/modules/curriculum/domain/lesson'
+import { FORMULA_UNIT_NOTE } from './formulaUnitNote'
 import {
   POLYHEDRON_LESSON_KEYS,
   getPolyhedronLessonProfile,
@@ -46,11 +47,7 @@ const cylinderProfile: InteractiveLessonProfile = {
   volumeDescription: 'Mỗi lớp cắt song song với đáy là một hình tròn có diện tích πR². Khi nước dâng đến chiều cao h, thể tích bằng diện tích đáy nhân chiều cao.',
   volumeReasoning: ['Sđáy = πR²', 'V = Sđáy × h'],
   volumeFormula: 'V = πR²h',
-  memoryNotes: [
-    'R là bán kính đáy; nếu đề bài cho đường kính d thì R = d/2.',
-    'h = OO′ cũng bằng độ dài một đường sinh như AB hoặc CD.',
-    'Diện tích dùng đơn vị vuông, thể tích dùng đơn vị khối; mọi kích thước phải cùng đơn vị độ dài.',
-  ],
+  memoryNotes: [FORMULA_UNIT_NOTE],
   workshopText: 'Dùng một hình chữ nhật và hai hình tròn bằng nhau để tạo mô hình lon hình trụ. Đo R, h rồi so sánh diện tích hình chữ nhật với 2πRh.',
   supportsAreaUnfolding: true,
   topologyStats: [
@@ -85,11 +82,7 @@ const coneProfile: InteractiveLessonProfile = {
   volumeDescription: 'So sánh với một hình trụ có cùng bán kính đáy R và chiều cao h: đổ đầy hình nón ba lần thì vừa đầy hình trụ.',
   volumeReasoning: ['Vnón = 1/3 Vtrụ', 'Vtrụ = πR²h'],
   volumeFormula: 'V = (1/3)πR²h',
-  memoryNotes: [
-    'R = OA là bán kính đáy; h = SO là chiều cao; l = SA = SB là đường sinh.',
-    'Diện tích xung quanh dùng đường sinh l, còn thể tích dùng chiều cao h.',
-    'Trong tam giác vuông SOA: l² = R² + h²; mọi kích thước phải cùng đơn vị độ dài.',
-  ],
+  memoryNotes: [FORMULA_UNIT_NOTE],
   workshopText: 'Dùng một hình quạt và một hình tròn để tạo mô hình nón bằng bìa. Đánh dấu S, O, A; đo R, h, l rồi kiểm tra l² = R² + h².',
   supportsAreaUnfolding: true,
   topologyStats: [
@@ -124,12 +117,7 @@ const sphereProfile: InteractiveLessonProfile = {
   volumeDescription: 'Đặt hình cầu bán kính R khít trong cốc hình trụ bán kính R, cao 2R và đổ đầy nước. Khi nhấc hình cầu ra, cột nước còn lại cao bằng 1/3 chiều cao cốc, nên hình cầu chiếm 2/3 thể tích hình trụ.',
   volumeReasoning: ['Vcầu = (2/3)Vtrụ', 'Vtrụ = πR² × 2R'],
   volumeFormula: 'V = (4/3)πR³',
-  memoryNotes: [
-    'Mặt cầu chỉ là bề mặt; hình cầu gồm cả bề mặt và phần không gian bên trong.',
-    'Không trải phẳng mặt cầu; công thức diện tích được rút ra từ thí nghiệm so sánh.',
-    'OA = OB = OM = R là các bán kính; AB = 2R là đường kính đi qua tâm O.',
-    'Diện tích dùng đơn vị vuông, thể tích dùng đơn vị khối; mọi kích thước phải cùng đơn vị độ dài.',
-  ],
+  memoryNotes: [FORMULA_UNIT_NOTE],
   workshopText: 'Dùng một quả bóng và cốc hình trụ vừa khít để mô phỏng thí nghiệm. Đo bán kính R, chiều cao cốc 2R rồi quan sát phần nước còn lại sau khi nhấc quả bóng ra.',
   supportsAreaUnfolding: false,
   topologyStats: [

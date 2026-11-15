@@ -1,4 +1,5 @@
 import type { CoreLessonKey } from '@/modules/curriculum/domain/lesson'
+import { FORMULA_UNIT_NOTE } from './formulaUnitNote'
 import {
   getPrismLessonProfile,
   isPrismLessonKey,
@@ -44,11 +45,7 @@ const triangularPyramidProfile: PolyhedronLessonProfile = {
   volumeDescription: 'So sánh với một lăng trụ đứng có cùng đáy và cùng chiều cao: ba lần đổ đầy hình chóp mới làm đầy lăng trụ.',
   volumeReasoning: ['Vchóp = 1/3 Vlăng trụ', 'Vlăng trụ = Sđáy × h'],
   volumeFormula: 'V = (1/3)Sđáy.h',
-  memoryNotes: [
-    'p là nửa chu vi tam giác đáy; d = SH là trung đoạn của mặt bên.',
-    'h = SO là chiều cao vuông góc từ đỉnh S xuống mặt đáy, không phải cạnh bên hay trung đoạn.',
-    'Khi tính diện tích và thể tích, mọi kích thước phải được đổi về cùng một đơn vị độ dài.',
-  ],
+  memoryNotes: [FORMULA_UNIT_NOTE],
   workshopText: 'Dựng một hình chóp tam giác đều bằng bìa. Đánh dấu đỉnh S, đáy ABC, chân đường cao O và trung điểm H của AB; sau đó kiểm tra sự khác nhau giữa SO và SH.',
   supportsAreaUnfolding: false,
 }
@@ -76,11 +73,7 @@ const squarePyramidProfile: PolyhedronLessonProfile = {
   volumeDescription: 'So sánh với một lăng trụ đứng có cùng đáy vuông và cùng chiều cao: ba lần đổ đầy hình chóp mới làm đầy lăng trụ.',
   volumeReasoning: ['Vchóp = 1/3 Vlăng trụ', 'Vlăng trụ = Sđáy × h'],
   volumeFormula: 'V = (1/3)Sđáy.h',
-  memoryNotes: [
-    'p là nửa chu vi hình vuông đáy; d = SH là trung đoạn của mặt bên.',
-    'h = SO là chiều cao vuông góc từ đỉnh S xuống giao điểm O của hai đường chéo đáy.',
-    'Khi tính diện tích và thể tích, mọi kích thước phải được đổi về cùng một đơn vị độ dài.',
-  ],
+  memoryNotes: [FORMULA_UNIT_NOTE],
   workshopText: 'Dựng một hình chóp tứ giác đều bằng bìa. Đánh dấu đỉnh S, đáy vuông ABCD, giao điểm O của hai đường chéo và trung điểm H của CD; sau đó kiểm tra sự khác nhau giữa SO và SH.',
   supportsAreaUnfolding: false,
 }
