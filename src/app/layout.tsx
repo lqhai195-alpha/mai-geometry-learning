@@ -7,6 +7,7 @@ import '@fontsource/be-vietnam-pro/800.css';
 import './globals.css';
 import 'katex/dist/katex.min.css';
 import './mobile-app.css';
+import { ProfileIdentityModalHost } from '@/components/account/ProfileIdentityModalHost';
 
 export const metadata: Metadata = {
   title: 'Hình khối trong thực tiễn',
@@ -39,6 +40,7 @@ export default function RootLayout({
       <body>
         <a href="#main-content" className="skip-link">Bỏ qua đến nội dung chính</a>
         {children}
+        <ProfileIdentityModalHost />
         <footer className="site-footer">
           <p>© 2026 Phan Thị Mai · Hình học tương tác dành cho Khối 7–9.</p>
           <nav aria-label="Thông tin pháp lý">

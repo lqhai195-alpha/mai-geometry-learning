@@ -149,7 +149,12 @@ export function LearningDashboard() {
     }
   }
 
-  useEffect(() => { void load() }, [])
+  useEffect(() => {
+    void load()
+    const refresh = () => { void load() }
+    window.addEventListener('learning-auth-change', refresh)
+    return () => window.removeEventListener('learning-auth-change', refresh)
+  }, [])
 
   if (loading) {
     return (

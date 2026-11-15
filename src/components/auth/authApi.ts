@@ -3,6 +3,7 @@ export type LearningUser = {
   name: string
   username: string
   role: 'admin' | 'teacher' | 'student'
+  teacherTitle?: 'thay' | 'co' | null
   mustChangePassword: boolean
 }
 

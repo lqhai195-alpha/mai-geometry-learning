@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { AccountContactPanel } from '@/components/account/AccountContactPanel'
+import { ProfileIdentityEditor } from '@/components/account/ProfileIdentityEditor'
 import { StudentLearningRecordTrigger } from '@/components/learning/StudentLearningRecordTrigger'
 import { ColorThemeSelector } from '@/components/theme/ColorThemeSelector'
 import { safeNextPath } from '@/lib/safeNextPath'
@@ -177,7 +178,7 @@ export function AuthRolePanel({
         <div className="account-card-heading">
           <div className="account-card-avatar" aria-hidden="true">{user.name.trim().slice(0, 1).toUpperCase()}</div>
           <div className="account-card-identity">
-            <p>{user.name}</p>
+            <div className="account-card-name-row"><p>{user.name}</p><ProfileIdentityEditor user={user} /></div>
             <small><span>{roleName}</span><i aria-hidden="true" />@{user.username}</small>
           </div>
         </div>
