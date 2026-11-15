@@ -11,8 +11,8 @@ export async function GET() {
   if (runtimeEnvValue('AI_TUTOR_ENABLED') !== 'true' || !isDbConfigured()) {
     return NextResponse.json({ error: 'Gia sư AI chưa sẵn sàng.' }, { status: 503 })
   }
-  const auth = await requireLearningRole('admin')
-  if (!auth.ok) return NextResponse.json({ error: 'Bạn cần tài khoản quản trị viên.' }, { status: auth.status })
+  const auth = await requireLearningRole()
+  if (!auth.ok) return NextResponse.json({ error: 'Bạn cần đăng nhập để xem lịch sử chat.' }, { status: auth.status })
 
   try {
     const conversations = await db.select({

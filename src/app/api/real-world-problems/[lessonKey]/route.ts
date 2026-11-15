@@ -193,18 +193,6 @@ export async function PUT(request: Request, context: RouteContext) {
   if (auth.session.role === 'teacher') {
     const prompt = String(form.get('prompt') ?? '').trim()
     const image = uploadedFile(form.get('questionImage'))
-    let targetClassroomIds: string[]
-    try {
-      const parsed: unknown = JSON.parse(String(form.get('targetClassroomIds') ?? '[]'))
-      if (!Array.isArray(parsed) || !parsed.every((id) => typeof id === 'string')) throw new Error()
-      targetClassroomIds = [...new Set(parsed)]
-    } catch {
-      return error('Danh sách lớp chưa hợp lệ.', 400)
-    }
-    const availableClassrooms = await teacherClassrooms(auth.session.id)
-    if (!targetClassroomIds.length || targetClassroomIds.some((id) => !availableClassrooms.some((classroom) => classroom.id === id))) {
-      return error('Hãy chọn ít nhất một lớp đang hoạt động của cô.', 400)
-    }
     if (prompt.length < 10 || prompt.length > 4000) return error('Đề bài cần từ 10 đến 4.000 ký tự.', 400)
     const problems = await listTeacherProblems(auth.session.id, lessonKey)
     const requestedId = String(form.get('problemId') ?? '')
@@ -230,7 +218,7 @@ export async function PUT(request: Request, context: RouteContext) {
       if (existing) {
         await db.update(realWorldProblems).set({
           prompt,
-          targetClassroomIds: JSON.stringify(targetClassroomIds),
+          targetClassroomIds: null,
           imageObjectKey: newKey ?? existing.imageObjectKey,
           imageMimeType: image?.type ?? existing.imageMimeType,
           imageFileName: image?.name ?? existing.imageFileName,
@@ -239,7 +227,7 @@ export async function PUT(request: Request, context: RouteContext) {
       } else {
         await db.insert(realWorldProblems).values({
           id: savedProblemId, teacherId: auth.session.id, lessonKey, prompt,
-          targetClassroomIds: JSON.stringify(targetClassroomIds),
+          targetClassroomIds: null,
           imageObjectKey: newKey!, imageMimeType: image!.type, imageFileName: image!.name,
           sortOrder: Math.max(0, ...problems.map((item) => item.sortOrder)) + 1,
           createdAt: now, updatedAt: now,

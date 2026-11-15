@@ -27,8 +27,8 @@ async function authorize(context: Context) {
   if (runtimeEnvValue('AI_TUTOR_ENABLED') !== 'true' || !isDbConfigured()) {
     return { error: NextResponse.json({ error: 'Gia sư AI chưa sẵn sàng.' }, { status: 503 }) }
   }
-  const auth = await requireLearningRole('admin')
-  if (!auth.ok) return { error: NextResponse.json({ error: 'Bạn cần tài khoản quản trị viên.' }, { status: auth.status }) }
+  const auth = await requireLearningRole()
+  if (!auth.ok) return { error: NextResponse.json({ error: 'Bạn cần đăng nhập để xem lịch sử chat.' }, { status: auth.status }) }
   return { id, ownerId: auth.session.id }
 }
 

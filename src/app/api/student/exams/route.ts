@@ -1,13 +1,11 @@
 import { NextResponse } from 'next/server'
-import { and, desc, eq, inArray, or } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 import { db, isDbConfigured } from '@/db/client'
 import {
   assessmentDefinitions,
   assessmentDefinitionVersions,
   assessmentSessions,
-  classroomExamParticipants,
   classroomExams,
-  classroomMemberships,
   classrooms,
   studentSubmissions,
 } from '@/db/schema'
@@ -22,23 +20,6 @@ export async function GET() {
   if (!isDbConfigured()) return NextResponse.json({ error: 'Database chưa cấu hình.' }, { status: 503 })
   const auth = await requireLearningRole('student')
   if (!auth.ok) return NextResponse.json({ error: 'Chỉ học sinh mới mở trang Vào thi.' }, { status: auth.status })
-  const [memberships, participantRows] = await Promise.all([
-    db.select({ classroomId: classroomMemberships.classroomId }).from(classroomMemberships).where(and(
-      eq(classroomMemberships.studentId, auth.session.id),
-      eq(classroomMemberships.status, 'active'),
-      eq(classroomMemberships.isPrimary, 1),
-    )),
-    db.select({ examId: classroomExamParticipants.classroomExamId }).from(classroomExamParticipants).where(and(
-      eq(classroomExamParticipants.studentId, auth.session.id),
-      eq(classroomExamParticipants.status, 'eligible'),
-    )),
-  ])
-  const classroomIds = memberships.map((membership) => membership.classroomId)
-  const participantExamIds = participantRows.map((participant) => participant.examId)
-  if (classroomIds.length === 0 && participantExamIds.length === 0) return NextResponse.json({ exams: [], serverNow: Math.floor(Date.now() / 1000) })
-  const conditions = []
-  if (classroomIds.length > 0) conditions.push(inArray(classroomExams.classroomId, classroomIds))
-  if (participantExamIds.length > 0) conditions.push(inArray(classroomExams.id, participantExamIds))
   const rows = await db.select({
     id: classroomExams.id,
     classroomId: classroomExams.classroomId,
@@ -69,7 +50,6 @@ export async function GET() {
     .innerJoin(classrooms, eq(classrooms.id, classroomExams.classroomId))
     .innerJoin(assessmentDefinitionVersions, eq(assessmentDefinitionVersions.id, classroomExams.definitionVersionId))
     .innerJoin(assessmentDefinitions, eq(assessmentDefinitions.id, assessmentDefinitionVersions.definitionId))
-    .where(or(...conditions))
     .orderBy(desc(classroomExams.openAt))
   const now = Math.floor(Date.now() / 1000)
   await finalizeExpiredExamSessions({ now, studentId: auth.session.id })

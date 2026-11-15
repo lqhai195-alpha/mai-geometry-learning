@@ -104,7 +104,7 @@ describe('real-world problem step', () => {
     expect((await route.PUT(new Request(url, { method: 'PUT', body: question }), context)).status).toBe(200)
 
     signIn(classmateId, 'classmate.realworld', 'student')
-    expect((await (await route.GET(new Request(url), context)).json()).problem).toBeNull()
+    expect((await (await route.GET(new Request(url), context)).json()).problem).not.toBeNull()
 
     signIn(teacherId, 'teacher.realworld', 'teacher')
     const includeSecondClass = new FormData()
@@ -204,7 +204,7 @@ describe('real-world problem step', () => {
     expect(new Uint8Array(await servedGif.arrayBuffer())).toEqual(gif)
 
     signIn(otherStudentId, 'other.student.realworld', 'student')
-    expect((await (await route.GET(new Request(url), context)).json()).problem).toBeNull()
+    expect((await (await route.GET(new Request(url), context)).json()).problem).not.toBeNull()
   })
 
   it('keeps rectangular-prism answers and comments under their own problem tab', async () => {
@@ -304,8 +304,8 @@ describe('real-world problem step', () => {
     expect((await route.DELETE(new Request(url, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: deleteBody }), context)).status).toBe(403)
 
     signIn(otherStudentId, 'other.student.realworld', 'student')
-    expect((await (await route.GET(new Request(`${url}?problemId=${gift.id}`), context)).json()).responses).toHaveLength(0)
-    expect((await commentsRoute.POST(new Request(commentUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }), context)).status).toBe(404)
+    expect((await (await route.GET(new Request(`${url}?problemId=${gift.id}`), context)).json()).responses).toHaveLength(2)
+    expect((await commentsRoute.POST(new Request(commentUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }), context)).status).toBe(201)
     expect((await route.DELETE(new Request(url, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: deleteBody }), context)).status).toBe(404)
 
     signIn(studentId, 'student.realworld', 'student')

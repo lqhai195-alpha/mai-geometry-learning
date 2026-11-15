@@ -401,7 +401,7 @@ export function PolyhedronLessonPlayer({
           )}
         </motion.article>
       </div>
-      {aiTutorEnabled && user?.role === 'admin' && <AiTutorChat lessonKey={lesson.key} lessonTitle={lesson.shortTitle} sectionId={activeSection.id} sectionTitle={activeSection.title} />}
+      {aiTutorEnabled && user && <AiTutorChat lessonKey={lesson.key} lessonTitle={lesson.shortTitle} sectionId={activeSection.id} sectionTitle={activeSection.title} />}
     </main>
   )
 }

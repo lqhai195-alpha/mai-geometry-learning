@@ -298,7 +298,7 @@ export function AiTutorChat({ lessonKey, lessonTitle, sectionId, sectionTitle }:
               <button type="button" className="ai-tutor-history-delete" disabled={busy || historyLoading} aria-label={`Xóa đoạn chat: ${conversation.title}`} title="Xóa đoạn chat" onClick={() => void deleteConversation(conversation)}>×</button>
             </div>)}
           </div>
-          <p className="ai-tutor-sidebar-note">Hội thoại được lưu theo tài khoản admin.</p>
+          <p className="ai-tutor-sidebar-note">Hội thoại được lưu riêng theo tài khoản của bạn.</p>
         </aside>
         <div className="ai-tutor-main">
           <header className="ai-tutor-header">

@@ -44,6 +44,8 @@ function jsonRequest(url: string, body?: unknown, method = 'POST') {
 describe('self-practice and classroom exam flows', () => {
   const teacherId = crypto.randomUUID()
   const studentId = crypto.randomUUID()
+  const otherTeacherId = crypto.randomUUID()
+  const otherStudentId = crypto.randomUUID()
   const yearId = crypto.randomUUID()
   const classroomId = crypto.randomUUID()
 
@@ -60,9 +62,11 @@ describe('self-practice and classroom exam flows', () => {
     await database.insert(schema.learningUsers).values([
       { id: teacherId, name: 'Cô Mai kiểm thử', username: 'teacher.exam', email: 'teacher.exam@example.invalid', passwordHash: hashPassword('teacher-exam-password'), role: 'teacher' },
       { id: studentId, name: 'Học sinh kiểm thử', username: 'student.exam', email: 'student.exam@example.invalid', passwordHash: hashPassword('student-exam-password'), role: 'student' },
+      { id: otherTeacherId, name: 'Giáo viên khác', username: 'other.teacher.exam', email: 'other.teacher.exam@example.invalid', passwordHash: hashPassword('teacher-exam-password'), role: 'teacher' },
+      { id: otherStudentId, name: 'Học sinh ngoài lớp', username: 'other.student.exam', email: 'other.student.exam@example.invalid', passwordHash: hashPassword('student-exam-password'), role: 'student' },
     ])
     await database.insert(schema.teacherProfiles).values({ userId: teacherId, teacherCode: '3272', teacherTitle: 'co' })
-    await database.insert(schema.studentProfiles).values({ userId: studentId, teacherId })
+    await database.insert(schema.studentProfiles).values([{ userId: studentId, teacherId }, { userId: otherStudentId, teacherId: otherTeacherId }])
     await database.insert(schema.academicYears).values({ id: yearId, label: '2026-2027 exam test', startAt: now - 86_400, endAt: now + 31_536_000, status: 'active', registrationOpen: 1, createdBy: teacherId })
     await database.insert(schema.classrooms).values({ id: classroomId, teacherId, currentTeacherId: teacherId, name: '7A exam test', normalizedName: '7a exam test', joinCode: 'EXAM01', academicYearId: yearId, gradeLevel: 7, status: 'active', enrollmentOpen: 1, createdBy: teacherId })
     await database.insert(schema.classroomMemberships).values({ id: crypto.randomUUID(), classroomId, studentId, academicYearId: yearId, isPrimary: 1, status: 'active', joinedAt: now, membershipSource: 'admin_assignment', addedBy: teacherId })
@@ -151,6 +155,13 @@ describe('self-practice and classroom exam flows', () => {
     expect(listing.status).toBe(200)
     expect((await managementExamSummariesRoute.GET()).status).toBe(403)
     expect((await listing.json() as { exams: Array<{ id: string; status: string }> }).exams).toEqual(expect.arrayContaining([expect.objectContaining({ id: exam.id, status: 'open' })]))
+    state.sessionCookie = undefined
+    expect((await loginRoute.POST(jsonRequest('http://test/api/auth/login', { identifier: 'other.student.exam', password: 'student-exam-password' }))).status).toBe(200)
+    const otherListing = await studentExamsRoute.GET()
+    expect((await otherListing.json() as { exams: Array<{ id: string }> }).exams).toEqual(expect.arrayContaining([expect.objectContaining({ id: exam.id })]))
+    expect((await startRoute.POST(jsonRequest(`http://test/api/student/exams/${exam.id}/start`), { params: Promise.resolve({ examId: exam.id }) })).status).toBe(201)
+    state.sessionCookie = undefined
+    expect((await loginRoute.POST(jsonRequest('http://test/api/auth/login', { identifier: 'student.exam', password: 'student-exam-password' }))).status).toBe(200)
     const started = await startRoute.POST(jsonRequest(`http://test/api/student/exams/${exam.id}/start`), { params: Promise.resolve({ examId: exam.id }) })
     expect(started.status).toBe(201)
     const startedPayload = await started.json() as { session: { id: string; questions: Array<{ id: string; options?: string[] }> } }

@@ -1,6 +1,6 @@
 import { and, asc, eq } from 'drizzle-orm'
 import { db } from '@/db/client'
-import { classroomMemberships, classrooms, realWorldProblems } from '@/db/schema'
+import { classrooms, realWorldProblems } from '@/db/schema'
 import { resolveAssessmentAttribution } from '@/modules/assessment/infrastructure/assessmentAttribution'
 import { studentCanAccessAssignment } from '@/modules/classroom/infrastructure/studentAssignmentAccess'
 
@@ -66,18 +66,9 @@ export async function listStudentProblems(studentId: string, lessonKey: string, 
   const access = await studentProblemTeacher(studentId, lessonKey, assignmentId)
   if (access.forbidden) return { forbidden: true as const, problems: [] }
   if (access.teacherId) await listTeacherProblems(access.teacherId, lessonKey)
-  const memberships = await db.select({ classroomId: classroomMemberships.classroomId, teacherId: classrooms.currentTeacherId })
-    .from(classroomMemberships)
-    .innerJoin(classrooms, eq(classroomMemberships.classroomId, classrooms.id))
-    .where(and(eq(classroomMemberships.studentId, studentId), eq(classroomMemberships.status, 'active'), eq(classrooms.status, 'active')))
-  const candidates = await db.select().from(realWorldProblems)
+  const problems = await db.select().from(realWorldProblems)
     .where(eq(realWorldProblems.lessonKey, lessonKey))
     .orderBy(asc(realWorldProblems.sortOrder), asc(realWorldProblems.createdAt), asc(realWorldProblems.id))
-  const problems = candidates.filter((problem) => {
-    if (problem.targetClassroomIds === null) return problem.teacherId === access.teacherId
-    const targets = parseTargetClassroomIds(problem.targetClassroomIds)
-    return memberships.some((membership) => membership.teacherId === problem.teacherId && targets.includes(membership.classroomId))
-  })
   return { forbidden: false as const, problems }
 }
 

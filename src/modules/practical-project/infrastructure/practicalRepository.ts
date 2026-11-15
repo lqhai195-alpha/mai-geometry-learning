@@ -13,7 +13,6 @@ import {
 } from '@/db/schema'
 import type { LearningSession } from '@/modules/identity/domain/session'
 import { canManageStudent } from '@/modules/identity/domain/managementAuthorization'
-import { studentCanAccessAssignment } from '@/modules/classroom/infrastructure/studentAssignmentAccess'
 import { getPracticalActivitiesForLesson, getPracticalActivity, type PracticalActivity } from '../domain/activityRegistry'
 import {
   normalizePracticalComment,
@@ -70,7 +69,6 @@ export async function getStudentPracticalLesson(input: { actor: LearningSession;
     .innerJoin(learningUsers, eq(practicalSubmissions.studentId, learningUsers.id))
     .innerJoin(studentProfiles, eq(practicalSubmissions.studentId, studentProfiles.userId))
     .where(and(
-      eq(practicalSubmissions.contextKey, contextKey),
       inArray(practicalSubmissions.activityVersionId, versionIds),
       or(
         inArray(practicalSubmissions.status, ['submitted', 'redo_requested']),
@@ -92,6 +90,7 @@ export async function getStudentPracticalLesson(input: { actor: LearningSession;
     const submission = submissions.at(-1)
     const feedPosts = feedRows
       .filter(({ submission: row, currentTeacherId }) => row.activityVersionId === activity.versionId
+        && (activity.kind === 'creative_build' || row.contextKey === contextKey)
         && (input.actor.role !== 'teacher' || currentTeacherId === input.actor.id))
       .sort((left, right) => left.submission.createdAt - right.submission.createdAt || left.submission.id.localeCompare(right.submission.id))
       .map(({ submission: row, authorName }) => ({
@@ -391,12 +390,7 @@ export async function getPracticalSubmissionAccess(submissionId: string, actor: 
     ? (row.submission.studentId === actor.id
       || (row.submission.status === 'submitted' || row.submission.status === 'redo_requested'
         || row.submission.status === 'uploading' && row.submission.latestAttemptNumber > 1)
-        && row.activityKey === 'creative_build'
-        && (!row.submission.assignmentId || await studentCanAccessAssignment({
-          studentId: actor.id,
-          assignmentId: row.submission.assignmentId,
-          lessonKey: row.lessonKey,
-        })))
+        && row.activityKey === 'creative_build')
     : canManageStudent(actor, row.currentTeacherId)
   return canAccess ? row : null
 }

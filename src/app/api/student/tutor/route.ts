@@ -31,8 +31,8 @@ function errorResponse(error: string, status: number, retryAfterSeconds?: number
 export async function POST(request: Request) {
   if (runtimeEnvValue('AI_TUTOR_ENABLED') !== 'true') return errorResponse('Gia sư AI chưa được bật.', 503)
   if (!isDbConfigured()) return errorResponse('Dịch vụ học tập chưa sẵn sàng.', 503)
-  const auth = await requireLearningRole('admin')
-  if (!auth.ok) return errorResponse('Gia sư AI đang chỉ mở cho quản trị viên dùng thử.', auth.status)
+  const auth = await requireLearningRole()
+  if (!auth.ok) return errorResponse('Bạn cần đăng nhập để hỏi AI.', auth.status)
   const key = runtimeEnvValue('DEEPSEEK_API_KEY')
   if (!key) return errorResponse('Gia sư AI chưa được cấu hình.', 503)
   if (Number(request.headers.get('content-length') ?? 0) > 12000) return errorResponse('Câu hỏi quá dài.', 413)

@@ -14,8 +14,8 @@ vi.mock('@/db/client', () => ({
 }))
 vi.mock('@/core/config/runtimeEnv', () => ({ runtimeEnvValue: () => 'true' }))
 vi.mock('@/lib/learningAuth', () => ({
-  requireLearningRole: async () => state.role === 'admin'
-    ? { ok: true, session: { id: state.ownerId, role: 'admin' } }
+  requireLearningRole: async () => state.role !== 'guest'
+    ? { ok: true, session: { id: state.ownerId, role: state.role } }
     : { ok: false, status: 403 },
 }))
 
@@ -37,10 +37,10 @@ describe('AI tutor conversation history', () => {
     client = createClient({ url: `file:${join(directory, 'history.db')}` })
     const database = drizzle(client, { schema })
     await migrate(database, { migrationsFolder: './drizzle' })
-    for (const ownerId of ['admin-a', 'admin-b']) {
+    for (const [ownerId, role] of [['admin-a', 'admin'], ['admin-b', 'admin'], ['teacher-a', 'teacher'], ['student-a', 'student']] as const) {
       await database.insert(schema.learningUsers).values({
         id: ownerId, name: ownerId, username: ownerId, email: `${ownerId}@example.invalid`,
-        passwordHash: 'test', role: 'admin', status: 'active', passwordVersion: 1, mustChangePassword: 0,
+        passwordHash: 'test', role, status: 'active', passwordVersion: 1, mustChangePassword: 0,
       })
     }
     state.database = database
@@ -52,7 +52,7 @@ describe('AI tutor conversation history', () => {
     await rm(directory, { recursive: true, force: true })
   })
 
-  it('saves, reopens and deletes a conversation only for its admin owner', async () => {
+  it('saves, reopens and deletes a conversation only for its owner', async () => {
     const request = new Request(`http://test/api/student/tutor/conversations/${id}`, {
       method: 'PUT', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ lessonKey: 'cube', sectionId: 'explore', messages }),
@@ -73,8 +73,16 @@ describe('AI tutor conversation history', () => {
     expect((await GET(new Request('http://test'), context)).status).toBe(404)
   })
 
-  it('blocks non-admins', async () => {
-    state.role = 'teacher'
+  it.each([['teacher-a', 'teacher'], ['student-a', 'student']] as const)('isolates the %s account history', async (ownerId, role) => {
+    state.ownerId = ownerId
+    state.role = role
+    expect((await listConversations()).status).toBe(200)
+    expect(((await (await listConversations()).json()) as { conversations: unknown[] }).conversations).toHaveLength(0)
+    expect((await GET(new Request('http://test'), context)).status).toBe(404)
+  })
+
+  it('blocks guests', async () => {
+    state.role = 'guest'
     expect((await listConversations()).status).toBe(403)
     expect((await GET(new Request('http://test'), context)).status).toBe(403)
   })

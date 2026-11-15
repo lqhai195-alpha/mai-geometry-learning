@@ -13,8 +13,8 @@ vi.mock('@/db/client', () => ({
   isDbConfigured: () => true,
 }))
 vi.mock('@/lib/learningAuth', () => ({
-  requireLearningRole: async (requiredRole: string) => state.role === requiredRole
-    ? { ok: true, session: { id: 'admin-1', role: 'admin' } }
+  requireLearningRole: async () => state.role !== 'guest'
+    ? { ok: true, session: { id: `${state.role}-1`, role: state.role } }
     : { ok: false, status: 403 },
 }))
 vi.mock('@/core/security/rateLimit', () => ({
@@ -31,7 +31,7 @@ function request() {
   })
 }
 
-describe('admin-only AI tutor route', () => {
+describe('AI tutor route for signed-in users', () => {
   beforeEach(() => {
     state.enabled = true
     state.role = 'admin'
@@ -44,13 +44,21 @@ describe('admin-only AI tutor route', () => {
     expect((await POST(request())).status).toBe(503)
   })
 
-  it.each(['student', 'teacher'])('blocks a %s before calling DeepSeek', async (role) => {
-    state.role = role
+  it('blocks a guest before calling DeepSeek', async () => {
+    state.role = 'guest'
     const fetch = vi.fn()
     vi.stubGlobal('fetch', fetch)
     const response = await POST(request())
     expect(response.status).toBe(403)
     expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it.each(['student', 'teacher', 'admin'])('streams an answer for a %s', async (role) => {
+    state.role = role
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('data: {"choices":[{"delta":{"content":"Có 6 mặt."}}]}\n\ndata: [DONE]\n\n')))
+    const response = await POST(request())
+    expect(response.status).toBe(200)
+    expect(await response.text()).toContain('Có 6 mặt.')
   })
 
   it('streams visible answer text without DeepSeek reasoning', async () => {

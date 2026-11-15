@@ -58,12 +58,22 @@ export async function POST(_request: Request, context: { params: Promise<{ examI
   const status = await reconcileClassroomExam(exam, now)
   if (status !== 'open') return NextResponse.json({ error: status === 'scheduled' ? 'Bài kiểm tra chưa đến giờ mở.' : 'Bài kiểm tra đã kết thúc.' }, { status: 409 })
   if (!exam.rosterFrozenAt) await freezeExamRoster(exam.id, exam.classroomId, now)
-  const [participant] = await db.select({ id: classroomExamParticipants.id }).from(classroomExamParticipants).where(and(
+  const [participant] = await db.select({ id: classroomExamParticipants.id, status: classroomExamParticipants.status }).from(classroomExamParticipants).where(and(
     eq(classroomExamParticipants.classroomExamId, exam.id),
     eq(classroomExamParticipants.studentId, auth.session.id),
-    eq(classroomExamParticipants.status, 'eligible'),
   )).limit(1)
-  if (!participant) return NextResponse.json({ error: 'Em không nằm trong danh sách của bài kiểm tra này.' }, { status: 403 })
+  if (participant && participant.status !== 'eligible') return NextResponse.json({ error: 'Tài khoản của em không được làm bài kiểm tra này.' }, { status: 403 })
+  if (!participant) {
+    await db.insert(classroomExamParticipants).values({
+      id: crypto.randomUUID(), classroomExamId: exam.id, studentId: auth.session.id,
+      membershipId: null, status: 'eligible', addedAt: now, updatedAt: now,
+    }).onConflictDoNothing()
+    const [current] = await db.select({ status: classroomExamParticipants.status }).from(classroomExamParticipants).where(and(
+      eq(classroomExamParticipants.classroomExamId, exam.id),
+      eq(classroomExamParticipants.studentId, auth.session.id),
+    )).limit(1)
+    if (current?.status !== 'eligible') return NextResponse.json({ error: 'Tài khoản của em không được làm bài kiểm tra này.' }, { status: 403 })
+  }
 
   const [existing] = await db.select().from(assessmentSessions).where(and(
     eq(assessmentSessions.classroomExamId, exam.id),

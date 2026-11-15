@@ -152,6 +152,14 @@ describe('practical project submission flows', () => {
     expect(creativeFeed.map((post) => post.id)).toEqual([first.submissionId, secondPost.submissionId, otherStudentPost.submissionId])
     expect(creativeFeed.filter((post) => post.canEdit)).toHaveLength(2)
 
+    await database.update(schema.practicalSubmissions).set({ contextKey: 'assignment:another-class' })
+      .where(eq(schema.practicalSubmissions.id, otherStudentPost.submissionId))
+    const sharedLesson = await practicalLessonRoute.GET(new Request('http://test/api/practical/lessons/cube'), { params: Promise.resolve({ lessonKey: 'cube' }) })
+    const sharedFeed = (await sharedLesson.json() as { activities: Array<{ activityKey: string; submissions: Array<{ id: string }> }> }).activities
+      .find((activity) => activity.activityKey === 'creative_build')?.submissions ?? []
+    expect(sharedFeed.map((post) => post.id)).toContain(otherStudentPost.submissionId)
+    expect((await detailRoute.GET(request(`http://test/api/practical/submissions/${otherStudentPost.submissionId}`, undefined, 'GET'), { params: Promise.resolve({ submissionId: otherStudentPost.submissionId }) })).status).toBe(200)
+
     const crossStudentCommentResponse = await commentRoute.POST(request(`http://test/api/practical/submissions/${otherStudentPost.submissionId}/comments`, { attemptId: otherStudentPost.attemptId, body: 'Sản phẩm của bạn rất sáng tạo.' }), { params: Promise.resolve({ submissionId: otherStudentPost.submissionId }) })
     expect(crossStudentCommentResponse.status).toBe(201)
 
