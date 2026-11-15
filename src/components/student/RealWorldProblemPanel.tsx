@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-type Problem = { id: string; prompt: string; imageUrl: string; imageFileName: string; updatedAt: number; targetClassroomIds?: string[] }
+type Problem = { id: string; prompt: string; imageUrl: string; imageFileName: string; updatedAt: number; teacherName: string; targetClassroomIds?: string[] }
 type Comment = { id: string; authorName: string; authorRole: string; body: string; createdAt: number }
 type Submission = { id: string; answerText: string; fileName: string | null; fileMimeType: string | null; fileUrl: string | null; submittedAt: number; updatedAt: number }
 type Response = Submission & { studentId: string; studentName: string; comments: Comment[] }
@@ -237,7 +237,8 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
     })
   }
 
-  const isTeacher = viewerRole === 'teacher' && data?.canEditProblem
+  const isTeacher = viewerRole === 'teacher'
+  const canComment = viewerRole === 'student' || (isTeacher && data?.canEditProblem)
   const canAnswer = Boolean(viewerRole === 'student' && data?.canSubmit && data.problem && !creatingProblem && !loading)
   const editingSubmission = data?.submissions.find((item) => item.id === editingSubmissionId)
   const existingFile = !removeFile && editingSubmission?.fileName
@@ -295,6 +296,7 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
         <div id="real-world-problem-panel" role="tabpanel" aria-labelledby={creatingProblem ? 'real-world-problem-tab-new' : data?.problem ? 'real-world-problem-tab-' + data.problem.id : undefined}>
           {isTeacher && creatingProblem ? teacherForm : data?.problem ? <>
             <div className="real-world-question">
+              <span className="real-world-owner">Đề của {data.problem.teacherName}</span>
               <p>{data.problem.prompt}</p>
               <img src={data.problem.imageUrl} alt={'Hình minh họa đề bài: ' + data.problem.imageFileName} />
             </div>
@@ -347,7 +349,7 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
                 </div>
               </form></>}
             </section>}
-            {isTeacher && <details className="real-world-editor-details">
+            {isTeacher && data.canEditProblem && <details className="real-world-editor-details">
               <summary>Chỉnh sửa đề này</summary>
               {teacherForm}
             </details>}
@@ -386,10 +388,10 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
             <div className="real-world-comments">
               <span className="real-world-comment-count">{response.comments.length} bình luận</span>
               {response.comments.map((comment) => <p key={comment.id}><strong>{comment.authorName}{comment.authorRole === 'teacher' ? ' · Giáo viên' : ''}</strong><span>{comment.body}</span></p>)}
-              <form onSubmit={(event) => { event.preventDefault(); void postComment(response.id) }}>
+              {canComment && <form onSubmit={(event) => { event.preventDefault(); void postComment(response.id) }}>
                 <input aria-label={'Bình luận bài làm của ' + response.studentName} value={commentDrafts[response.id] ?? ''} onChange={(event) => setCommentDrafts((current) => ({ ...current, [response.id]: event.target.value }))} maxLength={1200} placeholder="Viết bình luận..." disabled={postingCommentId === response.id} />
                 <button type="submit" disabled={postingCommentId === response.id || !(commentDrafts[response.id] ?? '').trim()}>Gửi</button>
-              </form>
+              </form>}
             </div>
           </article>)}
         </div> : <div className="real-world-discussion-empty"><strong>Chưa có bài làm cho đề này</strong><p>Khi học sinh nộp bài, phần nhận xét và trao đổi sẽ hiển thị tại đây.</p></div> : <div className="real-world-discussion-empty"><strong>Chọn một đề để trao đổi</strong><p>Bài làm và bình luận được lưu riêng cho từng đề.</p></div>}

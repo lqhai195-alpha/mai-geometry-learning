@@ -66,10 +66,13 @@ export async function listStudentProblems(studentId: string, lessonKey: string, 
   const access = await studentProblemTeacher(studentId, lessonKey, assignmentId)
   if (access.forbidden) return { forbidden: true as const, problems: [] }
   if (access.teacherId) await listTeacherProblems(access.teacherId, lessonKey)
-  const problems = await db.select().from(realWorldProblems)
+  return { forbidden: false as const, problems: await listSharedProblems(lessonKey) }
+}
+
+export async function listSharedProblems(lessonKey: string) {
+  return db.select().from(realWorldProblems)
     .where(eq(realWorldProblems.lessonKey, lessonKey))
     .orderBy(asc(realWorldProblems.sortOrder), asc(realWorldProblems.createdAt), asc(realWorldProblems.id))
-  return { forbidden: false as const, problems }
 }
 
 export async function teacherClassrooms(teacherId: string) {

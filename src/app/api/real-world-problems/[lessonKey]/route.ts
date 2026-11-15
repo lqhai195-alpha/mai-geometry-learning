@@ -5,7 +5,7 @@ import { db, isDbConfigured } from '@/db/client'
 import { learningUsers, realWorldProblemComments, realWorldProblems, realWorldProblemSubmissions } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
 import { isCoreLessonKey } from '@/modules/curriculum/domain/lesson'
-import { listStudentProblems, listTeacherProblems, parseTargetClassroomIds, teacherClassrooms } from '@/modules/real-world-problem/infrastructure/problemAccess'
+import { listSharedProblems, listStudentProblems, listTeacherProblems, parseTargetClassroomIds, teacherClassrooms } from '@/modules/real-world-problem/infrastructure/problemAccess'
 import { getPracticalMediaStorage } from '@/modules/practical-project/infrastructure/mediaStorageFactory'
 import { drainObjectStorageDeletionOutbox } from '@/modules/practical-project/infrastructure/objectDeletionOutbox'
 
@@ -76,12 +76,19 @@ export async function GET(request: Request, context: RouteContext) {
       const found = await listStudentProblems(auth.session.id, lessonKey, assignmentId)
       if (found.forbidden) return error('Bài giao không thuộc tài khoản học sinh này.', 403)
       problems = found.problems
-    } else if (auth.session.role === 'teacher') {
-      problems = await listTeacherProblems(auth.session.id, lessonKey)
+    } else {
+      if (auth.session.role === 'teacher') await listTeacherProblems(auth.session.id, lessonKey)
+      problems = await listSharedProblems(lessonKey)
+      if (auth.session.role === 'teacher') {
+        problems.sort((left, right) => Number(right.teacherId === auth.session.id) - Number(left.teacherId === auth.session.id))
+      }
     }
     const availableClassrooms = auth.session.role === 'teacher' ? await teacherClassrooms(auth.session.id) : []
     const requestedId = new URL(request.url).searchParams.get('problemId')
     const problem = problems.find((item) => item.id === requestedId) ?? problems[0] ?? null
+    const owners = problems.length ? await db.select({ id: learningUsers.id, name: learningUsers.name })
+      .from(learningUsers).where(inArray(learningUsers.id, [...new Set(problems.map((item) => item.teacherId))])) : []
+    const ownerName = new Map(owners.map((owner) => [owner.id, owner.name]))
     const storage = getPracticalMediaStorage()
     const [submittedWork] = auth.session.role === 'teacher' && problem
       ? await db.select({ id: realWorldProblemSubmissions.id }).from(realWorldProblemSubmissions)
@@ -125,7 +132,7 @@ export async function GET(request: Request, context: RouteContext) {
     return NextResponse.json({
       problems: await Promise.all(problems.map(async (item) => ({
         id: item.id, prompt: item.prompt, imageUrl: await imageUrl(item, storage),
-        imageFileName: item.imageFileName, updatedAt: item.updatedAt,
+        imageFileName: item.imageFileName, updatedAt: item.updatedAt, teacherName: ownerName.get(item.teacherId) ?? 'Giáo viên',
         targetClassroomIds: auth.session.role === 'teacher' ? parseTargetClassroomIds(item.targetClassroomIds) : undefined,
       }))),
       problem: problem ? {
@@ -134,12 +141,13 @@ export async function GET(request: Request, context: RouteContext) {
         imageUrl: await imageUrl(problem, storage),
         imageFileName: problem.imageFileName,
         updatedAt: problem.updatedAt,
+        teacherName: ownerName.get(problem.teacherId) ?? 'Giáo viên',
         targetClassroomIds: auth.session.role === 'teacher' ? parseTargetClassroomIds(problem.targetClassroomIds) : undefined,
       } : null,
       submission: ownSubmissions.at(-1) ?? null,
       submissions: ownSubmissions,
       responses: responseCards,
-      canEditProblem: auth.session.role === 'teacher',
+      canEditProblem: auth.session.role === 'teacher' && problem?.teacherId === auth.session.id,
       problemLocked: Boolean(submittedWork),
       canSubmit: auth.session.role === 'student',
       availableClassrooms,

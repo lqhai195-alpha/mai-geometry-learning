@@ -116,7 +116,14 @@ describe('real-world problem step', () => {
     expect((await (await route.GET(new Request(url), context)).json()).problem).not.toBeNull()
 
     signIn(otherTeacherId, 'other.teacher.realworld', 'teacher')
-    expect((await (await route.GET(new Request(url), context)).json()).problem).toBeNull()
+    const otherTeacherView = await (await route.GET(new Request(url), context)).json()
+    expect(otherTeacherView.problem.prompt).toContain('cạnh 4 cm')
+    expect(otherTeacherView.problem.teacherName).toBe('Cô Mai')
+    expect(otherTeacherView.canEditProblem).toBe(false)
+    const unauthorizedEdit = new FormData()
+    unauthorizedEdit.set('problemId', otherTeacherView.problem.id)
+    unauthorizedEdit.set('prompt', 'Một đề bị sửa bởi giáo viên khác.')
+    expect((await route.PUT(new Request(url, { method: 'PUT', body: unauthorizedEdit }), context)).status).toBe(404)
 
     signIn(studentId, 'student.realworld', 'student')
     const visible = await (await route.GET(new Request(url), context)).json()
@@ -205,6 +212,22 @@ describe('real-world problem step', () => {
 
     signIn(otherStudentId, 'other.student.realworld', 'student')
     expect((await (await route.GET(new Request(url), context)).json()).problem).not.toBeNull()
+
+    signIn(otherTeacherId, 'other.teacher.realworld', 'teacher')
+    const newQuestion = new FormData()
+    newQuestion.set('action', 'create')
+    newQuestion.set('prompt', 'Một khối lập phương có cạnh 5 cm. Tính thể tích.')
+    newQuestion.set('questionImage', new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0])], { type: 'image/png' }), 'second-cube.png')
+    expect((await route.PUT(new Request(url, { method: 'PUT', body: newQuestion }), context)).status).toBe(200)
+    signIn(teacherId, 'teacher.realworld', 'teacher')
+    const teacherView = await (await route.GET(new Request(url), context)).json()
+    expect(teacherView.problems).toHaveLength(2)
+    expect(teacherView.problem.teacherName).toBe('Cô Mai')
+    expect(teacherView.canEditProblem).toBe(true)
+    const otherProblemId = teacherView.problems.find((item: { teacherName: string }) => item.teacherName === 'Thầy Nam')?.id
+    const selectedForeign = await (await route.GET(new Request(`${url}?problemId=${otherProblemId}`), context)).json()
+    expect(selectedForeign.problem.teacherName).toBe('Thầy Nam')
+    expect(selectedForeign.canEditProblem).toBe(false)
   })
 
   it('keeps rectangular-prism answers and comments under their own problem tab', async () => {
