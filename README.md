@@ -2,7 +2,7 @@
 
 Ứng dụng học hình học 3D bằng tiếng Việt cho Khối 7–9. Học sinh khám phá mô hình, học công thức, luyện tập và nộp sản phẩm; giáo viên quản lý lớp và theo dõi bài làm.
 
-Website: <https://hinhhoc3d.pages.dev>. Mã nguồn thuộc repository private của chủ dự án.
+Website: <https://hinhhoc3d.pages.dev>. Repository công khai để xem mã nguồn; tài khoản chủ dự án giữ quyền ghi.
 
 ## Công nghệ và cấu trúc
 
