@@ -1,4 +1,5 @@
 import type { CoreLesson } from '@/modules/curriculum/domain/lesson'
+import { LessonMath, LessonMathText } from './LessonMath'
 
 const BAND_LABEL: Record<CoreLesson['band'], string> = {
   'grade-7': 'Khối 7',
@@ -75,7 +76,7 @@ export function CoreLessonWorkspace({ lesson }: { lesson: CoreLesson }) {
             {lesson.formulas.map((formula) => (
               <section key={formula.id}>
                 <div><h3>{formula.label}</h3><p>{formula.description}</p></div>
-                <strong>{formula.plainText}</strong>
+                <strong><LessonMath text={formula.plainText} latex={formula.latex} /></strong>
               </section>
             ))}
           </div>
@@ -85,7 +86,7 @@ export function CoreLessonWorkspace({ lesson }: { lesson: CoreLesson }) {
           <article className="lesson-paper lesson-experiment">
             <div className="lesson-section-heading"><p>Bước 04</p><h2>Thí nghiệm trực quan</h2></div>
             <p>{lesson.experiment.frames[0]?.narration}</p>
-            <strong>{lesson.experiment.finalFormula}</strong>
+            <strong><LessonMath text={lesson.experiment.finalFormula} /></strong>
             <span>{lesson.experiment.frames.length} bước diễn giải giúp kiểm chứng công thức.</span>
           </article>
         )}
@@ -96,7 +97,7 @@ export function CoreLessonWorkspace({ lesson }: { lesson: CoreLesson }) {
             {lesson.examples.map((example, index) => (
               <section key={example.id}>
                 <span>{String(index + 1).padStart(2, '0')}</span>
-                <div><h3>{example.title}</h3><p>{example.prompt}</p></div>
+                <div><h3>{example.title}</h3><p><LessonMathText text={example.prompt} /></p></div>
               </section>
             ))}
           </div>

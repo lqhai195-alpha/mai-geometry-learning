@@ -12,6 +12,8 @@ describe('triangular pyramid presentation registries', () => {
     expect(missingTriangularPyramidNarrations(model)).toEqual([])
     expect(getLessonGeometryNarration('triangular_pyramid', 'SO', 'edge')?.audioSrc)
       .toBe('/audio/triangular_pyramid/v2/edge-so.mp3')
+    expect(getLessonGeometryNarration('triangular_pyramid', 'H', 'vertex')?.audioSrc)
+      .toBe('/audio/triangular_pyramid/v3/vertex-h.mp3')
     expect(displayLessonGeometryLabel('triangular_pyramid', 'SH')).toBe('SH')
   })
 

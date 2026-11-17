@@ -33,6 +33,10 @@ const ids = {
   otherTeacher: crypto.randomUUID(),
   student: crypto.randomUUID(),
   otherStudent: crypto.randomUUID(),
+  classmate: crypto.randomUUID(),
+  classroom: crypto.randomUUID(),
+  otherClassroom: crypto.randomUUID(),
+  academicYear: crypto.randomUUID(),
 }
 const originalAuthSecret = process.env.AUTH_SECRET
 const originalMediaDirectory = process.env.LOCAL_MEDIA_DIR
@@ -61,6 +65,7 @@ describe('practical project submission flows', () => {
       { id: ids.otherTeacher, name: 'Thầy Nam', username: 'teacher.nam.practical', email: 'teacher.nam.practical@example.invalid', passwordHash: hashPassword('safe-password'), role: 'teacher', status: 'active', passwordVersion: 1, mustChangePassword: 0 },
       { id: ids.student, name: 'Học sinh An', username: 'student.an.practical', email: 'student.an.practical@example.invalid', passwordHash: hashPassword('safe-password'), role: 'student', status: 'active', passwordVersion: 1, mustChangePassword: 0 },
       { id: ids.otherStudent, name: 'Học sinh Bình', username: 'student.binh.practical', email: 'student.binh.practical@example.invalid', passwordHash: hashPassword('safe-password'), role: 'student', status: 'active', passwordVersion: 1, mustChangePassword: 0 },
+      { id: ids.classmate, name: 'Học sinh Chi', username: 'student.chi.practical', email: 'student.chi.practical@example.invalid', passwordHash: hashPassword('safe-password'), role: 'student', status: 'active', passwordVersion: 1, mustChangePassword: 0 },
     ])
     await database.insert(schema.teacherProfiles).values([
       { userId: ids.teacher, teacherCode: '4381', teacherTitle: 'co', codeStatus: 'active' },
@@ -69,6 +74,17 @@ describe('practical project submission flows', () => {
     await database.insert(schema.studentProfiles).values([
       { userId: ids.student, teacherId: ids.teacher },
       { userId: ids.otherStudent, teacherId: ids.otherTeacher },
+      { userId: ids.classmate, teacherId: ids.teacher },
+    ])
+    await database.insert(schema.academicYears).values({ id: ids.academicYear, label: '2026-2027', startAt: 1, endAt: 9999999999, status: 'active', createdBy: ids.admin })
+    await database.insert(schema.classrooms).values([
+      { id: ids.classroom, teacherId: ids.teacher, currentTeacherId: ids.teacher, academicYearId: ids.academicYear, name: '7A', status: 'active' },
+      { id: ids.otherClassroom, teacherId: ids.otherTeacher, currentTeacherId: ids.otherTeacher, academicYearId: ids.academicYear, name: '7B', status: 'active' },
+    ])
+    await database.insert(schema.classroomMemberships).values([
+      { id: crypto.randomUUID(), classroomId: ids.classroom, studentId: ids.student, academicYearId: ids.academicYear, status: 'active', joinedAt: 1, membershipSource: 'teacher_assignment' },
+      { id: crypto.randomUUID(), classroomId: ids.classroom, studentId: ids.classmate, academicYearId: ids.academicYear, status: 'active', joinedAt: 1, membershipSource: 'teacher_assignment' },
+      { id: crypto.randomUUID(), classroomId: ids.otherClassroom, studentId: ids.otherStudent, academicYearId: ids.academicYear, status: 'active', joinedAt: 1, membershipSource: 'teacher_assignment' },
     ])
   })
 
@@ -148,8 +164,8 @@ describe('practical project submission flows', () => {
     expect(studentLesson.status).toBe(200)
     const studentLessonData = await studentLesson.json() as { activities: Array<{ activityKey: string; submissions: Array<{ id: string; authorName: string; canEdit: boolean }> }> }
     const creativeFeed = studentLessonData.activities.find((activity) => activity.activityKey === 'creative_build')?.submissions ?? []
-    expect(creativeFeed).toHaveLength(3)
-    expect(creativeFeed.map((post) => post.id)).toEqual([first.submissionId, secondPost.submissionId, otherStudentPost.submissionId])
+    expect(creativeFeed).toHaveLength(2)
+    expect(creativeFeed.map((post) => post.id)).toEqual([first.submissionId, secondPost.submissionId])
     expect(creativeFeed.filter((post) => post.canEdit)).toHaveLength(2)
 
     await database.update(schema.practicalSubmissions).set({ contextKey: 'assignment:another-class' })
@@ -157,11 +173,11 @@ describe('practical project submission flows', () => {
     const sharedLesson = await practicalLessonRoute.GET(new Request('http://test/api/practical/lessons/cube'), { params: Promise.resolve({ lessonKey: 'cube' }) })
     const sharedFeed = (await sharedLesson.json() as { activities: Array<{ activityKey: string; submissions: Array<{ id: string }> }> }).activities
       .find((activity) => activity.activityKey === 'creative_build')?.submissions ?? []
-    expect(sharedFeed.map((post) => post.id)).toContain(otherStudentPost.submissionId)
-    expect((await detailRoute.GET(request(`http://test/api/practical/submissions/${otherStudentPost.submissionId}`, undefined, 'GET'), { params: Promise.resolve({ submissionId: otherStudentPost.submissionId }) })).status).toBe(200)
+    expect(sharedFeed.map((post) => post.id)).not.toContain(otherStudentPost.submissionId)
+    expect((await detailRoute.GET(request(`http://test/api/practical/submissions/${otherStudentPost.submissionId}`, undefined, 'GET'), { params: Promise.resolve({ submissionId: otherStudentPost.submissionId }) })).status).toBe(404)
 
     const crossStudentCommentResponse = await commentRoute.POST(request(`http://test/api/practical/submissions/${otherStudentPost.submissionId}/comments`, { attemptId: otherStudentPost.attemptId, body: 'Sản phẩm của bạn rất sáng tạo.' }), { params: Promise.resolve({ submissionId: otherStudentPost.submissionId }) })
-    expect(crossStudentCommentResponse.status).toBe(201)
+    expect(crossStudentCommentResponse.status).toBe(404)
 
     const commentResponse = await commentRoute.POST(request(`http://test/api/practical/submissions/${first.submissionId}/comments`, { attemptId: first.attemptId, body: 'Em đã đo lại đủ ba kích thước.' }), { params: Promise.resolve({ submissionId: first.submissionId }) })
     expect(commentResponse.status).toBe(201)
@@ -198,7 +214,7 @@ describe('practical project submission flows', () => {
     expect((await database.select({ status: schema.practicalSubmissions.status }).from(schema.practicalSubmissions).where(eq(schema.practicalSubmissions.id, first.submissionId)))[0]?.status).toBe('submitted')
 
     state.sessionCookie = session(ids.otherStudent, 'Học sinh Bình', 'student.binh.practical', 'student')
-    expect((await detailRoute.GET(request(`http://test/api/practical/submissions/${first.submissionId}`, undefined, 'GET'), { params: Promise.resolve({ submissionId: first.submissionId }) })).status).toBe(200)
+    expect((await detailRoute.GET(request(`http://test/api/practical/submissions/${first.submissionId}`, undefined, 'GET'), { params: Promise.resolve({ submissionId: first.submissionId }) })).status).toBe(404)
     expect((await detailRoute.PATCH(request(`http://test/api/practical/submissions/${first.submissionId}`, { note: 'Không phải bài của em.' }), { params: Promise.resolve({ submissionId: first.submissionId }) })).status).toBe(404)
     expect((await detailRoute.DELETE(request(`http://test/api/practical/submissions/${first.submissionId}`, undefined, 'DELETE'), { params: Promise.resolve({ submissionId: first.submissionId }) })).status).toBe(404)
     expect((await editMediaRoute.POST(request(`http://test/api/practical/submissions/${first.submissionId}/edit`, payload), { params: Promise.resolve({ submissionId: first.submissionId }) })).status).toBe(404)
@@ -294,7 +310,7 @@ describe('practical project submission flows', () => {
     expect(deletedCommentMedia.some((item) => item.objectKey.startsWith(`practical/comments/${secondPost.submissionId}/`) && item.status === 'completed')).toBe(true)
     const remainingStudentLesson = await practicalLessonRoute.GET(new Request('http://test/api/practical/lessons/cube'), { params: Promise.resolve({ lessonKey: 'cube' }) })
     const remainingLessonData = await remainingStudentLesson.json() as { activities: Array<{ activityKey: string; submissions: Array<{ id: string }> }> }
-    expect(remainingLessonData.activities.find((activity) => activity.activityKey === 'creative_build')?.submissions.map((post) => post.id)).toEqual([first.submissionId, otherStudentPost.submissionId])
+    expect(remainingLessonData.activities.find((activity) => activity.activityKey === 'creative_build')?.submissions.map((post) => post.id)).toEqual([first.submissionId])
 
     state.sessionCookie = otherStudentSession
     const videoBytes = new Uint8Array(await readFile(join(process.cwd(), 'src/modules/practical-project/fixtures/one-second.mp4')))
@@ -333,5 +349,25 @@ describe('practical project submission flows', () => {
     const inlineGif = await uploadRoute.GET(new Request(new URL(gifData.assets[0]!.url, 'http://test')))
     expect(inlineGif.headers.get('content-type')).toBe('image/gif')
     expect(new Uint8Array(await inlineGif.arrayBuffer())).toEqual(gifBytes)
-  })
+
+    const classmateSession = session(ids.classmate, 'Học sinh Chi', 'student.chi.practical', 'student')
+    const classmatePost = await uploadAndFinalize('initial', undefined, classmateSession)
+    state.sessionCookie = studentSession
+    const sameClassFeed = await practicalLessonRoute.GET(new Request('http://test/api/practical/lessons/cube'), { params: Promise.resolve({ lessonKey: 'cube' }) })
+    const sameClassPosts = (await sameClassFeed.json() as { activities: Array<{ activityKey: string; submissions: Array<{ id: string }> }> }).activities
+      .find((activity) => activity.activityKey === 'creative_build')?.submissions ?? []
+    expect(sameClassPosts.map((post) => post.id)).toContain(classmatePost.submissionId)
+    expect((await detailRoute.GET(request(`http://test/api/practical/submissions/${classmatePost.submissionId}`, undefined, 'GET'), { params: Promise.resolve({ submissionId: classmatePost.submissionId }) })).status).toBe(200)
+    expect((await commentRoute.POST(request(`http://test/api/practical/submissions/${classmatePost.submissionId}/comments`, { attemptId: classmatePost.attemptId, body: 'Bài làm rất sáng tạo.' }), { params: Promise.resolve({ submissionId: classmatePost.submissionId }) })).status).toBe(201)
+
+    await database.update(schema.classroomMemberships).set({ classroomId: ids.otherClassroom })
+      .where(eq(schema.classroomMemberships.studentId, ids.classmate))
+    const afterTransfer = await practicalLessonRoute.GET(new Request('http://test/api/practical/lessons/cube'), { params: Promise.resolve({ lessonKey: 'cube' }) })
+    const afterTransferPosts = (await afterTransfer.json() as { activities: Array<{ activityKey: string; submissions: Array<{ id: string }> }> }).activities
+      .find((activity) => activity.activityKey === 'creative_build')?.submissions ?? []
+    expect(afterTransferPosts.map((post) => post.id)).not.toContain(classmatePost.submissionId)
+    expect((await detailRoute.GET(request(`http://test/api/practical/submissions/${classmatePost.submissionId}`, undefined, 'GET'), { params: Promise.resolve({ submissionId: classmatePost.submissionId }) })).status).toBe(404)
+    state.sessionCookie = classmateSession
+    expect((await detailRoute.GET(request(`http://test/api/practical/submissions/${classmatePost.submissionId}`, undefined, 'GET'), { params: Promise.resolve({ submissionId: classmatePost.submissionId }) })).status).toBe(200)
+  }, 15000)
 })

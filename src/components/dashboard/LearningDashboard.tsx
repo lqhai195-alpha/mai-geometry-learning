@@ -11,6 +11,7 @@ import { LessonShapeGlyph } from './LessonShapeGlyph'
 import { loadDashboardData } from './dashboardData'
 import { displayNameForGreeting } from '@/lib/displayName'
 import { useStudentLearningRecord } from '@/components/learning/StudentLearningRecordTrigger'
+import { LessonMath } from '@/components/learning/LessonMath'
 
 function todayLabel(): string {
   const value = new Intl.DateTimeFormat('vi-VN', {
@@ -244,7 +245,7 @@ export function LearningDashboard() {
             </div>
             <div className="learning-home-resume-shape">
               <LessonShapeGlyph lessonKey={resumeLesson.key} />
-              <span aria-hidden="true">{resumeLesson.primaryFormula ?? '3D'}</span>
+              <span aria-hidden="true">{resumeLesson.primaryFormula ? <LessonMath text={resumeLesson.primaryFormula} /> : '3D'}</span>
             </div>
           </Link>
         )}
@@ -369,7 +370,7 @@ export function LearningDashboard() {
                         <p>{lesson.description}</p>
                       </div>
                       <footer>
-                        <span>{lesson.primaryFormula ?? `${lesson.exampleCount} ví dụ`}</span>
+                        <span>{lesson.primaryFormula ? <LessonMath text={lesson.primaryFormula} /> : `${lesson.exampleCount} ví dụ`}</span>
                         <b>{lesson.key === resumeLesson?.key && resumePercent > 0 ? 'Học tiếp' : staffView ? 'Xem bài' : 'Vào học'} <i aria-hidden="true">↗</i></b>
                       </footer>
                     </Link>

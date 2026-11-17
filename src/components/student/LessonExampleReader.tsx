@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { GuidedExample } from '@/modules/curriculum/domain/lesson'
+import { LessonMathText } from '@/components/learning/LessonMath'
 
 export function LessonExampleReader({
   examples,
@@ -75,7 +76,7 @@ export function LessonExampleReader({
       </div>
       <section className="student-example-card">
         <header><span>Ví dụ {String(activeIndex + 1).padStart(2, '0')}</span></header>
-        <div className="student-example-question is-plain"><p>{example.prompt}</p>{example.question && !example.prompt.includes(example.question) && <strong>{example.question}</strong>}</div>
+        <div className="student-example-question is-plain"><p><LessonMathText text={example.prompt} /></p>{example.question && !example.prompt.includes(example.question) && <strong><LessonMathText text={example.question} /></strong>}</div>
         {imageSrc && !hideImage && <figure className="student-example-visual is-unframed">
           <button
             ref={imageTriggerRef}
@@ -91,7 +92,7 @@ export function LessonExampleReader({
         {showSolution && (
           <div className="student-example-solution">
             <small>Đáp án</small>
-            <ol>{(example.solutionSteps ?? []).map((step) => <li key={step}>{step}</li>)}</ol>
+            <ol>{(example.solutionSteps ?? []).map((step) => <li key={step}><LessonMathText text={step} /></li>)}</ol>
             {example.takeaway && <p><b>Điều cần nhớ:</b> {example.takeaway}</p>}
           </div>
         )}

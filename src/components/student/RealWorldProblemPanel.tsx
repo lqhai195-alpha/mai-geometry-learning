@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { LessonMathText } from '@/components/learning/LessonMath'
 
 type Problem = { id: string; prompt: string; imageUrl: string; imageFileName: string; updatedAt: number; teacherName: string; targetClassroomIds?: string[] }
 type Comment = { id: string; authorName: string; authorRole: string; body: string; createdAt: number }
@@ -297,7 +298,7 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
           {isTeacher && creatingProblem ? teacherForm : data?.problem ? <>
             <div className="real-world-question">
               <span className="real-world-owner">Đề của {data.problem.teacherName}</span>
-              <p>{data.problem.prompt}</p>
+              <p><LessonMathText text={data.problem.prompt} /></p>
               <img src={data.problem.imageUrl} alt={'Hình minh họa đề bài: ' + data.problem.imageFileName} />
             </div>
             {viewerRole === 'student' && <section className="real-world-answer-section" aria-labelledby="real-world-answer-title">
@@ -380,7 +381,7 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
                 requestAnimationFrame(() => answerRef.current?.focus())
               }}>Chỉnh sửa</button><button type="button" className="is-danger" disabled={busy} onClick={() => void deleteAnswer(response.id)}>Xoá bài làm</button></div></details>}
             </header>
-            {response.answerText && <p className="real-world-response-text">{response.answerText}</p>}
+            {response.answerText && <p className="real-world-response-text"><LessonMathText text={response.answerText} /></p>}
             {response.fileUrl && response.fileMimeType?.startsWith('image/') && <ResponseImage key={response.fileUrl} url={response.fileUrl} name={response.fileName ?? 'Hình bài làm'} onZoom={() => { setZoomedMedia({ url: response.fileUrl!, name: response.fileName ?? 'Hình bài làm', kind: 'image' }); setMediaScale(1) }} />}
             {response.fileUrl && response.fileMimeType === 'video/mp4' && <div className="real-world-response-video"><video src={response.fileUrl} controls playsInline preload="metadata" aria-label={response.fileName ?? 'Video bài làm'} /><button type="button" onClick={(event) => { const video = event.currentTarget.previousElementSibling; if (video instanceof HTMLVideoElement) video.pause(); setZoomedMedia({ url: response.fileUrl!, name: response.fileName ?? 'Video bài làm', kind: 'video' }) }}>Xem video lớn</button></div>}
             {response.fileUrl && response.fileMimeType === 'application/pdf' && <a className="real-world-response-file" href={response.fileUrl} target="_blank" rel="noreferrer">Mở bài làm PDF: {response.fileName}</a>}

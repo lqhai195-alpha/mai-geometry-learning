@@ -14,6 +14,7 @@
 
 import katex from 'katex'
 import React from 'react'
+import { LessonMathText } from '@/components/learning/LessonMath'
 import { parseInlineLatex } from './MathInput'
 
 function renderKatex(latex: string, display: boolean): string {
@@ -31,10 +32,10 @@ function renderKatex(latex: string, display: boolean): string {
 
 function TextWithBlanks({ text }: { text: string }) {
   const parts = text.split('[[blank]]')
-  if (parts.length === 1) return text
+  if (parts.length === 1) return <LessonMathText text={text} />
   return parts.map((part, index) => (
     <span key={`${index}-${part}`}>
-      {part}
+      <LessonMathText text={part} />
       {index < parts.length - 1 && <span className="question-inline-blank" aria-label="Ô trống">ô trống</span>}
     </span>
   ))

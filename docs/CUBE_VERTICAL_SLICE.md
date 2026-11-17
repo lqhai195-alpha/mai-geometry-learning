@@ -50,7 +50,7 @@ CubeLessonPlayer
 - Resilience: forced `webglcontextlost` shows the DOM fallback; retry remounts the canvas.
 - Preview practice: public questions render without answers and never persist a result.
 
-## Handoff to the next lesson
+## Reuse for other lessons
 
 The cube slice is the accepted interaction baseline. The next lesson is
 `rectangular_prism` because it reuses the cuboid renderer, selection model,

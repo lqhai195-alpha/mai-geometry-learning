@@ -1,54 +1,21 @@
 # Mai Geometry Learning
 
-Nền tảng học hình học tương tác 3D bằng tiếng Việt cho học sinh Khối 7–9. Dự án kết hợp bài học có cấu trúc, công cụ tạo hình, bài tập và các mô-đun hỗ trợ học tập có thể thay thế.
+Ứng dụng học hình học 3D bằng tiếng Việt cho Khối 7–9. Học sinh khám phá mô hình, học công thức, luyện tập và nộp sản phẩm; giáo viên quản lý lớp và theo dõi bài làm.
 
-Website production: <https://hinhhoc3d.pages.dev>. Cấu hình địa chỉ và cách triển khai: [Pages production](docs/PAGES_PRODUCTION.md).
+Website: <https://hinhhoc3d.pages.dev>. Mã nguồn thuộc repository private của chủ dự án.
 
-## Trạng thái
+## Công nghệ và cấu trúc
 
-Đây là codebase độc lập để phát triển sản phẩm mới. Tài liệu audit/nghiên cứu nội bộ được lưu ngoài thư mục dự án và không tham gia build hoặc deploy.
+- Next.js 15, React 19, TypeScript và Three.js cho giao diện học tập.
+- Drizzle ORM và Turso cho dữ liệu; Cloudflare Worker chạy ứng dụng, Pages giữ tên miền công khai và chuyển tiếp tới Worker.
+- `src/app`: trang và HTTP routes; `src/modules`: nghiệp vụ; `src/components`: giao diện; `src/db`: schema và truy cập dữ liệu; `scripts`: lệnh bảo trì, seed và phát hành.
+- `drizzle`: migration. Không sửa migration đã áp dụng; thêm migration mới và kiểm thử trên bản sao dữ liệu trước khi chạy production.
 
-Các ưu tiên kiến trúc hiện tại:
+Kiến trúc và hợp đồng nghiệp vụ nằm trong [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Xem [`docs/README.md`](docs/README.md) để tìm tài liệu theo mục đích.
 
-1. Điểm và kết quả học tập do server xác định.
-2. Một hành trình sản phẩm ưu tiên học sinh; teacher/classroom không phải UX đích ở giai đoạn hiện tại.
-3. Chế độ công khai chỉ đọc, không mở mutation hoặc dịch vụ trả phí.
-4. Domain logic tách khỏi giao diện và framework.
-5. Lớp 6 và shape ngoài curriculum Khối 7–9 không xuất hiện trong API/UI học sinh.
-6. Thay đổi quan trọng phải có test và release gate.
+## Chạy tại máy
 
-## Kiến trúc
-
-```text
-src/
-├── app/                    # Next.js routes và API adapters
-├── core/                   # Cấu hình, HTTP và security dùng toàn hệ thống
-├── modules/                # Nghiệp vụ theo bounded context
-│   └── assessment/
-│       ├── domain/         # Question model, grading, lesson assessment
-│       └── infrastructure/ # Database-backed question repository
-├── components/             # Presentation/UI hiện tại
-├── db/                     # Drizzle schema, client và repositories
-├── lib/                    # Geometry engine và thư viện dùng chung
-├── services/               # AI, TTS, notification và external services
-└── types/                  # Shared transport/geometry types
-```
-
-Hướng phát triển tiếp theo là chuyển dần các miền `identity`, `classroom`, `curriculum`, `assessment`, `notification` và `ai-tutor` vào `src/modules`, không thực hiện một lần rewrite toàn bộ.
-
-## Chế độ chạy
-
-Biến `NEXT_PUBLIC_APP_MODE` nhận một trong ba giá trị:
-
-| Mode | Mục đích | Quyền truy cập |
-|---|---|---|
-| `development` | Làm việc local | Auth và DB theo cấu hình local |
-| `preview` | Website Cloudflare công khai để xem UI/nội dung | Chỉ curriculum tĩnh/read-only; chặn account, mutation, AI/TTS |
-| `production` | Hệ thống có người dùng thật | Bắt buộc auth, DB và các security gate |
-
-## Cài đặt local
-
-Yêu cầu Node 22 LTS và pnpm 11.8.0.
+Yêu cầu Node.js 22 và pnpm 11.8.0 trở lên.
 
 ```bash
 corepack enable
@@ -58,52 +25,39 @@ pnpm setup
 pnpm dev
 ```
 
-Các secret, database URL và API key chỉ đặt trong `.env.local`/secret manager, không đưa vào source.
+Điền các biến cần thiết trong `.env.local` trước khi chạy `pnpm setup`. Không đưa secret, bản sao database hoặc dữ liệu học sinh vào Git.
 
-## Quality gates
+`NEXT_PUBLIC_APP_MODE` chọn một trong ba chế độ:
+
+| Giá trị | Mục đích |
+| --- | --- |
+| `development` | Phát triển với tài khoản và database local. |
+| `preview` | Xem nội dung công khai ở chế độ chỉ đọc; chặn tài khoản, mutation và dịch vụ trả phí. |
+| `production` | Ứng dụng có xác thực, dữ liệu người dùng và các cổng bảo mật production. |
+
+## Kiểm tra thay đổi
 
 ```bash
 pnpm typecheck
 pnpm test
 pnpm build
-pnpm check
 ```
 
-## Cloudflare công khai
+Các bài test trong `src/**/*.test.ts(x)` và `scripts/**/*.test.ts` là kiểm chứng hành vi. Chỉ bỏ test khi chức năng tương ứng đã được gỡ và không còn hợp đồng cần bảo vệ.
 
-`wrangler.jsonc` chỉ dùng khi cần tạo một bản curriculum tĩnh, không có tài khoản hay dữ liệu người học. Dự án không còn phụ thuộc vào Worker preview cũ.
+## Phát hành
 
-```bash
-pnpm cf:build:preview
-pnpm deploy:preview
-```
+Production dùng Worker `mai-geometry-learning`, Turso và R2 riêng; Pages `hinhhoc3d` chuyển tiếp request qua service binding `APP`. Cấu hình tương ứng là `wrangler.production.jsonc` và `deploy/pages/wrangler.jsonc`.
 
-Không dùng cấu hình công khai cho production có tài khoản hoặc dữ liệu học sinh.
-
-## Cloudflare production
-
-Production dùng Worker và database Turso riêng thuộc tài khoản dự án, được khai báo trong `wrangler.production.jsonc`.
-
-Production hiện hành: <https://mai-geometry-learning.hinhhoc3d-dn.workers.dev>
-
-Mốc phát hành tạm thời được duyệt ngày 15/08/2026. Chín bài học sẽ tiếp tục được hiệu chỉnh; khi nội dung một bài thay đổi đáng kể, trạng thái bài đó trong `docs/production-release-status.json` phải được đưa về `pending` cho đến khi được duyệt lại. Kiểm tra sao lưu/khôi phục là hạng mục sau phát hành ở giai đoạn hiện tại.
+Trước mỗi đợt phát hành, chạy quy trình tại [`docs/PRODUCTION_RELEASE_CHECKLIST.md`](docs/PRODUCTION_RELEASE_CHECKLIST.md). Tóm tắt các lệnh:
 
 ```bash
-pnpm production:ready
-pnpm cf:build:production
+pnpm typecheck
+pnpm test
+pnpm production:ready:cloudflare
 pnpm deploy:production
 ```
 
-Không phát hành go-live cuối bằng `pnpm deploy:production` trước khi cổng release trả về `Production release gate: sẵn sàng.`. Quy trình đầy đủ nằm trong [`docs/PRODUCTION_RELEASE_CHECKLIST.md`](docs/PRODUCTION_RELEASE_CHECKLIST.md).
+`deploy:production` build và phát hành Worker cùng assets. Chỉ chạy `pnpm deploy:pages` khi lớp Pages thay đổi. Migration production cần bản sao lưu, kiểm thử và chạy riêng trước khi phát hành mã phụ thuộc vào schema mới. Hướng dẫn địa chỉ và xác minh sau triển khai: [`docs/PAGES_PRODUCTION.md`](docs/PAGES_PRODUCTION.md).
 
-## Nguyên tắc dữ liệu
-
-- Client chỉ gửi câu trả lời và ID câu hỏi; không gửi điểm để server tin tưởng.
-- API dành cho học sinh không trả đáp án trước khi nộp.
-- Mỗi submission phải truy về được question version/assessment session.
-- Assessment session hiện đã có vertical slice: server phát snapshot bất biến, DTO không lộ đáp án và submission một lần. Chạy `pnpm db:migrate` để áp dụng đủ migration trước khi bật tài khoản học sinh trên môi trường mới.
-- Dữ liệu trẻ em, liên hệ phụ huynh và notification cần consent, retention và audit log trước production.
-
-## Ownership
-
-Source được lưu trong repository GitHub private thuộc tài khoản chủ dự án. Tài liệu audit/nghiên cứu nội bộ không nằm trong repository này. Trước khi phân phối thương mại, cần hoàn tất xác nhận quyền sử dụng các thành phần kế thừa và lập danh sách license của thư viện/assets bên thứ ba.
+Nội dung bài học được duyệt trong `docs/production-release-status.json`. Khi sửa nội dung có ảnh hưởng đến kiến thức hoặc đáp án, chuyển bài liên quan về `pending` cho đến khi được duyệt lại.

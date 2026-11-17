@@ -426,8 +426,7 @@ trước pilot/go-live và không coi các con số này là cam kết cố đ�
 - Đã đăng ký đủ hai hoạt động và 13 bước hướng dẫn (7 bước cơ bản, 6 bước sáng tạo)
   cho `cube`, `triangular_prism`, `quadrilateral_prism`, `triangular_pyramid`,
   `square_pyramid`, `cylinder`, `cone` và `sphere`.
-- Đã tạo bộ hình minh họa local bằng 9Router `cx/gpt-5.5-image`; prompt yêu cầu
-  không chữ, không watermark và không dùng hình AI làm mẫu đo chính xác. Số đo và
+- Hình minh họa không chứa chữ hoặc watermark và không được dùng làm mẫu đo chính xác. Số đo và
   trình tự chuẩn vẫn nằm trong nội dung UI/registry và cần duyệt sư phạm trước khi
   publish production.
 - Không thêm branch theo hình trong player hoặc storage flow.

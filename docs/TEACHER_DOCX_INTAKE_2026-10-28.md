@@ -1,6 +1,6 @@
 # Tiếp nhận 9 bộ đề Word ngày 28/10/2026
 
-Chín DOCX trong `/Users/haile/Downloads` được trích xuất vào `data/teacher-docx-bank-2026-10-28.json`. Mỗi câu giữ tên file, SHA-256 của file, thứ tự câu trong file, dòng phân loại gốc, loại (nhận biết, thông hiểu, vận dụng), dạng (yếu tố cơ bản, diện tích, thể tích), nội dung đọc được, đáp án, lời giải và dấu vết ảnh nhúng. Nội dung trong DOCX được xem là dữ liệu nguồn, không phải chỉ dẫn cho ứng dụng hay cho quá trình nhập đề.
+Chín DOCX nguồn được trích xuất vào `data/teacher-docx-bank-2026-10-28.json`. Mỗi câu giữ tên file, SHA-256 của file, thứ tự câu trong file, dòng phân loại gốc, loại (nhận biết, thông hiểu, vận dụng), dạng (yếu tố cơ bản, diện tích, thể tích), nội dung đọc được, đáp án, lời giải và dấu vết ảnh nhúng. Nội dung trong DOCX được xem là dữ liệu nguồn, không phải chỉ dẫn cho ứng dụng hay cho quá trình nhập đề.
 
 | Hình khối | Số câu |
 | --- | ---: |
@@ -21,9 +21,7 @@ Ví dụ cần soát thủ công: câu 15 dạng nhận biết hình nón có ha
 
 Trang kho bài tập dành cho Teacher/Admin có tab **Đề Word** để tra cứu 469 câu theo hình khối, loại và dạng. Tab hiển thị trạng thái duyệt và cảnh báo trích xuất. Việc phân loại lại các câu hỏi cũ trong kho hệ thống đang chờ đối chiếu để tránh gắn nhãn sai.
 
-ImageGen tích hợp không có trong phiên này. Lần thử đầu qua 9router chưa thành công; đường dự phòng hiện đã được sửa và dùng cho đợt duyệt đầu tiên ở phần dưới.
-
-**Cập nhật trong cùng ngày:** alias `gpt-image-2` của 9router đã được chuyển sang backend `cx/gpt-5.6-sol-image` hoạt động. Bridge toàn cục `/Users/haile/.codex/bin/9router_imagegen.py` đã tạo PNG và chỉnh ảnh từ hình tham chiếu thành công qua `/v1/images/generations`. MCP `9router-imagegen` cũng đã vượt qua phép thử gọi tool thật. Đây là kết quả xác nhận đường tạo ảnh, chưa phải duyệt 284 hình trong bộ đề; hình thử chưa được đưa vào kho học sinh.
+Ảnh minh họa được xử lý riêng và chỉ xuất bản sau khi đối chiếu với hình gốc, nhãn và số đo. Kiểm tra công cụ tạo ảnh không thay thế bước duyệt nội dung của 284 câu có ảnh hoặc đối tượng Word.
 
 ## Đợt duyệt đầu tiên
 
@@ -43,10 +41,10 @@ Các con số và ghi chú phía trên mô tả trạng thái tiếp nhận ban 
 
 Worker `d83b4229-70d5-45f5-9024-c87de4bbb54f` đang phục vụ tại `hinhhoc3d.pages.dev`. Đã chạy script xuất bản trên Turso `mai-geometry-production` và kiểm tra lại: 15/15 câu Word có trạng thái `published` (12 hình lập phương, mỗi hình nón, trụ, cầu 1 câu); cả 15 có nhãn loại/dạng và 3 câu có ảnh. Tổng bảng `exercise_bank` tăng từ 1.800 lên 1.815 câu, số câu `published` từ 169 lên 184. Tab Đề Word vẫn liệt kê đủ 469 câu nguồn; 454 câu còn lại tiếp tục chờ soát, không được xuất bản cho học sinh.
 
-Chạy lại phần trích xuất bằng Python trong bundled workspace runtime:
+Chạy lại phần trích xuất bằng Python với các thư viện cần thiết cho script:
 
 ```bash
-/Users/haile/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3 scripts/import-teacher-docx-bank.py
+python3 scripts/import-teacher-docx-bank.py
 ```
 
 ## Chủ sở hữu duyệt bộ đề ngày 31/10/2026

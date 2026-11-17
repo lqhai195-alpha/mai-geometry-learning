@@ -1,58 +1,40 @@
-# Checklist phát hành production
+# Quy trình phát hành production
 
-Bản phát hành 01/10/2026 đã được chủ dự án duyệt nội dung hiện tại và đưa lên product.
-Chỉ đánh dấu hoàn tất những mục đã kiểm tra thực tế. Các mục còn trống là việc theo dõi
-cho đợt tiếp theo, gồm rà soát chi tiết nội dung cùng cô Mai.
+Áp dụng cho ứng dụng Next.js/OpenNext trên Worker `mai-geometry-learning`. Pages `hinhhoc3d` cung cấp địa chỉ <https://hinhhoc3d.pages.dev> và chuyển tiếp qua service binding `APP`. Thực hiện từ thư mục gốc repository, trên nhánh `main` sạch sau khi commit.
 
-## 1. Nội dung bài học
+## 1. Rà soát thay đổi
 
-- [x] Chủ dự án duyệt phát hành nội dung hiện tại của chín hình khối ngày 01/10/2026; cô Mai sẽ rà lại 169 câu hỏi ở đợt sau.
-- [x] Cập nhật `docs/production-release-status.json` theo xác nhận của chủ dự án cho bản phát hành này.
-- [ ] Cô Mai kiểm tra chi tiết công thức, ký hiệu, ví dụ, đáp án, lời giải và giọng đọc Vbee ở đợt nội dung tiếp theo.
+- Xác định route, quyền truy cập, nội dung học tập, schema và assets bị ảnh hưởng. Không xóa test còn bảo vệ hành vi đang chạy.
+- Kiểm tra migration mới theo thứ tự trong `drizzle/meta/_journal.json`; thử trên bản sao database trước khi áp dụng vào production.
+- Nếu sửa kiến thức hoặc đáp án bài học, cập nhật `docs/production-release-status.json` theo kết quả duyệt nội dung. Không tự chuyển trạng thái `pending` thành `approved`.
+- Xác nhận không có secret, dữ liệu học sinh, file tạm hay bản sao database trong diff.
 
-## 2. Tài khoản và pháp lý
+## 2. Kiểm thử và dữ liệu
 
-- [x] Chủ sở hữu đã duyệt baseline Quyền riêng tư và Điều khoản sử dụng; phải bổ sung policy Management V2 trước cutover dữ liệu mới.
-- [x] Chốt email hỗ trợ công khai: `hinhhoc3d.dn@gmail.com`.
-- [x] Xoay token Turso, `AUTH_SECRET` và mật khẩu quản trị; vô hiệu hóa token Turso cũ.
-- [x] Không đưa credential Vbee vào Worker; production chỉ phục vụ các file audio đã tạo sẵn.
-- [x] Tài khoản quản trị không còn dùng mật khẩu mặc định và bắt buộc đổi mật khẩu ở lần đăng nhập đầu.
+```bash
+pnpm install --frozen-lockfile
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm production:ready:cloudflare
+```
 
-## 3. Database production
+`production:ready:cloudflare` xác minh tên các secret trên Worker và trạng thái duyệt release; nó không kiểm tra giá trị secret hay schema database. Trước migration production, tạo bản sao lưu có thể khôi phục và đối chiếu database đích. Chạy `pnpm db:migrate` chỉ khi `.env.local` trỏ đúng database production và migration đã được thử trên bản sao. Ghi lại số migration đã áp dụng.
 
-- [x] Tạo database Turso riêng cho production; không dùng database local hoặc preview.
-- [x] Chạy đủ 24 migration trên database production, gồm `0023_archive_ai_question_bank.sql` ngày 01/10/2026.
-- [x] Seed lại kho đề: 169 câu không do AI tạo ở trạng thái `published`, 1.631 câu AI ở trạng thái `archived`.
-- [x] Management V2: rehearsal additive migration trên database clone, restore đạt và verification V1-V7 đạt.
-- [x] Management V2: migration 0016 + backfill Turso production và verification V1-V7 đạt.
-- [x] Management V2: dual-write, so sánh legacy/V2 và bật V2_READ + V2_UI trên production.
-- [x] Management V2: reconciliation 11/11 đạt, conflict report và foreign-key violation bằng 0 trước phát hành.
-- [x] Management V2: giữ nguyên bảng cũ trong giai đoạn pilot; chưa contract/drop để còn đường đối soát và rollback.
-- [ ] Tạo tài khoản giáo viên/chốt mã giáo viên cho chủ sở hữu; gán các tài khoản học sinh chuyển từ dữ liệu cũ vào đúng giáo viên.
-- [ ] Chốt người phụ trách dữ liệu production.
+## 3. Triển khai
 
-## 4. Kiểm thử phát hành
+```bash
+pnpm deploy:production
+```
 
-- [x] `pnpm typecheck`
-- [x] `pnpm test` (437/437 bài kiểm tra)
-- [x] Production/OpenNext build tự tách `.env.local`, loại biến runtime khỏi môi trường build và qua quét rò rỉ secret.
-- [x] `pnpm production:ready`
-- [x] `pnpm cf:build:production`
-- [ ] Kiểm tra desktop, tablet và mobile: trang chủ, đăng ký, đăng nhập, chín bài học, nộp bài, trang quản trị, đặt lại mật khẩu, trang pháp lý.
-- [x] Trang chủ đã qua smoke test desktop, tablet và mobile, không tràn ngang.
-- [x] Xác nhận `/practice` và `/exams` hoạt động trong production; API quản trị cũ trả `404`.
+Lệnh trên build và triển khai Worker cùng assets. Chỉ chạy `pnpm deploy:pages` khi `deploy/pages` hoặc service binding thay đổi. Không rollback riêng Worker nếu assets của OpenNext thay đổi; khôi phục bằng một bản build đồng bộ mã và assets.
 
-## 5. Phát hành
+## 4. Kiểm tra sau triển khai
 
-- [x] Đã điền `approvedBy`, `approvedAt` và trạng thái curriculum trong `docs/production-release-status.json`.
-- [x] Cấu hình secret cho Worker production, gồm Turso, xác thực và R2 private; không ghi secret vào Git.
-- [x] `pnpm deploy:production` chỉ chạy sau khi cổng kiểm tra trả về `Production release gate: sẵn sàng.`
-- [x] Kiểm tra smoke test kỹ thuật trên Worker production: trang công khai, auth, Turso, redirect đổi mật khẩu và phân quyền đều hoạt động.
-- [x] Bản phát hành 01/10/2026: Worker version `0ca7728c-fd03-4fe5-913d-8b57e5ef1191`; trang chủ và `/api/auth/me` trả `200`, API học sinh chưa đăng nhập trả `401`, ảnh mới trả `200`.
+- Trang chủ trên Pages trả `200`; CSS, JavaScript và các tệp âm thanh mới tải được.
+- Trang học yêu cầu đăng nhập chuyển về màn hình đăng nhập trên cùng tên miền; API học sinh chưa đăng nhập trả `401`.
+- Kiểm tra một luồng đăng nhập, mở bài học, nộp bài và quyền xem theo lớp nếu đợt phát hành thay đổi các luồng đó. Dùng tài khoản kiểm thử được cấp quyền; không ghi thông tin cá nhân vào log phát hành.
+- Worker URL cũ tiếp tục trả `404`; Pages URL vẫn là địa chỉ công khai.
+- Ghi commit, thời điểm, Worker version, kết quả smoke test và tình trạng migration vào nhật ký phát hành của đợt tương ứng.
 
-## 6. Sau khi phát hành
-
-- [ ] Thiết lập lịch sao lưu/export phù hợp khi hệ thống bắt đầu có dữ liệu học sinh thật.
-- [x] Xuất snapshot production ngày 27/08/2026, khôi phục sang SQLite tạm, `PRAGMA integrity_check = ok`, đối chiếu schema và migration journal.
-- [x] Xuất snapshot trước migration `0023` ngày 01/10/2026 tại `.local-data/release-2026-10-01/`; bản sao có `integrity_check = ok`, 23 migration và 1.800 câu trước cập nhật.
-- [ ] Ghi rõ người phụ trách, tần suất sao lưu và quy trình khôi phục định kỳ khi có dữ liệu học sinh thật.
+Nếu bước kiểm tra thất bại, dừng thay đổi tiếp theo, xác định phạm vi ảnh hưởng và triển khai lại bản đã kiểm chứng sau khi đánh giá tương thích schema. Không đảo ngược migration dữ liệu bằng cách xóa bảng hoặc cột khi chưa có phương án khôi phục.

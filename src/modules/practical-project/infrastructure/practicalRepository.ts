@@ -13,6 +13,7 @@ import {
 } from '@/db/schema'
 import type { LearningSession } from '@/modules/identity/domain/session'
 import { canManageStudent } from '@/modules/identity/domain/managementAuthorization'
+import { currentClassmateIds, currentStudentClassroomId } from '@/modules/classroom/infrastructure/studentClassAccess'
 import { getPracticalActivitiesForLesson, getPracticalActivity, type PracticalActivity } from '../domain/activityRegistry'
 import {
   normalizePracticalComment,
@@ -55,6 +56,8 @@ export async function getStudentPracticalLesson(input: { actor: LearningSession;
   if (activities.length === 0) return []
   const versionIds = activities.map((activity) => activity.versionId)
   const contextKey = practicalContextKey(input.assignmentId)
+  const viewerClassroomId = input.actor.role === 'student' ? await currentStudentClassroomId(input.actor.id) : null
+  const classmateIds = viewerClassroomId ? await currentClassmateIds(viewerClassroomId) : []
   const submissionRows = input.actor.role === 'student' ? await db.select().from(practicalSubmissions).where(and(
       eq(practicalSubmissions.studentId, input.actor.id),
       eq(practicalSubmissions.contextKey, contextKey),
@@ -74,6 +77,13 @@ export async function getStudentPracticalLesson(input: { actor: LearningSession;
         inArray(practicalSubmissions.status, ['submitted', 'redo_requested']),
         and(eq(practicalSubmissions.status, 'uploading'), gt(practicalSubmissions.latestAttemptNumber, 1)),
       ),
+      input.actor.role === 'student' ? or(
+        eq(practicalSubmissions.studentId, input.actor.id),
+        viewerClassroomId && classmateIds.length ? and(
+          eq(practicalSubmissions.classroomIdAtSubmission, viewerClassroomId),
+          inArray(practicalSubmissions.studentId, classmateIds),
+        ) : undefined,
+      ) : undefined,
     ))
   return activities.map((activity) => {
     const submissions = submissionRows
@@ -373,6 +383,7 @@ export async function findPendingPracticalDeletions() {
 }
 
 export async function getPracticalSubmissionAccess(submissionId: string, actor: LearningSession) {
+  const viewerClassroomId = actor.role === 'student' ? await currentStudentClassroomId(actor.id) : null
   const [row] = await db.select({
     submission: practicalSubmissions,
     studentName: learningUsers.name,
@@ -386,11 +397,16 @@ export async function getPracticalSubmissionAccess(submissionId: string, actor: 
     .innerJoin(practicalActivityVersions, eq(practicalSubmissions.activityVersionId, practicalActivityVersions.id))
     .where(and(eq(practicalSubmissions.id, submissionId), ne(practicalSubmissions.status, 'deleted'))).limit(1)
   if (!row) return null
+  const authorClassroomId = actor.role === 'student' && row.submission.studentId !== actor.id
+    ? await currentStudentClassroomId(row.submission.studentId) : null
   const canAccess = actor.role === 'student'
     ? (row.submission.studentId === actor.id
       || (row.submission.status === 'submitted' || row.submission.status === 'redo_requested'
         || row.submission.status === 'uploading' && row.submission.latestAttemptNumber > 1)
-        && row.activityKey === 'creative_build')
+        && row.activityKey === 'creative_build'
+        && viewerClassroomId !== null
+        && authorClassroomId === viewerClassroomId
+        && row.submission.classroomIdAtSubmission === viewerClassroomId)
     : canManageStudent(actor, row.currentTeacherId)
   return canAccess ? row : null
 }

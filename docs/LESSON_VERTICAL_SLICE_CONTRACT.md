@@ -142,7 +142,7 @@ Hệ thống có chín bài: `rectangular_prism`, `cube`, `triangular_prism`,
 `quadrilateral_prism`, `triangular_pyramid`, `square_pyramid`, `cylinder`, `cone`
 và `sphere`.
 
-Các polyhedron dùng chung `PolyhedronLessonPlayer` và presentation profile;
+Các bài đa diện đi qua `InteractiveLessonPlayer.tsx` dùng implementation `PolyhedronLessonPlayer` và presentation profile;
 những hình cong dùng interactive profile phù hợp. Topology, ví dụ, công thức,
 question bank, narration và practical content vẫn tách theo bài.
 

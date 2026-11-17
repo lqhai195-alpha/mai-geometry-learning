@@ -65,4 +65,4 @@ Lỗi trình bày khác: đầu `BT HINH TRU.pdf` ghi nhầm tiêu đề **HÌNH
 | `sphere/earth-globe.webp` | Trái Đất, Bài 1 | Xích đạo là vòng tròn lớn đi qua giữa mặt cầu; cực Bắc ở trục. |
 | `sphere/spherical-end-tank.webp` | Bồn xăng, Bài 5 | Phần trụ dài 3,6 m, hai đầu là hai nửa cầu, đường kính chung 1,8 m. |
 
-Trong môi trường này, tên `gpt-image-2` không định tuyến tới provider đã cấu hình; `cx/gpt-5.5-image` hoạt động qua 9router. Bốn hình nền đã được tạo với tên model đúng; lớp nhãn số đo được thêm riêng bằng `scripts/annotate-question-bank-imagegen.py`. Ảnh cuối là `camp-tent-diagram-v2.webp`, `painted-trash-bin-v2.webp`, `earth-globe-v2.webp`, `spherical-end-tank-v2.webp` trong `public/question-bank/visual/`.
+Bốn hình nền được tạo và đối chiếu với dữ kiện nguồn; lớp nhãn số đo được thêm riêng bằng `scripts/annotate-question-bank-imagegen.py`. Ảnh cuối là `camp-tent-diagram-v2.webp`, `painted-trash-bin-v2.webp`, `earth-globe-v2.webp`, `spherical-end-tank-v2.webp` trong `public/question-bank/visual/`.

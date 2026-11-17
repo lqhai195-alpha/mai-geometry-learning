@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server'
-import { and, asc, eq, inArray, max } from 'drizzle-orm'
+import { and, asc, eq, inArray, max, or } from 'drizzle-orm'
 import { isPublicPreview } from '@/core/config/appMode'
 import { db, isDbConfigured } from '@/db/client'
 import { learningUsers, realWorldProblemComments, realWorldProblems, realWorldProblemSubmissions } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
+import { currentClassmateIds, currentStudentClassroomId } from '@/modules/classroom/infrastructure/studentClassAccess'
+import { resolveAssessmentAttribution } from '@/modules/assessment/infrastructure/assessmentAttribution'
 import { isCoreLessonKey } from '@/modules/curriculum/domain/lesson'
 import { listSharedProblems, listStudentProblems, listTeacherProblems, parseTargetClassroomIds, teacherClassrooms } from '@/modules/real-world-problem/infrastructure/problemAccess'
 import { getPracticalMediaStorage } from '@/modules/practical-project/infrastructure/mediaStorageFactory'
@@ -94,6 +96,9 @@ export async function GET(request: Request, context: RouteContext) {
       ? await db.select({ id: realWorldProblemSubmissions.id }).from(realWorldProblemSubmissions)
           .where(eq(realWorldProblemSubmissions.problemId, problem.id)).limit(1)
       : []
+    const viewerClassroomId = auth.session.role === 'student'
+      ? await currentStudentClassroomId(auth.session.id) : null
+    const classmateIds = viewerClassroomId ? await currentClassmateIds(viewerClassroomId) : []
     const responses = problem ? await db.select({
       id: realWorldProblemSubmissions.id,
       studentId: realWorldProblemSubmissions.studentId,
@@ -106,7 +111,16 @@ export async function GET(request: Request, context: RouteContext) {
       updatedAt: realWorldProblemSubmissions.updatedAt,
     }).from(realWorldProblemSubmissions)
       .innerJoin(learningUsers, eq(realWorldProblemSubmissions.studentId, learningUsers.id))
-      .where(eq(realWorldProblemSubmissions.problemId, problem.id))
+      .where(and(
+        eq(realWorldProblemSubmissions.problemId, problem.id),
+        auth.session.role === 'student' ? or(
+          eq(realWorldProblemSubmissions.studentId, auth.session.id),
+          viewerClassroomId && classmateIds.length ? and(
+            eq(realWorldProblemSubmissions.classroomIdAtSubmission, viewerClassroomId),
+            inArray(realWorldProblemSubmissions.studentId, classmateIds),
+          ) : undefined,
+        ) : undefined,
+      ))
       .orderBy(asc(realWorldProblemSubmissions.createdAtMs), asc(realWorldProblemSubmissions.id)) : []
     const comments = responses.length ? await db.select({
       id: realWorldProblemComments.id,
@@ -259,6 +273,7 @@ export async function PUT(request: Request, context: RouteContext) {
   const requestedId = String(form.get('problemId') ?? '')
   const problem = requestedId ? problems.find((item) => item.id === requestedId) : problems[0]
   if (!problem) return error('Giáo viên chưa cung cấp đề bài.', 404)
+  const attribution = await resolveAssessmentAttribution({ studentId: auth.session.id, assignmentId })
   const submissionId = String(form.get('submissionId') ?? '')
   const [existing] = submissionId ? await db.select().from(realWorldProblemSubmissions).where(and(
     eq(realWorldProblemSubmissions.id, submissionId),
@@ -309,6 +324,7 @@ export async function PUT(request: Request, context: RouteContext) {
         .from(realWorldProblemSubmissions).where(eq(realWorldProblemSubmissions.problemId, problem.id))
       await db.insert(realWorldProblemSubmissions).values({
         id: crypto.randomUUID(), problemId: problem.id, studentId: auth.session.id, assignmentId,
+        classroomIdAtSubmission: attribution.classroomId,
         answerText, fileObjectKey, fileMimeType, fileFileName, fileByteSize,
         createdAtMs: Math.max(Date.now(), (latest?.createdAtMs ?? 0) + 1), submittedAt: now, updatedAt: now,
       })

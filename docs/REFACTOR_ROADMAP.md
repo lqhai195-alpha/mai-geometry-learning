@@ -29,7 +29,7 @@ release gates.
 | 6 | AI/GeoGebra provider ports | Viewer and tutor feature boundaries | Provider fallback + visual smoke |
 | 7 | Remove compatibility adapters after migration evidence | Retire legacy UI entry points | Production release checklist |
 
-## Progress in this working tree
+## Implemented slices
 
 - Slice 1: dashboard role dispatch moved to a classroom application service;
   dashboard fetch and curriculum ordering moved to a frontend data boundary.

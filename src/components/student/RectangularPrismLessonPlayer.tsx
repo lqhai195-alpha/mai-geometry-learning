@@ -41,6 +41,7 @@ import { PracticalProjectPanel } from './practical/PracticalProjectPanel'
 import { RealWorldProblemPanel } from './RealWorldProblemPanel'
 import { lessonBandLabel, lessonSectionInstruction, lessonSectionPrompt } from './lessonPresentation'
 import { LessonExample3D } from './LessonExample3D'
+import { LessonMath, LessonMathText } from '@/components/learning/LessonMath'
 import { useActiveLessonNavScroll } from './useActiveLessonNavScroll'
 import { AiTutorChat } from './AiTutorChat'
 
@@ -488,16 +489,16 @@ function PolyhedronSectionContent({ lesson, sectionId, formulaMode, onFormulaMod
             )}
             {lesson.key === 'rectangular_prism' ? (
               <div className="rectangular-prism-area-explanation">
-                <p>{profile.areaSteps.join(' ')}</p>
+                <p><LessonMathText text={profile.areaSteps.join(' ')} /></p>
                 <div className="rectangular-prism-area-conclusion">
-                  <strong>{profile.areaFormula}</strong>
+                  <strong><LessonMath text={profile.areaFormula} /></strong>
                   <FormulaListenButton narration={narration} lessonKey={lesson.key} formulaId="lateral-area" />
                 </div>
               </div>
-            ) : <ol>{profile.areaSteps.map((step, index) => <li key={step}><span>Bước {index + 1}.</span> {step}</li>)}</ol>}
+            ) : <ol>{profile.areaSteps.map((step, index) => <li key={step}><span>Bước {index + 1}.</span> <LessonMathText text={step} /></li>)}</ol>}
             {lesson.key !== 'rectangular_prism' && <div className="cube-derived-formula">
-              <span>{profile.areaReasoning}</span>
-              <strong>{profile.areaFormula}</strong>
+              <span><LessonMathText text={profile.areaReasoning} /></span>
+              <strong><LessonMath text={profile.areaFormula} /></strong>
               <FormulaListenButton narration={narration} lessonKey={lesson.key} formulaId={profile.areaFormulaId ?? 'lateral-area'} />
             </div>}
           </div>
@@ -515,24 +516,24 @@ function PolyhedronSectionContent({ lesson, sectionId, formulaMode, onFormulaMod
               />
             </label>
             {sphereComparison && <SphereVolumeComparison progress={experimentProgress} />}
-            <p>{profile.volumeDescription}</p>
+            <p><LessonMathText text={profile.volumeDescription} /></p>
             {lesson.key === 'rectangular_prism' && (
               <p className="rectangular-prism-volume-conclusion">Vậy công thức tính thể tích hình hộp chữ nhật là:</p>
             )}
             {lesson.key !== 'rectangular_prism' && <div className="cube-volume-reasoning">
               <span>
                 {profile.volumeVisualization === 'one-third-comparison'
-                  ? `${pourCount} lần đổ = ${pourCount}/3 thể tích ${comparisonTarget}`
-                  : sphereComparison ? `Mực nước: ${sphereWaterThirds}/3 chiều cao cốc` : profile.volumeReasoning[0]}
+                  ? <LessonMathText text={`${pourCount} lần đổ = ${pourCount}/3 thể tích ${comparisonTarget}`} />
+                  : <LessonMathText text={sphereComparison ? `Mực nước: ${sphereWaterThirds}/3 chiều cao cốc` : profile.volumeReasoning[0]} />}
               </span>
               <span>
                 {profile.volumeVisualization === 'one-third-comparison' && pourCount === 3
                   ? `Ba ${comparisonSource} làm đầy một ${comparisonTarget} cùng đáy, cùng chiều cao.`
-                  : sphereComparison && experimentProgress >= 0.95 ? 'Hình cầu chiếm 2/3 thể tích hình trụ ngoại tiếp.' : profile.volumeReasoning[1]}
+                  : <LessonMathText text={sphereComparison && experimentProgress >= 0.95 ? 'Hình cầu chiếm 2/3 thể tích hình trụ ngoại tiếp.' : profile.volumeReasoning[1]} />}
               </span>
             </div>}
             <div className="cube-volume-formula">
-              <strong>{profile.volumeFormula}</strong>
+              <strong><LessonMath text={profile.volumeFormula} /></strong>
               <FormulaListenButton narration={narration} lessonKey={lesson.key} formulaId="volume" />
             </div>
           </div>
@@ -540,7 +541,7 @@ function PolyhedronSectionContent({ lesson, sectionId, formulaMode, onFormulaMod
       </div>
     )
   }
-  if (sectionId === 'formula-memory') return <div className="cube-memory"><div className="student-formula-stack">{lesson.formulas.map((formula, index) => <section key={formula.id} className={index < 2 ? 'is-main' : ''}><span>{formula.label}</span><strong>{formula.plainText}</strong><p>{formula.description}</p><FormulaListenButton narration={narration} lessonKey={lesson.key} formulaId={formula.id} /></section>)}</div><div className="cube-unit-note">{profile.memoryNotes.map((note) => <p key={note}>{note}</p>)}</div></div>
+  if (sectionId === 'formula-memory') return <div className="cube-memory"><div className="student-formula-stack">{lesson.formulas.map((formula, index) => <section key={formula.id} className={index < 2 ? 'is-main' : ''}><span>{formula.label}</span><strong><LessonMath text={formula.plainText} latex={formula.latex} /></strong><p>{formula.description}</p><FormulaListenButton narration={narration} lessonKey={lesson.key} formulaId={formula.id} /></section>)}</div><div className="cube-unit-note">{profile.memoryNotes.map((note) => <p key={note}>{note}</p>)}</div></div>
   if (sectionId === 'examples') return <LessonExampleReader examples={lesson.examples} completedExampleIds={completedExampleIds} onCompleteExample={onCompleteExample} activeExampleIndex={activeExampleIndex} onActiveExampleIndexChange={onActiveExampleIndexChange} hideImage />
   if (sectionId === 'practice') return <LessonPracticePanel onOpenPractice={onOpenPractice} practiceReady={practiceReady} practicePending={practicePending} learnerName={learnerName} />
   if (sectionId === 'examples-practice') return <ExamplesPracticeTabs examples={lesson.examples} completedExampleIds={completedExampleIds} onCompleteExample={onCompleteExample} onOpenPractice={onOpenPractice} practiceReady={practiceReady} practicePending={practicePending} learnerName={learnerName} initialTab={initialExamplesPracticeTab} onTabChange={onExamplesPracticeTabChange} />
@@ -564,12 +565,12 @@ function SphereVolumeComparison({ progress }: { progress: number }) {
       </div>
       <div className="sphere-volume-scale" aria-hidden="true">
         <span>Đầy</span>
-        <span>2/3</span>
-        <span>1/3</span>
+        <span><LessonMath text="2/3" /></span>
+        <span><LessonMath text="1/3" /></span>
       </div>
       <div className="sphere-volume-caption">
-        <b>{clamped >= 0.95 ? 'Còn 1/3 cốc nước' : 'Kéo thanh để nhấc hình cầu'}</b>
-        <small>Phần hình cầu chiếm đúng 2/3 thể tích hình trụ ngoại tiếp.</small>
+        <b><LessonMathText text={clamped >= 0.95 ? 'Còn 1/3 cốc nước' : 'Kéo thanh để nhấc hình cầu'} /></b>
+        <small><LessonMathText text="Phần hình cầu chiếm đúng 2/3 thể tích hình trụ ngoại tiếp." /></small>
       </div>
     </div>
   )

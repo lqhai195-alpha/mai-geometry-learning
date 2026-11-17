@@ -628,6 +628,7 @@ export const realWorldProblemSubmissions = sqliteTable('real_world_problem_submi
   problemId: text('problem_id').notNull().references(() => realWorldProblems.id, { onDelete: 'cascade' }),
   studentId: text('student_id').notNull().references(() => learningUsers.id, { onDelete: 'cascade' }),
   assignmentId: text('assignment_id').references(() => assignments.id, { onDelete: 'set null' }),
+  classroomIdAtSubmission: text('classroom_id_at_submission').references(() => classrooms.id, { onDelete: 'restrict' }),
   answerText: text('answer_text'),
   fileObjectKey: text('file_object_key'),
   fileMimeType: text('file_mime_type'),
@@ -640,6 +641,7 @@ export const realWorldProblemSubmissions = sqliteTable('real_world_problem_submi
   index('real_world_problem_submissions_student_problem_idx').on(table.studentId, table.problemId),
   index('real_world_problem_submissions_problem_submitted_idx').on(table.problemId, table.submittedAt),
   index('real_world_problem_submissions_problem_created_idx').on(table.problemId, table.createdAtMs),
+  index('real_world_problem_submissions_classroom_idx').on(table.classroomIdAtSubmission, table.problemId),
 ])
 
 export const realWorldProblemComments = sqliteTable('real_world_problem_comments', {

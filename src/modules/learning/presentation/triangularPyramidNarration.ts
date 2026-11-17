@@ -2,6 +2,7 @@ import type { GeometryModel } from '@/types/geo-ai'
 import { lessonNarrationAudioSrc } from '@/modules/learning/audio/vbeeAudioConfig'
 
 export const TRIANGULAR_PYRAMID_NARRATION_REVISION = 2
+const H_NARRATION_REVISION = 3
 export type TriangularPyramidNarrationTargetType = 'vertex' | 'edge' | 'face'
 
 export interface TriangularPyramidNarrationEntry {
@@ -22,6 +23,7 @@ function narration(
   id: string,
   displayText: string,
   speechText: string,
+  audioRevision = TRIANGULAR_PYRAMID_NARRATION_REVISION,
 ): TriangularPyramidNarrationEntry {
   return {
     id,
@@ -29,7 +31,7 @@ function narration(
     displayLabel: id,
     displayText,
     speechText,
-    audioSrc: lessonNarrationAudioSrc('triangular_pyramid', type, id, TRIANGULAR_PYRAMID_NARRATION_REVISION),
+    audioSrc: lessonNarrationAudioSrc('triangular_pyramid', type, id, audioRevision),
   }
 }
 
@@ -37,7 +39,7 @@ export const TRIANGULAR_PYRAMID_NARRATIONS: readonly TriangularPyramidNarrationE
   narration('vertex', 'S', 'Đây là đỉnh chóp S, điểm chung của ba mặt bên.', 'Đây là đỉnh chóp S, điểm chung của ba mặt bên.'),
   ...(['A', 'B', 'C'] as const).map((id) => narration('vertex', id, `Đây là đỉnh đáy ${id} của tam giác đều ABC.`, `Đây là đỉnh đáy ${id} của tam giác đều A B C.`)),
   narration('vertex', 'O', 'O là chân đường cao SO, đồng thời là điểm cách đều ba đỉnh A, B, C của đáy.', 'O là chân đường cao S O, đồng thời là điểm cách đều ba đỉnh A, B, C của đáy.'),
-  narration('vertex', 'H', 'H là trung điểm của cạnh AB; đoạn SH là trung đoạn của mặt bên SAB.', 'H là trung điểm của cạnh A B; đoạn S H là trung đoạn của mặt bên S A B.'),
+  narration('vertex', 'H', 'H là trung điểm của cạnh AB; đoạn SH là trung đoạn của mặt bên SAB.', 'H là trung điểm của cạnh A B; đoạn S H là trung đoạn của mặt bên tạo bởi ba đỉnh S, A và B của hình chóp.', H_NARRATION_REVISION),
   ...(['AB', 'BC', 'AC'] as const).map((id) => narration('edge', id, `Đây là cạnh đáy ${id} của tam giác đều ABC.`, `Đây là cạnh đáy ${speechLabel(id)} của tam giác đều A B C.`)),
   ...(['SA', 'SB', 'SC'] as const).map((id) => narration('edge', id, `Đây là cạnh bên ${id}, nối đỉnh chóp S với một đỉnh đáy.`, `Đây là cạnh bên ${speechLabel(id)}, nối đỉnh chóp S với một đỉnh đáy.`)),
   narration('edge', 'SO', 'SO là đường cao h của hình chóp, vuông góc với mặt phẳng đáy ABC tại O.', 'S O là đường cao h của hình chóp, vuông góc với mặt phẳng đáy A B C tại O.'),

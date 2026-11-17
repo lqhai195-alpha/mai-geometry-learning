@@ -38,6 +38,7 @@ import type { LearningUser } from '@/components/geo-ai/auth/AuthRolePanel'
 import { useStaticNarration } from '@/components/student/audio/useStaticNarration'
 import { getCubeFormulaNarration } from '@/modules/learning/presentation/cubeFormulaNarration'
 import { FORMULA_UNIT_NOTE } from '@/modules/learning/presentation/formulaUnitNote'
+import { LessonMath } from '@/components/learning/LessonMath'
 import { LessonExploreOverview } from './LessonExploreOverview'
 import { LessonExamplesPracticeTabs, LessonPracticePanel } from './LessonExamplesPracticeTabs'
 import { LessonExampleReader } from './LessonExampleReader'
@@ -742,7 +743,7 @@ function CubeFormulaDiscovery({
             <span>Số lớp: a</span>
           </div>
           <div className="cube-volume-formula">
-            <strong>{(experimentFormula ?? 'V = a³').replaceAll('\\times', '×').replaceAll('^2', '²').replaceAll('^3', '³')}</strong>
+            <strong><LessonMath text={experimentFormula ?? 'V = a³'} /></strong>
             <FormulaAudioButton
               label="thể tích"
               playbackState={narration.playbackState}
@@ -768,7 +769,7 @@ function CubeFormulaMemory({ lesson }: { lesson: CoreLesson }) {
         {formulas.map((formula, index) => (
           <section key={formula.id} className={index < 2 ? 'is-main' : ''}>
             <span>{formula.label}</span>
-            <strong>{formula.plainText}</strong>
+            <strong><LessonMath text={formula.plainText} latex={formula.latex} /></strong>
             <p>{formula.description}</p>
             <FormulaAudioButton
               label={formula.label.toLowerCase()}

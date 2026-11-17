@@ -70,7 +70,7 @@ Phạm vi chương trình học hiện tại chỉ là **Khối 7–9** và có 
 
 Tài liệu giáo viên cung cấp xác nhận 9 chủ đề: 4 chủ đề Khối 7, 2 chủ đề Khối 8 và 3 chủ đề Khối 9. “Lăng trụ đứng tứ giác” có builder riêng với đáy tứ giác lồi, diện tích đáy tính theo đa giác và không bị đánh đồng với hình hộp chữ nhật.
 
-Ba bài thuộc họ lăng trụ và bài chóp tam giác đều dùng chung `PolyhedronLessonPlayer`. Nội dung đặc thù được khai báo bằng `PolyhedronLessonProfile`; narration hình học, narration công thức, ví dụ và ngân hàng câu hỏi vẫn tách riêng theo bài. Các tên export `PrismLessonPlayer` và `PyramidLessonPlayer` chỉ là lớp tương thích mỏng, không được tạo thêm player sao chép theo từng hình.
+Các bài đa diện đi qua `InteractiveLessonPlayer.tsx` dùng implementation `PolyhedronLessonPlayer` trong `RectangularPrismLessonPlayer.tsx`. Nội dung đặc thù được khai báo bằng `PolyhedronLessonProfile`; narration hình học, narration công thức, ví dụ và ngân hàng câu hỏi vẫn tách riêng theo bài.
 
 Viewer phân biệt topology của khối với hình học phụ trợ. Với hình chóp tam giác đều, A/B/C/S và 6 cạnh AB/BC/AC/SA/SB/SC là topology; O/H và SO/SH được đưa vào `specialPoints`/`auxiliaryEdges`. Quy tắc này ngăn UI, narration và assessment đếm nhầm hình chóp thành 6 đỉnh, 8 cạnh. Thí nghiệm thể tích của họ hình chóp dùng profile `one-third-comparison`; thí nghiệm xếp lớp của lăng trụ dùng `layer-fill`.
 
@@ -218,7 +218,7 @@ trong Lesson Player.
 - `AssessmentPlayer`: chỉ nhận public question DTO; type frontend không có đáp án.
 - `PracticalProjectPlayer`: render activity snapshot, local interaction/upload state; không tự quyết định quyền hoặc review state.
 - `MediaStorage`: application port cho upload intent, verify, signed read và delete; adapter MVP dùng private Cloudflare R2.
-- UI build toàn diện bắt đầu sau khi progress/resume contract ổn định. Trước mọi triển khai UI/UX mới, bắt buộc chạy quy trình Grill nội bộ (research → evidence → phương án → product-owner decision → ADR); quy trình và decision log riêng của Chị Mai nằm local tại `../LOCAL_AUDIT_GEO/GRILL_UI_UX_FOR_CHI_MAI.md` và `../LOCAL_AUDIT_GEO/UI_UX_DECISION_LOG.md`. Không coi đây là một Codex skill dùng chung hay copy tài liệu từ Alpha Project. Prototype đầu tiên sau khi được duyệt là vertical slice `cube`.
+- Thay đổi UI/UX lớn cần bằng chứng từ người dùng, phương án thiết kế và quyết định của chủ dự án trước khi triển khai; ghi quyết định kiến trúc vào ADR khi ảnh hưởng đến contract chung.
 
 Vertical slice `cube` là mốc UI học lý thuyết. Vertical slice đầu tiên cho kiến
 trúc thực hành/media mới là `rectangular_prism`; chỉ mở rộng sau khi product owner

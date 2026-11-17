@@ -4,6 +4,7 @@ import { isPublicPreview } from '@/core/config/appMode'
 import { db, isDbConfigured } from '@/db/client'
 import { realWorldProblemComments, realWorldProblems, realWorldProblemSubmissions } from '@/db/schema'
 import { requireLearningRole } from '@/lib/learningAuth'
+import { currentStudentClassroomId } from '@/modules/classroom/infrastructure/studentClassAccess'
 import { isCoreLessonKey } from '@/modules/curriculum/domain/lesson'
 import { listStudentProblems } from '@/modules/real-world-problem/infrastructure/problemAccess'
 
@@ -26,7 +27,12 @@ export async function POST(request: Request, context: { params: Promise<{ lesson
   if (!submissionId || !body || body.length > 1200) {
     return NextResponse.json({ error: 'Bình luận cần từ 1 đến 1.200 ký tự.' }, { status: 400 })
   }
-  const [target] = await db.select({ teacherId: realWorldProblems.teacherId, problemId: realWorldProblems.id })
+  const [target] = await db.select({
+    teacherId: realWorldProblems.teacherId,
+    problemId: realWorldProblems.id,
+    studentId: realWorldProblemSubmissions.studentId,
+    classroomId: realWorldProblemSubmissions.classroomIdAtSubmission,
+  })
     .from(realWorldProblemSubmissions)
     .innerJoin(realWorldProblems, eq(realWorldProblemSubmissions.problemId, realWorldProblems.id))
     .where(and(eq(realWorldProblemSubmissions.id, submissionId), eq(realWorldProblems.lessonKey, lessonKey)))
@@ -38,6 +44,13 @@ export async function POST(request: Request, context: { params: Promise<{ lesson
   if (auth.session.role === 'student') {
     const access = await listStudentProblems(auth.session.id, lessonKey, assignmentId)
     if (access.forbidden || !access.problems.some((problem) => problem.id === target.problemId)) {
+      return NextResponse.json({ error: 'Không tìm thấy bài làm.' }, { status: 404 })
+    }
+    const [viewerClassroomId, authorClassroomId] = await Promise.all([
+      currentStudentClassroomId(auth.session.id),
+      target.studentId === auth.session.id ? Promise.resolve(null) : currentStudentClassroomId(target.studentId),
+    ])
+    if (target.studentId !== auth.session.id && (!viewerClassroomId || target.classroomId !== viewerClassroomId || authorClassroomId !== viewerClassroomId)) {
       return NextResponse.json({ error: 'Không tìm thấy bài làm.' }, { status: 404 })
     }
   }

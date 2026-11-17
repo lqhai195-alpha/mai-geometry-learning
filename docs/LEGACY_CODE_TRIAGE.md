@@ -63,4 +63,4 @@ Definition of done cho slice này:
 - Sau khi curriculum, progress/resume và assessment ổn định, lập kiến trúc UI/UX mới từ đầu cho một hành trình học sinh.
 - Chỉ giữ công cụ tạo/dựng hình sau khi đánh giá: độ chính xác, mobile, accessibility, performance, khả năng thay viewer và chi phí bảo trì.
 - Three.js/React Three Fiber, GeoGebra và các lựa chọn mới sẽ được so sánh bằng prototype + benchmark, không chọn vì code cũ đã có sẵn.
-- Bắt buộc dùng quy trình Grill nội bộ cho Chị Mai để khảo sát, phản biện và tư vấn trước; chỉ triển khai UI/UX sau khi chủ dự án chốt kết luận. Quy trình này được ghi ở local `../LOCAL_AUDIT_GEO/GRILL_UI_UX_FOR_CHI_MAI.md`, không phải một skill dùng chung và không lấy nội dung từ Alpha Project.
+- Thay đổi UI/UX lớn cần khảo sát, phản biện phương án và quyết định của chủ dự án trước khi triển khai.

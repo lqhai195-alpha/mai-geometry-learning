@@ -134,6 +134,17 @@ describe('real-world problem step', () => {
     expect((await route.PUT(new Request(url, { method: 'PUT', body: answer }), context)).status).toBe(200)
     const firstAnswer = await (await route.GET(new Request(url), context)).json()
     expect(firstAnswer.submission.answerText).toBe('S = 6 × 4² = 96 cm²')
+    signIn(classmateId, 'classmate.realworld', 'student')
+    expect((await (await route.GET(new Request(url), context)).json()).responses).toHaveLength(0)
+    await database.update(schema.classroomMemberships).set({ classroomId })
+      .where(eq(schema.classroomMemberships.studentId, classmateId))
+    expect((await (await route.GET(new Request(url), context)).json()).responses).toHaveLength(1)
+    await database.update(schema.classroomMemberships).set({ classroomId: secondClassroomId })
+      .where(eq(schema.classroomMemberships.studentId, studentId))
+    expect((await (await route.GET(new Request(url), context)).json()).responses).toHaveLength(0)
+    await database.update(schema.classroomMemberships).set({ classroomId })
+      .where(eq(schema.classroomMemberships.studentId, studentId))
+    signIn(studentId, 'student.realworld', 'student')
 
     const fileAnswer = new FormData()
     fileAnswer.set('answerText', '')
@@ -327,8 +338,8 @@ describe('real-world problem step', () => {
     expect((await route.DELETE(new Request(url, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: deleteBody }), context)).status).toBe(403)
 
     signIn(otherStudentId, 'other.student.realworld', 'student')
-    expect((await (await route.GET(new Request(`${url}?problemId=${gift.id}`), context)).json()).responses).toHaveLength(2)
-    expect((await commentsRoute.POST(new Request(commentUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }), context)).status).toBe(201)
+    expect((await (await route.GET(new Request(`${url}?problemId=${gift.id}`), context)).json()).responses).toHaveLength(0)
+    expect((await commentsRoute.POST(new Request(commentUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }), context)).status).toBe(404)
     expect((await route.DELETE(new Request(url, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: deleteBody }), context)).status).toBe(404)
 
     signIn(studentId, 'student.realworld', 'student')

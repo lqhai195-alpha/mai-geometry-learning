@@ -18,7 +18,7 @@ export function lessonNarrationAudioSrc(
   lessonKey: string,
   type: VbeeNarrationTarget,
   id: string,
-  revision = VBEE_AUDIO_CONFIG.revision,
+  revision: number = VBEE_AUDIO_CONFIG.revision,
 ): string {
   return `${lessonAudioRoot(lessonKey, revision)}/${type}-${id.toLowerCase()}.mp3`
 }
