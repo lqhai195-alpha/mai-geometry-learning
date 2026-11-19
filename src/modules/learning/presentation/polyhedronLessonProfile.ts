@@ -36,9 +36,9 @@ const triangularPyramidProfile: PolyhedronLessonProfile = {
     { label: 'Hai đoạn cần phân biệt', text: 'SO là đường cao của hình chóp; SH là trung đoạn của một mặt bên.' },
   ],
   areaSteps: [
-    'Ba mặt bên là ba tam giác cân bằng nhau, cùng có chiều cao mặt bên là trung đoạn d.',
-    'Tổng ba cạnh đáy bằng chu vi đáy; một nửa chu vi đáy được ký hiệu là p.',
-    'Vì vậy Sxq = p × d.',
+    'Quan sát hình chóp tam giác đều: đáy là tam giác đều, ba mặt bên là ba tam giác cân bằng nhau.',
+    'Trải phẳng bốn mặt: đáy ở giữa, mỗi mặt bên có cạnh đáy a và chiều cao mặt bên d.',
+    'Tách mặt đáy và cộng ba mặt bên: Sxq = 3 × (a × d)/2 = p × d, với p là nửa chu vi đáy.',
   ],
   areaReasoning: 'p × d',
   areaFormula: 'Sxq = p.d',
@@ -47,7 +47,8 @@ const triangularPyramidProfile: PolyhedronLessonProfile = {
   volumeFormula: 'V = (1/3)Sđáy.h',
   memoryNotes: [FORMULA_UNIT_NOTE],
   workshopText: 'Dựng một hình chóp tam giác đều bằng bìa. Đánh dấu đỉnh S, đáy ABC, chân đường cao O và trung điểm H của AB; sau đó kiểm tra sự khác nhau giữa SO và SH.',
-  supportsAreaUnfolding: false,
+  supportsAreaUnfolding: true,
+  areaStageLabels: ['1. Hình chóp', '2. Trải 4 mặt', '3. Tách mặt đáy'],
 }
 
 const squarePyramidProfile: PolyhedronLessonProfile = {
@@ -64,9 +65,9 @@ const squarePyramidProfile: PolyhedronLessonProfile = {
     { label: 'Hai đoạn cần phân biệt', text: 'SO là đường cao của hình chóp; SH là trung đoạn của mặt bên SCD.' },
   ],
   areaSteps: [
-    'Bốn mặt bên là bốn tam giác cân bằng nhau, cùng có chiều cao mặt bên là trung đoạn d.',
-    'Tổng bốn cạnh đáy bằng chu vi hình vuông; một nửa chu vi đáy được ký hiệu là p.',
-    'Vì vậy Sxq = p × d.',
+    'Quan sát hình chóp tứ giác đều: đáy là hình vuông, bốn mặt bên là bốn tam giác cân bằng nhau.',
+    'Trải phẳng năm mặt: đáy vuông ở giữa, mỗi mặt bên có cạnh đáy a và chiều cao mặt bên d.',
+    'Tách mặt đáy và cộng bốn mặt bên: Sxq = 4 × (a × d)/2 = p × d, với p là nửa chu vi đáy.',
   ],
   areaReasoning: 'p × d',
   areaFormula: 'Sxq = p.d',
@@ -75,7 +76,8 @@ const squarePyramidProfile: PolyhedronLessonProfile = {
   volumeFormula: 'V = (1/3)Sđáy.h',
   memoryNotes: [FORMULA_UNIT_NOTE],
   workshopText: 'Dựng một hình chóp tứ giác đều bằng bìa. Đánh dấu đỉnh S, đáy vuông ABCD, giao điểm O của hai đường chéo và trung điểm H của CD; sau đó kiểm tra sự khác nhau giữa SO và SH.',
-  supportsAreaUnfolding: false,
+  supportsAreaUnfolding: true,
+  areaStageLabels: ['1. Hình chóp', '2. Trải 5 mặt', '3. Tách mặt đáy'],
 }
 
 export function isPolyhedronLessonKey(value: CoreLessonKey): value is PolyhedronLessonKey {

@@ -73,9 +73,9 @@ const coneProfile: InteractiveLessonProfile = {
     { label: 'Hình khai triển', text: 'Mặt xung quanh trải phẳng thành hình quạt bán kính l, có cung dài bằng chu vi đáy 2πR.' },
   ],
   areaSteps: [
-    'Cắt mặt xung quanh theo một đường sinh rồi trải phẳng, ta được một hình quạt bán kính l.',
-    'Độ dài cung của hình quạt bằng chu vi đường tròn đáy 2πR.',
-    'Từ diện tích hình quạt, suy ra Sxq = πRl.',
+    'Quan sát hình nón: đáy là hình tròn bán kính R, mặt xung quanh có đường sinh l.',
+    'Cắt theo một đường sinh và trải mặt cong thành hình quạt bán kính l, có cung dài 2πR.',
+    'Tách đáy, chỉ giữ hình quạt: Sxq = (1/2) × l × 2πR = πRl.',
   ],
   areaReasoning: '(1/2) × l × 2πR',
   areaFormula: 'Sxq = πRl',
