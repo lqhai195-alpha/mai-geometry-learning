@@ -22,6 +22,7 @@ import {
 import { getInteractiveLessonProfile } from '@/modules/learning/presentation/interactiveLessonProfile'
 import { buildCube } from '@/lib/geo-ai/geometry-engine/shapes/cube'
 import { buildRectangularPrism } from '@/lib/geo-ai/geometry-engine/shapes/rectangularPrism'
+import { SphereAreaComparison } from './SphereAreaComparison'
 
 const Scene3D = dynamic(
   () => import('@/components/geo-ai/viewer/Scene3D').then((module) => ({ default: module.Scene3D })),
@@ -146,6 +147,7 @@ export function CubeGeometryLab({
   const profile = getInteractiveLessonProfile(lesson.key)
   const isRectangularPrismVolume = lesson.key === 'rectangular_prism' && sectionId === 'formula-discovery' && formulaMode === 'volume'
   const isCubeVolume = lesson.key === 'cube' && sectionId === 'formula-discovery' && formulaMode === 'volume'
+  const isSphereArea = lesson.key === 'sphere' && sectionId === 'formula-discovery' && formulaMode === 'area'
   const viewerModel = useMemo(() => {
     if (isRectangularPrismVolume) {
       return buildRectangularPrism({
@@ -366,16 +368,17 @@ export function CubeGeometryLab({
     <section className={`student-geometry-lab ${sectionId === 'formula-memory' ? 'is-memory' : ''}`} aria-label={`Phòng thí nghiệm ${lesson.title.toLowerCase()}`}>
       <div className={`student-viewer-stage ${layerPanelOpen ? 'is-layer-open' : ''}`}>
         <div className="student-viewer-caption">
-          <span>mô hình tương tác</span>
-          <b>{unfoldMode === 'full' && (isCuboid || isCurvedUnfoldable)
+          <span>{isSphereArea ? 'so sánh diện tích' : 'mô hình tương tác'}</span>
+          <b>{isSphereArea ? 'Mặt cầu R · Hình tròn 2R'
+              : unfoldMode === 'full' && (isCuboid || isCurvedUnfoldable)
               ? 'Hình khai triển'
               : unfoldMode === 'strip'
                 ? isCylinder ? 'Hình chữ nhật triển khai' : isCone ? 'Hình quạt triển khai' : 'Dải bốn mặt bên'
                 : 'Không gian 3D'}</b>
         </div>
 
-        <div className="student-viewer-canvas" aria-hidden={webglState === 'error'}>
-          {webglState !== 'error' && (
+        <div className="student-viewer-canvas" aria-hidden={isSphereArea ? undefined : webglState === 'error'}>
+          {isSphereArea ? <SphereAreaComparison /> : webglState !== 'error' && (
             <GeometryErrorBoundary
               resetKey={webglRetry}
               onError={() => setWebglState('error')}
@@ -425,7 +428,7 @@ export function CubeGeometryLab({
               />
             </GeometryErrorBoundary>
           )}
-          {webglState === 'error' && (
+          {!isSphereArea && webglState === 'error' && (
             <div className="student-viewer-error" role="alert">
               <b>Thiết bị chưa mở được mô hình 3D.</b>
               <p>Em vẫn có thể học bằng bản mô tả hình học phía dưới.</p>
@@ -437,7 +440,7 @@ export function CubeGeometryLab({
           )}
         </div>
 
-        <div className="student-viewer-actions" aria-label="Điều khiển mô hình">
+        {!isSphereArea && <div className="student-viewer-actions" aria-label="Điều khiển mô hình">
           <button
             type="button"
             aria-pressed={narration.enabled}
@@ -458,8 +461,8 @@ export function CubeGeometryLab({
             aria-controls="student-layer-panel"
             onClick={() => setLayerPanelOpen((value) => !value)}
           >Hiển thị</button>
-        </div>
-        {layerPanelOpen && (
+        </div>}
+        {!isSphereArea && layerPanelOpen && (
           <div id="student-layer-panel" className="student-layer-panel" role="group" aria-label="Bật tắt thành phần hình học">
             <header><span>Tập trung quan sát</span><button type="button" onClick={() => setLayerPanelOpen(false)} aria-label="Đóng bộ lọc hiển thị">×</button></header>
             {(isCuboid || isCurvedUnfoldable) && (

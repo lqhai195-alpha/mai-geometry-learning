@@ -19,4 +19,10 @@ describe('lesson math', () => {
     expect(html).toContain('msub')
     expect(html).toContain('\\dfrac{a}{b}')
   })
+
+  it('stacks height fractions used by the pouring scale', () => {
+    const html = renderToStaticMarkup(createElement(LessonMathText, { text: 'Mực nước cao h/3, rồi 2h/3.' }))
+    expect(plainMathToLatex('2h/3')).toBe('\\dfrac{2h}{3}')
+    expect(html.match(/<mfrac>/g)).toHaveLength(2)
+  })
 })

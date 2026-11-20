@@ -8,6 +8,7 @@ import {
   type PourSnapshot,
 } from '@/modules/learning/presentation/volumePourTimeline'
 import type { CoreLessonKey } from '@/modules/curriculum/domain/lesson'
+import { LessonMath } from '@/components/learning/LessonMath'
 import styles from './VolumePourExperiment.module.css'
 
 export type VolumePourShapeKey = 'triangular_pyramid' | 'square_pyramid' | 'cone'
@@ -140,7 +141,8 @@ export function VolumePourScene({ snapshot, content }: { snapshot: PourSnapshot;
   const clipId = `${id}-source-clip`
   const waterId = `${id}-water`
   const goldId = `${id}-gold`
-  const sourceSurface = 145 + 265 * Math.cbrt(Math.max(0, 1 - snapshot.sourceFill))
+  const sourceSurface = 145 + 210 * Math.cbrt(Math.max(0, 1 - snapshot.sourceFill))
+  const sourceWaterOpacity = Math.min(0.88, snapshot.sourceFill * 6)
   const waterOffset = 225 * (1 - snapshot.receiverFill)
   const sourceTransform = `translate(${170 * snapshot.approach} ${-210 * snapshot.approach}) rotate(${snapshot.tilt} 300 355)`
   const cameraTop = 80 - 145 * snapshot.approach
@@ -153,10 +155,7 @@ export function VolumePourScene({ snapshot, content }: { snapshot: PourSnapshot;
         <defs>
           <linearGradient id={waterId} x1="0" x2="1"><stop stopColor="#168de0"/><stop offset="1" stopColor="#72d8f4"/></linearGradient>
           <linearGradient id={goldId} x1="0" x2="1"><stop stopColor="#f5b451" stopOpacity=".5"/><stop offset="1" stopColor="#f7dba6" stopOpacity=".22"/></linearGradient>
-          <clipPath id={clipId}>{content.key === 'cone'
-            ? <path d="M190 145 L80 355 Q190 435 300 355 Z" />
-            : <path d="M190 145 L80 355 L190 410 L300 355 Z" />}
-          </clipPath>
+          <clipPath id={clipId}><path d="M190 145 L80 355 Q190 435 300 355 Z" /></clipPath>
         </defs>
 
         <ellipse cx="190" cy="423" rx="140" ry="12" fill="#dbe7f0" opacity=".8" />
@@ -164,18 +163,26 @@ export function VolumePourScene({ snapshot, content }: { snapshot: PourSnapshot;
 
         <g transform={sourceTransform}>
           {content.key === 'cone' ? <>
-            <path d="M190 145 L80 355 Q190 435 300 355 Z" fill={`url(#${goldId})`} stroke="#bd8535" strokeWidth="2.5" />
-            <ellipse cx="190" cy="355" rx="110" ry="40" fill="#f7dbaa" fillOpacity=".2" stroke="#bd8535" strokeWidth="2" />
+            <ellipse cx="190" cy="355" rx="110" ry="40" fill="#f7dbaa" fillOpacity=".55" />
+            <path d="M190 145 L80 355 L300 355 Z" fill={`url(#${goldId})`} />
           </> : <>
             {content.key === 'square_pyramid' && <path d="M190 145 L190 320 L300 355 Z" fill="#fff3d9" fillOpacity=".3" stroke="#bd8535" strokeDasharray="5 6" strokeWidth="1.5" />}
             <path d="M190 145 L80 355 L190 410 Z" fill={`url(#${goldId})`} stroke="#bd8535" strokeWidth="2.5" />
             <path d="M190 145 L190 410 L300 355 Z" fill="#f7dbaa" fillOpacity=".36" stroke="#bd8535" strokeWidth="2.5" />
             <path d="M190 145 L80 355 L300 355 Z" fill="#fff3d9" fillOpacity=".1" stroke="#bd8535" strokeDasharray="5 6" strokeWidth="1.5" />
           </>}
-          <g clipPath={`url(#${clipId})`}>
-            <rect x="75" y={sourceSurface} width="230" height={Math.max(0, 410 - sourceSurface)} fill={`url(#${waterId})`} opacity=".88" />
-            {snapshot.sourceFill > 0.01 && <path d={`M75 ${sourceSurface} H305`} stroke="#c6f6ff" strokeWidth="3" />}
-          </g>
+          {content.key === 'cone'
+            ? <g clipPath={`url(#${clipId})`}>
+                {snapshot.sourceFill > 0.001 && <rect x="75" y={sourceSurface} width="230" height={Math.max(0, 410 - sourceSurface)} fill={`url(#${waterId})`} opacity={sourceWaterOpacity} />}
+              </g>
+            : <PyramidSourceWater fill={snapshot.sourceFill} square={content.key === 'square_pyramid'} waterId={waterId} />}
+          {content.key === 'cone' && <>
+            {snapshot.sourceFill > 0.001 && <path d="M80 355 Q190 435 300 355 Z" fill={`url(#${waterId})`} opacity={sourceWaterOpacity} />}
+            <path d="M80 355 L190 145 L300 355" fill="none" stroke="#bd8535" strokeWidth="2.5" />
+            <path d="M80 355 Q190 275 300 355" fill="none" stroke="#bd8535" strokeWidth="2" strokeDasharray="6 6" />
+            <path d="M80 355 Q190 435 300 355" fill="none" stroke="#bd8535" strokeWidth="2.5" />
+            <circle cx="190" cy="355" r="2.5" fill="#a26b2b" />
+          </>}
           {content.key === 'cone'
             ? <path d="M190 145 L190 355" fill="none" stroke="#a26b2b" strokeWidth="2.5" strokeDasharray="6 6" />
             : <path d="M80 355 L190 410 L300 355 M190 145 L190 373" fill="none" stroke="#a26b2b" strokeWidth="2.5" strokeDasharray="6 6" />}
@@ -187,7 +194,7 @@ export function VolumePourScene({ snapshot, content }: { snapshot: PourSnapshot;
           </>}
           <text x="199" y="270" className={styles.heightLabel}>h</text>
           <text x="186" y="135" className={styles.pointLabel}>S</text>
-          <text x="196" y="390" className={styles.pointLabel}>O</text>
+          <text x="196" y={content.key === 'cone' ? 383 : 390} className={styles.pointLabel}>O</text>
         </g>
 
         {content.key === 'triangular_pyramid'
@@ -200,13 +207,14 @@ export function VolumePourScene({ snapshot, content }: { snapshot: PourSnapshot;
           <path d="M580 165 H690" fill="none" stroke="#3586b7" strokeWidth="1.5" strokeDasharray="5 6" />
           <text x="625" y="157" className={styles.receiverMeasure}>R</text>
         </>}
+        {/* The cylinder level line meets each third mark at the side wall. */}
         <g className={styles.scale}>
           {content.key === 'cone'
             ? <path d="M458 315 H480 M458 240 H480 M458 165 H480" />
             : <path d="M458 295 H480 M458 220 H480 M458 145 H480" />}
-          <text x="430" y={content.key === 'cone' ? 321 : 301}>1/3</text>
-          <text x="430" y={content.key === 'cone' ? 246 : 226}>2/3</text>
-          <text x="430" y={content.key === 'cone' ? 171 : 151}>3/3</text>
+          <SvgThird numerator={1} x={436} y={content.key === 'cone' ? 315 : 295} />
+          <SvgThird numerator={2} x={436} y={content.key === 'cone' ? 240 : 220} />
+          <SvgThird numerator={3} x={436} y={content.key === 'cone' ? 165 : 145} />
           <text x="703" y="260">h</text>
         </g>
 
@@ -217,9 +225,40 @@ export function VolumePourScene({ snapshot, content }: { snapshot: PourSnapshot;
         <text x="190" y="465" className={styles.shapeLabel}>{content.sourceName}</text>
         <text x="580" y="465" className={styles.shapeLabel}>{content.receiverName}</text>
       </svg>
-      <div className={styles.counter} aria-hidden="true"><b>{snapshot.completed}/3</b><span>lần rót hoàn tất</span></div>
+      <div className={styles.counter} aria-hidden="true"><b><LessonMath text={`${snapshot.completed}/3`} /></b><span>lần rót hoàn tất</span></div>
     </section>
   )
+}
+
+function SvgThird({ numerator, x, y }: { numerator: 1 | 2 | 3; x: number; y: number }) {
+  return <g className={styles.scaleFraction} transform={`translate(${x} ${y})`}>
+    <text x="0" y="-7">{numerator}</text>
+    <path d="M-10 0 H10" />
+    <text x="0" y="20">3</text>
+  </g>
+}
+
+function PyramidSourceWater({ fill, square, waterId }: { fill: number; square: boolean; waterId: string }) {
+  if (fill <= 0.001) return null
+
+  // The unfilled tip is a similar pyramid: its height ratio is the cube root of its volume ratio.
+  const ratio = Math.cbrt(Math.max(0, 1 - fill))
+  const leftX = 190 - 110 * ratio
+  const rightX = 190 + 110 * ratio
+  const sideY = 145 + 210 * ratio
+  const frontY = 145 + 265 * ratio
+  const backY = 145 + 175 * ratio
+
+  return <g>
+    <path d={`M${leftX} ${sideY} L190 ${frontY} L190 410 L80 355 Z`} fill={`url(#${waterId})`} fillOpacity=".84" />
+    <path d={`M190 ${frontY} L${rightX} ${sideY} L300 355 L190 410 Z`} fill="#39b9f4" fillOpacity=".8" />
+    <path
+      d={square
+        ? `M${leftX} ${sideY} L190 ${backY} L${rightX} ${sideY} L190 ${frontY} Z`
+        : `M${leftX} ${sideY} L${rightX} ${sideY} L190 ${frontY} Z`}
+      fill="#83e2fa" fillOpacity=".88" stroke="#c6f6ff" strokeWidth="1.5"
+    />
+  </g>
 }
 
 function TriangularPrismReceiver({ fill, offset }: { fill: number; offset: number }) {
@@ -246,11 +285,10 @@ function SquareBoxReceiver({ fill, offset }: { fill: number; offset: number }) {
     {fill > 0 && <g>
       <path d={`M470 ${145 + offset} L515 ${195 + offset} L515 420 L470 370 Z`} fill="#168de0" fillOpacity=".85" />
       <path d={`M515 ${195 + offset} L700 ${195 + offset} L700 420 L515 420 Z`} fill="#39b9f4" fillOpacity=".9" />
-      <path d={`M700 ${195 + offset} L655 ${145 + offset} L655 370 L700 420 Z`} fill="#168de0" fillOpacity=".8" />
       <path d={`M470 ${145 + offset} L655 ${145 + offset} L700 ${195 + offset} L515 ${195 + offset} Z`} fill="#83e2fa" fillOpacity=".95" stroke="#d6fbff" strokeWidth="2" />
     </g>}
-    <path d="M470 145 L655 145 L700 195 L515 195 Z M470 145 L470 370 L515 420 L700 420 L700 195 M515 195 L515 420 M655 145 L655 370" fill="none" stroke="#3586b7" strokeWidth="2.5" />
-    <path d="M470 370 L655 370 L700 420" fill="none" stroke="#3586b7" strokeDasharray="6 6" strokeWidth="1.5" />
+    <path d="M470 145 L655 145 L700 195 L515 195 Z M470 145 L470 370 L515 420 L700 420 L700 195 M515 195 L515 420" fill="none" stroke="#3586b7" strokeWidth="2.5" />
+    <path d="M470 370 L655 370 L700 420 M655 145 L655 370" fill="none" stroke="#3586b7" strokeDasharray="6 6" strokeWidth="1.5" />
   </g>
 }
 
@@ -260,7 +298,7 @@ function CylinderReceiver({ fill, offset }: { fill: number; offset: number }) {
     <path d="M470 165 L470 390 A110 40 0 0 0 690 390 L690 165 Z" fill="#d2e9f7" fillOpacity=".25" />
     {fill > 0 && <g>
       <path d={`M470 ${surfaceY} L470 390 A110 40 0 0 0 690 390 L690 ${surfaceY} Z`} fill="#168de0" fillOpacity=".88" />
-      <ellipse cx="580" cy={surfaceY} rx="110" ry="40" fill="#83e2fa" fillOpacity=".95" stroke="#d6fbff" strokeWidth="2" />
+      <path d={`M470 ${surfaceY} H690`} fill="none" stroke="#b9f2ff" strokeWidth="2.5" />
     </g>}
     <path d="M470 165 L470 390 M690 165 L690 390" fill="none" stroke="#3586b7" strokeWidth="2.5" />
     <ellipse cx="580" cy="165" rx="110" ry="40" fill="none" stroke="#3586b7" strokeWidth="2.5" />

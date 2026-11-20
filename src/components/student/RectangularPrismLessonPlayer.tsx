@@ -499,8 +499,8 @@ function PolyhedronSectionContent({ lesson, sectionId, formulaMode, onFormulaMod
           >Thể tích</button>
         </div>
         {formulaMode === 'area' ? (
-          <div id={`${formulaTabPrefix}-area-panel`} className={`cube-area-lab${lesson.key === 'rectangular_prism' ? ' rectangular-prism-area-lab' : ''}`} role="tabpanel" aria-labelledby={`${formulaTabPrefix}-area-tab`} tabIndex={0}>
-            <p className="cube-formula-intro">Hãy kích chuột lần lượt vào các bước dưới đây để tìm ra công thức tính diện tích xung quanh của {lesson.title.toLowerCase()}.</p>
+          <div id={`${formulaTabPrefix}-area-panel`} className={`cube-area-lab${lesson.key === 'rectangular_prism' ? ' rectangular-prism-area-lab' : ''}${lesson.key === 'sphere' ? ' sphere-area-lab' : ''}`} role="tabpanel" aria-labelledby={`${formulaTabPrefix}-area-tab`} tabIndex={0}>
+            {lesson.key !== 'sphere' && <p className="cube-formula-intro">Hãy kích chuột lần lượt vào các bước dưới đây để tìm ra công thức tính diện tích xung quanh của {lesson.title.toLowerCase()}.</p>}
             {profile.supportsAreaUnfolding && (
               <div className="cube-stage-buttons">
                 {([['closed', stageLabels[0]], ['net', stageLabels[1]], ['strip', stageLabels[2]]] as const).map(([value, label]) => (
@@ -516,12 +516,17 @@ function PolyhedronSectionContent({ lesson, sectionId, formulaMode, onFormulaMod
                   <FormulaListenButton narration={narration} lessonKey={lesson.key} formulaId="lateral-area" />
                 </div>
               </div>
-            ) : <ol>{profile.areaSteps.map((step, index) => <li key={step}><span>Bước {index + 1}.</span> <LessonMathText text={step} /></li>)}</ol>}
-            {lesson.key !== 'rectangular_prism' && <div className="cube-derived-formula">
+            ) : <ol>{profile.areaSteps.map((step, index) => <li key={step}><span>{lesson.key === 'sphere' ? `B${index + 1}:` : `Bước ${index + 1}.`}</span> <LessonMathText text={step} /></li>)}</ol>}
+            {lesson.key === 'sphere' ? <div className="sphere-area-conclusion">
+              <p><LessonMathText text={profile.areaReasoning} /></p>
+              <strong><LessonMath text={profile.areaFormula} /></strong>
+              <FormulaListenButton narration={narration} lessonKey={lesson.key} formulaId={profile.areaFormulaId ?? 'surface-area'} />
+            </div> : lesson.key !== 'rectangular_prism' && <div className="cube-derived-formula">
               <span><LessonMathText text={profile.areaReasoning} /></span>
               <strong><LessonMath text={profile.areaFormula} /></strong>
               <FormulaListenButton narration={narration} lessonKey={lesson.key} formulaId={profile.areaFormulaId ?? 'lateral-area'} />
             </div>}
+            {lesson.key === 'sphere' && <p className="sphere-area-definitions">Trong đó, <b>S</b>: diện tích mặt cầu; <b>R</b>: bán kính mặt cầu.</p>}
           </div>
         ) : pourContent ? (
           <VolumePourPanel content={pourContent} pouring={pouring} narration={narration} tabPrefix={formulaTabPrefix} />
@@ -590,17 +595,17 @@ function VolumePourPanel({ content, pouring, narration, tabPrefix }: {
         <button type="button" onClick={running ? pouring.pause : pouring.resume} disabled={!started || finished || reducedMotion}>{running ? 'Tạm dừng' : 'Tiếp tục'}</button>
         <button type="button" onClick={pouring.reset}>Làm lại</button>
       </div>
-      <p className={pourStyles.status} role="status" aria-live="polite">{pourStatus(snapshot, content)}</p>
+      <p className={pourStyles.status} role="status" aria-live="polite"><LessonMathText text={pourStatus(snapshot, content)} /></p>
       <div className={pourStyles.milestones} aria-label="Mức nước sau từng lần rót">
         {([1, 2, 3] as const).map((step) => (
           <div key={step} className={snapshot.completed >= step ? pourStyles.reached : ''}>
-            <span>Lần {step}</span><strong>{step}/3</strong><small>{step === 1 ? 'h/3' : step === 2 ? '2h/3' : 'h'}</small>
+            <span>Lần {step}</span><strong><LessonMath text={`${step}/3`} /></strong><small><LessonMathText text={step === 1 ? 'h/3' : step === 2 ? '2h/3' : 'h'} /></small>
           </div>
         ))}
       </div>
       {snapshot.completed > 0 && <div className="cube-volume-reasoning">
-        <span>{snapshot.completed} lần rót = {snapshot.completed}/3 thể tích {content.receiverShort}.</span>
-        <span>Mực nước trong {content.receiverShort} cao {level}.</span>
+        <span><LessonMathText text={`${snapshot.completed} lần rót = ${snapshot.completed}/3 thể tích ${content.receiverShort}.`} /></span>
+        <span><LessonMathText text={`Mực nước trong ${content.receiverShort} cao ${level}.`} /></span>
       </div>}
       {finished ? (
         <div className={pourStyles.conclusion}>

@@ -20,6 +20,8 @@
 .receiverMeasure { fill: var(--student-cobalt); font-size: 19px; font-weight: 800; }
 .scale { fill: var(--student-cobalt); font-size: 19px; font-weight: 800; }
 .scale path { fill: none; stroke: var(--student-cobalt); stroke-width: 2.5; }
+.scaleFraction text { text-anchor: middle; }
+.scaleFraction path { stroke-width: 1.7; }
 .stream path { fill: none; stroke-linecap: round; }
 .stream path:last-child { animation: flowing 450ms linear infinite; }
 
@@ -39,8 +41,8 @@
 .milestones > div { display: grid; gap: .1rem; min-width: 0; border: 1px solid var(--student-line); background: var(--theme-surface); padding: .55rem .35rem; color: var(--student-muted); text-align: center; }
 .milestones > div.reached { border-color: var(--student-cobalt); background: var(--student-cobalt-soft); color: var(--student-cobalt-strong); }
 .milestones span { font-size: .57rem; font-weight: 750; }
-.milestones strong { color: inherit; font-size: 1rem; font-variant-numeric: tabular-nums; }
-.milestones small { font-size: .56rem; }
+.milestones strong { color: inherit; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.milestones small { font-size: .72rem; }
 .panel .prompt { color: var(--student-muted); font-size: .66rem; }
 .panel .note { border-top: 1px solid var(--student-line); padding-top: .7rem; color: var(--student-muted); font-size: .58rem; }
 .conclusion { display: grid; gap: .45rem; }

@@ -982,11 +982,19 @@ function SphereShape({
       )}
       {!is2D && (
         <>
-          <Line points={equator3D} color={edgeColor} lineWidth={1.15} transparent opacity={0.62} />
-          <Line points={meridian3D} color={edgeColor} lineWidth={1.15} transparent opacity={0.48} />
+          {/* Use the sphere depth to split both guides as the camera rotates. */}
+          <mesh renderOrder={-1}>
+            <sphereGeometry args={[r, 32, 32]} />
+            <meshBasicMaterial colorWrite={false} depthWrite side={THREE.FrontSide} />
+          </mesh>
+          <Line points={equator3D} color={edgeColor} lineWidth={1.15} dashed dashSize={0.1} gapSize={0.07} depthFunc={THREE.GreaterDepth} depthWrite={false} renderOrder={1} transparent opacity={0.62} />
+          <Line points={meridian3D} color={edgeColor} lineWidth={1.15} dashed dashSize={0.1} gapSize={0.07} depthFunc={THREE.GreaterDepth} depthWrite={false} renderOrder={1} transparent opacity={0.48} />
+          <Line points={equator3D} color={edgeColor} lineWidth={1.5} depthWrite={false} renderOrder={2} />
+          <Line points={meridian3D} color={edgeColor} lineWidth={1.5} depthWrite={false} renderOrder={2} />
         </>
       )}
       <mesh
+        renderOrder={0}
         onClick={(e) => {
           e.stopPropagation()
           onObjectSelect('sphere', 'face')
@@ -1000,6 +1008,7 @@ function SphereShape({
           transparent
           opacity={opacity}
           side={THREE.DoubleSide}
+          depthTest={is2D}
           depthWrite={false}
           wireframe={false}
         />

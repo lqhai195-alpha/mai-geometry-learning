@@ -92,8 +92,8 @@ function PyramidNet({ square }: { square: boolean }) {
 function ClosedCone() {
   return <g className={styles.closed}>
     <ellipse cx="385" cy="405" rx="172" ry="13" fill="#dbe8ef" />
-    <path d="M385 82 L240 345 Q385 395 530 345 Z" fill="#93caed" stroke="#4289b6" strokeWidth="2.5" />
-    <ellipse cx="385" cy="345" rx="145" ry="43" fill="#d5ecfa" fillOpacity=".48" stroke="#4289b6" strokeWidth="2.5" />
+    <path d="M385 82 L240 345 A145 43 0 0 0 530 345 Z" fill="#93caed" stroke="#4289b6" strokeWidth="2.5" />
+    <path d="M240 345 A145 43 0 0 1 530 345" fill="none" stroke="#4289b6" strokeWidth="2" strokeDasharray="6 6" />
     <path d="M385 82 L385 345 M385 345 H530" fill="none" stroke="#4289b6" strokeDasharray="6 6" strokeWidth="2" />
     <text x="393" y="210" className={styles.measure}>h</text>
     <text x="466" y="337" className={styles.measure}>R</text>
