@@ -145,6 +145,7 @@ function ManagementFilterBar({
           <select value={result} onChange={(event) => onResultChange(event.target.value as StudentResultLevel)}>
             <option value="all">Tất cả kết quả</option>
             <option value="none">Chưa có điểm</option>
+            <option value="below8">Dưới 8 điểm</option>
             <option value="support">Cần hỗ trợ · dưới 5</option>
             <option value="steady">Đang tiến bộ · 5 đến dưới 8</option>
             <option value="strong">Nắm chắc · từ 8</option>

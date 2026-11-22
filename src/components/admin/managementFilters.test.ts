@@ -8,7 +8,7 @@ const teachers = [
 ]
 
 const students = [
-  { name: 'Nguyễn Minh Anh', username: 'minhanh', status: 'active', mustChangePassword: false, teacherId: 'teacher-mai', teacherName: 'Cô Phan Thị Mai', averageScore10: 8.5 },
+  { name: 'Nguyễn Minh Anh', username: 'minhanh', status: 'active', mustChangePassword: false, teacherId: 'teacher-mai', teacherName: 'Cô Phan Thị Mai', averageScore10: 8 },
   { name: 'Trần Gia Bảo', username: 'giabao', status: 'active', mustChangePassword: true, teacherId: 'teacher-nam', teacherName: 'Thầy Nguyễn Văn Nam', averageScore10: 4.5 },
   { name: 'Lê Thu Hà', username: 'lethuha', status: 'active', mustChangePassword: false, teacherId: 'teacher-mai', teacherName: 'Cô Phan Thị Mai', averageScore10: null },
   { name: 'Phạm Minh Khang', username: 'minhkhang', status: 'archived', mustChangePassword: false, teacherId: 'teacher-mai', teacherName: 'Cô Phan Thị Mai', averageScore10: 7 },
@@ -27,6 +27,7 @@ describe('management filters', () => {
     expect(filterManagedStudents(students, { query: 'bao', status: 'password_pending', teacherId: 'all', result: 'support' })).toEqual([students[1]])
     expect(filterManagedStudents(students, { query: '', status: 'active', teacherId: 'all', result: 'support' })).toEqual([students[1]])
     expect(filterManagedStudents(students, { query: '', status: 'active', teacherId: 'all', result: 'none' })).toEqual([students[2]])
+    expect(filterManagedStudents(students, { query: '', status: 'all', teacherId: 'all', result: 'below8' })).toEqual([students[1], students[3]])
     expect(filterManagedStudents(students, { query: '', status: 'archived', teacherId: 'all', result: 'all' })).toEqual([students[3]])
   })
 

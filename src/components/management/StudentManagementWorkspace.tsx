@@ -120,7 +120,7 @@ export function StudentManagementWorkspace({
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [accountStatus, setAccountStatus] = useState<'active' | 'archived' | 'all'>('active')
   const [selectedTeacherId, setSelectedTeacherId] = useState('all')
-  const [resultLevel, setResultLevel] = useState<'all' | 'none' | 'support' | 'steady' | 'strong'>('all')
+  const [resultLevel, setResultLevel] = useState<'all' | 'none' | 'below8' | 'support' | 'steady' | 'strong'>('all')
   const [sort, setSort] = useState<StudentSort>('practice')
   const [selectedClassroomId, setSelectedClassroomId] = useState('all')
   const [moveTarget, setMoveTarget] = useState<ManagedStudentRow | null>(null)
@@ -135,6 +135,7 @@ export function StudentManagementWorkspace({
       if (role === 'admin' && selectedTeacherId !== 'all' && student.teacherId !== selectedTeacherId) return false
       if (resultLevel !== 'all') {
         if (resultLevel === 'none' && student.averageScore10 !== null) return false
+        if (resultLevel === 'below8' && (student.averageScore10 === null || student.averageScore10 >= 8)) return false
         if (resultLevel === 'support' && (student.averageScore10 === null || student.averageScore10 >= 5)) return false
         if (resultLevel === 'steady' && (student.averageScore10 === null || student.averageScore10 < 5 || student.averageScore10 >= 8)) return false
         if (resultLevel === 'strong' && (student.averageScore10 === null || student.averageScore10 < 8)) return false
@@ -228,7 +229,7 @@ export function StudentManagementWorkspace({
       <div id="management-student-filters" className="management-student-filter-fields">
         <label><span>Trạng thái</span><select value={accountStatus} onChange={(event) => setAccountStatus(event.target.value as typeof accountStatus)}><option value="active">Đang hoạt động</option><option value="all">Tất cả</option><option value="archived">Ngừng sử dụng</option></select></label>
         {role === 'admin' && <label><span>Giáo viên phụ trách</span><select value={selectedTeacherId} onChange={(event) => setSelectedTeacherId(event.target.value)}><option value="all">Tất cả giáo viên</option>{teacherOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>}
-        <label><span>Mức kết quả</span><select value={resultLevel} onChange={(event) => setResultLevel(event.target.value as typeof resultLevel)}><option value="all">Tất cả kết quả</option><option value="none">Chưa có điểm</option><option value="support">Cần hỗ trợ · dưới 5</option><option value="steady">Đang tiến bộ · 5 đến dưới 8</option><option value="strong">Nắm chắc · từ 8</option></select></label>
+        <label><span>Mức kết quả</span><select value={resultLevel} onChange={(event) => setResultLevel(event.target.value as typeof resultLevel)}><option value="all">Tất cả kết quả</option><option value="none">Chưa có điểm</option><option value="below8">Dưới 8 điểm</option><option value="support">Cần hỗ trợ · dưới 5</option><option value="steady">Đang tiến bộ · 5 đến dưới 8</option><option value="strong">Nắm chắc · từ 8</option></select></label>
         {view === 'classroom' && <label><span>Lớp</span><select value={selectedClassroomId} onChange={(event) => setSelectedClassroomId(event.target.value)}><option value="all">Tất cả lớp</option>{classroomOptions.map((classroom) => <option key={classroom.id} value={classroom.id}>{classroom.name}</option>)}{hasUnassignedStudents && <option value="unassigned">Chưa xếp lớp</option>}</select></label>}
         {view === 'classroom' && <label><span>Sắp xếp trong lớp</span><select value={sort} onChange={(event) => setSort(event.target.value as StudentSort)}><option value="practice">Theo điểm luyện tập</option><option value="name">Theo họ tên</option></select></label>}
       </div>

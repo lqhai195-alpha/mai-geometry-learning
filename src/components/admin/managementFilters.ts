@@ -1,5 +1,5 @@
 export type ManagementAccountStatus = 'all' | 'active' | 'password_pending' | 'archived'
-export type StudentResultLevel = 'all' | 'none' | 'support' | 'steady' | 'strong'
+export type StudentResultLevel = 'all' | 'none' | 'below8' | 'support' | 'steady' | 'strong'
 
 type TeacherFilterRecord = {
   name: string
@@ -63,6 +63,7 @@ export function filterManagedStudents<T extends StudentFilterRecord>(students: T
     if (!matchesAccountStatus(student.status, student.mustChangePassword, filters.status)) return false
     if (filters.teacherId !== 'all' && student.teacherId !== filters.teacherId) return false
     if (filters.result === 'none') return student.averageScore10 === null
+    if (filters.result === 'below8') return student.averageScore10 !== null && student.averageScore10 < 8
     if (filters.result === 'support') return student.averageScore10 !== null && student.averageScore10 < 5
     if (filters.result === 'steady') return student.averageScore10 !== null && student.averageScore10 >= 5 && student.averageScore10 < 8
     if (filters.result === 'strong') return student.averageScore10 !== null && student.averageScore10 >= 8
