@@ -15,6 +15,8 @@ type ProblemResponse = {
   submissions: Submission[]
   responses: Response[]
   canEditProblem: boolean
+  canDeleteProblem: boolean
+  submissionCount: number
   problemLocked: boolean
   canSubmit: boolean
   viewerId: string | null
@@ -188,6 +190,34 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
     }
   }
 
+  async function deleteProblem() {
+    const problem = data?.problem
+    if (!problem || !data?.canDeleteProblem) return
+    const submitted = data.submissionCount
+    const warning = submitted
+      ? `Xoá đề này khỏi danh sách? ${submitted} bài làm đã nộp vẫn được lưu trong phần theo dõi bài làm.`
+      : 'Xoá đề này khỏi danh sách?'
+    if (!window.confirm(warning)) return
+    setBusy(true)
+    setError(null)
+    setNotice(null)
+    try {
+      const response = await fetch(endpoint, {
+        method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ problemId: problem.id }),
+      })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(result.error ?? 'Chưa xoá được đề bài.')
+      setSelectedProblemId(null)
+      await load(undefined, null)
+      setNotice('Đã xoá đề bài khỏi danh sách.')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Chưa xoá được đề bài.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function postComment(submissionId: string) {
     const body = (commentDrafts[submissionId] ?? '').trim()
     if (!body) return
@@ -239,13 +269,15 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
   }
 
   const isTeacher = viewerRole === 'teacher'
-  const canComment = viewerRole === 'student' || (isTeacher && data?.canEditProblem)
+  const isEditor = isTeacher || viewerRole === 'admin'
+  const canComment = viewerRole === 'student' || (isTeacher && data?.canDeleteProblem)
   const canAnswer = Boolean(viewerRole === 'student' && data?.canSubmit && data.problem && !creatingProblem && !loading)
   const editingSubmission = data?.submissions.find((item) => item.id === editingSubmissionId)
   const existingFile = !removeFile && editingSubmission?.fileName
 
-  const teacherForm = isTeacher ? <form className="real-world-teacher-form" onSubmit={(event) => {
+  const editorForm = isEditor ? <form className="real-world-teacher-form" onSubmit={(event) => {
     event.preventDefault()
+    if (!creatingProblem && data?.submissionCount && !window.confirm(`Đề đã có ${data.submissionCount} bài làm. Sửa đề sẽ thay đổi câu hỏi hiển thị cùng các bài làm đó. Tiếp tục?`)) return
     const form = new FormData()
     form.set('prompt', prompt)
     if (creatingProblem) form.set('action', 'create')
@@ -254,10 +286,10 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
     void save(form, creatingProblem || !data?.problem ? 'Đã đăng đề bài cho học sinh.' : 'Đã cập nhật đề bài cho học sinh.')
   }}>
     <label htmlFor="real-world-prompt">Nội dung câu hỏi</label>
-    <textarea id="real-world-prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} rows={5} maxLength={4000} disabled={busy || (!creatingProblem && data?.problemLocked)} placeholder="Nhập bài toán thực tiễn cho hình khối này..." />
+    <textarea id="real-world-prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} rows={5} maxLength={4000} disabled={busy} placeholder="Nhập bài toán thực tiễn cho hình khối này..." />
     <p className="real-world-file-note">Đề bài được chia sẻ cho tất cả học sinh trong hệ thống.</p>
     {!creatingProblem && data?.problem?.imageUrl && <img className="real-world-question-image" src={data.problem.imageUrl} alt={'Hình đề bài: ' + data.problem.imageFileName} />}
-    <label className="real-world-file-picker">Chọn hình minh họa <input type="file" accept="image/*" disabled={busy || (!creatingProblem && data?.problemLocked)} onChange={(event) => {
+    <label className="real-world-file-picker">Chọn hình minh họa <input type="file" accept="image/*" disabled={busy} onChange={(event) => {
       const file = event.target.files?.[0] ?? null
       if (file && (!QUESTION_FILE_TYPES.includes(file.type) || file.size > MAX_QUESTION_FILE_BYTES)) {
         setQuestionImage(null)
@@ -270,8 +302,8 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
     }} /></label>
     {questionImage && <small>Hình mới: {questionImage.name}</small>}
     <p className="real-world-file-note">JPG, PNG, WebP, GIF, AVIF hoặc BMP · tối đa 5 MB.</p>
-    {!creatingProblem && data?.problemLocked && <p className="real-world-file-note">Đề đã có bài nộp nên được giữ nguyên để bài làm của học sinh luôn khớp với câu hỏi.</p>}
-    <button className="real-world-primary" type="submit" disabled={busy || (!creatingProblem && data?.problemLocked) || prompt.trim().length < 10 || (!questionImage && (creatingProblem || !data?.problem))}>{busy ? 'Đang lưu...' : creatingProblem || !data?.problem ? 'Đăng đề bài' : 'Cập nhật đề bài'}</button>
+    {!creatingProblem && Boolean(data?.submissionCount) && <p className="real-world-file-note">Đề đã có {data?.submissionCount} bài làm. Nếu sửa, câu hỏi mới sẽ hiển thị cùng các bài làm đã nộp.</p>}
+    <button className="real-world-primary" type="submit" disabled={busy || prompt.trim().length < 10 || (!questionImage && (creatingProblem || !data?.problem))}>{busy ? 'Đang lưu...' : creatingProblem || !data?.problem ? 'Đăng đề bài' : 'Cập nhật đề bài'}</button>
   </form> : null
 
   return <div className="real-world-workspace">
@@ -295,7 +327,7 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
           }}>+ Thêm đề</button>}
         </div>}
         <div id="real-world-problem-panel" role="tabpanel" aria-labelledby={creatingProblem ? 'real-world-problem-tab-new' : data?.problem ? 'real-world-problem-tab-' + data.problem.id : undefined}>
-          {isTeacher && creatingProblem ? teacherForm : data?.problem ? <>
+          {isTeacher && creatingProblem ? editorForm : data?.problem ? <>
             <div className="real-world-question">
               <span className="real-world-owner">Đề của {data.problem.teacherName}</span>
               <p><LessonMathText text={data.problem.prompt} /></p>
@@ -350,12 +382,13 @@ export function RealWorldProblemPanel({ lessonKey, assignmentId, viewerRole }: {
                 </div>
               </form></>}
             </section>}
-            {isTeacher && data.canEditProblem && <details className="real-world-editor-details">
+            {isEditor && data.canEditProblem && <details className="real-world-editor-details">
               <summary>Chỉnh sửa đề này</summary>
-              {teacherForm}
+              {editorForm}
+              {data.canDeleteProblem && <button type="button" className="real-world-delete-problem" disabled={busy} onClick={() => void deleteProblem()}>Xoá đề này</button>}
             </details>}
           </> : !loading && !error && <div className="real-world-empty"><strong>Chưa có đề bài cho hình khối này</strong><p>Giáo viên sẽ cung cấp câu hỏi và hình minh họa tại đây.</p></div>}
-          {isTeacher && !creatingProblem && !data?.problem && teacherForm}
+          {isTeacher && !creatingProblem && !data?.problem && editorForm}
         </div>
       </section>
 

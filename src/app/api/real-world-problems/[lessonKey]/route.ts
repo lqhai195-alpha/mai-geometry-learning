@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { and, asc, eq, inArray, max, or } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, isNull, max, or } from 'drizzle-orm'
 import { isPublicPreview } from '@/core/config/appMode'
 import { db, isDbConfigured } from '@/db/client'
 import { learningUsers, realWorldProblemComments, realWorldProblems, realWorldProblemSubmissions } from '@/db/schema'
@@ -67,7 +67,7 @@ async function imageUrl(problem: Problem, storage: ReturnType<typeof getPractica
 export async function GET(request: Request, context: RouteContext) {
   const { lessonKey } = await context.params
   if (!isCoreLessonKey(lessonKey)) return error('Không tìm thấy hình khối.', 404)
-  if (isPublicPreview()) return NextResponse.json({ problems: [], problem: null, submission: null, submissions: [], responses: [], canEditProblem: false, problemLocked: false, canSubmit: false })
+  if (isPublicPreview()) return NextResponse.json({ problems: [], problem: null, submission: null, submissions: [], responses: [], canEditProblem: false, canDeleteProblem: false, problemLocked: false, canSubmit: false })
   const auth = await requireLearningRole()
   if (!auth.ok) return error('Bạn cần đăng nhập để xem đề bài.', auth.status)
   if (!isDbConfigured()) return error('Database chưa cấu hình.', 503)
@@ -92,9 +92,9 @@ export async function GET(request: Request, context: RouteContext) {
       .from(learningUsers).where(inArray(learningUsers.id, [...new Set(problems.map((item) => item.teacherId))])) : []
     const ownerName = new Map(owners.map((owner) => [owner.id, owner.name]))
     const storage = getPracticalMediaStorage()
-    const [submittedWork] = auth.session.role === 'teacher' && problem
-      ? await db.select({ id: realWorldProblemSubmissions.id }).from(realWorldProblemSubmissions)
-          .where(eq(realWorldProblemSubmissions.problemId, problem.id)).limit(1)
+    const [submittedWork] = auth.session.role !== 'student' && problem
+      ? await db.select({ total: count() }).from(realWorldProblemSubmissions)
+          .where(eq(realWorldProblemSubmissions.problemId, problem.id))
       : []
     const viewerClassroomId = auth.session.role === 'student'
       ? await currentStudentClassroomId(auth.session.id) : null
@@ -161,8 +161,10 @@ export async function GET(request: Request, context: RouteContext) {
       submission: ownSubmissions.at(-1) ?? null,
       submissions: ownSubmissions,
       responses: responseCards,
-      canEditProblem: auth.session.role === 'teacher' && problem?.teacherId === auth.session.id,
-      problemLocked: Boolean(submittedWork),
+      canEditProblem: Boolean(problem && (auth.session.role === 'admin' || auth.session.role === 'teacher')),
+      canDeleteProblem: Boolean(problem && (auth.session.role === 'admin' || auth.session.role === 'teacher' && problem.teacherId === auth.session.id)),
+      submissionCount: submittedWork?.total ?? 0,
+      problemLocked: (submittedWork?.total ?? 0) > 0,
       canSubmit: auth.session.role === 'student',
       availableClassrooms,
       viewerId: auth.session.id,
@@ -212,23 +214,21 @@ export async function PUT(request: Request, context: RouteContext) {
   const storage = getPracticalMediaStorage()
   const now = Math.floor(Date.now() / 1000)
 
-  if (auth.session.role === 'teacher') {
+  if (auth.session.role === 'teacher' || auth.session.role === 'admin') {
     const prompt = String(form.get('prompt') ?? '').trim()
     const image = uploadedFile(form.get('questionImage'))
     if (prompt.length < 10 || prompt.length > 4000) return error('Đề bài cần từ 10 đến 4.000 ký tự.', 400)
-    const problems = await listTeacherProblems(auth.session.id, lessonKey)
     const requestedId = String(form.get('problemId') ?? '')
-    const create = form.get('action') === 'create'
+    const create = auth.session.role === 'teacher' && form.get('action') === 'create'
+    const ownProblems = auth.session.role === 'teacher' ? await listTeacherProblems(auth.session.id, lessonKey) : []
+    const problems = create || !requestedId && auth.session.role === 'teacher'
+      ? ownProblems : await listSharedProblems(lessonKey)
+    if (auth.session.role === 'admin' && !requestedId) return error('Hãy chọn đề cần sửa.', 400)
     const existing = create ? null : requestedId
       ? problems.find((item) => item.id === requestedId) ?? null
       : problems[0] ?? null
     if (requestedId && !existing && !create) return error('Không tìm thấy đề bài.', 404)
     if (!image && !existing) return error('Hãy thêm một hình cho đề bài.', 400)
-    if (existing) {
-      const [submittedWork] = await db.select({ id: realWorldProblemSubmissions.id }).from(realWorldProblemSubmissions)
-        .where(eq(realWorldProblemSubmissions.problemId, existing.id)).limit(1)
-      if (submittedWork) return error('Đề đã có bài nộp. Hãy giữ nguyên đề để bài làm của học sinh không bị lệch.', 409)
-    }
     let newKey: string | null = null
     const savedProblemId = existing?.id ?? crypto.randomUUID()
     try {
@@ -238,14 +238,19 @@ export async function PUT(request: Request, context: RouteContext) {
         await storage.put(newKey, bytes, image.type)
       }
       if (existing) {
-        await db.update(realWorldProblems).set({
+        const changed = await db.update(realWorldProblems).set({
           prompt,
           targetClassroomIds: null,
           imageObjectKey: newKey ?? existing.imageObjectKey,
           imageMimeType: image?.type ?? existing.imageMimeType,
           imageFileName: image?.name ?? existing.imageFileName,
           updatedAt: now,
-        }).where(eq(realWorldProblems.id, existing.id))
+        }).where(and(eq(realWorldProblems.id, existing.id), isNull(realWorldProblems.deletedAt)))
+          .returning({ id: realWorldProblems.id })
+        if (!changed.length) {
+          if (newKey) await storage.delete(newKey).catch(() => undefined)
+          return error('Không tìm thấy đề bài.', 404)
+        }
       } else {
         await db.insert(realWorldProblems).values({
           id: savedProblemId, teacherId: auth.session.id, lessonKey, prompt,
@@ -343,10 +348,23 @@ export async function DELETE(request: Request, context: RouteContext) {
   const { lessonKey } = await context.params
   if (!isCoreLessonKey(lessonKey)) return error('Không tìm thấy hình khối.', 404)
   if (isPublicPreview()) return error('Bản xem trước không xoá bài.', 403)
-  const auth = await requireLearningRole('student')
-  if (!auth.ok) return error('Chỉ học sinh mới xoá bài của mình.', auth.status)
+  const auth = await requireLearningRole()
+  if (!auth.ok) return error('Bạn cần đăng nhập để xoá.', auth.status)
   if (!isDbConfigured()) return error('Database chưa cấu hình.', 503)
   const payload = await request.json().catch(() => null)
+  if (auth.session.role === 'teacher' || auth.session.role === 'admin') {
+    const problemId = typeof payload?.problemId === 'string' ? payload.problemId : ''
+    if (!problemId && payload?.submissionId) return error('Tài khoản này không thể xoá bài làm của học sinh.', 403)
+    if (!problemId) return error('Chưa chọn đề cần xoá.', 400)
+    const deleted = await db.update(realWorldProblems).set({ deletedAt: Math.floor(Date.now() / 1000) })
+      .where(and(eq(realWorldProblems.id, problemId), eq(realWorldProblems.lessonKey, lessonKey),
+        isNull(realWorldProblems.deletedAt),
+        auth.session.role === 'teacher' ? eq(realWorldProblems.teacherId, auth.session.id) : undefined,
+      )).returning({ id: realWorldProblems.id })
+    if (!deleted.length) return error('Không tìm thấy đề bài hoặc bạn không có quyền xoá.', 404)
+    return NextResponse.json({ deleted: true })
+  }
+  if (auth.session.role !== 'student') return error('Tài khoản này không thể xoá bài.', 403)
   const submissionId = typeof payload?.submissionId === 'string' ? payload.submissionId : ''
   const uploadedObjectKey = typeof payload?.uploadedObjectKey === 'string' ? payload.uploadedObjectKey : ''
   const assignmentId = typeof payload?.assignmentId === 'string' ? payload.assignmentId : null

@@ -115,6 +115,7 @@ async function main() {
         // canonicalKey is the catalog identity. Keeping the existing row ID when
         // upgrading the legacy bank preserves references from completed sessions.
         target: exerciseBank.canonicalKey,
+        setWhere: eq(exerciseBank.editorialRevision, 0),
         set: {
           shapeKey: sql`excluded.shape_key`, gradeLevel: sql`excluded.grade_level`, topic: sql`excluded.topic`,
           skillCode: sql`excluded.skill_code`, subtopicCode: sql`excluded.subtopic_code`, questionType: sql`excluded.question_type`,
@@ -130,10 +131,11 @@ async function main() {
     // Archive removed rows only after every current row has been upserted. A
     // mid-seed network failure therefore leaves the previous catalog usable.
     const catalogKeys = new Set(rows.map((row) => row.canonicalKey))
-    const publishedRows = await db.select({ id: exerciseBank.id, canonicalKey: exerciseBank.canonicalKey }).from(exerciseBank)
+    const publishedRows = await db.select({ id: exerciseBank.id, canonicalKey: exerciseBank.canonicalKey, editorialRevision: exerciseBank.editorialRevision, sourceKind: exerciseBank.sourceKind }).from(exerciseBank)
       .where(eq(exerciseBank.status, 'published'))
     const removedIds = publishedRows
-      .filter((row) => !row.canonicalKey || !catalogKeys.has(row.canonicalKey))
+      .filter((row) => row.editorialRevision === 0 && row.sourceKind !== 'admin_authored'
+        && (!row.canonicalKey || !catalogKeys.has(row.canonicalKey)))
       .map((row) => row.id)
     for (let index = 0; index < removedIds.length; index += 100) {
       await db.update(exerciseBank).set({ status: 'archived', updatedAt: now })

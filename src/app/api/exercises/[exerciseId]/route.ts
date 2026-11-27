@@ -19,12 +19,14 @@ export async function DELETE(_request: Request, context: { params: Promise<{ exe
     canonicalKey: exerciseBank.canonicalKey,
     shapeKey: exerciseBank.shapeKey,
     prompt: exerciseBank.prompt,
+    editorialRevision: exerciseBank.editorialRevision,
   }).from(exerciseBank).where(eq(exerciseBank.id, exerciseId)).limit(1)
   if (!question) return NextResponse.json({ error: 'Không tìm thấy câu hỏi.' }, { status: 404 })
 
   await db.transaction(async (tx) => {
     await tx.update(exerciseBank).set({
       status: 'archived',
+      editorialRevision: question.editorialRevision + 1,
       updatedAt: Math.floor(Date.now() / 1000),
     }).where(eq(exerciseBank.id, exerciseId))
     await tx.insert(adminAuditEvents).values({

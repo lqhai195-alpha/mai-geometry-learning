@@ -34,6 +34,7 @@ type ExamRosterRow = {
 }
 type ExamDetail = { exam: ExamRow; roster: ExamRosterRow[]; questions: AssessmentQuestion[]; serverNow: number }
 type QuestionCatalogRow = { shapeKey: CoreLessonKey; total: number; byTaxonomy: Record<string, number> }
+type PersonalQuestionRow = { id: string; shapeKey: CoreLessonKey; prompt: string }
 type ExamPreview = { questions: AssessmentQuestion[]; previewToken: string; configKey: string }
 
 const LESSONS: Array<{ key: CoreLessonKey; title: string; grade: number }> = [
@@ -85,6 +86,7 @@ export function ClassroomExamManagement({ classroom, initialCreateOpen = false }
   const schedule = useMemo(initialSchedule, [])
   const [exams, setExams] = useState<ExamRow[]>([])
   const [questionCatalog, setQuestionCatalog] = useState<QuestionCatalogRow[]>([])
+  const [personalQuestions, setPersonalQuestions] = useState<PersonalQuestionRow[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -99,6 +101,7 @@ export function ClassroomExamManagement({ classroom, initialCreateOpen = false }
     instructions: '',
     shapeKeys: [availableLessons[0]?.key ?? 'cube'] as CoreLessonKey[],
     questionCount: '10',
+    personalQuestionIds: [] as string[],
     teacherLevel: 'all' as TeacherQuestionLevel | 'all',
     teacherCategory: 'all' as TeacherQuestionCategory | 'all',
     openAt: schedule.openAt,
@@ -116,6 +119,7 @@ export function ClassroomExamManagement({ classroom, initialCreateOpen = false }
       if (!response.ok) throw new Error(data.error ?? 'Chưa tải được bài kiểm tra.')
       setExams(data.exams ?? [])
       setQuestionCatalog(data.questionCatalog ?? [])
+      setPersonalQuestions(data.personalQuestions ?? [])
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Chưa tải được bài kiểm tra.')
     } finally {
@@ -142,7 +146,7 @@ export function ClassroomExamManagement({ classroom, initialCreateOpen = false }
 
   useEffect(() => { void loadExams() }, [classroom.id])
 
-  const selectedCapacity = form.shapeKeys.reduce((total, shapeKey) => {
+  const sharedCapacity = form.shapeKeys.reduce((total, shapeKey) => {
     const catalog = questionCatalog.find((item) => item.shapeKey === shapeKey)
     if (!catalog) return total
     if (form.teacherLevel === 'all' && form.teacherCategory === 'all') return total + catalog.total
@@ -152,6 +156,8 @@ export function ClassroomExamManagement({ classroom, initialCreateOpen = false }
         && (form.teacherCategory === 'all' || category === form.teacherCategory) ? count : 0)
     }, 0)
   }, 0)
+  const selectedPersonalCount = form.personalQuestionIds.filter((id) => personalQuestions.some((item) => item.id === id && form.shapeKeys.includes(item.shapeKey))).length
+  const selectedCapacity = sharedCapacity + selectedPersonalCount
   function toggleShape(shapeKey: CoreLessonKey) {
     setForm((current) => {
       const selected = current.shapeKeys.includes(shapeKey)
@@ -161,6 +167,9 @@ export function ClassroomExamManagement({ classroom, initialCreateOpen = false }
         shapeKeys: selected
           ? current.shapeKeys.filter((item) => item !== shapeKey)
           : [...current.shapeKeys, shapeKey],
+        personalQuestionIds: selected
+          ? current.personalQuestionIds.filter((id) => !personalQuestions.some((item) => item.id === id && item.shapeKey === shapeKey))
+          : current.personalQuestionIds,
       }
     })
   }
@@ -171,6 +180,7 @@ export function ClassroomExamManagement({ classroom, initialCreateOpen = false }
       instructions: form.instructions || null,
       shapeKeys: form.shapeKeys,
       questionCount: Number(form.questionCount),
+      personalQuestionIds: form.personalQuestionIds,
       teacherLevel: form.teacherLevel === 'all' ? undefined : form.teacherLevel,
       teacherCategory: form.teacherCategory === 'all' ? undefined : form.teacherCategory,
       openAt: Math.floor(new Date(form.openAt).getTime() / 1000),
@@ -195,6 +205,7 @@ export function ClassroomExamManagement({ classroom, initialCreateOpen = false }
       if (!Number.isFinite(openAt) || !Number.isFinite(closeAt) || closeAt <= openAt) throw new Error('Thời gian kết thúc phải sau thời gian mở bài.')
       const { questionCount, durationMinutes } = payload
       if (!Number.isInteger(questionCount) || questionCount < 5 || questionCount > 40) throw new Error('Số câu hỏi phải là số nguyên từ 5 đến 40.')
+      if (questionCount < selectedPersonalCount) throw new Error('Số câu hỏi phải bằng hoặc lớn hơn số câu riêng đã chọn.')
       if (questionCatalog.length > 0 && questionCount > selectedCapacity) throw new Error(`Loại và dạng đã chọn hiện có tối đa ${selectedCapacity} câu.`)
       if (!Number.isInteger(durationMinutes) || durationMinutes < 5 || durationMinutes > 180) throw new Error('Thời gian làm bài phải từ 5 đến 180 phút.')
       const response = await fetch(`/api/management/classrooms/${classroom.id}/exams${currentPreview ? '' : '/preview'}`, {
@@ -271,6 +282,7 @@ export function ClassroomExamManagement({ classroom, initialCreateOpen = false }
             <label className="exam-composer-field"><span>Dạng câu</span><select value={form.teacherCategory} onChange={(event) => setForm((current) => ({ ...current, teacherCategory: event.target.value as TeacherQuestionCategory | 'all' }))}><option value="all">Tất cả dạng</option><option value="elements">Yếu tố cơ bản</option><option value="surface_area">Diện tích</option><option value="volume">Thể tích</option></select></label>
           </div>
           <div className="exam-composer-count"><label className="exam-composer-field"><span>Số câu hỏi</span><input type="number" inputMode="numeric" min={5} max={Math.min(40, selectedCapacity || 40)} step={1} value={form.questionCount} onChange={(event) => setForm((current) => ({ ...current, questionCount: event.target.value }))} required /></label><p>{questionCatalog.length === 0 ? 'Đang tải kho câu hỏi' : `${selectedCapacity} câu phù hợp với lựa chọn`}</p></div>
+          {personalQuestions.some((item) => form.shapeKeys.includes(item.shapeKey)) && <fieldset className="exam-composer-topics"><legend>Chọn câu riêng của giáo viên ({selectedPersonalCount})</legend><p>Câu được chọn sẽ đi cùng các câu kho chung. Bản xem trước được giữ nguyên khi giao đề.</p><div>{personalQuestions.filter((item) => form.shapeKeys.includes(item.shapeKey)).map((item) => <label key={item.id}><input type="checkbox" checked={form.personalQuestionIds.includes(item.id)} onChange={() => setForm((current) => ({ ...current, personalQuestionIds: current.personalQuestionIds.includes(item.id) ? current.personalQuestionIds.filter((id) => id !== item.id) : [...current.personalQuestionIds, item.id] }))} /><span><b>{item.prompt}</b><small>{LESSONS.find((lesson) => lesson.key === item.shapeKey)?.title}</small></span></label>)}</div></fieldset>}
         </section>
         <aside className="exam-composer-side" aria-labelledby="exam-schedule-heading">
           <div className="exam-composer-section-heading"><span>02</span><div><h3 id="exam-schedule-heading">Lịch làm bài</h3><p>Giờ mở, giờ đóng và thời lượng mỗi lượt.</p></div></div>

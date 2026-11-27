@@ -119,11 +119,15 @@ describe('real-world problem step', () => {
     const otherTeacherView = await (await route.GET(new Request(url), context)).json()
     expect(otherTeacherView.problem.prompt).toContain('cạnh 4 cm')
     expect(otherTeacherView.problem.teacherName).toBe('Cô Mai')
-    expect(otherTeacherView.canEditProblem).toBe(false)
-    const unauthorizedEdit = new FormData()
-    unauthorizedEdit.set('problemId', otherTeacherView.problem.id)
-    unauthorizedEdit.set('prompt', 'Một đề bị sửa bởi giáo viên khác.')
-    expect((await route.PUT(new Request(url, { method: 'PUT', body: unauthorizedEdit }), context)).status).toBe(404)
+    expect(otherTeacherView.canEditProblem).toBe(true)
+    expect(otherTeacherView.canDeleteProblem).toBe(false)
+    const sharedEdit = new FormData()
+    sharedEdit.set('problemId', otherTeacherView.problem.id)
+    sharedEdit.set('prompt', 'Một hộp hình lập phương cạnh 4 cm. Tính diện tích toàn phần và giải thích cách tính.')
+    expect((await route.PUT(new Request(url, { method: 'PUT', body: sharedEdit }), context)).status).toBe(200)
+    expect((await (await route.GET(new Request(url), context)).json()).problem.prompt).toContain('giải thích cách tính')
+    signIn(teacherId, 'teacher.realworld', 'teacher')
+    expect((await (await route.GET(new Request(url), context)).json()).problem.prompt).toContain('giải thích cách tính')
 
     signIn(studentId, 'student.realworld', 'student')
     const visible = await (await route.GET(new Request(url), context)).json()
@@ -195,7 +199,8 @@ describe('real-world problem step', () => {
     const changedQuestion = new FormData()
     changedQuestion.set('prompt', 'Một câu hỏi khác sau khi học sinh đã nộp bài.')
     changedQuestion.set('targetClassroomIds', JSON.stringify([classroomId, secondClassroomId]))
-    expect((await route.PUT(new Request(url, { method: 'PUT', body: changedQuestion }), context)).status).toBe(409)
+    expect((await route.PUT(new Request(url, { method: 'PUT', body: changedQuestion }), context)).status).toBe(200)
+    expect((await (await route.GET(new Request(url), context)).json()).problem.prompt).toContain('Một câu hỏi khác')
 
     signIn(studentId, 'student.realworld', 'student')
     const videoId = withVideo.responses[2].id
@@ -238,7 +243,29 @@ describe('real-world problem step', () => {
     const otherProblemId = teacherView.problems.find((item: { teacherName: string }) => item.teacherName === 'Thầy Nam')?.id
     const selectedForeign = await (await route.GET(new Request(`${url}?problemId=${otherProblemId}`), context)).json()
     expect(selectedForeign.problem.teacherName).toBe('Thầy Nam')
-    expect(selectedForeign.canEditProblem).toBe(false)
+    expect(selectedForeign.canEditProblem).toBe(true)
+    expect(selectedForeign.canDeleteProblem).toBe(false)
+    const deleteProblem = (problemId: string) => new Request(url, {
+      method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ problemId }),
+    })
+    expect((await route.DELETE(deleteProblem(otherProblemId), context)).status).toBe(404)
+    signIn(adminId, 'admin.realworld', 'admin')
+    const adminView = await (await route.GET(new Request(`${url}?problemId=${otherProblemId}`), context)).json()
+    expect(adminView.canEditProblem).toBe(true)
+    const adminEdit = new FormData()
+    adminEdit.set('problemId', otherProblemId)
+    adminEdit.set('prompt', 'Một khối lập phương cạnh 6 cm. Tính thể tích.')
+    expect((await route.PUT(new Request(url, { method: 'PUT', body: adminEdit }), context)).status).toBe(200)
+    expect((await (await route.GET(new Request(`${url}?problemId=${otherProblemId}`), context)).json()).problem.prompt).toContain('cạnh 6 cm')
+    signIn(teacherId, 'teacher.realworld', 'teacher')
+    expect((await route.DELETE(deleteProblem(teacherView.problem.id), context)).status).toBe(200)
+    expect((await (await route.GET(new Request(url), context)).json()).problems).toHaveLength(1)
+    expect((await database.select().from(schema.realWorldProblemSubmissions)
+      .where(eq(schema.realWorldProblemSubmissions.problemId, teacherView.problem.id))).length).toBeGreaterThan(0)
+    signIn(adminId, 'admin.realworld', 'admin')
+    expect((await route.DELETE(deleteProblem(otherProblemId), context)).status).toBe(200)
+    const afterOwnerDeletion = await (await route.GET(new Request(url), context)).json()
+    expect(afterOwnerDeletion.problems).toHaveLength(0)
   })
 
   it('keeps rectangular-prism answers and comments under their own problem tab', async () => {
@@ -350,5 +377,16 @@ describe('real-world problem step', () => {
     const removedComments = await database.select().from(schema.realWorldProblemComments)
       .where(eq(schema.realWorldProblemComments.submissionId, giftView.responses[0].id))
     expect(removedComments).toHaveLength(0)
+    signIn(teacherId, 'teacher.realworld', 'teacher')
+    for (const problem of [gift, aquarium, expanded.problems[2]]) {
+      expect((await route.DELETE(new Request(url, {
+        method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ problemId: problem.id }),
+      }), context)).status).toBe(200)
+    }
+    const remaining = await (await route.GET(new Request(url), context)).json()
+    expect(remaining.problems.filter((item: { teacherName: string }) => item.teacherName === 'Cô Mai')).toHaveLength(0)
+    const repeated = await (await route.GET(new Request(url), context)).json()
+    expect(repeated.problems.filter((item: { teacherName: string }) => item.teacherName === 'Cô Mai')).toHaveLength(0)
   })
 })

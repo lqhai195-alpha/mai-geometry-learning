@@ -45,6 +45,7 @@ export async function GET(request: Request) {
 
   const searchParams = new URL(request.url).searchParams
   const filter = searchParams.get('filter') || 'all'
+  const archived = filter === 'archived'
   const page = Math.max(1, Number.parseInt(searchParams.get('page') ?? '1', 10) || 1)
   const pageSize = Math.min(100, Math.max(20, Number.parseInt(searchParams.get('pageSize') ?? '60', 10) || 60))
   const shape = searchParams.get('shape') ?? 'all'
@@ -123,8 +124,8 @@ export async function GET(request: Request) {
     }
 
     // Fetch from exercise bank (system exercises)
-    if (filter === 'all' || filter === 'bank') {
-      const bankConditions = [eq(exerciseBank.status, 'published'), eq(exerciseBank.isAiGenerated, 0)]
+    if (filter === 'all' || filter === 'bank' || archived) {
+      const bankConditions = [eq(exerciseBank.status, archived ? 'archived' : 'published'), eq(exerciseBank.isAiGenerated, 0)]
       if (shape !== 'all') bankConditions.push(eq(exerciseBank.shapeKey, shape))
       if (difficulty !== 'all') bankConditions.push(eq(exerciseBank.difficulty, difficulty))
       if (questionType !== 'all') bankConditions.push(eq(exerciseBank.questionType, questionType))
@@ -163,6 +164,7 @@ export async function GET(request: Request) {
           sourcePage: exerciseBank.sourcePage,
           sourceItemNo: exerciseBank.sourceItemNo,
           status: exerciseBank.status,
+          editorialRevision: exerciseBank.editorialRevision,
           isAiGenerated: exerciseBank.isAiGenerated,
           createdAt: exerciseBank.createdAt,
         })
@@ -200,22 +202,29 @@ export async function GET(request: Request) {
     }
 
     // Fetch from teacher exercises if teacher is viewing
-    if ((filter === 'all' || filter === 'teacher') && auth.session.role === 'teacher') {
+    if ((filter === 'all' || filter === 'teacher' || archived) && auth.session.role === 'teacher') {
       const teacherEx = await db
         .select({
           id: teacherExercises.id,
           teacherId: teacherExercises.teacherId,
           shapeKey: teacherExercises.shapeKey,
+          gradeLevel: teacherExercises.gradeLevel,
+          difficulty: teacherExercises.difficulty,
+          practiceTopicCode: teacherExercises.practiceTopicCode,
           title: teacherExercises.title,
           questionType: teacherExercises.questionType,
           prompt: teacherExercises.prompt,
           options: teacherExercises.options,
           answer: teacherExercises.answer,
           topic: teacherExercises.topic,
+          explanation: teacherExercises.explanation,
+          hint: teacherExercises.hint,
+          status: teacherExercises.status,
+          updatedAt: teacherExercises.updatedAt,
           createdAt: teacherExercises.createdAt,
         })
         .from(teacherExercises)
-        .where(sql`${teacherExercises.teacherId} = ${auth.session.id}`)
+        .where(and(eq(teacherExercises.teacherId, auth.session.id), eq(teacherExercises.status, archived ? 'archived' : 'published')))
         .orderBy(asc(teacherExercises.createdAt))
 
       results.teacherExercises = teacherEx.map((ex: any) => ({
@@ -223,7 +232,7 @@ export async function GET(request: Request) {
         source: 'teacher_exercises',
         isAiGenerated: false,
         options: ex.options ? JSON.parse(ex.options) : null,
-        difficulty: 'medium', // teacher exercises don't have difficulty field
+        difficulty: ex.difficulty,
       })).filter((exercise: any) => (
         (shape === 'all' || exercise.shapeKey === shape)
         && (difficulty === 'all' || difficulty === 'medium')

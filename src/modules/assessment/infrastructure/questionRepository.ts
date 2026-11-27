@@ -74,7 +74,10 @@ export async function selectQuestionsForSession(input: {
       prompt: row.prompt,
       options: parseOptions(row.options),
       answer: row.answer,
-      hint: 'Xem lại bài học rồi thử lại.',
+      hint: row.hint ?? 'Xem lại bài học rồi thử lại.',
+      explanation: row.explanation,
+      difficulty: row.difficulty as QuestionDifficulty,
+      practiceTopicCode: row.practiceTopicCode as PracticeTopicCode | undefined,
     }]
   }
 

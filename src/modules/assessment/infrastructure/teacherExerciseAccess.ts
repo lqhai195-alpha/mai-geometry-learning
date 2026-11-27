@@ -18,12 +18,19 @@ const exerciseColumns = {
   id: teacherExercises.id,
   teacherId: teacherExercises.teacherId,
   shapeKey: teacherExercises.shapeKey,
+  gradeLevel: teacherExercises.gradeLevel,
+  difficulty: teacherExercises.difficulty,
+  practiceTopicCode: teacherExercises.practiceTopicCode,
   title: teacherExercises.title,
   questionType: teacherExercises.questionType,
   prompt: teacherExercises.prompt,
   options: teacherExercises.options,
   answer: teacherExercises.answer,
   topic: teacherExercises.topic,
+  explanation: teacherExercises.explanation,
+  hint: teacherExercises.hint,
+  status: teacherExercises.status,
+  updatedAt: teacherExercises.updatedAt,
   createdAt: teacherExercises.createdAt,
 }
 
@@ -41,12 +48,19 @@ function toAccess(row: typeof exerciseColumns extends infer _ ? {
   id: string
   teacherId: string
   shapeKey: string
+  gradeLevel: number | null
+  difficulty: string
+  practiceTopicCode: string | null
   title: string
   questionType: string
   prompt: string
   options: string | null
   answer: string
   topic: string
+  explanation: string | null
+  hint: string | null
+  status: string
+  updatedAt: number
   createdAt: number
   classroomId: string
   academicYearId: string | null
@@ -56,12 +70,19 @@ function toAccess(row: typeof exerciseColumns extends infer _ ? {
       id: row.id,
       teacherId: row.teacherId,
       shapeKey: row.shapeKey,
+      gradeLevel: row.gradeLevel,
+      difficulty: row.difficulty,
+      practiceTopicCode: row.practiceTopicCode,
       title: row.title,
       questionType: row.questionType,
       prompt: row.prompt,
       options: row.options,
       answer: row.answer,
       topic: row.topic,
+      explanation: row.explanation,
+      hint: row.hint,
+      status: row.status,
+      updatedAt: row.updatedAt,
       createdAt: row.createdAt,
     },
     teacherId: row.teacherId,
@@ -97,6 +118,7 @@ export async function listStudentTeacherExerciseAccess(input: {
   const limit = Math.min(Math.max(input.limit ?? 50, 1), 50)
   const exerciseConditions = [
     eq(teacherExercises.shapeKey, input.shapeKey),
+    eq(teacherExercises.status, 'published'),
     input.exerciseId ? eq(teacherExercises.id, input.exerciseId) : undefined,
   ].filter((condition): condition is NonNullable<typeof condition> => Boolean(condition))
 

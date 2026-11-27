@@ -10,6 +10,7 @@ export const createClassroomExamSchema = z.object({
   instructions: z.string().trim().max(1000).optional().nullable(),
   shapeKeys: z.array(z.string().trim().min(1).max(80)).min(1).max(9),
   questionCount: z.number().int().min(5).max(40),
+  personalQuestionIds: z.array(z.string().uuid()).max(40).default([]),
   teacherLevel: classroomExamLevelSchema.optional(),
   teacherCategory: classroomExamCategorySchema.optional(),
   openAt: z.number().int().positive(),
@@ -18,6 +19,9 @@ export const createClassroomExamSchema = z.object({
   resultDetailLevel: z.enum(['score_only', 'full_review']).default('full_review'),
 }).superRefine((value, context) => {
   if (value.closeAt <= value.openAt) context.addIssue({ code: 'custom', path: ['closeAt'], message: 'Thời gian đóng phải sau thời gian mở.' })
+  if (value.personalQuestionIds.length > value.questionCount || new Set(value.personalQuestionIds).size !== value.personalQuestionIds.length) {
+    context.addIssue({ code: 'custom', path: ['personalQuestionIds'], message: 'Danh sách câu riêng không hợp lệ.' })
+  }
 })
 
 export type CreateClassroomExam = z.infer<typeof createClassroomExamSchema>

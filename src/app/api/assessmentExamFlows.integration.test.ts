@@ -199,6 +199,40 @@ describe('self-practice and classroom exam flows', () => {
     await expect(result.json()).resolves.toMatchObject({ detailLevel: 'full_review', questions: expect.arrayContaining([expect.objectContaining({ id: expect.any(String) })]), feedback: expect.any(Array) })
   })
 
+  it('freezes selected teacher questions in the published exam and rejects foreign questions', async () => {
+    const loginRoute = await import('@/app/api/auth/login/route')
+    const managementExamsRoute = await import('@/app/api/management/classrooms/[classroomId]/exams/route')
+    const previewRoute = await import('@/app/api/management/classrooms/[classroomId]/exams/preview/route')
+    const detailRoute = await import('@/app/api/management/classrooms/[classroomId]/exams/[examId]/route')
+    const ownId = crypto.randomUUID()
+    const foreignId = crypto.randomUUID()
+    await database.insert(schema.teacherExercises).values([
+      { id: ownId, teacherId, shapeKey: 'cube', title: 'Câu riêng', questionType: 'choice', prompt: 'Câu riêng của giáo viên?', options: JSON.stringify(['Đúng', 'Sai', 'Khác', 'Không']), answer: 'Đúng', topic: 'custom', explanation: 'Đây là đáp án đúng.', practiceTopicCode: 'fundamentals' },
+      { id: foreignId, teacherId: otherTeacherId, shapeKey: 'cube', title: 'Câu ngoài lớp', questionType: 'choice', prompt: 'Câu ngoài lớp?', options: JSON.stringify(['A', 'B', 'C', 'D']), answer: 'A', topic: 'custom' },
+    ])
+    state.sessionCookie = undefined
+    expect((await loginRoute.POST(jsonRequest('http://test/api/auth/login', { identifier: 'teacher.exam', password: 'teacher-exam-password' }))).status).toBe(200)
+    const now = Math.floor(Date.now() / 1000)
+    const config = { title: 'Đề có câu riêng', shapeKeys: ['cube'], questionCount: 5, personalQuestionIds: [ownId], openAt: now + 300, closeAt: now + 3600, durationMinutes: 20, resultDetailLevel: 'full_review' }
+    const context = { params: Promise.resolve({ classroomId }) }
+    const foreignPreview = await previewRoute.POST(jsonRequest('http://test/preview', { ...config, personalQuestionIds: [foreignId] }), context)
+    expect(foreignPreview.status).toBe(422)
+    const preview = await previewRoute.POST(jsonRequest('http://test/preview', config), context)
+    expect(preview.status).toBe(200)
+    const data = await preview.json() as { questions: Array<{ id: string; prompt: string }>; previewToken: string }
+    expect(data.questions).toHaveLength(5)
+    expect(data.questions.some((item) => item.id === `teacher-${ownId}`)).toBe(true)
+    const created = await managementExamsRoute.POST(jsonRequest('http://test/exams', { ...config, previewToken: data.previewToken }), context)
+    expect(created?.status).toBe(201)
+    const examId = ((await created?.json()) as { exam: { id: string } }).exam.id
+    await database.update(schema.teacherExercises).set({ prompt: 'Câu đã sửa sau khi giao đề' }).where(eq(schema.teacherExercises.id, ownId))
+    const detail = await detailRoute.GET(jsonRequest('http://test/detail', undefined, 'GET'), { params: Promise.resolve({ classroomId, examId }) })
+    const published = await detail.json() as { questions: Array<{ id: string; prompt: string }> }
+    expect(published.questions.find((item) => item.id === `teacher-${ownId}`)?.prompt).toBe('Câu riêng của giáo viên?')
+    state.sessionCookie = undefined
+    expect((await loginRoute.POST(jsonRequest('http://test/api/auth/login', { identifier: 'student.exam', password: 'student-exam-password' }))).status).toBe(200)
+  })
+
   it('starts and grades a partial self-practice set by source type and form', async () => {
     const sessionsRoute = await import('@/app/api/student/assessment-sessions/route')
     const abandonRoute = await import('@/app/api/student/assessment-sessions/[sessionId]/abandon/route')

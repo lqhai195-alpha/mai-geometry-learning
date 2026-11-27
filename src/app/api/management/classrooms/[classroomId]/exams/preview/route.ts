@@ -7,6 +7,7 @@ import { serializeAssessmentSnapshot } from '@/modules/assessment/domain/session
 import { findManagedClassroom } from '@/modules/assessment/infrastructure/examRepository'
 import { createExamPreviewToken } from '@/modules/assessment/infrastructure/examPreview'
 import { publishedQuestionCapacity, selectPublishedClassroomAssessment } from '@/modules/assessment/infrastructure/questionBankRepository'
+import { listPersonalExamQuestions, personalExamQuestion } from '@/modules/assessment/infrastructure/personalExamQuestions'
 
 export const runtime = 'nodejs'
 
@@ -24,20 +25,30 @@ export async function POST(request: Request, context: { params: Promise<{ classr
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Thông tin bài kiểm tra không hợp lệ.' }, { status: 400 })
   const contents = validateClassroomExamContents(parsed.data, classroom.gradeLevel)
   if ('error' in contents) return NextResponse.json({ error: contents.error }, { status: contents.status })
+  const selectedIds = new Set(parsed.data.personalQuestionIds)
+  const personalRows = selectedIds.size > 0
+    ? await listPersonalExamQuestions(classroom.currentTeacherId ?? classroom.teacherId, contents.shapeKeys)
+    : []
+  const personalQuestions = personalRows.filter((row) => selectedIds.has(row.id)).map(personalExamQuestion)
+  if (personalQuestions.length !== selectedIds.size || personalQuestions.some((item) => !item)) {
+    return NextResponse.json({ error: 'Có câu riêng không còn khả dụng cho lớp này.' }, { status: 422 })
+  }
+  const remainingCount = parsed.data.questionCount - personalQuestions.length
   const capacity = await publishedQuestionCapacity(contents.shapeKeys, {
     teacherLevel: parsed.data.teacherLevel,
     teacherCategory: parsed.data.teacherCategory,
   })
-  if (parsed.data.questionCount > capacity.total) {
+  if (remainingCount > capacity.total) {
     return NextResponse.json({ error: `Loại và dạng đã chọn chỉ có ${capacity.total} câu. Vui lòng giảm số câu hoặc chọn phạm vi rộng hơn.` }, { status: 422 })
   }
-  const questions = await selectPublishedClassroomAssessment({
+  const bankQuestions = remainingCount > 0 ? await selectPublishedClassroomAssessment({
     shapeKeys: contents.shapeKeys,
-    questionCount: parsed.data.questionCount,
+    questionCount: remainingCount,
     teacherLevel: parsed.data.teacherLevel,
     teacherCategory: parsed.data.teacherCategory,
-  })
-  if (!questions) return NextResponse.json({ error: 'Chưa thể tạo đủ câu hỏi theo loại và dạng đã chọn.' }, { status: 422 })
+  }) : []
+  if (!bankQuestions) return NextResponse.json({ error: 'Chưa thể tạo đủ câu hỏi theo loại và dạng đã chọn.' }, { status: 422 })
+  const questions = [...personalQuestions.filter((item): item is NonNullable<typeof item> => Boolean(item)), ...bankQuestions]
   const snapshot = serializeAssessmentSnapshot(questions)
   return NextResponse.json({
     questions,

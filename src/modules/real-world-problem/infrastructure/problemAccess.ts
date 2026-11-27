@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, eq, isNull } from 'drizzle-orm'
 import { db } from '@/db/client'
 import { classrooms, realWorldProblems } from '@/db/schema'
 import { resolveAssessmentAttribution } from '@/modules/assessment/infrastructure/assessmentAttribution'
@@ -39,9 +39,9 @@ export async function listTeacherProblems(teacherId: string, lessonKey: string) 
       }).onConflictDoNothing()
       added = true
     }
-    if (added) return orderedProblems()
+    if (added) return (await orderedProblems()).filter((problem) => problem.deletedAt === null)
   }
-  return existing
+  return existing.filter((problem) => problem.deletedAt === null)
 }
 
 export async function studentProblemTeacher(studentId: string, lessonKey: string, assignmentId: string | null) {
@@ -71,7 +71,7 @@ export async function listStudentProblems(studentId: string, lessonKey: string, 
 
 export async function listSharedProblems(lessonKey: string) {
   return db.select().from(realWorldProblems)
-    .where(eq(realWorldProblems.lessonKey, lessonKey))
+    .where(and(eq(realWorldProblems.lessonKey, lessonKey), isNull(realWorldProblems.deletedAt)))
     .orderBy(asc(realWorldProblems.sortOrder), asc(realWorldProblems.createdAt), asc(realWorldProblems.id))
 }
 

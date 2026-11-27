@@ -136,6 +136,7 @@ export const exerciseBank = sqliteTable('exercise_bank', {
   sourcePage: integer('source_page'),
   sourceItemNo: text('source_item_no'),
   status: text('status').notNull().default('published'),
+  editorialRevision: integer('editorial_revision').notNull().default(0),
   // Internal provenance marker for administrators and teachers only.
   isAiGenerated: integer('is_ai_generated').notNull().default(0),
   createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
@@ -596,14 +597,38 @@ export const teacherExercises = sqliteTable('teacher_exercises', {
     .notNull()
     .references(() => learningUsers.id, { onDelete: 'cascade' }),
   shapeKey: text('shape_key').notNull(),
+  gradeLevel: integer('grade_level'),
+  difficulty: text('difficulty').notNull().default('medium'),
+  practiceTopicCode: text('practice_topic_code'),
   title: text('title').notNull(),
   questionType: text('question_type').notNull(), // 'choice' | 'blank'
   prompt: text('prompt').notNull(),
   options: text('options'), // JSON string[] | null
   answer: text('answer').notNull(),
+  explanation: text('explanation'),
+  hint: text('hint'),
   topic: text('topic').notNull(), // recognition|objects|formulas|self|custom
+  status: text('status').notNull().default('published'),
   createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
+  updatedAt: integer('updated_at').notNull().default(0),
 })
+
+export const questionEditorialEntries = sqliteTable('question_editorial_entries', {
+  id: text('id').primaryKey(),
+  scope: text('scope').notNull(), // shared | personal
+  targetId: text('target_id'),
+  authorId: text('author_id').notNull().references(() => learningUsers.id, { onDelete: 'restrict' }),
+  payloadJson: text('payload_json').notNull(),
+  state: text('state').notNull(), // draft | suggested | published | rejected | archived | restored
+  version: integer('version'),
+  reviewedBy: text('reviewed_by').references(() => learningUsers.id, { onDelete: 'set null' }),
+  createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
+  updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
+}, (table) => [
+  index('question_editorial_entries_target_idx').on(table.scope, table.targetId, table.createdAt),
+  index('question_editorial_entries_author_idx').on(table.authorId, table.state),
+  index('question_editorial_entries_state_idx').on(table.state, table.createdAt),
+])
 
 export const realWorldProblems = sqliteTable('real_world_problems', {
   id: text('id').primaryKey(),
@@ -618,6 +643,7 @@ export const realWorldProblems = sqliteTable('real_world_problems', {
   imageFileName: text('image_file_name').notNull(),
   createdAt: integer('created_at').default(sql`(unixepoch())`).notNull(),
   updatedAt: integer('updated_at').default(sql`(unixepoch())`).notNull(),
+  deletedAt: integer('deleted_at'),
 }, (table) => [
   uniqueIndex('real_world_problems_teacher_lesson_template_unique').on(table.teacherId, table.lessonKey, table.templateKey),
   index('real_world_problems_teacher_lesson_order_idx').on(table.teacherId, table.lessonKey, table.sortOrder),

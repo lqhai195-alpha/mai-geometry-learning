@@ -18,6 +18,7 @@ import { findManagedClassroom, freezeExamRoster, reconcileClassroomExam, sha256 
 import { finalizeExpiredExamSessions } from '@/modules/assessment/infrastructure/examSubmission'
 import { verifyExamPreviewToken } from '@/modules/assessment/infrastructure/examPreview'
 import { publishedQuestionCapacity } from '@/modules/assessment/infrastructure/questionBankRepository'
+import { listPersonalExamQuestions, personalExamQuestion } from '@/modules/assessment/infrastructure/personalExamQuestions'
 import { CORE_LESSON_KEYS } from '@/modules/curriculum/domain/lesson'
 import { legacyCurriculumAdapter } from '@/modules/curriculum/infrastructure/legacyCurriculumAdapter'
 import { ManagementApplicationError } from '@/modules/management/application/errors'
@@ -95,7 +96,11 @@ export async function GET(_request: Request, context: { params: Promise<{ classr
     if (gradeLevel !== access.classroom.gradeLevel) return null
     return { shapeKey, ...await publishedQuestionCapacity([shapeKey]) }
   }))).filter((item): item is NonNullable<typeof item> => Boolean(item))
-  return NextResponse.json({ classroom: { id: access.classroom.id, name: access.classroom.name, gradeLevel: access.classroom.gradeLevel }, exams, questionCatalog })
+  const personalQuestions = (await listPersonalExamQuestions(
+    access.classroom.currentTeacherId ?? access.classroom.teacherId,
+    questionCatalog.map((item) => item.shapeKey),
+  )).filter((row) => personalExamQuestion(row)).map((row) => ({ id: row.id, shapeKey: row.shapeKey, prompt: row.prompt }))
+  return NextResponse.json({ classroom: { id: access.classroom.id, name: access.classroom.name, gradeLevel: access.classroom.gradeLevel }, exams, questionCatalog, personalQuestions })
 }
 
 export async function POST(request: Request, context: { params: Promise<{ classroomId: string }> }) {
