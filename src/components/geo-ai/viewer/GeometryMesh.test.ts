@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { GeometryEngine } from '@/lib/geo-ai/geometry-engine'
-import { unfoldedVertexPosition } from './GeometryMesh'
+import { unfoldedPrismVertexPosition, unfoldedVertexPosition } from './GeometryMesh'
 
 const model = GeometryEngine.build({
   shape: 'rectangular_prism',
@@ -68,5 +68,59 @@ describe('cuboid unfolding', () => {
     expect(bottomA.x).toBeCloseTo(frontA.x, 5)
     expect(bottomA.y).toBeCloseTo(0, 5)
     expect(bottomD.y).toBeCloseTo(-3, 5)
+  })
+})
+
+describe.each([
+  ['triangular_prism', { a: 4, b: 3, h: 5 }],
+  ['quadrilateral_prism', { a: 6, c: 3.5, d: 4, h: 5 }],
+] as const)('%s unfolding', (shape, params) => {
+  const prism = GeometryEngine.build({ shape, vertices: [], params, conditions: [] })
+  const point = (face: (typeof prism.faces)[number], id: string, mode: 'full' | 'strip') =>
+    unfoldedPrismVertexPosition(face, prism.vertices[id]!, prism.vertices, prism.faces, mode, 1)
+
+  it('opens every face into a length-preserving flat net', () => {
+    const planeZ = point(prism.faces[0]!, prism.faces[0]!.vertices[0]!, 'full').z
+    for (const face of prism.faces) {
+      const closed = face.vertices.map((id) => prism.vertices[id]!.position)
+      const opened = face.vertices.map((id) => point(face, id, 'full'))
+      expect(opened.every((item) => Math.abs(item.z - planeZ) < 0.0001)).toBe(true)
+      for (let index = 0; index < closed.length; index++) {
+        const next = (index + 1) % closed.length
+        expect(opened[index]!.distanceTo(opened[next]!)).toBeCloseTo(Math.hypot(
+          closed[next]!.x - closed[index]!.x,
+          closed[next]!.y - closed[index]!.y,
+          closed[next]!.z - closed[index]!.z,
+        ), 5)
+      }
+    }
+  })
+
+  it('joins the lateral strip and attaches both bases in the full net', () => {
+    const base = prism.faces.find((face) => face.type === 'base')!
+    const top = prism.faces.find((face) => face.type === 'top')!
+    const lateral = prism.faces.filter((face) => face.type === 'lateral')
+    const baseIds = base.vertices
+    const topIds = top.vertices
+    for (let index = 0; index < lateral.length - 1; index++) {
+      const sharedBaseId = baseIds[(index + 1) % baseIds.length]!
+      expect(point(lateral[index]!, sharedBaseId, 'strip').distanceTo(
+        point(lateral[index + 1]!, sharedBaseId, 'strip'),
+      )).toBeLessThan(0.0001)
+    }
+    expect(point(base, baseIds[0]!, 'full').distanceTo(point(lateral[0]!, baseIds[0]!, 'full'))).toBeLessThan(0.0001)
+    expect(point(base, baseIds[1]!, 'full').distanceTo(point(lateral[0]!, baseIds[1]!, 'full'))).toBeLessThan(0.0001)
+    expect(point(top, topIds[0]!, 'full').distanceTo(point(lateral[0]!, topIds[0]!, 'full'))).toBeLessThan(0.0001)
+    expect(point(top, topIds[1]!, 'full').distanceTo(point(lateral[0]!, topIds[1]!, 'full'))).toBeLessThan(0.0001)
+  })
+
+  it('keeps neighboring faces connected during the opening animation', () => {
+    const lateral = prism.faces.filter((face) => face.type === 'lateral')
+    const base = prism.faces.find((face) => face.type === 'base')!
+    const sharedId = base.vertices[1]!
+    const midway = (face: (typeof prism.faces)[number]) =>
+      unfoldedPrismVertexPosition(face, prism.vertices[sharedId]!, prism.vertices, prism.faces, 'full', 0.5)
+    expect(midway(lateral[0]!).distanceTo(midway(lateral[1]!))).toBeLessThan(0.0001)
+    expect(midway(base).distanceTo(midway(lateral[0]!))).toBeLessThan(0.0001)
   })
 })

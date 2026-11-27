@@ -298,7 +298,7 @@ function CylinderReceiver({ fill, offset }: { fill: number; offset: number }) {
     <path d="M470 165 L470 390 A110 40 0 0 0 690 390 L690 165 Z" fill="#d2e9f7" fillOpacity=".25" />
     {fill > 0 && <g>
       <path d={`M470 ${surfaceY} L470 390 A110 40 0 0 0 690 390 L690 ${surfaceY} Z`} fill="#168de0" fillOpacity=".88" />
-      <path d={`M470 ${surfaceY} H690`} fill="none" stroke="#b9f2ff" strokeWidth="2.5" />
+      <ellipse cx="580" cy={surfaceY} rx="110" ry="40" fill="#39b9f4" fillOpacity=".9" stroke="#b9f2ff" strokeWidth="2" />
     </g>}
     <path d="M470 165 L470 390 M690 165 L690 390" fill="none" stroke="#3586b7" strokeWidth="2.5" />
     <ellipse cx="580" cy="165" rx="110" ry="40" fill="none" stroke="#3586b7" strokeWidth="2.5" />

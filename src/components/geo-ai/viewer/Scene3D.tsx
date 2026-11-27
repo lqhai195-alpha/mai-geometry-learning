@@ -280,9 +280,10 @@ function UnfoldCamera({
   useFrame(() => {
     const ctrl = orbitRef.current
     if (!ctrl || !model || Math.abs(lastApplied.current - progress) < 0.0001) return
-    const isCuboid = model.spec.shape === 'cube' || model.spec.shape === 'rectangular_prism'
+    const hasFlatNet = model.spec.shape === 'cube' || model.spec.shape === 'rectangular_prism'
+      || model.spec.shape === 'triangular_prism' || model.spec.shape === 'quadrilateral_prism'
     const isCylinder = model.spec.shape === 'cylinder'
-    if (!isCuboid && !isCylinder) return
+    if (!hasFlatNet && !isCylinder) return
 
     if (isCylinder) {
       const r = model.spec.params.r ?? 1

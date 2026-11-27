@@ -135,6 +135,7 @@ export function CubeGeometryLab({
   const [selection, setSelection] = useState<GeometrySelection | null>(null)
   const [unfoldMode, setUnfoldMode] = useState<UnfoldMode>('closed')
   const [unfoldProgress, setUnfoldProgress] = useState(0)
+  const lastOpenMode = useRef<UnfoldMode>('full')
   const [webglState, setWebglState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [webglRetry, setWebglRetry] = useState(0)
   const [reducedMotion, setReducedMotion] = useState(false)
@@ -169,6 +170,9 @@ export function CubeGeometryLab({
     experimentProgress,
     lesson.key === 'cube' || profile?.volumeVisualization === 'layer-fill',
   )
+  const renderedUnfoldMode = unfoldMode === 'closed' && unfoldProgress > 0
+    ? lastOpenMode.current
+    : unfoldMode
   const getNarration = useCallback((id: string, type: GeometryTargetType) => {
     return getLessonGeometryNarration(lesson.key, id, type)
   }, [lesson.key])
@@ -188,6 +192,10 @@ export function CubeGeometryLab({
     }
     setUnfoldMode('closed')
   }, [areaStage, formulaMode, sectionId, workshopFolded])
+
+  useEffect(() => {
+    if (unfoldMode !== 'closed') lastOpenMode.current = unfoldMode
+  }, [unfoldMode])
 
   useEffect(() => adapter.subscribe(setSelection), [adapter])
 
@@ -271,6 +279,7 @@ export function CubeGeometryLab({
 
   const semanticState = adapter.describeState()
   const isCuboid = lesson.geometry.spec.shape === 'cube' || lesson.geometry.spec.shape === 'rectangular_prism'
+  const isStandingPrism = lesson.geometry.spec.shape === 'triangular_prism' || lesson.geometry.spec.shape === 'quadrilateral_prism'
   const cuboidDiagonalIds = isCuboid
     ? CUBOID_SPACE_DIAGONAL_IDS.filter((id) => lesson.geometry.vertices[id[0]!] && lesson.geometry.vertices[id.slice(1)])
     : []
@@ -370,10 +379,10 @@ export function CubeGeometryLab({
         <div className="student-viewer-caption">
           <span>{isSphereArea ? 'so sánh diện tích' : 'mô hình tương tác'}</span>
           <b>{isSphereArea ? 'Mặt cầu R · Hình tròn 2R'
-              : unfoldMode === 'full' && (isCuboid || isCurvedUnfoldable)
+              : unfoldMode === 'full' && (isCuboid || isStandingPrism || isCurvedUnfoldable)
               ? 'Hình khai triển'
               : unfoldMode === 'strip'
-                ? isCylinder ? 'Hình chữ nhật triển khai' : isCone ? 'Hình quạt triển khai' : 'Dải bốn mặt bên'
+                ? isCylinder ? 'Hình chữ nhật triển khai' : isCone ? 'Hình quạt triển khai' : isStandingPrism && lesson.geometry.spec.shape === 'triangular_prism' ? 'Dải ba mặt bên' : 'Dải bốn mặt bên'
                 : 'Không gian 3D'}</b>
         </div>
 
@@ -391,7 +400,7 @@ export function CubeGeometryLab({
                 hoveredObjectId={hoveredObjectId}
                 onObjectSelect={handleSelection}
                 onObjectHover={setHoveredObjectId}
-                unfoldMode={unfoldMode}
+                unfoldMode={renderedUnfoldMode}
                 unfoldNetId={workshopNetId}
                 unfoldProgress={unfoldProgress}
                 showAxes={false}

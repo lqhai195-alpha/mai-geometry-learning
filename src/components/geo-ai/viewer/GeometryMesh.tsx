@@ -282,6 +282,81 @@ export function unfoldedVertexPosition(
   return center.add(local.applyQuaternion(rotation))
 }
 
+export function unfoldedPrismVertexPosition(
+  face: GeometryFace,
+  vertex: GeometryVertex,
+  allVertices: Record<string, GeometryVertex>,
+  allFaces: GeometryFace[],
+  mode: UnfoldMode,
+  progress: number,
+): THREE.Vector3 {
+  const original = toV3(vertex.position)
+  if (progress <= 0 || mode === 'closed') return original
+
+  const baseIds = allFaces.find((item) => item.type === 'base')?.vertices
+  const topIds = allFaces.find((item) => item.type === 'top')?.vertices
+  if (!baseIds || !topIds || baseIds.length !== topIds.length) return original
+  const basePoints = baseIds.map((id) => allVertices[id]?.position)
+  if (basePoints.some((point) => !point)) return original
+
+  const lengths = baseIds.map((_, index) => {
+    const start = basePoints[index]!
+    const end = basePoints[(index + 1) % baseIds.length]!
+    return Math.hypot(end.x - start.x, end.z - start.z)
+  })
+  const perimeter = lengths.reduce((sum, length) => sum + length, 0)
+  const positions = Object.values(allVertices).map((item) => item.position)
+  const xMin = Math.min(...positions.map((point) => point.x))
+  const xMax = Math.max(...positions.map((point) => point.x))
+  const yMin = Math.min(...positions.map((point) => point.y))
+  const yMax = Math.max(...positions.map((point) => point.y))
+  const zMin = Math.min(...positions.map((point) => point.z))
+  const zMax = Math.max(...positions.map((point) => point.z))
+  const centerX = (xMin + xMax) / 2
+  const centerY = (yMin + yMax) / 2
+  const centerZ = (zMin + zMax) / 2
+  const stripLeft = centerX - perimeter / 2
+
+  const baseIndexFor = (id: string) => {
+    const bottomIndex = baseIds.indexOf(id)
+    return bottomIndex >= 0 ? bottomIndex : topIds.indexOf(id)
+  }
+  const edgeIndex = face.type === 'lateral'
+    ? baseIds.findIndex((id, index) => face.vertices.includes(id)
+      && face.vertices.includes(baseIds[(index + 1) % baseIds.length]!))
+    : -1
+  const first = basePoints[0]!
+  const second = basePoints[1]!
+  const dx = (second.x - first.x) / lengths[0]!
+  const dz = (second.z - first.z) / lengths[0]!
+  const centroid = basePoints.reduce((sum, point) => ({ x: sum.x + point!.x, z: sum.z + point!.z }), { x: 0, z: 0 })
+  const interiorSide = Math.sign(dx * (centroid.z / basePoints.length - first.z)
+    - dz * (centroid.x / basePoints.length - first.x)) || 1
+
+  const targetFor = (item: GeometryVertex) => {
+    const point = item.position
+    if (face.type === 'lateral' && edgeIndex >= 0) {
+      const baseIndex = baseIndexFor(item.id)
+      const nextIndex = (edgeIndex + 1) % baseIds.length
+      const startX = stripLeft + lengths.slice(0, edgeIndex).reduce((sum, length) => sum + length, 0)
+      const x = baseIndex === edgeIndex ? startX : baseIndex === nextIndex ? startX + lengths[edgeIndex]! : point.x
+      return new THREE.Vector3(x, centerY + (topIds.includes(item.id) ? 1 : -1) * (yMax - yMin) / 2, centerZ)
+    }
+    if ((face.type === 'base' || face.type === 'top') && mode === 'full') {
+      const relativeX = point.x - first.x
+      const relativeZ = point.z - first.z
+      const along = relativeX * dx + relativeZ * dz
+      const inward = interiorSide * (dx * relativeZ - dz * relativeX)
+      const isTop = face.type === 'top'
+      return new THREE.Vector3(stripLeft + along, centerY + (isTop ? 1 : -1) * ((yMax - yMin) / 2 + inward), centerZ)
+    }
+    return toV3(point)
+  }
+
+  // Shared vertices follow the same path on adjacent faces, keeping the net connected while opening.
+  return original.lerp(targetFor(vertex), easeInOutCubic(progress))
+}
+
 // ---------------------------------------------------------------------------
 // Sub-components
 // ---------------------------------------------------------------------------
@@ -403,7 +478,7 @@ function FaceMesh({
     <group>
       {depthMask && (
         <mesh geometry={geometry} renderOrder={-1}>
-          <meshBasicMaterial colorWrite={false} depthWrite={true} side={THREE.FrontSide} />
+          <meshBasicMaterial colorWrite={false} depthWrite={true} side={THREE.DoubleSide} />
         </mesh>
       )}
       {visibleFace && (
@@ -534,6 +609,7 @@ function CylinderShape({
   onObjectHover,
   stepHighlightFaces = [],
   depthMask = false,
+  adaptiveEdges = false,
   showFaces = true,
   unit = 'cm',
   unfoldMode = 'closed',
@@ -546,6 +622,7 @@ function CylinderShape({
   onObjectHover?: (id: string | null) => void
   stepHighlightFaces?: string[]
   depthMask?: boolean
+  adaptiveEdges?: boolean
   showFaces?: boolean
   unit?: string
   unfoldMode?: UnfoldMode
@@ -560,6 +637,7 @@ function CylinderShape({
     const a = (i / 64) * Math.PI * 2
     return new THREE.Vector3(r * Math.cos(a), h / 2, r * Math.sin(a))
   }), [r, h])
+  const bottomCirclePts = useMemo(() => topCirclePts.map((point) => new THREE.Vector3(point.x, -h / 2, point.z)), [topCirclePts, h])
 
   // Bottom circle: front arc z>0 (solid), back arc z<0 (dashed)
   // θ ∈ [0,π] → sin>0 → z>0 = front visible; θ ∈ [π,2π] → sin<0 → z<0 = hidden
@@ -644,16 +722,17 @@ function CylinderShape({
         <>
           <mesh position={[0, -h / 2, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={-1}>
             <circleGeometry args={[r, 32]} />
-            <meshBasicMaterial colorWrite={false} depthWrite={true} side={THREE.FrontSide} />
+            <meshBasicMaterial colorWrite={false} depthWrite={true} side={THREE.DoubleSide} />
           </mesh>
           <mesh position={[0, h / 2, 0]} rotation={[Math.PI / 2, 0, 0]} renderOrder={-1}>
             <circleGeometry args={[r, 32]} />
-            <meshBasicMaterial colorWrite={false} depthWrite={true} side={THREE.FrontSide} />
+            <meshBasicMaterial colorWrite={false} depthWrite={true} side={THREE.DoubleSide} />
           </mesh>
           <mesh renderOrder={-1}>
             <cylinderGeometry args={[r, r, h, 32, 1, false]} />
-            <meshBasicMaterial colorWrite={false} depthWrite={true} side={THREE.FrontSide} />
+            <meshBasicMaterial colorWrite={false} depthWrite={true} side={THREE.DoubleSide} />
           </mesh>
+          {!adaptiveEdges && <>
           {/* 2D outlines: top circle fully solid (fully visible from elevated camera) */}
           <Line points={topCirclePts} color={edgeColor} lineWidth={1.5} />
           {/* 2D outlines: bottom circle — front arc solid, back arc dashed (depthTest=false to show through cylinder wall) */}
@@ -683,8 +762,15 @@ function CylinderShape({
               R = {r} {unit}
             </span>
           </Html>
+          </>}
         </>
       )}
+      {adaptiveEdges && [topCirclePts, bottomCirclePts].map((points, index) => (
+        <group key={index}>
+          <Line points={points} color={edgeColor} lineWidth={1.5} dashed dashSize={0.1} gapSize={0.07} depthTest={false} renderOrder={0} />
+          <Line points={points} color={edgeColor} lineWidth={1.5} depthTest renderOrder={1} />
+        </group>
+      ))}
       {showFaces && (
         <>
           {/* bottom disk — at local y=-h/2, world y=0. Normal points DOWN (-Y, outward)
@@ -1418,7 +1504,7 @@ export function GeometryMesh({
 
   const isCuboid = spec.shape === 'cube' || spec.shape === 'rectangular_prism'
   const isStandingPrism = spec.shape === 'triangular_prism' || spec.shape === 'quadrilateral_prism'
-  const isUnfolding = isCuboid && (unfoldMode !== 'closed' || unfoldProgress > 0.001)
+  const isUnfolding = (isCuboid || isStandingPrism) && (unfoldMode !== 'closed' || unfoldProgress > 0.001)
   const unfoldedAmount = easeInOutCubic(unfoldProgress)
   // Allow volume cubes even when unfold state is lingering — volume mode should override
   const hasVolumeProgress = volumeUnitCubeProgress !== null && volumeUnitCubeProgress > 0
@@ -1459,12 +1545,14 @@ export function GeometryMesh({
         if (!vertex) continue
         result[face.id]![vId] = isCuboid
           ? unfoldedVertexPosition(face, vertex, vertices, unfoldMode, unfoldProgress, unfoldNetId)
-          : toV3(vertex.position)
+          : isStandingPrism
+            ? unfoldedPrismVertexPosition(face, vertex, vertices, faces, unfoldMode, unfoldProgress)
+            : toV3(vertex.position)
       }
     }
 
     return result
-  }, [faces, vertices, isCuboid, unfoldMode, unfoldNetId, unfoldProgress])
+  }, [faces, vertices, isCuboid, isStandingPrism, unfoldMode, unfoldNetId, unfoldProgress])
 
   // Stable per-face position arrays — computed once per computedPositions change,
   // not inline in map() which would create new references on every render.
@@ -1738,7 +1826,8 @@ export function GeometryMesh({
             onObjectSelect={onObjectSelect}
             onObjectHover={onObjectHover}
             stepHighlightFaces={stepHighlight?.faces ?? []}
-            depthMask={is2D}
+            depthMask={hiddenEdges || is2D}
+            adaptiveEdges={hiddenEdges && !is2D}
             showFaces={showFaces || is2D}
             unit={unit}
             unfoldMode={unfoldMode}
@@ -1848,6 +1937,11 @@ export function GeometryMesh({
                   gapSize={0.07}
                   depthTest={false}
                 />
+              ) : isRadius && spec.shape === 'cylinder' && hiddenEdges && !is2D ? (
+                <>
+                  <Line points={[fromPos, toPos]} color={isCylinderTopRadius ? accentColor ?? '#22d3ee' : '#fbbf24'} lineWidth={edgeWidth} dashed dashSize={0.1} gapSize={0.07} depthTest={false} renderOrder={0} />
+                  <Line points={[fromPos, toPos]} color={isCylinderTopRadius ? accentColor ?? '#22d3ee' : '#fbbf24'} lineWidth={edgeWidth} depthTest renderOrder={1} />
+                </>
               ) : isRadius ? (
                 // Radius reference line: subtle dashed — hidden in 2D (replaced by explicit top-circle radius line)
                 (!is2D || isCylinderTopRadius) && <Line
@@ -1858,7 +1952,7 @@ export function GeometryMesh({
                   dashSize={0.12}
                   gapSize={0.08}
                 />
-              ) : (hiddenEdges || is2D) && !isSelected ? (
+              ) : (hiddenEdges || is2D) ? (
                 <>
                   {/* Pass 1: dashed, depthTest off → renders behind faces too (nét khuất) */}
                   <Line
@@ -2164,7 +2258,7 @@ export function GeometryMesh({
                 dashSize={0.12}
                 gapSize={0.08}
               />
-            ) : (hiddenEdges || is2D) && !isSelected && !isHovered ? (
+            ) : (hiddenEdges || is2D) ? (
               <>
                 {/* Pass 1: dashed, depthTest off → renders behind faces too (nét khuất) */}
                 <Line

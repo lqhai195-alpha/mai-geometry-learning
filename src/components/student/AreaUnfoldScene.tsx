@@ -72,6 +72,7 @@ function PyramidNet({ square }: { square: boolean }) {
       <polygon className={styles.wing} style={wingStyle(445, 245, 160)} points="445,185 445,305 585,245" />
       <polygon className={styles.wing} style={wingStyle(385, 305, 240)} points="325,305 445,305 385,445" />
       <polygon className={styles.wing} style={wingStyle(325, 245, 320)} points="325,185 325,305 185,245" />
+      <path className={styles.slantHeight} d="M385 305 V445 M385 305 h12 v12" />
       <text x="385" y="250" className={`${styles.baseLabel} ${styles.baseOnly}`}>Đáy vuông</text>
       <text x="398" y="130" className={styles.measure}>d</text>
       <text x="395" y="318" className={styles.measure}>a</text>
@@ -81,6 +82,7 @@ function PyramidNet({ square }: { square: boolean }) {
       <polygon className={styles.wing} style={wingStyle(340, 227, 80)} points="385,150 295,305 232,165" />
       <polygon className={styles.wing} style={wingStyle(430, 227, 180)} points="385,150 475,305 538,165" />
       <polygon className={styles.wing} style={wingStyle(385, 305, 280)} points="295,305 475,305 385,430" />
+      <path className={styles.slantHeight} d="M385 305 V430 M385 305 h12 v12" />
       <text x="385" y="253" className={`${styles.baseLabel} ${styles.baseOnly}`}>Đáy tam giác</text>
       <text x="397" y="367" className={styles.measure}>d</text>
       <text x="397" y="320" className={styles.measure}>a</text>

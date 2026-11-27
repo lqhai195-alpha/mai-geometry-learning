@@ -30,6 +30,7 @@
 .lab[data-lateral='true'] .base { opacity: 0; transform: translateY(45px) scale(.82); }
 .lab[data-lateral='true'] .baseOnly { opacity: 0; }
 .radius { fill: none; stroke: #946020; stroke-width: 2; stroke-dasharray: 5 5; transition: opacity .45s ease; }
+.slantHeight { fill: none; stroke: #946020; stroke-width: 2.2; stroke-dasharray: 6 5; pointer-events: none; }
 
 .point, .measure { fill: #946020; font-size: 19px; font-weight: 800; }
 .baseLabel, .shapeName { fill: var(--student-ink); font-size: 17px; font-weight: 750; text-anchor: middle; }
