@@ -163,7 +163,7 @@ export function VolumePourScene({ snapshot, content }: { snapshot: PourSnapshot;
 
         <g transform={sourceTransform}>
           {content.key === 'cone' ? <>
-            <ellipse cx="190" cy="355" rx="110" ry="40" fill="#f7dbaa" fillOpacity=".55" />
+            <path d="M80 355 Q190 275 300 355 Q190 435 80 355 Z" fill="#f7dbaa" fillOpacity=".55" />
             <path d="M190 145 L80 355 L300 355 Z" fill={`url(#${goldId})`} />
           </> : <>
             {content.key === 'square_pyramid' && <path d="M190 145 L190 320 L300 355 Z" fill="#fff3d9" fillOpacity=".3" stroke="#bd8535" strokeDasharray="5 6" strokeWidth="1.5" />}

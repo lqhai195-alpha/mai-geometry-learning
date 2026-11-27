@@ -803,6 +803,7 @@ function ConeShape({
   onObjectHover,
   stepHighlightFaces = [],
   depthMask = false,
+  adaptiveEdges = false,
   showFaces = true,
   unit = 'cm',
   unfoldMode = 'closed',
@@ -815,6 +816,7 @@ function ConeShape({
   onObjectHover?: (id: string | null) => void
   stepHighlightFaces?: string[]
   depthMask?: boolean
+  adaptiveEdges?: boolean
   showFaces?: boolean
   unit?: string
   unfoldMode?: UnfoldMode
@@ -855,6 +857,11 @@ function ConeShape({
 
   const baseBackArc = useMemo(() => Array.from({ length: 33 }, (_, i) => {
     const a = Math.PI + (i / 32) * Math.PI
+    return new THREE.Vector3(r * Math.cos(a), 0, r * Math.sin(a))
+  }), [r])
+
+  const baseCirclePts = useMemo(() => Array.from({ length: 65 }, (_, i) => {
+    const a = (i / 64) * Math.PI * 2
     return new THREE.Vector3(r * Math.cos(a), 0, r * Math.sin(a))
   }), [r])
 
@@ -923,40 +930,44 @@ function ConeShape({
         <>
           <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={-1}>
             <circleGeometry args={[r, 32]} />
-            <meshBasicMaterial colorWrite={false} depthWrite={true} side={THREE.FrontSide} />
+            <meshBasicMaterial colorWrite={false} depthWrite={true} side={THREE.DoubleSide} />
           </mesh>
           <mesh position={[0, h / 2, 0]} renderOrder={-1}>
             <coneGeometry args={[r, h, 32, 1, false]} />
             <meshBasicMaterial colorWrite={false} depthWrite={true} side={THREE.FrontSide} />
           </mesh>
-          {/* 2D outlines: base circle — front arc solid, back arc dashed through cone body */}
-          <Line points={baseFrontArc} color={edgeColor} lineWidth={1.5} />
-          <Line points={baseBackArc} color={edgeColor} lineWidth={1.5} dashed dashSize={0.1} gapSize={0.07} depthTest={false} />
-          {/* 2D outlines: lateral silhouette lines to apex always solid */}
-          <Line points={[new THREE.Vector3(-r, 0, 0), new THREE.Vector3(0, h, 0)]} color={edgeColor} lineWidth={1.5} />
-          <Line points={[new THREE.Vector3(r, 0, 0), new THREE.Vector3(0, h, 0)]} color={edgeColor} lineWidth={1.5} />
-          {/* 2D radius: solid right + dashed left (diameter of base) */}
-          <Line points={[new THREE.Vector3(0, 0, 0), new THREE.Vector3(r, 0, 0)]} color="#fbbf24" lineWidth={1.5} />
-          <Line points={[new THREE.Vector3(0, 0, 0), new THREE.Vector3(-r, 0, 0)]} color="#fbbf24" lineWidth={1.5} dashed dashSize={0.1} gapSize={0.07} depthTest={false} />
-          <Html zIndexRange={[10, 0]} position={[r / 2, 0.18, 0]} center>
-            <span style={{
-              color: '#fbbf24',
-              fontSize: '18px',
-              fontFamily: 'ui-monospace, monospace',
-              fontWeight: 'bold',
-              background: 'rgba(0,0,0,0.65)',
-              padding: '1px 5px',
-              borderRadius: '4px',
-              userSelect: 'none',
-              pointerEvents: 'none',
-              whiteSpace: 'nowrap',
-              textShadow: '0 1px 3px #000',
-            }}>
-              R = {r} {unit}
-            </span>
-          </Html>
+          {!adaptiveEdges && <>
+            {/* Fixed outlines belong to the 2D view; orbiting uses depth-tested edges below. */}
+            <Line points={baseFrontArc} color={edgeColor} lineWidth={1.5} />
+            <Line points={baseBackArc} color={edgeColor} lineWidth={1.5} dashed dashSize={0.1} gapSize={0.07} depthTest={false} />
+            <Line points={[new THREE.Vector3(-r, 0, 0), new THREE.Vector3(0, h, 0)]} color={edgeColor} lineWidth={1.5} />
+            <Line points={[new THREE.Vector3(r, 0, 0), new THREE.Vector3(0, h, 0)]} color={edgeColor} lineWidth={1.5} />
+            <Line points={[new THREE.Vector3(0, 0, 0), new THREE.Vector3(r, 0, 0)]} color="#fbbf24" lineWidth={1.5} />
+            <Line points={[new THREE.Vector3(0, 0, 0), new THREE.Vector3(-r, 0, 0)]} color="#fbbf24" lineWidth={1.5} dashed dashSize={0.1} gapSize={0.07} depthTest={false} />
+            <Html zIndexRange={[10, 0]} position={[r / 2, 0.18, 0]} center>
+              <span style={{
+                color: '#fbbf24',
+                fontSize: '18px',
+                fontFamily: 'ui-monospace, monospace',
+                fontWeight: 'bold',
+                background: 'rgba(0,0,0,0.65)',
+                padding: '1px 5px',
+                borderRadius: '4px',
+                userSelect: 'none',
+                pointerEvents: 'none',
+                whiteSpace: 'nowrap',
+                textShadow: '0 1px 3px #000',
+              }}>
+                R = {r} {unit}
+              </span>
+            </Html>
+          </>}
         </>
       )}
+      {adaptiveEdges && <>
+        <Line points={baseCirclePts} color={edgeColor} lineWidth={1.5} dashed dashSize={0.1} gapSize={0.07} depthTest={false} renderOrder={0} />
+        <Line points={baseCirclePts} color={edgeColor} lineWidth={1.5} depthTest renderOrder={1} />
+      </>}
       {showFaces && (
         <>
           {/* base disk */}
@@ -1842,7 +1853,8 @@ export function GeometryMesh({
             onObjectSelect={onObjectSelect}
             onObjectHover={onObjectHover}
             stepHighlightFaces={stepHighlight?.faces ?? []}
-            depthMask={is2D}
+            depthMask={hiddenEdges || is2D}
+            adaptiveEdges={hiddenEdges && !is2D}
             showFaces={showFaces || is2D}
             unit={unit}
             unfoldMode={unfoldMode}
@@ -1894,7 +1906,10 @@ export function GeometryMesh({
         })}
 
         {spec.shape === 'cylinder' && !hideCurvedReferences && (!stepVisibility || stepVisibility.faces.includes('top')) && vertices[spec.vertices[1] ?? 'O1'] && vertices.D && (
-          <Line points={[toV3(vertices[spec.vertices[1] ?? 'O1']!.position), toV3(vertices.D.position)]} color={accentColor ?? '#22d3ee'} lineWidth={edgeWidth} depthTest={false} />
+          hiddenEdges && !is2D ? <>
+            <Line points={[toV3(vertices[spec.vertices[1] ?? 'O1']!.position), toV3(vertices.D.position)]} color={accentColor ?? '#22d3ee'} lineWidth={edgeWidth} dashed dashSize={0.1} gapSize={0.07} depthTest={false} renderOrder={0} />
+            <Line points={[toV3(vertices[spec.vertices[1] ?? 'O1']!.position), toV3(vertices.D.position)]} color={accentColor ?? '#22d3ee'} lineWidth={edgeWidth} depthTest renderOrder={1} />
+          </> : <Line points={[toV3(vertices[spec.vertices[1] ?? 'O1']!.position), toV3(vertices.D.position)]} color={accentColor ?? '#22d3ee'} lineWidth={edgeWidth} depthTest={false} />
         )}
         {/* Edges */}
         {!hideCurvedReferences && edges.map((edge) => {
@@ -1937,7 +1952,7 @@ export function GeometryMesh({
                   gapSize={0.07}
                   depthTest={false}
                 />
-              ) : isRadius && spec.shape === 'cylinder' && hiddenEdges && !is2D ? (
+              ) : isRadius && (spec.shape === 'cylinder' || spec.shape === 'cone') && hiddenEdges && !is2D ? (
                 <>
                   <Line points={[fromPos, toPos]} color={isCylinderTopRadius ? accentColor ?? '#22d3ee' : '#fbbf24'} lineWidth={edgeWidth} dashed dashSize={0.1} gapSize={0.07} depthTest={false} renderOrder={0} />
                   <Line points={[fromPos, toPos]} color={isCylinderTopRadius ? accentColor ?? '#22d3ee' : '#fbbf24'} lineWidth={edgeWidth} depthTest renderOrder={1} />
