@@ -12,8 +12,8 @@ export interface PrismLessonProfile {
   faceLabel: string
   faceNotes: Array<{ label: string; text: string }>
   areaSteps: string[]
-  areaReasoning: string
   areaFormula: string
+  areaStepFormula?: { text: string; latex?: string }
   volumeDescription: string
   volumeReasoning: [string, string]
   volumeFormula: string
@@ -35,8 +35,8 @@ const profiles: Record<PrismLessonKey, PrismLessonProfile> = {
       { label: 'Bốn mặt bên', text: 'Có kích thước a × c hoặc b × c.' },
     ],
     areaSteps: ['Trải sáu mặt của hình hộp chữ nhật, gồm hai mặt đáy và bốn mặt bên.', 'Khi tách hai mặt đáy, bốn mặt bên ghép thành một hình chữ nhật có chiều dài 2(a+b) và chiều rộng c.', 'Diện tích xung quanh bằng diện tích của hình chữ nhật đó.'],
-    areaReasoning: '2(a+b) × c',
     areaFormula: 'Sxq = 2(a+b)c',
+    areaStepFormula: { text: 'Sxq = 2(a+b) × c = 2(a+b)c' },
     volumeDescription: 'Người ta xếp các hộp đồ chơi dạng hình hộp chữ nhật nhỏ, có cạnh 1 dm vào một chiếc hộp carton có dạng hình hộp chữ nhật. Ta thấy có 4 lớp hình lập phương, mỗi lớp có 2 × 5 hình lập phương. Mỗi hình lập phương nhỏ cạnh 1 dm có thể tích là 1 dm³ (đề-xi-mét khối), nên thể tích hình hộp chữ nhật là 2 × 5 × 4 = 40 dm³.',
     volumeReasoning: ['Mỗi lớp: a × b = ab', 'Số lớp: c'],
     volumeFormula: 'V = abc',
@@ -55,8 +55,7 @@ const profiles: Record<PrismLessonKey, PrismLessonProfile> = {
       { label: 'Hai mặt đáy', text: 'ABC và A′B′C′ bằng nhau, song song.' },
       { label: 'Ba mặt bên', text: 'ABB′A′, BCC′B′ và ACC′A′ là hình chữ nhật.' },
     ],
-    areaSteps: ['Trải hai đáy tam giác và ba mặt bên hình chữ nhật.', 'Tách hai mặt đáy; ba mặt bên ghép thành hình chữ nhật có chiều dài Cđáy và chiều rộng h.', 'Vì vậy Sxq = Cđáy × h.'],
-    areaReasoning: 'Cđáy × h',
+    areaSteps: ['Trải hai đáy tam giác và ba mặt bên hình chữ nhật.', 'Tách hai mặt đáy; ba mặt bên ghép thành hình chữ nhật có chiều dài Cđáy và chiều rộng h.', 'Vì vậy diện tích xung quanh bằng chu vi đáy nhân với chiều cao.'],
     areaFormula: 'Sxq = Cđáy × h',
     volumeDescription: 'Mỗi lớp có diện tích Sđáy. Xếp các lớp theo chiều cao h thì được thể tích lăng trụ.',
     volumeReasoning: ['Mỗi lớp: Sđáy', 'Chiều cao xếp lớp: h'],
@@ -76,8 +75,7 @@ const profiles: Record<PrismLessonKey, PrismLessonProfile> = {
       { label: 'Hai mặt đáy', text: 'ABCD và A′B′C′D′ là hai tứ giác bằng nhau, nằm trên hai mặt phẳng song song.' },
       { label: 'Bốn mặt bên', text: 'ABB′A′, BCC′B′, CDD′C′ và DAA′D′ đều là hình chữ nhật.' },
     ],
-    areaSteps: ['Trải hai đáy tứ giác và bốn mặt bên hình chữ nhật.', 'Tách hai mặt đáy; bốn mặt bên ghép thành hình chữ nhật có chiều dài Cđáy và chiều rộng h.', 'Vì vậy Sxq = Cđáy × h.'],
-    areaReasoning: 'Cđáy × h',
+    areaSteps: ['Trải hai đáy tứ giác và bốn mặt bên hình chữ nhật.', 'Tách hai mặt đáy; bốn mặt bên ghép thành hình chữ nhật có chiều dài Cđáy và chiều rộng h.', 'Vì vậy diện tích xung quanh bằng chu vi đáy nhân với chiều cao.'],
     areaFormula: 'Sxq = Cđáy × h',
     volumeDescription: 'Mỗi lớp cắt song song với đáy có diện tích Sđáy. Xếp các lớp theo chiều cao h thì được thể tích lăng trụ.',
     volumeReasoning: ['Mỗi lớp: Sđáy', 'Chiều cao xếp lớp: h'],

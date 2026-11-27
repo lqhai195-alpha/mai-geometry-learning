@@ -720,10 +720,12 @@ function CubeFormulaDiscovery({
           <ol>
             <li><span>Bước 1.</span> Trải phẳng hình lập phương thành 6 mặt vuông: 4 mặt bên và 2 mặt đáy.</li>
             <li><span>Bước 2.</span> Tách hai mặt đáy, bốn mặt bên tạo thành dải hình chữ nhật dài 4a và rộng a.</li>
-            <li><span>Bước 3.</span> Diện tích dải đó là 4a × a, nên Sxq = 4a².</li>
+            <li>
+              <div className="cube-area-step-copy"><span>Bước 3.</span> Diện tích xung quanh bằng diện tích của dải hình chữ nhật.</div>
+              <div className="cube-area-step-formula"><LessonMath text="Sxq = 4a × a = 4a²" /></div>
+            </li>
           </ol>
-          <div className="cube-derived-formula">
-            <span>4a × a</span><strong>Sxq = 4a²</strong>
+          <div className="cube-area-audio-row">
             <FormulaAudioButton
               label="diện tích xung quanh"
               playbackState={narration.playbackState}

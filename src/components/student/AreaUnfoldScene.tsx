@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { LessonMath } from '@/components/learning/LessonMath'
 import styles from './AreaUnfoldScene.module.css'
 
 export type AreaUnfoldShape = 'triangular_pyramid' | 'square_pyramid' | 'cone'
@@ -25,15 +26,26 @@ export function AreaUnfoldScene({ shape, stage }: { shape: AreaUnfoldShape; stag
   return (
     <section className={styles.lab} data-open={stage !== 'closed'} data-lateral={stage === 'strip'} aria-label={`Khai triển ${info.name}`}>
       <div className={styles.caption}><span>Hình thành công thức</span><strong>Diện tích xung quanh</strong></div>
-      <svg className={styles.scene} viewBox="0 0 770 480" preserveAspectRatio="xMidYMid meet" role="img" aria-label={`${info.name}: ${STAGES[stage]}`}>
-        {shape === 'cone' ? <>
-          <ClosedCone />
-          <ConeNet />
-        </> : <>
-          <ClosedPyramid square={shape === 'square_pyramid'} />
-          <PyramidNet square={shape === 'square_pyramid'} />
-        </>}
-      </svg>
+      <div className={styles.visual}>
+        <svg className={styles.scene} viewBox="0 0 770 480" preserveAspectRatio="xMidYMid meet" role="img" aria-label={`${info.name}: ${STAGES[stage]}`}>
+          {shape === 'cone' ? <>
+            <ClosedCone />
+            <ConeNet />
+          </> : <>
+            <ClosedPyramid square={shape === 'square_pyramid'} />
+            <PyramidNet square={shape === 'square_pyramid'} />
+          </>}
+        </svg>
+        {shape !== 'cone' && stage !== 'closed' && (
+          <div className={styles.netFormula}>
+            <span>{shape === 'square_pyramid' ? '4' : '3'} mặt bên:</span>
+            <LessonMath
+              text={`${shape === 'square_pyramid' ? 4 : 3} × (a × d)/2 = p × d`}
+              latex={`${shape === 'square_pyramid' ? 4 : 3}\\times\\dfrac{a\\times d}{2}=p\\times d`}
+            />
+          </div>
+        )}
+      </div>
       <div className={styles.readout} aria-live="polite">
         <b>{stage === 'closed' ? 'Quan sát khối' : stage === 'net' ? 'Đã trải phẳng' : 'Diện tích xung quanh'}</b>
         <span>{stage === 'closed' ? 'Chọn bước 2 để trải hình.' : stage === 'net' ? `Mặt đáy và ${info.faces} đã được trải phẳng.` : `Chỉ cộng diện tích của ${info.faces}.`}</span>
@@ -75,8 +87,7 @@ function PyramidNet({ square }: { square: boolean }) {
       <path className={styles.slantHeight} d="M385 305 V445 M385 305 h12 v12" />
       <text x="385" y="250" className={`${styles.baseLabel} ${styles.baseOnly}`}>Đáy vuông</text>
       <text x="398" y="130" className={styles.measure}>d</text>
-      <text x="395" y="318" className={styles.measure}>a</text>
-      <text x="385" y="475" className={styles.shapeName}>4 mặt bên: 4 × (a × d)/2 = p × d</text>
+      <text x="452" y="322" className={styles.measure}>a</text>
     </> : <>
       <polygon className={styles.base} points="385,150 295,305 475,305" />
       <polygon className={styles.wing} style={wingStyle(340, 227, 80)} points="385,150 295,305 232,165" />
@@ -85,8 +96,7 @@ function PyramidNet({ square }: { square: boolean }) {
       <path className={styles.slantHeight} d="M385 305 V430 M385 305 h12 v12" />
       <text x="385" y="253" className={`${styles.baseLabel} ${styles.baseOnly}`}>Đáy tam giác</text>
       <text x="397" y="367" className={styles.measure}>d</text>
-      <text x="397" y="320" className={styles.measure}>a</text>
-      <text x="385" y="475" className={styles.shapeName}>3 mặt bên: 3 × (a × d)/2 = p × d</text>
+      <text x="462" y="323" className={styles.measure}>a</text>
     </>}
   </g>
 }

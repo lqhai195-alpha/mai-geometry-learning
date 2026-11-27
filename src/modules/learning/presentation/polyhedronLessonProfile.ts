@@ -38,10 +38,13 @@ const triangularPyramidProfile: PolyhedronLessonProfile = {
   areaSteps: [
     'Quan sát hình chóp tam giác đều: đáy là tam giác đều, ba mặt bên là ba tam giác cân bằng nhau.',
     'Trải phẳng bốn mặt: đáy ở giữa, mỗi mặt bên có cạnh đáy a và chiều cao mặt bên d.',
-    'Tách mặt đáy và cộng ba mặt bên: Sxq = 3 × (a × d)/2 = p × d, với p là nửa chu vi đáy.',
+    'Tách mặt đáy và cộng ba mặt bên; p là nửa chu vi đáy.',
   ],
-  areaReasoning: 'p × d',
   areaFormula: 'Sxq = p.d',
+  areaStepFormula: {
+    text: 'Sxq = 3 × (a × d)/2 = p × d',
+    latex: 'S_{xq} = 3\\times\\dfrac{a\\times d}{2} = p\\times d',
+  },
   volumeDescription: 'So sánh với một lăng trụ đứng có cùng đáy và cùng chiều cao: ba lần đổ đầy hình chóp mới làm đầy lăng trụ.',
   volumeReasoning: ['Vchóp = 1/3 Vlăng trụ', 'Vlăng trụ = Sđáy × h'],
   volumeFormula: 'V = (1/3)Sđáy.h',
@@ -67,10 +70,13 @@ const squarePyramidProfile: PolyhedronLessonProfile = {
   areaSteps: [
     'Quan sát hình chóp tứ giác đều: đáy là hình vuông, bốn mặt bên là bốn tam giác cân bằng nhau.',
     'Trải phẳng năm mặt: đáy vuông ở giữa, mỗi mặt bên có cạnh đáy a và chiều cao mặt bên d.',
-    'Tách mặt đáy và cộng bốn mặt bên: Sxq = 4 × (a × d)/2 = p × d, với p là nửa chu vi đáy.',
+    'Tách mặt đáy và cộng bốn mặt bên; p là nửa chu vi đáy.',
   ],
-  areaReasoning: 'p × d',
   areaFormula: 'Sxq = p.d',
+  areaStepFormula: {
+    text: 'Sxq = 4 × (a × d)/2 = p × d',
+    latex: 'S_{xq} = 4\\times\\dfrac{a\\times d}{2} = p\\times d',
+  },
   volumeDescription: 'So sánh với một lăng trụ đứng có cùng đáy vuông và cùng chiều cao: ba lần đổ đầy hình chóp mới làm đầy lăng trụ.',
   volumeReasoning: ['Vchóp = 1/3 Vlăng trụ', 'Vlăng trụ = Sđáy × h'],
   volumeFormula: 'V = (1/3)Sđáy.h',

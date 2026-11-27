@@ -508,24 +508,19 @@ function PolyhedronSectionContent({ lesson, sectionId, formulaMode, onFormulaMod
                 ))}
               </div>
             )}
-            {lesson.key === 'rectangular_prism' ? (
-              <div className="rectangular-prism-area-explanation">
-                <p><LessonMathText text={profile.areaSteps.join(' ')} /></p>
-                <div className="rectangular-prism-area-conclusion">
-                  <strong><LessonMath text={profile.areaFormula} /></strong>
-                  <FormulaListenButton narration={narration} lessonKey={lesson.key} formulaId="lateral-area" />
-                </div>
-              </div>
-            ) : <ol>{profile.areaSteps.map((step, index) => <li key={step}><span>{lesson.key === 'sphere' ? `B${index + 1}:` : `Bước ${index + 1}.`}</span> <LessonMathText text={step} /></li>)}</ol>}
-            {lesson.key === 'sphere' ? <div className="sphere-area-conclusion">
-              <p><LessonMathText text={profile.areaReasoning} /></p>
-              <strong><LessonMath text={profile.areaFormula} /></strong>
-              <FormulaListenButton narration={narration} lessonKey={lesson.key} formulaId={profile.areaFormulaId ?? 'surface-area'} />
-            </div> : lesson.key !== 'rectangular_prism' && <div className="cube-derived-formula">
-              <span><LessonMathText text={profile.areaReasoning} /></span>
-              <strong><LessonMath text={profile.areaFormula} /></strong>
+            <ol>{profile.areaSteps.map((step, index) => (
+              <li key={step}>
+                <div className="cube-area-step-copy"><span>{lesson.key === 'sphere' ? `B${index + 1}:` : `Bước ${index + 1}.`}</span> <LessonMathText text={step} /></div>
+                {index === profile.areaSteps.length - 1 && (
+                  <div className="cube-area-step-formula">
+                    <LessonMath text={profile.areaStepFormula?.text ?? profile.areaFormula} latex={profile.areaStepFormula?.latex} />
+                  </div>
+                )}
+              </li>
+            ))}</ol>
+            <div className="cube-area-audio-row">
               <FormulaListenButton narration={narration} lessonKey={lesson.key} formulaId={profile.areaFormulaId ?? 'lateral-area'} />
-            </div>}
+            </div>
             {lesson.key === 'sphere' && <p className="sphere-area-definitions">Trong đó, <b>S</b>: diện tích mặt cầu; <b>R</b>: bán kính mặt cầu.</p>}
           </div>
         ) : pourContent ? (
