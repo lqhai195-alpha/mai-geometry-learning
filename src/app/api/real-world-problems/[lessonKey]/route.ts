@@ -162,7 +162,7 @@ export async function GET(request: Request, context: RouteContext) {
       submissions: ownSubmissions,
       responses: responseCards,
       canEditProblem: Boolean(problem && (auth.session.role === 'admin' || auth.session.role === 'teacher')),
-      canDeleteProblem: Boolean(problem && (auth.session.role === 'admin' || auth.session.role === 'teacher' && problem.teacherId === auth.session.id)),
+      canDeleteProblem: Boolean(problem && (auth.session.role === 'admin' || auth.session.role === 'teacher')),
       submissionCount: submittedWork?.total ?? 0,
       problemLocked: (submittedWork?.total ?? 0) > 0,
       canSubmit: auth.session.role === 'student',
@@ -359,9 +359,8 @@ export async function DELETE(request: Request, context: RouteContext) {
     const deleted = await db.update(realWorldProblems).set({ deletedAt: Math.floor(Date.now() / 1000) })
       .where(and(eq(realWorldProblems.id, problemId), eq(realWorldProblems.lessonKey, lessonKey),
         isNull(realWorldProblems.deletedAt),
-        auth.session.role === 'teacher' ? eq(realWorldProblems.teacherId, auth.session.id) : undefined,
       )).returning({ id: realWorldProblems.id })
-    if (!deleted.length) return error('Không tìm thấy đề bài hoặc bạn không có quyền xoá.', 404)
+    if (!deleted.length) return error('Không tìm thấy đề bài.', 404)
     return NextResponse.json({ deleted: true })
   }
   if (auth.session.role !== 'student') return error('Tài khoản này không thể xoá bài.', 403)
