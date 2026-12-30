@@ -6,7 +6,7 @@ Tài liệu này mô tả hệ thống hiện hành. Các mốc phát hành, s�
 
 | Thành phần | Cấu hình | Vai trò |
 | --- | --- | --- |
-| Pages | `deploy/pages/wrangler.jsonc`, project `hinhhoc3d` | Tên miền công khai `https://hinhhoc3d.pages.dev`; service binding `APP` tới Worker. |
+| Pages | `deploy/pages/wrangler.jsonc`, project `hinhhoc3d` | Tên miền chính `https://hinhkhoithcs3d.com`; `www` và `hinhhoc3d.pages.dev` vẫn hoạt động; service binding `APP` tới Worker. |
 | Worker | `wrangler.production.jsonc`, service `mai-geometry-learning` | Chạy Next.js/OpenNext và phục vụ assets. `workers_dev` và `preview_urls` tắt. |
 | Database | Turso production | Tài khoản, lớp học, tiến trình, bài làm và nội dung có trạng thái. Schema quản lý bằng `drizzle/`. |
 | Media | R2 bucket private `mai-practical-private` | Lưu media bài thực hành; truy cập qua các route có kiểm quyền. |

@@ -19,7 +19,7 @@ export function StudentWorkManagement({ role, students, classrooms, initialTab =
   const [linkedSubmissionId, setLinkedSubmissionId] = useState(initialSubmissionId)
   const selectTab = (next: WorkTab) => { setTab(next); setLinkedSubmissionId(undefined) }
   return <section className="management-student-work">
-    <nav className="management-practical-tabs" aria-label="Loại bài làm học sinh">
+    <nav className="management-practical-tabs" aria-label="Loại sản phẩm theo nhóm học sinh">
       <button type="button" className={tab === 'creative_build' ? 'is-active' : ''} aria-current={tab === 'creative_build' ? 'page' : undefined} onClick={() => selectTab('creative_build')}>Sản phẩm sáng tạo</button>
       <button type="button" className={tab === 'real_world' ? 'is-active' : ''} aria-current={tab === 'real_world' ? 'page' : undefined} onClick={() => selectTab('real_world')}>Giải quyết vấn đề thực tiễn</button>
     </nav>

@@ -61,11 +61,15 @@ function DimensionGuide({
   to,
   offset,
   label,
+  showArrows = true,
+  showLine = true,
 }: {
   from: THREE.Vector3
   to: THREE.Vector3
   offset: THREE.Vector3
   label: string
+  showArrows?: boolean
+  showLine?: boolean
 }) {
   const start = from.clone().add(offset)
   const end = to.clone().add(offset)
@@ -82,15 +86,17 @@ function DimensionGuide({
 
   return (
     <group renderOrder={8}>
-      <Line points={[start, end]} color="#1299d4" lineWidth={1.8} depthTest={false} />
-      <mesh position={start.clone().addScaledVector(direction, arrowLength * 0.45)} quaternion={startQuaternion} renderOrder={9}>
-        <coneGeometry args={[arrowRadius, arrowLength, 10]} />
-        <meshBasicMaterial color="#1299d4" depthTest={false} />
-      </mesh>
-      <mesh position={end.clone().addScaledVector(direction, -arrowLength * 0.45)} quaternion={endQuaternion} renderOrder={9}>
-        <coneGeometry args={[arrowRadius, arrowLength, 10]} />
-        <meshBasicMaterial color="#1299d4" depthTest={false} />
-      </mesh>
+      {showLine && <Line points={[start, end]} color="#1299d4" lineWidth={1.8} depthTest={false} />}
+      {showArrows && <>
+        <mesh position={start.clone().addScaledVector(direction, arrowLength * 0.45)} quaternion={startQuaternion} renderOrder={9}>
+          <coneGeometry args={[arrowRadius, arrowLength, 10]} />
+          <meshBasicMaterial color="#1299d4" depthTest={false} />
+        </mesh>
+        <mesh position={end.clone().addScaledVector(direction, -arrowLength * 0.45)} quaternion={endQuaternion} renderOrder={9}>
+          <coneGeometry args={[arrowRadius, arrowLength, 10]} />
+          <meshBasicMaterial color="#1299d4" depthTest={false} />
+        </mesh>
+      </>}
       <Html position={midpoint} center zIndexRange={[910, 100]}>
         <span className="geometry-dimension-label">{label}</span>
       </Html>
@@ -2235,6 +2241,9 @@ export function GeometryMesh({
         const isHovered = hoveredObjectId === edge.id
         const isEdgeStepHighlight = stepHighlight?.edges.includes(edge.id) ?? false
         const isRadius = edge.type === 'radius'
+        // SO is the educational altitude for both pyramid variants. Keep it
+        // visually distinct from solid structural edges in every view.
+        const isPyramidHeight = (spec.shape === 'triangular_pyramid' || spec.shape === 'square_pyramid') && edge.id === 'SO'
         const showDimension = showDimensions && edge.paramKey
           && (givenParams === undefined || givenParams.includes(edge.paramKey))
           && effectiveParams[edge.paramKey] !== undefined
@@ -2264,7 +2273,18 @@ export function GeometryMesh({
               depthTest={false}
               renderOrder={3}
             />
-            {isRadius ? (
+            {isPyramidHeight ? (
+              <Line
+                points={[fromPos, toPos]}
+                color={isSelected ? SELECTED_COLOR : isHovered ? HOVER_COLOR : accentColor ?? '#22d3ee'}
+                lineWidth={isSelected ? 3 : isHovered ? 2.4 : Math.max(1.6, edgeWidth)}
+                dashed
+                dashSize={0.12}
+                gapSize={0.08}
+                depthTest={false}
+                renderOrder={2}
+              />
+            ) : isRadius ? (
               <Line
                 points={[fromPos, toPos]}
                 color={isSelected ? SELECTED_COLOR : isHovered ? HOVER_COLOR : '#fbbf24'}
@@ -2308,6 +2328,8 @@ export function GeometryMesh({
                 to={toPos}
                 offset={dimensionOffsetForEdge(fromPos, toPos, dimensionFrame.center, dimensionFrame.offset)}
                 label={dimensionLabel ?? ''}
+                showArrows={!isPyramidHeight}
+                showLine={!isPyramidHeight}
               />
             ) : showDimension && midPos && (
               <Html

@@ -2,7 +2,7 @@
 
 Ứng dụng học hình học 3D bằng tiếng Việt cho Khối 7–9. Học sinh khám phá mô hình, học công thức, luyện tập và nộp sản phẩm; giáo viên quản lý lớp và theo dõi bài làm.
 
-Website: <https://hinhhoc3d.pages.dev>. Repository công khai để xem mã nguồn; tài khoản chủ dự án giữ quyền ghi.
+Website: <https://hinhkhoithcs3d.com>. Repository công khai để xem mã nguồn; tài khoản chủ dự án giữ quyền ghi.
 
 ## Công nghệ và cấu trúc
 
@@ -26,6 +26,18 @@ pnpm dev
 ```
 
 Điền các biến cần thiết trong `.env.local` trước khi chạy `pnpm setup`. Không đưa secret, bản sao database hoặc dữ liệu học sinh vào Git.
+
+### Nhận lại folder dự án đã có dữ liệu
+
+Mở terminal tại `mai-geometry-learning`, giữ nguyên `.env.local` và `.local-data/`. Trên máy mới, cài Node.js 22 và pnpm 11.8.0 trở lên, rồi chạy:
+
+```bash
+corepack enable
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Không chạy lại `cp .env.example .env.local` hoặc `pnpm setup` khi muốn tiếp tục với database hiện có. `.env.local` đang dùng đường dẫn database tương đối, nên cần giữ nguyên cấu trúc folder và chạy lệnh từ thư mục dự án. `node_modules`, `.next` và `.open-next` được tạo lại khi cài/build. Tài khoản GitHub, Cloudflare, Turso và các dịch vụ ngoài cần được cấp quyền riêng cho người nhận; việc chuyển folder không chuyển quyền truy cập dịch vụ. Không đưa `.env.local` hay `.local-data/` lên repository công khai.
 
 `NEXT_PUBLIC_APP_MODE` chọn một trong ba chế độ:
 

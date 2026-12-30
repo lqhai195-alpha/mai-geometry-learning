@@ -41,7 +41,7 @@ function statusText(lesson: LearningRecordLesson) {
 function sourceText(source: string) {
   if (source === 'teacher_exercise') return 'Bài giáo viên giao'
   if (source === 'self_practice') return 'Tự luyện'
-  if (source === 'classroom_exam') return 'Bài kiểm tra'
+  if (source === 'classroom_exam') return 'Hoạt động lớp'
   return 'Luyện trong bài học'
 }
 
@@ -154,30 +154,18 @@ type ManagementProfile = {
   teacherName: string | null
 }
 
-type ManagementExamAttempt = {
-  id: string
-  examId: string
-  title: string
-  classroomName: string
-  score: number
-  total: number
-  createdAt: number
-  examStatus: string
-}
-
 type ManagementWork = {
   practical: Array<{ id: string; activityKey: string; activityTitle: string; lessonKey: string; status: string; latestAttemptNumber: number; updatedAt: number; latestFeedback: { body: string; authorName: string; createdAt: number } | null }>
   realWorld: Array<{ id: string; lessonKey: string; prompt: string; updatedAt: number; latestFeedback: { body: string; authorName: string; createdAt: number } | null }>
 }
 
-function ManagementRecordOverview({ record, examAttempts, work }: { record: StudentLearningRecord; examAttempts: ManagementExamAttempt[]; work: ManagementWork | null }) {
+function ManagementRecordOverview({ record, work }: { record: StudentLearningRecord; work: ManagementWork | null }) {
   const creativeCount = work?.practical.filter((item) => item.activityKey === 'creative_build').length ?? 0
-  const latestActivityAt = Math.max(record.summary.latestActivityAt ?? 0, ...examAttempts.map((item) => item.createdAt), ...(work?.practical.map((item) => item.updatedAt) ?? []), ...(work?.realWorld.map((item) => item.updatedAt) ?? [])) || null
+  const latestActivityAt = Math.max(record.summary.latestActivityAt ?? 0, ...(work?.practical.map((item) => item.updatedAt) ?? []), ...(work?.realWorld.map((item) => item.updatedAt) ?? [])) || null
   return <div className="learning-record-management-overview">
     <div className="learning-record-overview-metrics">
       <div><strong>{record.summary.completedLessons}/{record.summary.totalLessons}</strong><span>Bài học hoàn thành</span></div>
       <div><strong>{record.summary.mainAttemptCount}</strong><span>Lượt luyện tập</span></div>
-      <div><strong>{examAttempts.length}</strong><span>Bài kiểm tra đã nộp</span></div>
       <div><strong>{creativeCount + (work?.realWorld.length ?? 0)}</strong><span>Sản phẩm & bài toán</span></div>
     </div>
     <p>Hoạt động gần nhất <b>{formatActivity(latestActivityAt)}</b></p>
@@ -188,10 +176,6 @@ function ManagementPracticeHistory({ record }: { record: StudentLearningRecord }
   const attempts = useMemo(() => record.lessons.flatMap((lesson) => lesson.practice.attempts.map((attempt) => ({ ...attempt, lessonTitle: lesson.title })))
     .sort((left, right) => right.createdAt - left.createdAt || right.id.localeCompare(left.id)), [record])
   return <section className="learning-record-management-history"><header><div><h2>Luyện tập <small>{attempts.length} lượt</small></h2></div></header>{attempts.map((attempt) => <article key={attempt.id}><div><strong>{attempt.lessonTitle}</strong><small>{sourceText(attempt.source)} · {formatActivity(attempt.createdAt)}</small>{attempt.weakTopics.length > 0 && <p>Cần xem lại: {attempt.weakTopics.map(topicText).join(', ')}</p>}</div><b>{attempt.score}/{attempt.total}</b></article>)}{attempts.length === 0 && <p className="learning-record-inline-empty">Chưa có lượt luyện tập.</p>}</section>
-}
-
-function ManagementExamHistory({ attempts }: { attempts: ManagementExamAttempt[] }) {
-  return <section className="learning-record-management-history"><header><div><h2>Bài kiểm tra <small>{attempts.length} bài</small></h2></div></header>{attempts.map((attempt) => <article key={attempt.id}><div><strong>{attempt.title}</strong><small>{attempt.classroomName} · {formatActivity(attempt.createdAt)}</small></div><b>{attempt.score}/{attempt.total}</b></article>)}{attempts.length === 0 && <p className="learning-record-inline-empty">Chưa có bài kiểm tra đã nộp.</p>}</section>
 }
 
 function ManagementWorkHistory({ work, record }: { work: ManagementWork; record: StudentLearningRecord }) {
@@ -223,7 +207,6 @@ export function LearningRecordModal({
   description,
   record,
   managementProfile = null,
-  examAttempts = [],
   work = null,
   loading,
   error,
@@ -235,7 +218,6 @@ export function LearningRecordModal({
   description: string
   record: StudentLearningRecord | null
   managementProfile?: ManagementProfile | null
-  examAttempts?: ManagementExamAttempt[]
   work?: ManagementWork | null
   loading: boolean
   error: string | null
@@ -269,9 +251,9 @@ export function LearningRecordModal({
             {loading && <LearningRecordLoading />}
             {!loading && error && <div className="learning-record-error"><strong>Chưa tải được kết quả học tập</strong><p>{error}</p><button type="button" onClick={onRetry}>Thử lại</button></div>}
             {!loading && !error && record && !managementProfile && <StudentLearningRecordView record={record} />}
-            {!loading && !error && record && managementProfile && managementTab === 'overview' && <ManagementRecordOverview record={record} examAttempts={examAttempts} work={work} />}
+            {!loading && !error && record && managementProfile && managementTab === 'overview' && <ManagementRecordOverview record={record} work={work} />}
             {!loading && !error && record && managementProfile && managementTab === 'learning' && <div className="learning-record-view"><LearningRecordLessons record={record} expandedLessonKey={expandedLessonKey} onToggle={setExpandedLessonKey} /></div>}
-            {!loading && !error && record && managementProfile && managementTab === 'results' && <div className="learning-record-results"><ManagementPracticeHistory record={record} /><ManagementExamHistory attempts={examAttempts} /></div>}
+            {!loading && !error && record && managementProfile && managementTab === 'results' && <div className="learning-record-results"><ManagementPracticeHistory record={record} /></div>}
             {!loading && !error && record && managementProfile && managementTab === 'work' && <ManagementWorkHistory work={work ?? { practical: [], realWorld: [] }} record={record} />}
           </main>
         </Dialog>

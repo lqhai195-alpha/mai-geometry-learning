@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 're
 import { Button, Dialog, Menu, MenuItem, MenuTrigger, Modal, ModalOverlay, Popover } from 'react-aria-components'
 import { LearningRecordModal } from '@/components/learning/StudentLearningRecordView'
 import { ClassroomManagementView } from '@/components/management/ClassroomManagementView'
-import { ExamManagementWorkspace } from '@/components/management/ExamManagementWorkspace'
 import { ManagementSettingsView } from '@/components/management/ManagementSettingsView'
 import { PracticeManagementWorkspace } from '@/components/management/PracticeManagementWorkspace'
 import { StudentManagementWorkspace } from '@/components/management/StudentManagementWorkspace'
@@ -472,7 +471,6 @@ export function LearningAdminDashboard({ initialRole, section, initialWorkTab = 
     activeStudentCount: activeStudents.filter((student) => student.classroom?.id === classroom.id).length,
   }))
   const managedClassroomCount = managedClassrooms.filter((classroom) => classroom.status !== 'archived').length
-  const deployedExamCount = overview?.deployedExamCount ?? 0
   const selectedStudent = students.find((student) => student.id === selectedStudentId) ?? null
   const selectedTeacher = teachers.find((teacher) => teacher.id === selectedTeacherId) ?? null
   const selectedTeacherStudents = selectedTeacher ? students.filter((student) => student.teacherId === selectedTeacher.id) : []
@@ -498,8 +496,8 @@ export function LearningAdminDashboard({ initialRole, section, initialWorkTab = 
     classrooms: 'Lớp học',
     teachers: 'Giáo viên',
     students: activeRole === 'teacher' ? 'Học sinh của tôi' : 'Học sinh',
-    'student-work': 'Bài làm học sinh',
-    exams: 'Bài kiểm tra',
+    'student-work': 'Sản phẩm theo nhóm học sinh',
+    exams: '',
     practice: 'Tự luyện',
     'question-bank': 'Kho đề',
     settings: 'Năm học',
@@ -515,17 +513,15 @@ export function LearningAdminDashboard({ initialRole, section, initialWorkTab = 
 
       {loading ? <div className="management-list-skeleton is-page" aria-label="Đang tải dữ liệu quản lý"><i /><i /><i /></div> : !overviewLoadFailed && <>
         {section === 'overview' && <>
-          <section className="learning-admin-stats is-overview-stats" data-count={activeRole === 'admin' ? 5 : 4}>{activeRole === 'admin' ? <>
+          <section className="learning-admin-stats is-overview-stats" data-count={activeRole === 'admin' ? 4 : 3}>{activeRole === 'admin' ? <>
             <div><span>Giáo viên hoạt động</span><strong>{activeTeachers.length}</strong></div>
             <div><span>Học sinh hoạt động</span><strong>{activeStudents.length}</strong></div>
             <div><span>Lớp đang quản lý</span><strong>{managedClassroomCount}</strong></div>
             <div><span>Điểm luyện tập TB</span><strong>{formatScore10(averageScore10)}</strong></div>
-            <div><span>Bài kiểm tra đã giao</span><strong>{deployedExamCount}</strong></div>
           </> : <>
             <div><span>Lớp đang quản lý</span><strong>{managedClassroomCount}</strong></div>
             <div><span>Học sinh đang quản lý</span><strong>{activeStudents.length}</strong></div>
             <div><span>Điểm luyện tập TB</span><strong>{formatScore10(averageScore10)}</strong></div>
-            <div><span>Bài kiểm tra đã giao</span><strong>{deployedExamCount}</strong></div>
           </>}</section>
           <ManagementOverviewPanel role={activeRole} teachers={teachers} students={students} classrooms={managedClassrooms} pendingPracticalCount={overview?.pendingPracticalCount ?? 0} onViewStudent={(studentId) => void openStudentResults(studentId)} />
         </>}
@@ -601,13 +597,6 @@ export function LearningAdminDashboard({ initialRole, section, initialWorkTab = 
           onDataChanged={loadOverview}
         />}
 
-        {section === 'exams' && <ExamManagementWorkspace
-          role={activeRole}
-          classrooms={workspaceClassrooms}
-          teachers={teachers}
-          onViewResults={(studentId) => void openStudentResults(studentId)}
-        />}
-
         {section === 'practice' && <PracticeManagementWorkspace
           role={activeRole}
           classrooms={workspaceClassrooms}
@@ -626,7 +615,6 @@ export function LearningAdminDashboard({ initialRole, section, initialWorkTab = 
           : 'Kết quả hiển thị theo từng bài và từng lần luyện tập.'}
         record={details?.learningRecord ?? null}
         managementProfile={details?.student ?? null}
-        examAttempts={details?.examAttempts ?? []}
         work={details?.work ?? null}
         loading={detailsLoading}
         error={detailsError}

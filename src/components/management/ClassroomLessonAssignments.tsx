@@ -90,7 +90,7 @@ export function ClassroomLessonAssignments({ classroom }: { classroom: { id: str
   }
 
   return <section className="management-lesson-assignments">
-    <header><span>Bài học được giao</span><h2>Giao bài và theo dõi tiến độ</h2><p>Học sinh mở bài từ trang chủ. Trạng thái hoàn thành được tính khi học xong bài; bài kiểm tra vẫn quản lý ở tab riêng.</p></header>
+    <header><span>Bài học được giao</span><h2>Giao bài và theo dõi tiến độ</h2><p>Học sinh mở bài từ trang chủ. Trạng thái hoàn thành được tính khi học xong bài.</p></header>
     {classroom.status === 'active' && <form onSubmit={(event) => void createAssignment(event)}>
       <label><span>Bài học</span><select value={shapeKey} onChange={(event) => { const next = options.find((option) => option.key === event.target.value); setShapeKey(event.target.value); if (next) setTitle(next.label) }} required>{options.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}</select></label>
       <label><span>Tên bài giao</span><input value={title} onChange={(event) => setTitle(event.target.value)} minLength={3} maxLength={160} required /></label>

@@ -243,7 +243,7 @@ export function PracticalSubmissionManagement({
 
   return <section className="management-practical-workspace">
     <header>
-      <div><span>Theo dõi bài làm</span><h2>{scope === 'all' ? 'Sản phẩm học sinh' : activityLabel(scope)}</h2><p>Xem ảnh hoặc video, trao đổi trực tiếp và yêu cầu làm lại khi sản phẩm chưa đạt.</p></div>
+      <div><span>Theo dõi sản phẩm</span><h2>{scope === 'all' ? 'Sản phẩm theo nhóm học sinh' : activityLabel(scope)}</h2><p>Xem ảnh hoặc video, trao đổi trực tiếp và yêu cầu làm lại khi sản phẩm chưa đạt.</p></div>
       <div className="management-practical-summary" aria-label="Tổng hợp sản phẩm thực hành">
         <span><b>{scopedRows.length}</b><small>Tổng sản phẩm</small></span>
         <span><b>{newSubmissionCount}</b><small>{role === 'admin' ? 'Chưa giáo viên xem' : 'Mới nộp'}</small></span>

@@ -8,7 +8,7 @@ describe('managementSectionFrom', () => {
   })
 
   it('keeps independent learning workspaces addressable', () => {
-    expect(managementSectionFrom('exams', 'teacher')).toBe('exams')
+    expect(managementSectionFrom('exams', 'teacher')).toBe('overview')
     expect(managementSectionFrom('practice', 'admin')).toBe('practice')
     expect(managementSectionFrom('student-work', 'teacher')).toBe('student-work')
   })

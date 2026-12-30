@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { ClassroomExamManagement } from './ClassroomExamManagement'
 import { ClassroomLearningProgress } from './ClassroomLearningProgress'
 import { ClassroomLessonAssignments } from './ClassroomLessonAssignments'
 
@@ -92,7 +91,7 @@ export function ClassroomManagementView({ role, teachers, onViewStudent, onDataC
   const [classroomStudents, setClassroomStudents] = useState<ClassroomStudent[]>([])
   const [classroomSnapshot, setClassroomSnapshot] = useState<ClassroomSnapshot | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
-  const [detailTab, setDetailTab] = useState<'overview' | 'students' | 'learning' | 'assignments' | 'exams' | 'settings'>('overview')
+  const [detailTab, setDetailTab] = useState<'overview' | 'students' | 'learning' | 'assignments' | 'settings'>('overview')
   const [form, setForm] = useState({ name: '', academicYearId: '', gradeLevel: '7', teacherId: activeTeachers[0]?.id ?? '', enrollmentOpen: true })
   const availableYears = academicYears.filter((year) => ['planning', 'active'].includes(year.status))
 
@@ -311,7 +310,6 @@ export function ClassroomManagementView({ role, teachers, onViewStudent, onDataC
           <button type="button" className={detailTab === 'students' ? 'is-active' : ''} onClick={() => setDetailTab('students')}>{isHistorical ? 'Đã tham gia' : 'Học sinh'} <span>{isHistorical ? classroomStudents.length : selectedClassroom.activeStudentCount}</span></button>
           <button type="button" className={detailTab === 'learning' ? 'is-active' : ''} onClick={() => setDetailTab('learning')}>Tiến độ học tập</button>
           {role === 'teacher' && <button type="button" className={detailTab === 'assignments' ? 'is-active' : ''} onClick={() => setDetailTab('assignments')}>Bài học giao</button>}
-          <button type="button" className={detailTab === 'exams' ? 'is-active' : ''} onClick={() => setDetailTab('exams')}>Bài kiểm tra</button>
           <button type="button" className={detailTab === 'settings' ? 'is-active' : ''} onClick={() => setDetailTab('settings')}>Thiết lập</button>
         </nav>
         {notice && <p className="management-inline-notice" role="status">{notice}</p>}
@@ -324,7 +322,6 @@ export function ClassroomManagementView({ role, teachers, onViewStudent, onDataC
           {detailTab === 'students' && <section className="management-classroom-students"><header><div><span>Thành viên lớp</span><h2>Học sinh</h2></div><a href="/management?section=students">Quản lý tài khoản học sinh →</a></header><div><header><span>Học sinh</span><span>Hoạt động</span><span>Điểm trung bình</span></header>{classroomStudents.map((student) => <article key={student.id}><div data-label="Học sinh"><strong>{student.name}</strong><small>@{student.username}</small></div><div data-label="Hoạt động"><strong>{student.submissionCount}</strong><small>lượt làm bài</small></div><div data-label="Điểm trung bình"><strong>{student.averageScore10 === null ? '—' : `${student.averageScore10}/10`}</strong></div></article>)}{classroomStudents.length === 0 && <p>Chưa có học sinh trong lớp.</p>}</div></section>}
           {detailTab === 'learning' && <ClassroomLearningProgress key={`${selectedClassroom.id}:${selectedClassroom.status}`} classroomId={selectedClassroom.id} gradeLevel={selectedClassroom.gradeLevel} historical={isHistorical} onViewStudent={onViewStudent} />}
           {detailTab === 'assignments' && role === 'teacher' && <ClassroomLessonAssignments key={`${selectedClassroom.id}:${selectedClassroom.status}`} classroom={selectedClassroom} />}
-          {detailTab === 'exams' && <ClassroomExamManagement classroom={selectedClassroom} />}
           {detailTab === 'settings' && <section className="management-classroom-settings"><header><div><span>Thiết lập lớp</span><h2>Vận hành {selectedClassroom.name}</h2><p>Điều chỉnh đăng ký và kết thúc lớp. Kết quả học tập hiện có luôn được giữ lại.</p></div></header><dl><div><dt>Năm học</dt><dd>{selectedClassroom.academicYearLabel ?? 'Chưa xác định'}</dd></div><div><dt>Khối</dt><dd>Khối {selectedClassroom.gradeLevel}</dd></div><div><dt>Giáo viên phụ trách</dt><dd>{selectedClassroom.teacherName ?? 'Chưa gán giáo viên'}</dd></div><div><dt>Trạng thái</dt><dd>{classroomStatusLabel(selectedClassroom.status)}</dd></div></dl><section><div><strong>Cho học sinh chọn lớp khi đăng ký</strong><p>Chỉ áp dụng khi lớp đang hoạt động.</p></div><button type="button" className={`management-enrollment-toggle ${selectedClassroom.enrollmentOpen ? 'is-open' : ''}`} disabled={busy || selectedClassroom.status !== 'active'} onClick={() => void updateClassroom(selectedClassroom, { enrollmentOpen: !selectedClassroom.enrollmentOpen })}><i />{selectedClassroom.enrollmentOpen ? 'Đang mở' : 'Đang đóng'}</button></section><footer>{selectedClassroom.status === 'planning' && <button type="button" disabled={busy} onClick={() => void updateClassroom(selectedClassroom, { status: 'active' })}>Kích hoạt lớp</button>}{selectedClassroom.status === 'active' && <button type="button" disabled={busy} onClick={() => setConfirmAction(selectedClassroom)}>Kết thúc lớp</button>}<button type="button" disabled={busy} onClick={() => void openDelete(selectedClassroom)}>Xóa lớp tạo nhầm</button></footer>{confirmAction?.id === selectedClassroom.id && <div className="management-inline-confirm is-detail"><p><strong>Kết thúc lớp?</strong><span>Học sinh được gỡ khỏi lớp nhưng lịch sử học tập vẫn được giữ.</span></p><button type="button" onClick={() => setConfirmAction(null)}>Hủy</button><button type="button" className="is-confirm" disabled={busy} onClick={() => void updateClassroom(selectedClassroom, { status: 'closed' })}>Xác nhận</button></div>}</section>}
         </>}
         {deleteDialog}

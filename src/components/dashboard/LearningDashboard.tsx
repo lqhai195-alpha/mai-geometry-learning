@@ -7,7 +7,7 @@ import type { LearningDashboardData } from '@/modules/classroom/domain/models'
 import type { DashboardData } from './dashboardData'
 import type { CoreLessonSummary } from '@/modules/curriculum/domain/lesson'
 import { LEARNING_PATH_GRADES, lessonsInLearningPathGrade } from '@/modules/curriculum/domain/learningPath'
-import { LessonShapeGlyph } from './LessonShapeGlyph'
+import { LessonShapePreview3D } from './LessonShapePreview3D'
 import { loadDashboardData } from './dashboardData'
 import { displayNameForGreeting } from '@/lib/displayName'
 import { useStudentLearningRecord } from '@/components/learning/StudentLearningRecordTrigger'
@@ -244,7 +244,7 @@ export function LearningDashboard() {
               <strong>{staffView ? 'Xem bài học' : resumePercent > 0 ? 'Học tiếp' : 'Vào bài'} <i aria-hidden="true">→</i></strong>
             </div>
             <div className="learning-home-resume-shape">
-              <LessonShapeGlyph lessonKey={resumeLesson.key} />
+              <LessonShapePreview3D lessonKey={resumeLesson.key} />
               <span aria-hidden="true">{resumeLesson.primaryFormula ? <LessonMath text={resumeLesson.primaryFormula} /> : '3D'}</span>
             </div>
           </Link>
@@ -364,7 +364,7 @@ export function LearningDashboard() {
                         <span>{String(lessonIndex + 1).padStart(2, '0')}</span>
                         <small>{lessonKindLabel(lesson)}</small>
                       </div>
-                      <div className="learning-lesson-visual"><LessonShapeGlyph lessonKey={lesson.key} /></div>
+                      <div className="learning-lesson-visual"><LessonShapePreview3D lessonKey={lesson.key} /></div>
                       <div className="learning-lesson-copy">
                         <h4>{lesson.title}</h4>
                         <p>{lesson.description}</p>

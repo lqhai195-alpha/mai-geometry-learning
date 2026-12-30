@@ -76,13 +76,12 @@ function StudentDataTable({ students, showRank = false, actions }: {
   actions: StudentActionProps
 }) {
   return <div className="management-student-data-table">
-    <header><span>Họ tên</span><span>Tên đăng nhập</span><span>Lớp</span><span>Luyện tập trung bình</span><span>Kết quả kiểm tra</span><span>Thao tác</span></header>
+    <header><span>Họ tên</span><span>Tên đăng nhập</span><span>Lớp</span><span>Luyện tập trung bình</span><span>Thao tác</span></header>
     {students.map((student, index) => <article key={student.id}>
       <div data-label="Họ tên">{showRank && <b className="management-student-rank">#{index + 1}</b>}<span><strong>{student.name}</strong><small>{student.status === 'archived' ? 'Ngừng sử dụng' : student.mustChangePassword ? 'Cần đổi mật khẩu' : 'Đang hoạt động'}<span className="management-student-username"> · @{student.username}</span></small></span></div>
       <div data-label="Tên đăng nhập"><strong>@{student.username}</strong></div>
       <div data-label="Lớp"><strong>{student.classroom?.name ?? 'Chưa xếp lớp'}</strong><small>{student.classroom ? `Khối ${student.classroom.gradeLevel ?? '—'} · ${student.classroom.academicYearLabel ?? 'Năm học hiện tại'}` : 'Cần phân lớp'}{student.teacherName ? ` · ${student.teacherName}` : ''}</small></div>
       <div data-label="Luyện tập trung bình"><strong className="is-score">{formatManagementScore(student.averageScore10)}</strong><small>{student.completedQuizCount} nội dung có kết quả</small></div>
-      <div data-label="Kết quả kiểm tra"><strong className="is-score">{formatManagementScore(student.examAverageScore10)}</strong><small>{student.completedExamCount} bài đã nộp</small></div>
       <StudentActions student={student} {...actions} />
     </article>)}
   </div>
