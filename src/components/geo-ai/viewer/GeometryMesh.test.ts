@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { GeometryEngine } from '@/lib/geo-ai/geometry-engine'
-import { unfoldedPrismVertexPosition, unfoldedVertexPosition } from './GeometryMesh'
+import { prismWaterGeometry, unfoldedPrismVertexPosition, unfoldedVertexPosition } from './GeometryMesh'
 
 const model = GeometryEngine.build({
   shape: 'rectangular_prism',
@@ -78,6 +78,23 @@ describe.each([
   const prism = GeometryEngine.build({ shape, vertices: [], params, conditions: [] })
   const point = (face: (typeof prism.faces)[number], id: string, mode: 'full' | 'strip') =>
     unfoldedPrismVertexPosition(face, prism.vertices[id]!, prism.vertices, prism.faces, mode, 1)
+
+  it('closes the waterline over the entire base and keeps both caps and walls', () => {
+    const { geometry, bottom, rim } = prismWaterGeometry(prism)!
+    const base = prism.faces.find((face) => face.type === 'base')!
+    expect(rim).toHaveLength(base.vertices.length + 1)
+    expect(rim.at(-1)).toEqual(rim[0])
+    base.vertices.forEach((id, i) => {
+      const { x, y, z } = prism.vertices[id]!.position
+      expect(rim[i]!.toArray()).toEqual([x, params.h, z])
+      expect(bottom).toBe(y)
+    })
+    geometry.computeBoundingBox()
+    expect(geometry.boundingBox!.min.y).toBeCloseTo(0)
+    expect(geometry.boundingBox!.max.y).toBeCloseTo(params.h)
+    expect(new Set(geometry.groups.map(group => group.materialIndex))).toEqual(new Set([0, 1]))
+    geometry.dispose()
+  })
 
   it('opens every face into a length-preserving flat net', () => {
     const planeZ = point(prism.faces[0]!, prism.faces[0]!.vertices[0]!, 'full').z

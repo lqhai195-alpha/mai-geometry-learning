@@ -450,6 +450,7 @@ function PolyhedronSectionContent({ lesson, sectionId, formulaMode, onFormulaMod
     const comparisonSource = profile.family === 'cone' ? 'hình nón' : 'hình chóp'
     const comparisonTarget = profile.family === 'cone' ? 'hình trụ' : 'lăng trụ'
     const sphereComparison = profile.volumeVisualization === 'two-thirds-comparison'
+    const prismFill = lesson.key === 'triangular_prism' || lesson.key === 'quadrilateral_prism'
     const volumeControlLabel = lesson.key === 'rectangular_prism'
       ? 'Dùng thanh trượt dưới đây để xem mô phỏng:'
       : profile.volumeVisualization === 'one-third-comparison'
@@ -458,7 +459,7 @@ function PolyhedronSectionContent({ lesson, sectionId, formulaMode, onFormulaMod
         ? 'Nhấc hình cầu ra khỏi cốc hình trụ'
       : profile.volumeVisualization === 'continuous-fill'
         ? 'Mức nước trong hình trụ'
-        : 'Xếp các lớp song song với đáy'
+        : `Mực nước trong lăng trụ · ${Math.round(experimentProgress * 100)}%`
     const sphereWaterThirds = (3 - 2 * experimentProgress).toFixed(experimentProgress === 0 || experimentProgress === 1 ? 0 : 1)
     const formulaTabPrefix = `formula-${lesson.key}`
 
@@ -531,9 +532,9 @@ function PolyhedronSectionContent({ lesson, sectionId, formulaMode, onFormulaMod
               <span>{volumeControlLabel}</span>
               <input
                 type="range"
-                min={profile.volumeVisualization === 'one-third-comparison' ? 1 : sphereComparison ? 0 : 0.05}
+                min={profile.volumeVisualization === 'one-third-comparison' ? 1 : sphereComparison || prismFill ? 0 : 0.05}
                 max={profile.volumeVisualization === 'one-third-comparison' ? 3 : 1}
-                step={profile.volumeVisualization === 'one-third-comparison' ? 1 : 0.05}
+                step={profile.volumeVisualization === 'one-third-comparison' ? 1 : prismFill ? 0.01 : 0.05}
                 value={experimentProgress}
                 onChange={(event) => onExperimentProgress(Number(event.target.value))}
               />

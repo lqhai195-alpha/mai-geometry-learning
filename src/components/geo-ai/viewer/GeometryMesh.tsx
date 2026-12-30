@@ -1299,45 +1299,36 @@ function clampInt(value: number | undefined, fallback: number, min: number, max:
   return Math.max(min, Math.min(max, Math.round(value)))
 }
 
-function PrismVolumeFill({ model, progress }: { model: GeometryModel; progress: number }) {
-  const geometry = useMemo(() => {
-    const baseFace = model.faces.find((face) => face.type === 'base')
-    if (!baseFace || baseFace.vertices.length < 3) return null
-    const base = baseFace.vertices.flatMap((id) => {
-      const vertex = model.vertices[id]
-      return vertex ? [vertex.position] : []
-    })
-    if (base.length < 3) return null
-    const allY = Object.values(model.vertices).map((vertex) => vertex.position.y)
-    const yMin = Math.min(...allY)
-    const yMax = Math.max(...allY)
-    const fillY = yMin + (yMax - yMin) * Math.max(0.02, Math.min(1, progress))
-    const top = base.map((point) => ({ ...point, y: fillY }))
-    const positions: number[] = []
-    const addTriangle = (a: typeof base[number], b: typeof base[number], c: typeof base[number]) => {
-      positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z)
-    }
-    for (let index = 1; index < base.length - 1; index += 1) {
-      addTriangle(base[0]!, base[index + 1]!, base[index]!)
-      addTriangle(top[0]!, top[index]!, top[index + 1]!)
-    }
-    for (let index = 0; index < base.length; index += 1) {
-      const next = (index + 1) % base.length
-      addTriangle(base[index]!, base[next]!, top[next]!)
-      addTriangle(base[index]!, top[next]!, top[index]!)
-    }
-    const nextGeometry = new THREE.BufferGeometry()
-    nextGeometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-    nextGeometry.computeVertexNormals()
-    return nextGeometry
-  }, [model, progress])
+export function prismWaterGeometry(model: GeometryModel) {
+  const base = model.faces.find((face) => face.type === 'base')
+  const top = model.faces.find((face) => face.type === 'top')
+  if (!base || !top || base.vertices.length < 3) return null
+  const points = base.vertices.map((id) => model.vertices[id]!.position)
+  const bottom = points[0]!.y
+  const height = model.vertices[top.vertices[0]!]!.position.y - bottom
+  // Extrude once along Y. Scaling about the lower base keeps the footprint fixed.
+  const shape = new THREE.Shape(points.map(({ x, z }) => new THREE.Vector2(x, -z)))
+  const geometry = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false })
+  geometry.rotateX(-Math.PI / 2)
+  const rim = [...points, points[0]!].map(({ x, z }) => new THREE.Vector3(x, height, z))
+  return { geometry, rim, bottom }
+}
 
-  useEffect(() => () => geometry?.dispose(), [geometry])
-  if (!geometry) return null
+function PrismVolumeFill({ model, progress }: { model: GeometryModel; progress: number }) {
+  const water = useMemo(() => prismWaterGeometry(model), [model])
+  useEffect(() => () => water?.geometry.dispose(), [water])
+  if (!water || !Number.isFinite(progress) || progress <= 0) return null
+
+  // The prism depth mask hides interior surfaces. Draw the transparent water
+  // over it, with separate cap and wall colors and a closed waterline.
   return (
-    <mesh geometry={geometry} renderOrder={1}>
-      <meshStandardMaterial color="#38bdf8" transparent opacity={0.38} depthWrite={false} side={THREE.DoubleSide} />
-    </mesh>
+    <group position-y={water.bottom} scale={[1, Math.min(progress, 1), 1]}>
+      <mesh geometry={water.geometry} renderOrder={1}>
+        <meshBasicMaterial attach="material-0" color="#35d4ed" transparent opacity={0.62} depthTest={false} depthWrite={false} />
+        <meshBasicMaterial attach="material-1" color="#0284da" transparent opacity={0.43} depthTest={false} depthWrite={false} />
+      </mesh>
+      <Line points={water.rim} color="#0078ac" lineWidth={2} depthTest={false} depthWrite={false} transparent renderOrder={2} />
+    </group>
   )
 }
 
@@ -2165,6 +2156,8 @@ export function GeometryMesh({
             const fromVertex = vertices[from]
             const toVertex = vertices[to]
             if (!fromVertex || !toVertex) return null
+            const points = [toV3(fromVertex.position), toV3(toVertex.position)] as [THREE.Vector3, THREE.Vector3]
+            const length = points[0].distanceTo(points[1])
             const diagonalId = `${from}${to}`
             const isSelected = selectedObjectId === diagonalId
             const isHovered = hoveredObjectId === diagonalId
@@ -2176,12 +2169,15 @@ export function GeometryMesh({
                 onPointerOut={(event) => { event.stopPropagation(); onObjectHover?.(null) }}
               >
                 <Line
-                  points={[toV3(fromVertex.position), toV3(toVertex.position)]}
+                  points={points}
                   color={isSelected ? SELECTED_COLOR : isHovered ? HOVER_COLOR : '#d97706'}
                   lineWidth={isSelected ? 3.2 : isHovered ? 2.3 : 1.4}
-                  dashed={!isSelected}
-                  dashSize={0.12}
-                  gapSize={0.08}
+                  dashed
+                  depthTest={false}
+                  depthWrite={false}
+                  renderOrder={4}
+                  dashSize={length / 36}
+                  gapSize={length / 54}
                   transparent
                   opacity={isSelected ? 1 : 0.8}
                 />
