@@ -294,7 +294,7 @@ const QUADRILATERAL_PRISM_ACTIVITIES: readonly PracticalActivity[] = [
     materials: ['Bìa carton dày (vàng/ochre)', 'Thước kẻ', 'Bút chì', 'Kéo thủ công hoặc dao rọc giấy', 'Keo dán', 'Bút cán nếp (bone folder)'],
     safetyNotes: COMMON_SAFETY,
     steps: [
-      { id: 'draw-cut-net', title: 'Vẽ mẫu và cắt', instruction: 'Vẽ mẫu chuẩn 6 mặt (4 mặt bên hình chữ nhật, 2 đáy hình thang) cùng các mép dán. Cán nếp đều. Cắt gọn.', diagram: '/practical/quadrilateral-prism/textbook/pencil-holder-step-1.webp' },
+      { id: 'draw-cut-net', title: 'Vẽ mẫu và cắt', instruction: 'Vẽ mẫu chuẩn 6 mặt (4 mặt bên hình chữ nhật, 2 đáy hình thang) cùng các mép dán. Cán nếp đều. Cắt gọn.', diagram: '/practical/quadrilateral-prism/textbook/pencil-holder-step-1-v2.webp' },
       { id: 'fold-score', title: 'Gấp và cán nếp', instruction: 'Cán nếp sắc nét theo các đường đã vẽ. Gấp khung hộp.', diagram: '/practical/quadrilateral-prism/textbook/pencil-holder-step-2.webp' },
       { id: 'assemble-decorate', title: 'Lắp ráp và trang trí', instruction: 'Bôi keo đều lên các mép dán. Dán các mép và nắp đáy. Hoàn thiện, kiểm tra hộp đứng vững.', diagram: '/practical/quadrilateral-prism/textbook/pencil-holder-step-3.webp', imageLayout: 'wide' },
     ],
